@@ -1,0 +1,710 @@
+module bucle-module {
+  func main(): i64 {
+    entry:
+      %253 = op.ptr()
+      %257 = op.ptr()
+      %270 = op.ptr()
+      %274 = op.ptr()
+      %359 = op.ptr()
+      %363 = op.ptr()
+      %396 = op.ptr()
+      %400 = op.ptr()
+      %197 = const.cstr "sin"
+      %198 = const.i64 3
+      %199 = call ptr @buchar_string_from_literal(%197, %198)
+      %200 = const.f64 2.5
+      %201 = call f64 @__bucle.src.6.sin_of(%200)
+      %202 = ptr.null.ptr()
+      %203 = call ptr @buchar_input(%202)
+      %204 = call f64 @buchar_cast_to_f64(%203)
+      %205 = call f64 @__bucle.src.6.sin_of(%204)
+      call void @__bucle.src.5.check(%199, %201, %205)
+      arc.release(%203)
+      arc.release(%199)
+      %206 = const.cstr "cos"
+      %207 = const.i64 3
+      %208 = call ptr @buchar_string_from_literal(%206, %207)
+      %209 = const.f64 7.07
+      %210 = call f64 @__bucle.src.6.cos_of(%209)
+      %211 = ptr.null.ptr()
+      %212 = call ptr @buchar_input(%211)
+      %213 = call f64 @buchar_cast_to_f64(%212)
+      %214 = call f64 @__bucle.src.6.cos_of(%213)
+      call void @__bucle.src.5.check(%208, %210, %214)
+      arc.release(%212)
+      arc.release(%208)
+      %215 = const.cstr "tan"
+      %216 = const.i64 3
+      %217 = call ptr @buchar_string_from_literal(%215, %216)
+      %218 = const.f64 0.61
+      %219 = call f64 @__bucle.src.6.tan_of(%218)
+      %220 = ptr.null.ptr()
+      %221 = call ptr @buchar_input(%220)
+      %222 = call f64 @buchar_cast_to_f64(%221)
+      %223 = call f64 @__bucle.src.6.tan_of(%222)
+      call void @__bucle.src.5.check(%217, %219, %223)
+      arc.release(%221)
+      arc.release(%217)
+      %224 = const.cstr "asin"
+      %225 = const.i64 4
+      %226 = call ptr @buchar_string_from_literal(%224, %225)
+      %227 = const.f64 0.853
+      %228 = call f64 @__bucle.src.7.asin_of(%227)
+      %229 = ptr.null.ptr()
+      %230 = call ptr @buchar_input(%229)
+      %231 = call f64 @buchar_cast_to_f64(%230)
+      %232 = call f64 @__bucle.src.7.asin_of(%231)
+      call void @__bucle.src.5.check(%226, %228, %232)
+      arc.release(%230)
+      arc.release(%226)
+      %233 = const.cstr "acos"
+      %234 = const.i64 4
+      %235 = call ptr @buchar_string_from_literal(%233, %234)
+      %236 = const.f64 0.7
+      %237 = const.f64 -0
+      %238 = sub.f64 %237, %236
+      %239 = call f64 @__bucle.src.7.acos_of(%238)
+      %240 = ptr.null.ptr()
+      %241 = call ptr @buchar_input(%240)
+      %242 = call f64 @buchar_cast_to_f64(%241)
+      %243 = call f64 @__bucle.src.7.acos_of(%242)
+      call void @__bucle.src.5.check(%235, %239, %243)
+      arc.release(%241)
+      arc.release(%235)
+      %244 = const.cstr "atan"
+      %245 = const.i64 4
+      %246 = call ptr @buchar_string_from_literal(%244, %245)
+      %247 = const.f64 4.3
+      %248 = call f64 @__bucle.src.7.atan_of(%247)
+      %249 = ptr.null.ptr()
+      %250 = call ptr @buchar_input(%249)
+      %251 = call f64 @buchar_cast_to_f64(%250)
+      %252 = call f64 @__bucle.src.7.atan_of(%251)
+      call void @__bucle.src.5.check(%246, %248, %252)
+      arc.release(%250)
+      arc.release(%246)
+      %254 = ptr.null.ptr()
+      %255 = call ptr @buchar_input(%254)
+      %256 = call f64 @buchar_cast_to_f64(%255)
+      store.f64(%253, %256)
+      arc.release(%255)
+      %258 = ptr.null.ptr()
+      %259 = call ptr @buchar_input(%258)
+      %260 = call f64 @buchar_cast_to_f64(%259)
+      store.f64(%257, %260)
+      arc.release(%259)
+      %261 = const.cstr "atan2"
+      %262 = const.i64 5
+      %263 = call ptr @buchar_string_from_literal(%261, %262)
+      %264 = const.f64 7.232
+      %265 = const.f64 0.341
+      %266 = call f64 @__bucle.src.8.atan2_of(%264, %265)
+      %267 = load.f64(%253)
+      %268 = load.f64(%257)
+      %269 = call f64 @__bucle.src.8.atan2_of(%267, %268)
+      call void @__bucle.src.5.check(%263, %266, %269)
+      arc.release(%263)
+      %271 = ptr.null.ptr()
+      %272 = call ptr @buchar_input(%271)
+      %273 = call f64 @buchar_cast_to_f64(%272)
+      store.f64(%270, %273)
+      arc.release(%272)
+      %275 = ptr.null.ptr()
+      %276 = call ptr @buchar_input(%275)
+      %277 = call f64 @buchar_cast_to_f64(%276)
+      store.f64(%274, %277)
+      arc.release(%276)
+      %278 = const.cstr "hypot"
+      %279 = const.i64 5
+      %280 = call ptr @buchar_string_from_literal(%278, %279)
+      %281 = const.f64 5.69
+      %282 = const.f64 3.664
+      %283 = call f64 @__bucle.src.8.hypot_of(%281, %282)
+      %284 = load.f64(%270)
+      %285 = load.f64(%274)
+      %286 = call f64 @__bucle.src.8.hypot_of(%284, %285)
+      call void @__bucle.src.5.check(%280, %283, %286)
+      arc.release(%280)
+      %287 = const.cstr "sinh"
+      %288 = const.i64 4
+      %289 = call ptr @buchar_string_from_literal(%287, %288)
+      %290 = const.f64 3.5
+      %291 = call f64 @__bucle.src.7.sinh_of(%290)
+      %292 = ptr.null.ptr()
+      %293 = call ptr @buchar_input(%292)
+      %294 = call f64 @buchar_cast_to_f64(%293)
+      %295 = call f64 @__bucle.src.7.sinh_of(%294)
+      call void @__bucle.src.5.check(%289, %291, %295)
+      arc.release(%293)
+      arc.release(%289)
+      %296 = const.cstr "cosh"
+      %297 = const.i64 4
+      %298 = call ptr @buchar_string_from_literal(%296, %297)
+      %299 = const.f64 2.283
+      %300 = call f64 @__bucle.src.7.cosh_of(%299)
+      %301 = ptr.null.ptr()
+      %302 = call ptr @buchar_input(%301)
+      %303 = call f64 @buchar_cast_to_f64(%302)
+      %304 = call f64 @__bucle.src.7.cosh_of(%303)
+      call void @__bucle.src.5.check(%298, %300, %304)
+      arc.release(%302)
+      arc.release(%298)
+      %305 = const.cstr "exp"
+      %306 = const.i64 3
+      %307 = call ptr @buchar_string_from_literal(%305, %306)
+      %308 = const.f64 19.71
+      %309 = call f64 @__bucle.src.6.exp_of(%308)
+      %310 = ptr.null.ptr()
+      %311 = call ptr @buchar_input(%310)
+      %312 = call f64 @buchar_cast_to_f64(%311)
+      %313 = call f64 @__bucle.src.6.exp_of(%312)
+      call void @__bucle.src.5.check(%307, %309, %313)
+      arc.release(%311)
+      arc.release(%307)
+      %314 = const.cstr "expm1"
+      %315 = const.i64 5
+      %316 = call ptr @buchar_string_from_literal(%314, %315)
+      %317 = const.f64 1
+      %318 = call f64 @__bucle.src.8.expm1_of(%317)
+      %319 = ptr.null.ptr()
+      %320 = call ptr @buchar_input(%319)
+      %321 = call f64 @buchar_cast_to_f64(%320)
+      %322 = call f64 @__bucle.src.8.expm1_of(%321)
+      call void @__bucle.src.5.check(%316, %318, %322)
+      arc.release(%320)
+      arc.release(%316)
+      %323 = const.cstr "ln"
+      %324 = const.i64 2
+      %325 = call ptr @buchar_string_from_literal(%323, %324)
+      %326 = const.f64 0.774409
+      %327 = call f64 @__bucle.src.5.ln_of(%326)
+      %328 = ptr.null.ptr()
+      %329 = call ptr @buchar_input(%328)
+      %330 = call f64 @buchar_cast_to_f64(%329)
+      %331 = call f64 @__bucle.src.5.ln_of(%330)
+      call void @__bucle.src.5.check(%325, %327, %331)
+      arc.release(%329)
+      arc.release(%325)
+      %332 = const.cstr "log2"
+      %333 = const.i64 4
+      %334 = call ptr @buchar_string_from_literal(%332, %333)
+      %335 = const.f64 1.3
+      %336 = call f64 @__bucle.src.7.log2_of(%335)
+      %337 = ptr.null.ptr()
+      %338 = call ptr @buchar_input(%337)
+      %339 = call f64 @buchar_cast_to_f64(%338)
+      %340 = call f64 @__bucle.src.7.log2_of(%339)
+      call void @__bucle.src.5.check(%334, %336, %340)
+      arc.release(%338)
+      arc.release(%334)
+      %341 = const.cstr "log10"
+      %342 = const.i64 5
+      %343 = call ptr @buchar_string_from_literal(%341, %342)
+      %344 = const.f64 1.21651
+      %345 = call f64 @__bucle.src.8.log10_of(%344)
+      %346 = ptr.null.ptr()
+      %347 = call ptr @buchar_input(%346)
+      %348 = call f64 @buchar_cast_to_f64(%347)
+      %349 = call f64 @__bucle.src.8.log10_of(%348)
+      call void @__bucle.src.5.check(%343, %345, %349)
+      arc.release(%347)
+      arc.release(%343)
+      %350 = const.cstr "log1p"
+      %351 = const.i64 5
+      %352 = call ptr @buchar_string_from_literal(%350, %351)
+      %353 = const.f64 3.81
+      %354 = call f64 @__bucle.src.8.log1p_of(%353)
+      %355 = ptr.null.ptr()
+      %356 = call ptr @buchar_input(%355)
+      %357 = call f64 @buchar_cast_to_f64(%356)
+      %358 = call f64 @__bucle.src.8.log1p_of(%357)
+      call void @__bucle.src.5.check(%352, %354, %358)
+      arc.release(%356)
+      arc.release(%352)
+      %360 = ptr.null.ptr()
+      %361 = call ptr @buchar_input(%360)
+      %362 = call f64 @buchar_cast_to_f64(%361)
+      store.f64(%359, %362)
+      arc.release(%361)
+      %364 = ptr.null.ptr()
+      %365 = call ptr @buchar_input(%364)
+      %366 = call f64 @buchar_cast_to_f64(%365)
+      store.f64(%363, %366)
+      arc.release(%365)
+      %367 = const.cstr "pow"
+      %368 = const.i64 3
+      %369 = call ptr @buchar_string_from_literal(%367, %368)
+      %370 = const.f64 8.05
+      %371 = const.f64 3.753
+      %372 = call f64 @__bucle.src.6.pow_of(%370, %371)
+      %373 = load.f64(%359)
+      %374 = load.f64(%363)
+      %375 = call f64 @__bucle.src.6.pow_of(%373, %374)
+      call void @__bucle.src.5.check(%369, %372, %375)
+      arc.release(%369)
+      %376 = const.cstr "ln(-1)"
+      %377 = const.i64 6
+      %378 = call ptr @buchar_string_from_literal(%376, %377)
+      %379 = const.f64 1
+      %380 = const.f64 -0
+      %381 = sub.f64 %380, %379
+      %382 = call f64 @__bucle.src.5.ln_of(%381)
+      %383 = ptr.null.ptr()
+      %384 = call ptr @buchar_input(%383)
+      %385 = call f64 @buchar_cast_to_f64(%384)
+      %386 = call f64 @__bucle.src.5.ln_of(%385)
+      call void @__bucle.src.5.check(%378, %382, %386)
+      arc.release(%384)
+      arc.release(%378)
+      %387 = const.cstr "ln(0)"
+      %388 = const.i64 5
+      %389 = call ptr @buchar_string_from_literal(%387, %388)
+      %390 = const.f64 0
+      %391 = call f64 @__bucle.src.5.ln_of(%390)
+      %392 = ptr.null.ptr()
+      %393 = call ptr @buchar_input(%392)
+      %394 = call f64 @buchar_cast_to_f64(%393)
+      %395 = call f64 @__bucle.src.5.ln_of(%394)
+      call void @__bucle.src.5.check(%389, %391, %395)
+      arc.release(%393)
+      arc.release(%389)
+      %397 = ptr.null.ptr()
+      %398 = call ptr @buchar_input(%397)
+      %399 = call f64 @buchar_cast_to_f64(%398)
+      store.f64(%396, %399)
+      arc.release(%398)
+      %401 = ptr.null.ptr()
+      %402 = call ptr @buchar_input(%401)
+      %403 = call f64 @buchar_cast_to_f64(%402)
+      store.f64(%400, %403)
+      arc.release(%402)
+      %404 = const.cstr "pow(0, -1)"
+      %405 = const.i64 10
+      %406 = call ptr @buchar_string_from_literal(%404, %405)
+      %407 = const.f64 0
+      %408 = const.f64 1
+      %409 = const.f64 -0
+      %410 = sub.f64 %409, %408
+      %411 = call f64 @__bucle.src.6.pow_of(%407, %410)
+      %412 = load.f64(%396)
+      %413 = load.f64(%400)
+      %414 = call f64 @__bucle.src.6.pow_of(%412, %413)
+      call void @__bucle.src.5.check(%406, %411, %414)
+      arc.release(%406)
+      %415 = const.i64 0
+      ret.i64 %415
+  }
+  func __bucle.src.4.same(): i1 {
+    entry:
+      %1 = alloca.ptr()
+      %2 = arg 0
+      %3 = alloca.ptr()
+      store.f64(%3, %2)
+      %4 = arg 1
+      %5 = alloca.ptr()
+      store.f64(%5, %4)
+      %6 = load.f64(%3)
+      %7 = load.f64(%5)
+      %8 = fcmp.i1(%6, %7)
+      %9 = load.f64(%3)
+      %10 = load.f64(%3)
+      %11 = fcmp.i1(%9, %10)
+      %12 = load.f64(%5)
+      %13 = load.f64(%5)
+      %14 = fcmp.i1(%12, %13)
+      %15 = alloca.ptr()
+      %16 = const.i64 0
+      store.i1(%15, %16)
+      condbr %11, and.rhs0, and.merge1
+    and.rhs0:
+      store.i1(%15, %14)
+      br and.merge1
+    and.merge1:
+      %17 = load.i1(%15)
+      %18 = alloca.ptr()
+      %19 = const.i64 1
+      store.i1(%18, %19)
+      condbr %8, or.merge3, or.rhs2
+    or.rhs2:
+      store.i1(%18, %17)
+      br or.merge3
+    or.merge3:
+      %20 = load.i1(%18)
+      store.i1(%1, %20)
+      %21 = load.i1(%1)
+      ret.i1 %21
+  }
+  func __bucle.src.5.check(): void {
+    entry:
+      %22 = arg 0
+      %23 = arc.retain.ptr(%22)
+      %24 = alloca.ptr()
+      store.ptr(%24, %23)
+      %25 = arg 1
+      %26 = alloca.ptr()
+      store.f64(%26, %25)
+      %27 = arg 2
+      %28 = alloca.ptr()
+      store.f64(%28, %27)
+      %29 = load.f64(%26)
+      %30 = load.f64(%28)
+      %31 = call i1 @__bucle.src.4.same(%29, %30)
+      condbr %31, if.then4, if.else6
+    if.then4:
+      %32 = load.ptr(%24)
+      %33 = const.cstr "same"
+      %34 = const.i64 4
+      %35 = call ptr @buchar_string_from_literal(%33, %34)
+      call void @buchar_print_string_noeol(%32)
+      call void @buchar_print_sep()
+      call void @buchar_print_string_noeol(%35)
+      call void @write_newline()
+      arc.release(%35)
+      br if.merge5
+    if.merge5:
+      %42 = load.ptr(%24)
+      arc.release(%42)
+      ret.void
+    if.else6:
+      %36 = load.ptr(%24)
+      %37 = const.cstr "DIFFERS"
+      %38 = const.i64 7
+      %39 = call ptr @buchar_string_from_literal(%37, %38)
+      %40 = load.f64(%26)
+      %41 = load.f64(%28)
+      call void @buchar_print_string_noeol(%36)
+      call void @buchar_print_sep()
+      call void @buchar_print_string_noeol(%39)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%40)
+      call void @buchar_print_sep()
+      call void @buchar_print_f64_noeol(%41)
+      call void @write_newline()
+      arc.release(%39)
+      br if.merge5
+  }
+  func __bucle.src.6.sin_of(): f64 {
+    entry:
+      %43 = alloca.ptr()
+      %44 = arg 0
+      %45 = alloca.ptr()
+      store.f64(%45, %44)
+      %46 = load.f64(%45)
+      %47 = call f64 @bucle_math_sin(%46)
+      store.f64(%43, %47)
+      %48 = load.f64(%43)
+      ret.f64 %48
+  }
+  func __bucle.src.6.cos_of(): f64 {
+    entry:
+      %49 = alloca.ptr()
+      %50 = arg 0
+      %51 = alloca.ptr()
+      store.f64(%51, %50)
+      %52 = load.f64(%51)
+      %53 = call f64 @bucle_math_cos(%52)
+      store.f64(%49, %53)
+      %54 = load.f64(%49)
+      ret.f64 %54
+  }
+  func __bucle.src.6.tan_of(): f64 {
+    entry:
+      %55 = alloca.ptr()
+      %56 = arg 0
+      %57 = alloca.ptr()
+      store.f64(%57, %56)
+      %58 = load.f64(%57)
+      %59 = call f64 @bucle_math_tan(%58)
+      store.f64(%55, %59)
+      %60 = load.f64(%55)
+      ret.f64 %60
+  }
+  func __bucle.src.7.asin_of(): f64 {
+    entry:
+      %61 = alloca.ptr()
+      %62 = arg 0
+      %63 = alloca.ptr()
+      store.f64(%63, %62)
+      %64 = load.f64(%63)
+      %65 = call f64 @bucle_math_asin(%64)
+      store.f64(%61, %65)
+      %66 = load.f64(%61)
+      ret.f64 %66
+  }
+  func __bucle.src.7.acos_of(): f64 {
+    entry:
+      %67 = alloca.ptr()
+      %68 = arg 0
+      %69 = alloca.ptr()
+      store.f64(%69, %68)
+      %70 = load.f64(%69)
+      %71 = call f64 @bucle_math_acos(%70)
+      store.f64(%67, %71)
+      %72 = load.f64(%67)
+      ret.f64 %72
+  }
+  func __bucle.src.7.atan_of(): f64 {
+    entry:
+      %73 = alloca.ptr()
+      %74 = arg 0
+      %75 = alloca.ptr()
+      store.f64(%75, %74)
+      %76 = load.f64(%75)
+      %77 = call f64 @bucle_math_atan(%76)
+      store.f64(%73, %77)
+      %78 = load.f64(%73)
+      ret.f64 %78
+  }
+  func __bucle.src.8.atan2_of(): f64 {
+    entry:
+      %79 = alloca.ptr()
+      %80 = arg 0
+      %81 = alloca.ptr()
+      store.f64(%81, %80)
+      %82 = arg 1
+      %83 = alloca.ptr()
+      store.f64(%83, %82)
+      %84 = load.f64(%81)
+      %85 = load.f64(%83)
+      %86 = call f64 @bucle_math_atan2(%84, %85)
+      store.f64(%79, %86)
+      %87 = load.f64(%79)
+      ret.f64 %87
+  }
+  func __bucle.src.8.hypot_of(): f64 {
+    entry:
+      %88 = alloca.ptr()
+      %89 = arg 0
+      %90 = alloca.ptr()
+      store.f64(%90, %89)
+      %91 = arg 1
+      %92 = alloca.ptr()
+      store.f64(%92, %91)
+      %93 = load.f64(%90)
+      %94 = load.f64(%92)
+      %95 = alloca.ptr()
+      %96 = gep.struct.struct complex(%95)
+      store.f64(%96, %93)
+      %97 = gep.struct.struct complex(%95)
+      store.f64(%97, %94)
+      %98 = load.struct complex(%95)
+      %99 = alloca.ptr()
+      store.struct complex(%99, %98)
+      %100 = gep.struct.struct complex(%99)
+      %101 = load.f64(%100)
+      %102 = gep.struct.struct complex(%99)
+      %103 = load.f64(%102)
+      %104 = call f64 @buchar_complex_abs(%101, %103)
+      store.f64(%88, %104)
+      %105 = load.f64(%88)
+      ret.f64 %105
+  }
+  func __bucle.src.7.sinh_of(): f64 {
+    entry:
+      %106 = alloca.ptr()
+      %107 = arg 0
+      %108 = alloca.ptr()
+      store.f64(%108, %107)
+      %109 = const.f64 0
+      %110 = load.f64(%108)
+      %111 = alloca.ptr()
+      %112 = gep.struct.struct complex(%111)
+      store.f64(%112, %109)
+      %113 = gep.struct.struct complex(%111)
+      store.f64(%113, %110)
+      %114 = load.struct complex(%111)
+      %115 = alloca.ptr()
+      store.struct complex(%115, %114)
+      %116 = gep.struct.struct complex(%115)
+      %117 = load.f64(%116)
+      %118 = gep.struct.struct complex(%115)
+      %119 = load.f64(%118)
+      %120 = alloca.ptr()
+      call void @buchar_complex_sin(%117, %119, %120)
+      %121 = load.struct complex(%120)
+      %122 = alloca.ptr()
+      store.struct complex(%122, %121)
+      %123 = gep.struct.struct complex(%122)
+      %124 = load.f64(%123)
+      %125 = gep.struct.struct complex(%122)
+      %126 = load.f64(%125)
+      %127 = call f64 @buchar_complex_imag(%124, %126)
+      store.f64(%106, %127)
+      %128 = load.f64(%106)
+      ret.f64 %128
+  }
+  func __bucle.src.7.cosh_of(): f64 {
+    entry:
+      %129 = alloca.ptr()
+      %130 = arg 0
+      %131 = alloca.ptr()
+      store.f64(%131, %130)
+      %132 = const.f64 0
+      %133 = load.f64(%131)
+      %134 = alloca.ptr()
+      %135 = gep.struct.struct complex(%134)
+      store.f64(%135, %132)
+      %136 = gep.struct.struct complex(%134)
+      store.f64(%136, %133)
+      %137 = load.struct complex(%134)
+      %138 = alloca.ptr()
+      store.struct complex(%138, %137)
+      %139 = gep.struct.struct complex(%138)
+      %140 = load.f64(%139)
+      %141 = gep.struct.struct complex(%138)
+      %142 = load.f64(%141)
+      %143 = alloca.ptr()
+      call void @buchar_complex_cos(%140, %142, %143)
+      %144 = load.struct complex(%143)
+      %145 = alloca.ptr()
+      store.struct complex(%145, %144)
+      %146 = gep.struct.struct complex(%145)
+      %147 = load.f64(%146)
+      %148 = gep.struct.struct complex(%145)
+      %149 = load.f64(%148)
+      %150 = call f64 @buchar_complex_real(%147, %149)
+      store.f64(%129, %150)
+      %151 = load.f64(%129)
+      ret.f64 %151
+  }
+  func __bucle.src.6.exp_of(): f64 {
+    entry:
+      %152 = alloca.ptr()
+      %153 = arg 0
+      %154 = alloca.ptr()
+      store.f64(%154, %153)
+      %155 = load.f64(%154)
+      %156 = call f64 @bucle_math_exp(%155)
+      store.f64(%152, %156)
+      %157 = load.f64(%152)
+      ret.f64 %157
+  }
+  func __bucle.src.8.expm1_of(): f64 {
+    entry:
+      %158 = alloca.ptr()
+      %159 = arg 0
+      %160 = alloca.ptr()
+      store.f64(%160, %159)
+      %161 = load.f64(%160)
+      %162 = call f64 @bucle_math_expm1(%161)
+      store.f64(%158, %162)
+      %163 = load.f64(%158)
+      ret.f64 %163
+  }
+  func __bucle.src.5.ln_of(): f64 {
+    entry:
+      %164 = alloca.ptr()
+      %165 = arg 0
+      %166 = alloca.ptr()
+      store.f64(%166, %165)
+      %167 = load.f64(%166)
+      %168 = call f64 @bucle_math_log(%167)
+      store.f64(%164, %168)
+      %169 = load.f64(%164)
+      ret.f64 %169
+  }
+  func __bucle.src.7.log2_of(): f64 {
+    entry:
+      %170 = alloca.ptr()
+      %171 = arg 0
+      %172 = alloca.ptr()
+      store.f64(%172, %171)
+      %173 = load.f64(%172)
+      %174 = call f64 @bucle_math_log2(%173)
+      store.f64(%170, %174)
+      %175 = load.f64(%170)
+      ret.f64 %175
+  }
+  func __bucle.src.8.log10_of(): f64 {
+    entry:
+      %176 = alloca.ptr()
+      %177 = arg 0
+      %178 = alloca.ptr()
+      store.f64(%178, %177)
+      %179 = load.f64(%178)
+      %180 = call f64 @bucle_math_log10(%179)
+      store.f64(%176, %180)
+      %181 = load.f64(%176)
+      ret.f64 %181
+  }
+  func __bucle.src.8.log1p_of(): f64 {
+    entry:
+      %182 = alloca.ptr()
+      %183 = arg 0
+      %184 = alloca.ptr()
+      store.f64(%184, %183)
+      %185 = load.f64(%184)
+      %186 = call f64 @bucle_math_log1p(%185)
+      store.f64(%182, %186)
+      %187 = load.f64(%182)
+      ret.f64 %187
+  }
+  func __bucle.src.6.pow_of(): f64 {
+    entry:
+      %188 = alloca.ptr()
+      %189 = arg 0
+      %190 = alloca.ptr()
+      store.f64(%190, %189)
+      %191 = arg 1
+      %192 = alloca.ptr()
+      store.f64(%192, %191)
+      %193 = load.f64(%190)
+      %194 = load.f64(%192)
+      %195 = call f64 @bucle_math_pow(%193, %194)
+      store.f64(%188, %195)
+      %196 = load.f64(%188)
+      ret.f64 %196
+  }
+  func buchar_string_from_literal(): ptr {
+  }
+  func buchar_print_string_noeol(): void {
+  }
+  func buchar_print_sep(): void {
+  }
+  func write_newline(): void {
+  }
+  func buchar_print_f64_noeol(): void {
+  }
+  func bucle_math_sin(): f64 {
+  }
+  func bucle_math_cos(): f64 {
+  }
+  func bucle_math_tan(): f64 {
+  }
+  func bucle_math_asin(): f64 {
+  }
+  func bucle_math_acos(): f64 {
+  }
+  func bucle_math_atan(): f64 {
+  }
+  func bucle_math_atan2(): f64 {
+  }
+  func buchar_complex_abs(): f64 {
+  }
+  func buchar_complex_sin(): void {
+  }
+  func buchar_complex_imag(): f64 {
+  }
+  func buchar_complex_cos(): void {
+  }
+  func buchar_complex_real(): f64 {
+  }
+  func bucle_math_exp(): f64 {
+  }
+  func bucle_math_expm1(): f64 {
+  }
+  func bucle_math_log(): f64 {
+  }
+  func bucle_math_log2(): f64 {
+  }
+  func bucle_math_log10(): f64 {
+  }
+  func bucle_math_log1p(): f64 {
+  }
+  func bucle_math_pow(): f64 {
+  }
+  func buchar_input(): ptr {
+  }
+  func buchar_cast_to_f64(): f64 {
+  }
+}

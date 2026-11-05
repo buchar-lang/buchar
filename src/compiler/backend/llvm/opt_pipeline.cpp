@@ -8,6 +8,8 @@
 
 #include <bucle/compiler/backend/llvm/opt_pipeline.hpp>
 
+#include <bucle/compiler/backend/llvm/libm_fold.hpp>
+
 #include <llvm/ADT/STLFunctionalExtras.h>
 #include <llvm/Analysis/CGSCCPassManager.h>
 #include <llvm/Analysis/LoopAnalysisManager.h>
@@ -109,6 +111,22 @@ void registerRangeCheckElimination(llvm::PassBuilder& PB) {
       });
 }
 
+// BUCLE/LIBM-FOLD: fold a bucle_libm_* call on constant arguments with the
+// program's own library (libm_fold.hpp). The peephole extension point runs
+// after every InstCombine of the function simplification pipeline, which is
+// inside the CGSCC inliner's walk: a constant that only reaches the call once
+// its caller is inlined - `trig(0.7)` - is there when the pass runs, and the
+// InstCombine that follows propagates the folded value onwards. Every pipeline
+// this file builds registers it, so the emission path, the JIT and the LTO
+// pre-link agree; -O 0 folds nothing, as it optimizes nothing.
+void registerLibmFold(llvm::PassBuilder& PB) {
+  PB.registerPeepholeEPCallback(
+      [](llvm::FunctionPassManager& FPM, llvm::OptimizationLevel level) {
+        if (level == llvm::OptimizationLevel::O0) return;
+        FPM.addPass(LibmFoldPass());
+      });
+}
+
 // std::nullopt means "run no middle end at all". LLVM's
 // buildPerModuleDefaultPipeline rejects OptimizationLevel::O0, so O0 must be
 // answered by skipping the run rather than by requesting an empty pipeline.
@@ -177,6 +195,7 @@ bool runPipeline(
   PB.crossRegisterProxies(LAM, FAM, CGAM, MAM);
 
   registerRangeCheckElimination(PB);
+  registerLibmFold(PB);
   llvm::ModulePassManager MPM = build(PB);
   MPM.run(M, MAM);
   return true;

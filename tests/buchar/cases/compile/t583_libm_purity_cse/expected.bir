@@ -1,12 +1,15 @@
 module bucle-module {
   func main(): i64 {
     entry:
-      %22 = const.f64 0.7
-      %23 = call f64 @__bucle.src.4.trig(%22)
-      call void @buchar_print_f64_noeol(%23)
+      %22 = ptr.null.ptr()
+      %23 = call ptr @buchar_input(%22)
+      %24 = call f64 @buchar_cast_to_f64(%23)
+      %25 = call f64 @__bucle.src.4.trig(%24)
+      call void @buchar_print_f64_noeol(%25)
       call void @write_newline()
-      %24 = const.i64 0
-      ret.i64 %24
+      arc.release(%23)
+      %26 = const.i64 0
+      ret.i64 %26
   }
   func __bucle.src.4.trig(): f64 {
     entry:
@@ -38,6 +41,10 @@ module bucle-module {
   func bucle_math_sin(): f64 {
   }
   func bucle_math_cos(): f64 {
+  }
+  func buchar_input(): ptr {
+  }
+  func buchar_cast_to_f64(): f64 {
   }
   func buchar_print_f64_noeol(): void {
   }

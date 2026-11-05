@@ -4,43 +4,97 @@ target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:
 target triple = "x86_64-w64-windows-gnu"
 
 %struct.BucleArcTypeDesc = type { ptr, i64, ptr, ptr, ptr, ptr }
+%"struct.bucle_libm_rt::NumberPair" = type { double, double }
+%"struct.bucle_libm_rt::fputil::DyadicFloat" = type { %"struct.bucle_libm_rt::Sign", i32, %"struct.bucle_libm_rt::BigInt" }
+%"struct.bucle_libm_rt::Sign" = type { i8 }
+%"struct.bucle_libm_rt::BigInt" = type { %"struct.bucle_libm_rt::cpp::array" }
+%"struct.bucle_libm_rt::cpp::array" = type { [2 x i64] }
+%"struct.bucle_libm_rt::fputil::TripleDouble" = type { double, double, double }
+%"struct.bucle_libm_rt::math::log_range_reduction_internal::LogRR" = type { [128 x %"struct.bucle_libm_rt::fputil::DyadicFloat"], [193 x %"struct.bucle_libm_rt::fputil::DyadicFloat"], [161 x %"struct.bucle_libm_rt::fputil::DyadicFloat"], [130 x %"struct.bucle_libm_rt::fputil::DyadicFloat"] }
+%"struct.bucle_libm_rt::math::range_reduction_double_internal::LargeRangeReduction" = type { i32, double, double, double, %"struct.bucle_libm_rt::NumberPair" }
+%"struct.bucle_libm_rt::internal::DigitBuffer.18" = type { [32 x i8], i64 }
+%"struct.bucle_libm_rt::BigInt.20" = type { %"struct.bucle_libm_rt::cpp::array.21" }
+%"struct.bucle_libm_rt::cpp::array.21" = type { [4 x i64] }
+
+$_ZNK13bucle_libm_rt4math31range_reduction_double_internal19LargeRangeReduction8accurateEv = comdat any
+
+$_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_ = comdat any
+
+$_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_ = comdat any
+
+$_ZNK13bucle_libm_rt6fputil11DyadicFloatILy128EE7fast_asIdLb0EvEET_v = comdat any
 
 $bucle_arc_registry = comdat any
 
 $bucle_arc_count = comdat any
+
+$_ZN13bucle_libm_rt4math31range_reduction_double_internal17SIN_K_PI_OVER_128E = comdat any
+
+$_ZZN13bucle_libm_rt6fputil7generic15quick_get_roundEvE1x = comdat any
+
+$_ZN13bucle_libm_rt4math12log_internal5LOG_2E = comdat any
+
+$_ZN13bucle_libm_rt4math12log_internal9LOG_TABLEE = comdat any
+
+$_ZN13bucle_libm_rt4math12log_internal10BIG_COEFFSE = comdat any
 
 @__bucle.src.6.values = local_unnamed_addr global ptr null
 @__bucle.src.5.other = local_unnamed_addr global ptr null
 @.str.lit.178 = private unnamed_addr constant [2 x i8] c"a\00", align 1
 @.str.lit.76 = private unnamed_addr constant [1 x i8] zeroinitializer, align 1
 @kBucharStringTypeId = internal unnamed_addr global i32 0, align 4
-@kBucharStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str.42, i64 24, ptr @buchar_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
-@.str.42 = private unnamed_addr constant [7 x i8] c"string\00", align 1
+@kBucharStringDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str.40, i64 24, ptr @buchar_string_arc_destructor, ptr null, ptr null, ptr null }, align 8
+@.str.40 = private unnamed_addr constant [7 x i8] c"string\00", align 1
 @kBucharDynArrayTypeId = internal unnamed_addr global i32 0, align 4
-@kBucharDynArrayDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str.67, i64 40, ptr @buchar_dynarray_arc_destructor, ptr null, ptr null, ptr null }, align 8
-@.str.67 = private unnamed_addr constant [9 x i8] c"dynarray\00", align 1
-@.str.2.69 = private unnamed_addr constant [16 x i8] c"dynarray index \00", align 1
-@.str.3.70 = private unnamed_addr constant [19 x i8] c" out of range [0, \00", align 1
-@.str.5.72 = private unnamed_addr constant [15 x i8] c"dynarray.clone\00", align 1
+@kBucharDynArrayDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str.63, i64 40, ptr @buchar_dynarray_arc_destructor, ptr null, ptr null, ptr null }, align 8
+@.str.63 = private unnamed_addr constant [9 x i8] c"dynarray\00", align 1
+@.str.2.65 = private unnamed_addr constant [16 x i8] c"dynarray index \00", align 1
+@.str.3.66 = private unnamed_addr constant [19 x i8] c" out of range [0, \00", align 1
+@.str.5.68 = private unnamed_addr constant [15 x i8] c"dynarray.clone\00", align 1
 @kBucharListTypeId = internal unnamed_addr global i32 0, align 4
-@kBucharListDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str.7.74, i64 40, ptr @buchar_list_arc_destructor, ptr null, ptr null, ptr null }, align 8
-@.str.7.74 = private unnamed_addr constant [5 x i8] c"list\00", align 1
-@.str.8.75 = private unnamed_addr constant [12 x i8] c"list index \00", align 1
-@.str.10.77 = private unnamed_addr constant [11 x i8] c"list.clone\00", align 1
-@.str.23.90 = private unnamed_addr constant [13 x i8] c"list.reserve\00", align 1
-@.str.113 = private unnamed_addr constant [34 x i8] c"runtime error: out of memory in '\00", align 1
-@.str.2.115 = private unnamed_addr constant [17 x i8] c"runtime error: '\00", align 1
-@.str.3.116 = private unnamed_addr constant [15 x i8] c"' cannot hold \00", align 1
-@.str.5.118 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
-@.str.6.119 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
+@kBucharListDesc = internal constant %struct.BucleArcTypeDesc { ptr @.str.7.70, i64 40, ptr @buchar_list_arc_destructor, ptr null, ptr null, ptr null }, align 8
+@.str.7.70 = private unnamed_addr constant [5 x i8] c"list\00", align 1
+@.str.8.71 = private unnamed_addr constant [12 x i8] c"list index \00", align 1
+@.str.10.73 = private unnamed_addr constant [11 x i8] c"list.clone\00", align 1
+@.str.23.86 = private unnamed_addr constant [13 x i8] c"list.reserve\00", align 1
+@.str.109 = private unnamed_addr constant [34 x i8] c"runtime error: out of memory in '\00", align 1
+@.str.2.111 = private unnamed_addr constant [17 x i8] c"runtime error: '\00", align 1
+@.str.3.112 = private unnamed_addr constant [15 x i8] c"' cannot hold \00", align 1
+@.str.5.114 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
+@.str.6.115 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
 @bucle_arc_registry = linkonce_odr local_unnamed_addr global [64 x ptr] zeroinitializer, comdat
 @bucle_arc_count = linkonce_odr local_unnamed_addr global i32 1, comdat
 @.bucle_arc_site = private unnamed_addr constant [18 x i8] c"ARC type registry\00", align 1
-@.str.1.136 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
-@.str.2.137 = private unnamed_addr constant [4 x i8] c"%+g\00", align 1
-@str.141 = private unnamed_addr constant [2 x i8] c")\00", align 1
-@str.142 = private unnamed_addr constant [2 x i8] c"'\00", align 1
-@str.143 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
+@.str.1.132 = private unnamed_addr constant [3 x i8] c"%g\00", align 1
+@.str.2.133 = private unnamed_addr constant [4 x i8] c"%+g\00", align 1
+@_ZN13bucle_libm_rt4math31range_reduction_double_internal17SIN_K_PI_OVER_128E = internal unnamed_addr constant [256 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" zeroinitializer, %"struct.bucle_libm_rt::NumberPair" { double 0xBBFB1D63091A0130, double 0x3F992155F7A3667E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC2912BD0D569A90, double 0x3FA91F65F10DD814 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC49A088A8BF6B2C, double 0x3FB2D52092CE19F6 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC3E2718D26ED688, double 0x3FB917A6BC29B42C }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C4A2704729AE56D, double 0x3FBF564E56A9730E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C513000A89A11E0, double 0x3FC2C8106E8E613A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C6531FF779DDAC6, double 0x3FC5E214448B3FC6 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC626D19B9FF8D82, double 0x3FC8F8B83C69A60B }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC1AF1439E521935, double 0x3FCC0B826A7E4F63 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC642DEEF11DA2C4, double 0x3FCF19F97B215F1B }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7824C20AB7AA9A, double 0x3FD111D262B1F677 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC75D28DA2C4612D, double 0x3FD294062ED59F06 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C70C97C4AFA2518, double 0x3FD4135C94176601 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC1EFDC0D58CF620, double 0x3FD58F9A75AB1FDD }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC744B19E0864C5D, double 0x3FD7088530FA459F }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC672CEDD3D5A610, double 0x3FD87DE2A6AEA963 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C66DA81290BDBAB, double 0x3FD9EF7943A8ED8A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C65B362CB974183, double 0x3FDB5D1009E15CC0 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C56850E59C37F8F, double 0x3FDCC66E9931C45E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C5E0D891D3C6841, double 0x3FDE2B5D3806F63B }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC32EC1FC1B776B8, double 0x3FDF8BA4DBF89ABA }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8A5A014347406C, double 0x3FE073879922FFEE }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8EF23B69ABE4F1, double 0x3FE11EB3541B4B23 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8B25DD267F6600, double 0x3FE1C73B39AE68C8 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC85DA743EF3770C, double 0x3FE26D054CDD12DF }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC6EFCC626F74A6F, double 0x3FE30FF7FCE17035 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7E3E25E3954964, double 0x3FE3AFFA292050B9 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C68076A2CFDC6B3, double 0x3FE44CF325091DD6 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C63C293EDCEB327, double 0x3FE4E6CABBE3E5E9 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC875720992BFBB2, double 0x3FE57D69348CECA0 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7251B352FF2A37, double 0x3FE610B7551D2CDF }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8BDD3413B26456, double 0x3FE6A09E667F3BCD }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C80D4EF0F1D915C, double 0x3FE72D0837EFFF96 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC70F537ACDF0AD7, double 0x3FE7B5DF226AAFAF }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC76F420F8EA3475, double 0x3FE83B0E0BFF976E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC82C5E12ED1336D, double 0x3FE8BC806B151741 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C83D419A920DF0B, double 0x3FE93A22499263FB }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC830EE286712474, double 0x3FE9B3E047F38741 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7128BB015DF175, double 0x3FEA29A7A0462782 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C39F630E8B6DAC8, double 0x3FEA9B66290EA1A3 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8926DA300FFCCE, double 0x3FEB090A58150200 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8BC69F324E6D61, double 0x3FEB728345196E3E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8825A732AC700A, double 0x3FEBD7C0AC6F952A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC76E0B1757C8D07, double 0x3FEC38B2F180BDB1 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC52FB761E946603, double 0x3FEC954B213411F5 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC5E7B6BB5AB58AE, double 0x3FECED7AF43CC773 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC84EF5295D25AF2, double 0x3FED4134D14DC93A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7457E610231AC2, double 0x3FED906BCF328D46 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C883C37C6107DB3, double 0x3FEDDB13B6CCC23C }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8014C76C126527, double 0x3FEE212104F686E5 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC616B56F2847754, double 0x3FEE6288EC48E112 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8760B1E2E3F81E, double 0x3FEE9F4156C62DDA }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7E82C791F59CC2, double 0x3FEED740E7684963 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C752C7ADC6B4989, double 0x3FEF0A7EFB9230D7 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7D7BAFB51F72E6, double 0x3FEF38F3AC64E589 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7562172A361FD3, double 0x3FEF6297CFF75CB0 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7AB256778FFCB6, double 0x3FEF8764FA714BA9 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC87A0A8CA13571F, double 0x3FEFA7557F08A517 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C81EC8668ECACEE, double 0x3FEFC26470E19FD3 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC887DF6378811C7, double 0x3FEFD88DA3D12526 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C6521ECD0C67E35, double 0x3FEFE9CDAD01883A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC6C57BC2E24AA15, double 0x3FEFF621E3796D7E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC81354D4556E4CB, double 0x3FEFFD886084CD0D }, %"struct.bucle_libm_rt::NumberPair" { double 0.000000e+00, double 1.000000e+00 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC81354D4556E4CB, double 0x3FEFFD886084CD0D }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC6C57BC2E24AA15, double 0x3FEFF621E3796D7E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C6521ECD0C67E35, double 0x3FEFE9CDAD01883A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC887DF6378811C7, double 0x3FEFD88DA3D12526 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C81EC8668ECACEE, double 0x3FEFC26470E19FD3 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC87A0A8CA13571F, double 0x3FEFA7557F08A517 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7AB256778FFCB6, double 0x3FEF8764FA714BA9 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7562172A361FD3, double 0x3FEF6297CFF75CB0 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7D7BAFB51F72E6, double 0x3FEF38F3AC64E589 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C752C7ADC6B4989, double 0x3FEF0A7EFB9230D7 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7E82C791F59CC2, double 0x3FEED740E7684963 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8760B1E2E3F81E, double 0x3FEE9F4156C62DDA }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC616B56F2847754, double 0x3FEE6288EC48E112 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8014C76C126527, double 0x3FEE212104F686E5 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C883C37C6107DB3, double 0x3FEDDB13B6CCC23C }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7457E610231AC2, double 0x3FED906BCF328D46 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC84EF5295D25AF2, double 0x3FED4134D14DC93A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC5E7B6BB5AB58AE, double 0x3FECED7AF43CC773 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC52FB761E946603, double 0x3FEC954B213411F5 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC76E0B1757C8D07, double 0x3FEC38B2F180BDB1 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8825A732AC700A, double 0x3FEBD7C0AC6F952A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8BC69F324E6D61, double 0x3FEB728345196E3E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8926DA300FFCCE, double 0x3FEB090A58150200 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C39F630E8B6DAC8, double 0x3FEA9B66290EA1A3 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7128BB015DF175, double 0x3FEA29A7A0462782 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC830EE286712474, double 0x3FE9B3E047F38741 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C83D419A920DF0B, double 0x3FE93A22499263FB }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC82C5E12ED1336D, double 0x3FE8BC806B151741 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC76F420F8EA3475, double 0x3FE83B0E0BFF976E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC70F537ACDF0AD7, double 0x3FE7B5DF226AAFAF }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C80D4EF0F1D915C, double 0x3FE72D0837EFFF96 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8BDD3413B26456, double 0x3FE6A09E667F3BCD }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7251B352FF2A37, double 0x3FE610B7551D2CDF }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC875720992BFBB2, double 0x3FE57D69348CECA0 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C63C293EDCEB327, double 0x3FE4E6CABBE3E5E9 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C68076A2CFDC6B3, double 0x3FE44CF325091DD6 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7E3E25E3954964, double 0x3FE3AFFA292050B9 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC6EFCC626F74A6F, double 0x3FE30FF7FCE17035 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC85DA743EF3770C, double 0x3FE26D054CDD12DF }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8B25DD267F6600, double 0x3FE1C73B39AE68C8 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8EF23B69ABE4F1, double 0x3FE11EB3541B4B23 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8A5A014347406C, double 0x3FE073879922FFEE }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC32EC1FC1B776B8, double 0x3FDF8BA4DBF89ABA }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C5E0D891D3C6841, double 0x3FDE2B5D3806F63B }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C56850E59C37F8F, double 0x3FDCC66E9931C45E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C65B362CB974183, double 0x3FDB5D1009E15CC0 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C66DA81290BDBAB, double 0x3FD9EF7943A8ED8A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC672CEDD3D5A610, double 0x3FD87DE2A6AEA963 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC744B19E0864C5D, double 0x3FD7088530FA459F }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC1EFDC0D58CF620, double 0x3FD58F9A75AB1FDD }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C70C97C4AFA2518, double 0x3FD4135C94176601 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC75D28DA2C4612D, double 0x3FD294062ED59F06 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7824C20AB7AA9A, double 0x3FD111D262B1F677 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC642DEEF11DA2C4, double 0x3FCF19F97B215F1B }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC1AF1439E521935, double 0x3FCC0B826A7E4F63 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC626D19B9FF8D82, double 0x3FC8F8B83C69A60B }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C6531FF779DDAC6, double 0x3FC5E214448B3FC6 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C513000A89A11E0, double 0x3FC2C8106E8E613A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C4A2704729AE56D, double 0x3FBF564E56A9730E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC3E2718D26ED688, double 0x3FB917A6BC29B42C }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC49A088A8BF6B2C, double 0x3FB2D52092CE19F6 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC2912BD0D569A90, double 0x3FA91F65F10DD814 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBBFB1D63091A0130, double 0x3F992155F7A3667E }, %"struct.bucle_libm_rt::NumberPair" zeroinitializer, %"struct.bucle_libm_rt::NumberPair" { double 0x3BFB1D63091A0130, double 0xBF992155F7A3667E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C2912BD0D569A90, double 0xBFA91F65F10DD814 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C49A088A8BF6B2C, double 0xBFB2D52092CE19F6 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C3E2718D26ED688, double 0xBFB917A6BC29B42C }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC4A2704729AE56D, double 0xBFBF564E56A9730E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC513000A89A11E0, double 0xBFC2C8106E8E613A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC6531FF779DDAC6, double 0xBFC5E214448B3FC6 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C626D19B9FF8D82, double 0xBFC8F8B83C69A60B }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C1AF1439E521935, double 0xBFCC0B826A7E4F63 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C642DEEF11DA2C4, double 0xBFCF19F97B215F1B }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7824C20AB7AA9A, double 0xBFD111D262B1F677 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C75D28DA2C4612D, double 0xBFD294062ED59F06 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC70C97C4AFA2518, double 0xBFD4135C94176601 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C1EFDC0D58CF620, double 0xBFD58F9A75AB1FDD }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C744B19E0864C5D, double 0xBFD7088530FA459F }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C672CEDD3D5A610, double 0xBFD87DE2A6AEA963 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC66DA81290BDBAB, double 0xBFD9EF7943A8ED8A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC65B362CB974183, double 0xBFDB5D1009E15CC0 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC56850E59C37F8F, double 0xBFDCC66E9931C45E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC5E0D891D3C6841, double 0xBFDE2B5D3806F63B }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C32EC1FC1B776B8, double 0xBFDF8BA4DBF89ABA }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8A5A014347406C, double 0xBFE073879922FFEE }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8EF23B69ABE4F1, double 0xBFE11EB3541B4B23 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8B25DD267F6600, double 0xBFE1C73B39AE68C8 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C85DA743EF3770C, double 0xBFE26D054CDD12DF }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C6EFCC626F74A6F, double 0xBFE30FF7FCE17035 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7E3E25E3954964, double 0xBFE3AFFA292050B9 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC68076A2CFDC6B3, double 0xBFE44CF325091DD6 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC63C293EDCEB327, double 0xBFE4E6CABBE3E5E9 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C875720992BFBB2, double 0xBFE57D69348CECA0 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7251B352FF2A37, double 0xBFE610B7551D2CDF }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8BDD3413B26456, double 0xBFE6A09E667F3BCD }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC80D4EF0F1D915C, double 0xBFE72D0837EFFF96 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C70F537ACDF0AD7, double 0xBFE7B5DF226AAFAF }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C76F420F8EA3475, double 0xBFE83B0E0BFF976E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C82C5E12ED1336D, double 0xBFE8BC806B151741 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC83D419A920DF0B, double 0xBFE93A22499263FB }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C830EE286712474, double 0xBFE9B3E047F38741 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7128BB015DF175, double 0xBFEA29A7A0462782 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC39F630E8B6DAC8, double 0xBFEA9B66290EA1A3 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8926DA300FFCCE, double 0xBFEB090A58150200 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8BC69F324E6D61, double 0xBFEB728345196E3E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8825A732AC700A, double 0xBFEBD7C0AC6F952A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C76E0B1757C8D07, double 0xBFEC38B2F180BDB1 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C52FB761E946603, double 0xBFEC954B213411F5 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C5E7B6BB5AB58AE, double 0xBFECED7AF43CC773 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C84EF5295D25AF2, double 0xBFED4134D14DC93A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7457E610231AC2, double 0xBFED906BCF328D46 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC883C37C6107DB3, double 0xBFEDDB13B6CCC23C }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8014C76C126527, double 0xBFEE212104F686E5 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C616B56F2847754, double 0xBFEE6288EC48E112 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8760B1E2E3F81E, double 0xBFEE9F4156C62DDA }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7E82C791F59CC2, double 0xBFEED740E7684963 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC752C7ADC6B4989, double 0xBFEF0A7EFB9230D7 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7D7BAFB51F72E6, double 0xBFEF38F3AC64E589 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7562172A361FD3, double 0xBFEF6297CFF75CB0 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7AB256778FFCB6, double 0xBFEF8764FA714BA9 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C87A0A8CA13571F, double 0xBFEFA7557F08A517 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC81EC8668ECACEE, double 0xBFEFC26470E19FD3 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C887DF6378811C7, double 0xBFEFD88DA3D12526 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC6521ECD0C67E35, double 0xBFEFE9CDAD01883A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C6C57BC2E24AA15, double 0xBFEFF621E3796D7E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C81354D4556E4CB, double 0xBFEFFD886084CD0D }, %"struct.bucle_libm_rt::NumberPair" { double 0.000000e+00, double -1.000000e+00 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C81354D4556E4CB, double 0xBFEFFD886084CD0D }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C6C57BC2E24AA15, double 0xBFEFF621E3796D7E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC6521ECD0C67E35, double 0xBFEFE9CDAD01883A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C887DF6378811C7, double 0xBFEFD88DA3D12526 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC81EC8668ECACEE, double 0xBFEFC26470E19FD3 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C87A0A8CA13571F, double 0xBFEFA7557F08A517 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7AB256778FFCB6, double 0xBFEF8764FA714BA9 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7562172A361FD3, double 0xBFEF6297CFF75CB0 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7D7BAFB51F72E6, double 0xBFEF38F3AC64E589 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC752C7ADC6B4989, double 0xBFEF0A7EFB9230D7 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7E82C791F59CC2, double 0xBFEED740E7684963 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8760B1E2E3F81E, double 0xBFEE9F4156C62DDA }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C616B56F2847754, double 0xBFEE6288EC48E112 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8014C76C126527, double 0xBFEE212104F686E5 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC883C37C6107DB3, double 0xBFEDDB13B6CCC23C }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7457E610231AC2, double 0xBFED906BCF328D46 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C84EF5295D25AF2, double 0xBFED4134D14DC93A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C5E7B6BB5AB58AE, double 0xBFECED7AF43CC773 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C52FB761E946603, double 0xBFEC954B213411F5 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C76E0B1757C8D07, double 0xBFEC38B2F180BDB1 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8825A732AC700A, double 0xBFEBD7C0AC6F952A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8BC69F324E6D61, double 0xBFEB728345196E3E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8926DA300FFCCE, double 0xBFEB090A58150200 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC39F630E8B6DAC8, double 0xBFEA9B66290EA1A3 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7128BB015DF175, double 0xBFEA29A7A0462782 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C830EE286712474, double 0xBFE9B3E047F38741 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC83D419A920DF0B, double 0xBFE93A22499263FB }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C82C5E12ED1336D, double 0xBFE8BC806B151741 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C76F420F8EA3475, double 0xBFE83B0E0BFF976E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C70F537ACDF0AD7, double 0xBFE7B5DF226AAFAF }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC80D4EF0F1D915C, double 0xBFE72D0837EFFF96 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8BDD3413B26456, double 0xBFE6A09E667F3BCD }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7251B352FF2A37, double 0xBFE610B7551D2CDF }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C875720992BFBB2, double 0xBFE57D69348CECA0 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC63C293EDCEB327, double 0xBFE4E6CABBE3E5E9 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC68076A2CFDC6B3, double 0xBFE44CF325091DD6 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7E3E25E3954964, double 0xBFE3AFFA292050B9 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C6EFCC626F74A6F, double 0xBFE30FF7FCE17035 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C85DA743EF3770C, double 0xBFE26D054CDD12DF }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8B25DD267F6600, double 0xBFE1C73B39AE68C8 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8EF23B69ABE4F1, double 0xBFE11EB3541B4B23 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8A5A014347406C, double 0xBFE073879922FFEE }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C32EC1FC1B776B8, double 0xBFDF8BA4DBF89ABA }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC5E0D891D3C6841, double 0xBFDE2B5D3806F63B }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC56850E59C37F8F, double 0xBFDCC66E9931C45E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC65B362CB974183, double 0xBFDB5D1009E15CC0 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC66DA81290BDBAB, double 0xBFD9EF7943A8ED8A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C672CEDD3D5A610, double 0xBFD87DE2A6AEA963 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C744B19E0864C5D, double 0xBFD7088530FA459F }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C1EFDC0D58CF620, double 0xBFD58F9A75AB1FDD }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC70C97C4AFA2518, double 0xBFD4135C94176601 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C75D28DA2C4612D, double 0xBFD294062ED59F06 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7824C20AB7AA9A, double 0xBFD111D262B1F677 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C642DEEF11DA2C4, double 0xBFCF19F97B215F1B }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C1AF1439E521935, double 0xBFCC0B826A7E4F63 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C626D19B9FF8D82, double 0xBFC8F8B83C69A60B }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC6531FF779DDAC6, double 0xBFC5E214448B3FC6 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC513000A89A11E0, double 0xBFC2C8106E8E613A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC4A2704729AE56D, double 0xBFBF564E56A9730E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C3E2718D26ED688, double 0xBFB917A6BC29B42C }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C49A088A8BF6B2C, double 0xBFB2D52092CE19F6 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C2912BD0D569A90, double 0xBFA91F65F10DD814 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3BFB1D63091A0130, double 0xBF992155F7A3667E }], comdat, align 16
+@_ZN13bucle_libm_rt4math31range_reduction_double_internalL24ONE_TWENTY_EIGHT_OVER_PIE = internal unnamed_addr constant [64 x [4 x double]] [[4 x double] [double 0x4040000000000014, double 0x3CE7CC1B727220A8, double 0x39A4FE13ABE8FA9C, double 0xB66911F924EB5336], [4 x double] [double 0x4040000000145F30, double 0x3CEB727220A94FE0, double 0x39A3ABE8FA9A6EE0, double 0x364B6C52B3278872], [4 x double] [double 0x404000145F306DC8, double 0x3D0C882A53F84EB0, double 0xB9A70565911F9250, double 0x3664ACC9E21C8210], [4 x double] [double 0x40445F306DC9C884, double 0xBD05AC07B1505C14, double 0xB9C96447E493AD4C, double 0xB67B0EF1BEF806BA], [4 x double] [double 0xC03F246C6EFAB580, double 0xBCEEC54170565910, double 0xB9AF924EB53361E0, double 0x366C820FF28B1D5F], [4 x double] [double 0x403391054A7F09D4, double 0x3CFF47D4D377036C, double 0x39B8A5664F10E410, double 0x365FE5163ABDEBBC], [4 x double] [double 0x401529FC2757D1F4, double 0x3CD34DDC0DB62958, double 0x39993C439041FE50, double 0x36563ABDEBBC561B], [4 x double] [double 0xBFEEC54170565910, double 0xBCAF924EB53361E0, double 0x396C820FF28B1D60, double 0xB620A21D4F246DC9], [4 x double] [double 0xC04505C1596447E4, double 0xBCF275A99B0EF1C0, double 0x39B07F9458EAF7B0, double 0xB670EA79236E4717], [4 x double] [double 0xC00596447E493AD4, double 0xBCB9B0EF1BEF806C, double 0x39563ABDEBBC561C, double 0xB601B7238B7B645A], [4 x double] [double 0x404BB81B6C52B328, double 0xBCEDE37DF00D74E4, double 0x39A5EF5DE2B0DB94, double 0xB66C8E2DED916900], [4 x double] [double 0x404B6C52B3278874, double 0xBD0F7C035D38A844, double 0x39C778AC36E48DC8, double 0xB676F6C8B47FE6DB], [4 x double] [double 0x4042B32788720840, double 0xBCDAE9C5421443A8, double 0xB99E48DB91C5BDB4, double 0x365D2E006492EEA1], [4 x double] [double 0xC048778DF7C035D4, double 0x3CED5EF5DE2B0DB8, double 0x39A2371D2126E970, double 0x35F924BBA8274648], [4 x double] [double 0xC03BEF806BA71508, double 0xBCD443A9E48DB91C, double 0xB976F6C8B47FE6DC, double 0x36277504E8C90E7F], [4 x double] [double 0xBFDAE9C5421443A8, double 0xBC9E48DB91C5BDB4, double 0x395D2E006492EEA0, double 0x3603A32439FC3BD6], [4 x double] [double 0xC0438A84288753C8, double 0xBD01B7238B7B645C, double 0x39CC00C925DD413C, double 0xB68CDBC603C429C7], [4 x double] [double 0xC020A21D4F246DC8, double 0xBCDC5BDB22D1FF9C, double 0x39825DD413A32438, double 0x364FC3BD63962535], [4 x double] [double 0xC02D4F246DC8E2E0, double 0x3CE26E9700324978, double 0xB995F62E6DE301E4, double 0x365EB1CB129A73EF], [4 x double] [double 0xC03236E4716F6C8C, double 0x3CE7003249775050, double 0xB9A736F180F10A70, double 0xB66A76B2C608BBEE], [4 x double] [double 0x403B8E909374B800, double 0x3CF924BBA8274648, double 0x399CFE1DEB1CB128, double 0x365A73EE88235F53], [4 x double] [double 0x40309374B801924C, double 0xBCD15F62E6DE3020, double 0x399DEB1CB129A740, double 0xB65177DCA0AD144C], [4 x double] [double 0xC0268FFCDB688AFC, double 0x3CDD1921CFE1DEB0, double 0x399CB129A73EE884, double 0xB65CA0AD144BB7B1], [4 x double] [double 0x3FF924BBA8274648, double 0x3C9CFE1DEB1CB128, double 0x395A73EE88235F54, double 0xB61144BB7B166390], [4 x double] [double 0xC04A22BEC5CDBC60, double 0xBCDE214E34ED658C, double 0xB95177DCA0AD144C, double 0x35F213A671C09AD1], [4 x double] [double 0x4003A32439FC3BD8, double 0xBCCC69DACB1822F0, double 0x3961AFA975DA2428, double 0xB616638FD94BA082], [4 x double] [double 0xC03B78C0788538D4, double 0x3CD29A73EE882360, double 0xB985A28976F62CC8, double 0x363C09AD17DF904E], [4 x double] [double 0x404FC3BD63962534, double 0x3CFCFBA208D7D4BC, double 0xB9B12EDEC598E3F8, double 0x367AD17DF904E647], [4 x double] [double 0xC014E34ED658C118, double 0x3CC046BEA5D76890, double 0x3973A671C09AD17C, double 0x363F904E64758E61], [4 x double] [double 0x40462534E7DD1048, double 0xBD0415A28976F62C, double 0xB9B8E3F652E82070, double 0x3653991D63983534], [4 x double] [double 0xC0363045DF7282B4, double 0xBCD44BB7B16638FC, double 0xB9994BA081BEC670, double 0x365D639835339F4A], [4 x double] [double 0x404D1046BEA5D768, double 0x3CF213A671C09AD0, double 0x39B7DF904E647590, double 0xB679F2B3182D8DEF], [4 x double] [double 0x402AFA975DA24274, double 0x3CD9C7026B45F7E4, double 0x3953991D63983534, double 0xB5F82D8DEE81D108], [4 x double] [double 0xC04A28976F62CC70, double 0xBD0FB29741037D8C, double 0xB9BB8A719F2B3184, double 0x367272117E2EF7E5], [4 x double] [double 0xC0476F62CC71FB28, double 0xBD0741037D8CDC54, double 0x39ACC1A99CFA4E44, double 0xB66D03A21036BE27], [4 x double] [double 0x404D338E04D68BF0, double 0xBCDBEC66E29C67CC, double 0x399339F49C845F8C, double 0xB63081B5F13801DA], [4 x double] [double 0x403C09AD17DF9050, double 0xBCF9B8A719F2B318, double 0xB986C6F740E8840C, double 0xB64AF89C00ED0004], [4 x double] [double 0x40468BEFC827323C, double 0xBD038CF9598C16C8, double 0x39C08BF177BF2508, double 0xB673801DA00087EA], [4 x double] [double 0xC04037D8CDC538D0, double 0x3CEA99CFA4E422FC, double 0x39877BF250763FF0, double 0x3642FFFBC0B301FE], [4 x double] [double 0xC048CDC538CF9598, double 0xBCF82D8DEE81D108, double 0xB97B5F13801DA000, double 0xB620FD33F8086877], [4 x double] [double 0xC024E33E566305B0, double 0xBCEBDD03A21036C0, double 0x39AD8FFC4BFFEF04, double 0xB6633F80868773A5], [4 x double] [double 0xC03F2B3182D8DEE8, double 0xBCBD1081B5F13800, double 0xB97DA00087E99FC0, double 0xB610D0EE74A5F593], [4 x double] [double 0xC048C16C6F740E88, double 0xBCE036BE27003B40, double 0xB920FD33F8086878, double 0x35D8B5A0A6D1F6D3], [4 x double] [double 0x4043908BF177BF24, double 0x3D00763FF12FFFBC, double 0x3976603FBCBC462C, double 0x3636829B47DB4DA0], [4 x double] [double 0x4037E2EF7E4A0EC8, double 0xBC7DA00087E99FC0, double 0xB910D0EE74A5F594, double 0x35D1F6D367ECF27D], [4 x double] [double 0xC03081B5F13801DC, double 0x3CFFFF7816603FBC, double 0x39A788C5AD053690, double 0xB6425930261B069F], [4 x double] [double 0xC04AF89C00ED0004, double 0xBCDFA67F010D0EE8, double 0x3986B414DA3EDA6C, double 0x363FB3C9F2C26DD4], [4 x double] [double 0xC04C00ED00043F4C, double 0xBCFFC04343B9D298, double 0x3984DA3EDA6CFDA0, double 0xB64B069EC9161738], [4 x double] [double 0x4042FFFBC0B301FC, double 0x3D0E5E2316B414DC, double 0xB9CC125930261B08, double 0x3686136E9E8C7ECD], [4 x double] [double 0xC020FD33F8086878, double 0x3CD8B5A0A6D1F6D4, double 0xB9830261B069EC90, double 0xB6461738132C3403], [4 x double] [double 0xC039FC04343B9D28, double 0xBCF7D64B824B2604, double 0xB9A86C1A7B24585C, double 0xB65C09961A015D29], [4 x double] [double 0xC010D0EE74A5F594, double 0x3CD1F6D367ECF27C, double 0x3986136E9E8C7ECC, double 0x3643CBFD45AEA4F7], [4 x double] [double 0xC04DCE94BEB25C14, double 0x3D0A6CFD9E4F9614, double 0xB9B22C2E70265868, double 0xB615D28AD8453814], [4 x double] [double 0xC044BEB25C125930, double 0xBCD30D834F648B0C, double 0x3978FD9A797FA8B4, double 0x363D49EEB1FAF97C], [4 x double] [double 0x403B47DB4D9FB3C8, double 0x3CFF2C26DD3D18FC, double 0x39B9A797FA8B5D48, double 0x367EEB1FAF97C5ED], [4 x double] [double 0xC0425930261B06A0, double 0x3D036E9E8C7ECD3C, double 0x39B7FA8B5D49EEB0, double 0x367FAF97C5ECF41D], [4 x double] [double 0x403FB3C9F2C26DD4, double 0xBCC738132C3402BC, double 0x398AEA4F758FD7CC, double 0xB60D0985F18C10EB], [4 x double] [double 0xC04B069EC9161738, double 0xBCC32C3402BA515C, double 0x397EEB1FAF97C5EC, double 0x362E839CFBC52949], [4 x double] [double 0xC04EC9161738132C, double 0xBCDA015D28AD8454, double 0x397FAF97C5ECF41C, double 0x362CFBC529497536], [4 x double] [double 0xC0461738132C3404, double 0x3D045AEA4F758FD8, double 0xB99A0E84C2F8C608, double 0xB63D6B5B45650128], [4 x double] [double 0x402FB34F2FF516BC, double 0xBCE6C229C0A0D074, double 0xB9730BE31821D6B4, double 0xB63B4565012813B8], [4 x double] [double 0x4043CBFD45AEA4F8, double 0xBCF4E050683A130C, double 0x397CE7DE294A4BA8, double 0x363AFED7EC47E357], [4 x double] [double 0xC015D28AD8453814, double 0xBC9A0E84C2F8C608, double 0xB93D6B5B45650128, double 0xB5B3B81CA8BDEA7F], [4 x double] [double 0xC0415B08A7028340, double 0xBD0D0985F18C10EC, double 0x39B4A4BA9AFED7EC, double 0x3651F8D5D0856033]], align 16
+@__const._ZNK13bucle_libm_rt4math31range_reduction_double_internal19LargeRangeReduction8accurateEv.PI_OVER_128_F128 = private unnamed_addr constant %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -133, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4267615245585081135, i64 -3958705157555305932] } } }, align 8
+@__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS = private unnamed_addr constant [7 x %"struct.bucle_libm_rt::fputil::DyadicFloat"] [%"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -127, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 0, i64 -9223372036854775808] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6148914691236517205, i64 -6148914691236517206] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -134, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8608480567731124087, i64 -8608480567731124088] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -140, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 58561092297490640, i64 -3455104445551947763] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -146, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6200968995500953330, i64 -5120842182013903747] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -153, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4197114891794091792, i64 -2940240054281888641] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -160, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2024806264520058526, i64 -5723458724435571739] } } }], align 16
+@__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS = private unnamed_addr constant [7 x %"struct.bucle_libm_rt::fputil::DyadicFloat"] [%"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -127, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 0, i64 -9223372036854775808] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 0, i64 -9223372036854775808] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -132, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6148914691236517205, i64 -6148914691236517206] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6968769983401386166, i64 -5329059399071648245] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 58561092297490640, i64 -3455104445551947763] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -149, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8650124011142672987, i64 -7786022560353033321] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -156, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2798076594529394528, i64 -8109074727424442966] } } }], align 16
+@_ZN13bucle_libm_rt4math31range_reduction_double_internalL22SIN_K_PI_OVER_128_F128E = internal unnamed_addr constant [65 x %"struct.bucle_libm_rt::fputil::DyadicFloat"] [%"struct.bucle_libm_rt::fputil::DyadicFloat" zeroinitializer, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -133, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4235092514175922388, i64 -3960159695578861623] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -132, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7644743042569359729, i64 -3964522783949414601] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -615458190766885436, i64 -7590530652771996059] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4091119449552227447, i64 -3981967253739315442] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8090481084352399927, i64 -382116895390142046] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2966074853671422, i64 -7619946033341411053] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4606887454819086605, i64 -5831983240432438618] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6685804814532401232, i64 -4051619107753142862] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1061831011681862605, i64 -2279926060084946971] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4765332098224642445, i64 -517971299071896198] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7475598294795402490, i64 -8606780117043922172] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5887427971829205164, i64 -7737129774044664507] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3425373739989322763, i64 -6873930502241252839] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -9142424644262823874, i64 -6017702260597921808] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7150608766173584456, i64 -5168960808991001226] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3540606273659460663, i64 -4328217397534452083] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6335842581201722652, i64 -3495978458621914771] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3903698885296402480, i64 -2672745301870771877] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2914618528457478605, i64 -1859013812151979852] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7802743516694253342, i64 -1055274150887565072] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2864426325531211985, i64 -262010460795711526] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4623060363363480897, i64 -8963222323985421132] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5146828758499932084, i64 -8577779899608525791] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4925583476696725401, i64 -8198282170225769628] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5658736024626282130, i64 -7824957731078998716] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1859643897723463110, i64 -7458031458850855160] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2135206137866703256, i64 -7097724376207472157] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4274311794150482766, i64 -6744253518662684480] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1486027853416130723, i64 -6397831803843950434] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2012223379129608524, i64 -6058667903238734571] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1960525931960025902, i64 -5726966116498606374] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6448461645324402335, i64 -5402926248376769404] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7070119585620691749, i64 -5086743488373149158] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6015346685892530851, i64 -4778608293159536912] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4760180163081008169, i64 -4478706271855612272] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4889261961858462315, i64 -4187218074224949849] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8992241378810842587, i64 -3904319281858356614] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2571328730823238826, i64 -3630180302410087010] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8381174858623217554, i64 -3364966266950643987] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -706809269444919703, i64 -3108836930497996775] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2646425533725111460, i64 -2861946575787131685] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3177771339358028796, i64 -2624443920335901561] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5411543833844625005, i64 -2396472026863153925] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -799203978883868656, i64 -2178168217113098607] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1308161200889352541, i64 -1969663989137823820] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1319881600599107887, i64 -1771084938087786618] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1561981287876913187, i64 -1582550680557990558] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9106562333884113281, i64 -1404174782535421627] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8721007305662615525, i64 -1236064690991144185] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7427136944769364758, i64 -1078321669158263299] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6536856265327552862, i64 -931040735534739596] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1602257268029987013, i64 -794310606647799060] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3204627080388017187, i64 -668213643614414360] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4058369210235448901, i64 -552825802530047662] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4973291241423448448, i64 -448216588715538904] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2410168391851209263, i64 -354449014849699498] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2695255942028334953, i64 -271579563012830805] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1520319376071480386, i64 -199658150664030965] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8012715633588931345, i64 -138728100572784067] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4699804169268554223, i64 -88826114722943760] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1109721915849409930, i64 -49982252204830551] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4764402525700441406, i64 -22219911108759779] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6221535020768958258, i64 -5555814430906919] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -127, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 0, i64 -9223372036854775808] } } }], align 16
+@_ZN13bucle_libm_rt13atan_internalL6ATAN_IE = internal unnamed_addr constant [65 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" zeroinitializer, %"struct.bucle_libm_rt::NumberPair" { double 0xBC2220C39D4DFF50, double 0x3F8FFF555BBB729B }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC35EC431444912C, double 0x3F9FFD55BBA97625 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC086EF8F794F105, double 0x3FA7FB818430DA2A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC3C934D86D23F1D, double 0x3FAFF55BB72CFDEA }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C5AC4CE285DF847, double 0x3FB3F59F0E7C559D }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC5CFB654C0C3D98, double 0x3FB7EE182602F10F }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C5F7B8F29A05987, double 0x3FBBE39EBE6F07C3 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC4CD37686760C17, double 0x3FBFD5BA9AAC2F6E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC4B485914DACF8C, double 0x3FC1E1FAFB043727 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C661A3B0CE9281B, double 0x3FC3D6EEE8C6626C }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC5054AB2C010F3D, double 0x3FC5C9811E3EC26A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C5347B0B4F881CA, double 0x3FC7B97B4BCE5B02 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C4CF601E7B4348E, double 0x3FC9A6A8E96C8626 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C217B10D2E0E5AB, double 0x3FCB90D7529260A2 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C6C648D1534597E, double 0x3FCD77D5DF205736 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C68AB6E3CF7AFBD, double 0x3FCF5B75F92C80DD }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C762E47390CB865, double 0x3FD09DC597D86362 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C630CA4748B1BF9, double 0x3FD18BF5A30BF178 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7077CDD36DFC81, double 0x3FD278372057EF46 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC6963A544B672D8, double 0x3FD362773707EBCC }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC75D5E43C55B3BA, double 0x3FD44AA436C2AF0A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC62566480884082, double 0x3FD530AD9951CD4A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7A725715711F00, double 0x3FD614840309CFE2 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7C63AAE6F6E918, double 0x3FD6F61941E4DEF1 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C769C885C2B249A, double 0x3FD7D5604B63B3F7 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7B6D0BA3748FA8, double 0x3FD8B24D394A1B25 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C79E6C988FD0A77, double 0x3FD98CD5454D6B18 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC724DEC1B50B7FF, double 0x3FDA64EEC3CC23FD }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7AE187B1CA5040, double 0x3FDB3A911DA65C6C }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7CC1CE70934C34, double 0x3FDC0DB4C94EC9F0 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7A2CFA4418F1AD, double 0x3FDCDE53432C1351 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7A2B7F222F65E2, double 0x3FDDAC670561BB4F }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C70E53DC1BF3435, double 0x3FDE77EB7F175A34 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC6A3992DC382A23, double 0x3FDF40DD0B541418 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8B32C949C9D593, double 0x3FE0039C73C1A40C }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7D5B495F6349E6, double 0x3FE0657E94DB30D0 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C5974FA13B5404F, double 0x3FE0C6145B5B43DA }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC52BDAEE1C0EE35, double 0x3FE1255D9BFBD2A9 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8C621CEC00C301, double 0x3FE1835A88BE7C13 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC5928DF287A668F, double 0x3FE1E00BABDEFEB4 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C6C421C9F38224E, double 0x3FE23B71E2CC9E6A }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC709E73B0C6C087, double 0x3FE2958E59308E31 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8C5D5E9FF0CF8D, double 0x3FE2EE628406CBCA }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C81021137C71102, double 0x3FE345F01CCE37BB }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC82304331D8BF46, double 0x3FE39C391CD4171A }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C7ECF8B492644F0, double 0x3FE3F13FB89E96F4 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7F76D0163F79C8, double 0x3FE445065B795B56 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C72419A87F2A458, double 0x3FE4978FA3269EE1 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C84A33DBEB3796C, double 0x3FE4E8DE5BB6EC04 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC81BB74ABDA520C, double 0x3FE538F57B89061F }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC75E5C9D8C5A950, double 0x3FE587D81F732FBB }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C60028E4BC5E7CA, double 0x3FE5D58987169B18 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC62B785350EE8C1, double 0x3FE6220D115D7B8E }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC76EA6FEBE8BBBA, double 0x3FE66D663923E087 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC8A80386188C50E, double 0x3FE6B798920B3D99 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC78C34D25AADEF6, double 0x3FE700A7C5784634 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C47B2A6165884A1, double 0x3FE748978FBA8E0F }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8406A089803740, double 0x3FE78F6BBD5D315E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C8560821E2F3AA9, double 0x3FE7D528289FA093 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7BF76229D3B917, double 0x3FE819D0B7158A4D }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C66B66E7FC8B8C3, double 0x3FE85D69576CC2C5 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC855B9A5E177A1B, double 0x3FE89FF5FF57F1F8 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC7EC182AB042F61, double 0x3FE8E17AA99CC05E }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C81A62633145C07, double 0x3FE921FB54442D18 }], align 16
+@__const._ZN13bucle_libm_rt4mathL5atan2Edd.CONST_ADJ = private unnamed_addr constant [2 x [2 x [2 x %"struct.bucle_libm_rt::NumberPair"]]] [[2 x [2 x %"struct.bucle_libm_rt::NumberPair"]] [[2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" zeroinitializer, %"struct.bucle_libm_rt::NumberPair" { double 0xBC91A62633145C07, double 0xBFF921FB54442D18 }], [2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" { double -0.000000e+00, double -0.000000e+00 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBC91A62633145C07, double 0xBFF921FB54442D18 }]], [2 x [2 x %"struct.bucle_libm_rt::NumberPair"]] [[2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" { double 0xBCA1A62633145C07, double 0xC00921FB54442D18 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C91A62633145C07, double 0x3FF921FB54442D18 }], [2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" { double 0xBCA1A62633145C07, double 0xC00921FB54442D18 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C91A62633145C07, double 0x3FF921FB54442D18 }]]], align 16
+@__const._ZN13bucle_libm_rt4mathL5atan2Edd.EXCEPTS = private unnamed_addr constant [3 x [3 x [2 x %"struct.bucle_libm_rt::NumberPair"]]] [[3 x [2 x %"struct.bucle_libm_rt::NumberPair"]] [[2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" zeroinitializer, %"struct.bucle_libm_rt::NumberPair" { double 0x3CA1A62633145C07, double 0x400921FB54442D18 }], [2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" zeroinitializer, %"struct.bucle_libm_rt::NumberPair" { double 0x3CA1A62633145C07, double 0x400921FB54442D18 }], [2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" zeroinitializer, %"struct.bucle_libm_rt::NumberPair" { double 0x3CA1A62633145C07, double 0x400921FB54442D18 }]], [3 x [2 x %"struct.bucle_libm_rt::NumberPair"]] [[2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" { double 0x3C91A62633145C07, double 0x3FF921FB54442D18 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C91A62633145C07, double 0x3FF921FB54442D18 }], [2 x %"struct.bucle_libm_rt::NumberPair"] zeroinitializer, [2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" zeroinitializer, %"struct.bucle_libm_rt::NumberPair" { double 0x3CA1A62633145C07, double 0x400921FB54442D18 }]], [3 x [2 x %"struct.bucle_libm_rt::NumberPair"]] [[2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" { double 0x3C91A62633145C07, double 0x3FF921FB54442D18 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C91A62633145C07, double 0x3FF921FB54442D18 }], [2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" { double 0x3C91A62633145C07, double 0x3FF921FB54442D18 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C91A62633145C07, double 0x3FF921FB54442D18 }], [2 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" { double 0x3C81A62633145C07, double 0x3FE921FB54442D18 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3C9A79394C9E8A0A, double 0x4002D97C7F3321D2 }]]], align 16
+@_ZN13bucle_libm_rtL9EXP2_MID1E = internal unnamed_addr constant [64 x %"struct.bucle_libm_rt::fputil::TripleDouble"] [%"struct.bucle_libm_rt::fputil::TripleDouble" { double 0.000000e+00, double 0.000000e+00, double 1.000000e+00 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB919085B0A3D74D5, double 0xBC719083535B085D, double 0x3FF02C9A3E778061 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39105FF94F8D257E, double 0x3C8D73E2A475B465, double 0x3FF059B0D3158574 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39015820D96B414F, double 0x3C6186BE4BB284FF, double 0x3FF0874518759BC8 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB9367C9BD6EBF74C, double 0x3C98A62E4ADC610B, double 0x3FF0B5586CF9890F }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8E5AA76994E9DDB, double 0x3C403A1727C57B53, double 0x3FF0E3EC32D3D1A2 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3929D58B988F562D, double 0xBC96C51039449B3A, double 0x3FF11301D0125B51 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB932FE7BB4C76416, double 0xBC932FBF9AF1369E, double 0x3FF1429AAEA92DE0 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3924F2406AA13FF0, double 0xBC819041B9D78A76, double 0x3FF172B83C7D517B }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390AD36183926AE8, double 0x3C8E5B4C7B4968E4, double 0x3FF1A35BEB6FCB75 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x391EA62D0881B918, double 0x3C9E016E00A2643C, double 0x3FF1D4873168B9AA }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90781DBC16F1EA4, double 0x3C8DC775814A8495, double 0x3FF2063B88628CD6 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB924D89F9AF532E0, double 0x3C99B07EB6C70573, double 0x3FF2387A6E756238 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x391277393A461B77, double 0x3C82BD339940E9D9, double 0x3FF26B4565E27CDD }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390DE54485604690, double 0x3C8612E8AFAD1255, double 0x3FF29E9DF51FDEE1 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB91EE9D8F8CB9307, double 0x3C90024754DB41D5, double 0x3FF2D285A6E4030B }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3917B7B2F09CD0D9, double 0x3C86F46AD23182E4, double 0x3FF306FE0A31B715 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB93406A2EA6CFC6B, double 0x3C932721843659A6, double 0x3FF33C08B26416FF }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39387E3E12516BFA, double 0xBC963AEABF42EAE2, double 0x3FF371A7373AA9CB }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3909B0B1FF17C296, double 0xBC75E436D661F5E3, double 0x3FF3A7DB34E59FF7 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92808BA68FA8FB7, double 0x3C8ADA0911F09EBC, double 0x3FF3DEA64C123422 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8D32B43EAFC6518, double 0xBC5EF3691C309278, double 0x3FF4160A21F72E2A }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8D0AC312DE3D922, double 0x3C489B7A04EF80D0, double 0x3FF44E086061892D }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390E1EEBAE743AC0, double 0x3C73C1A3B69062F0, double 0x3FF486A2B5C13CD0 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38EC06C7745C2B39, double 0x3C7D4397AFEC42E2, double 0x3FF4BFDAD5362A27 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8F1AA1FD7B685CD, double 0xBC94B309D25957E3, double 0x3FF4F9B2769D2CA7 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390FA733951F214C, double 0xBC807ABE1DB13CAD, double 0x3FF5342B569D4F82 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90FF86852A613FF, double 0x3C99BB2C011D93AD, double 0x3FF56F4736B527DA }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92744EE506FDAFE, double 0x3C96324C054647AD, double 0x3FF5AB07DD485429 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB9395F9AB75FA7D6, double 0x3C9BA6F93080E65E, double 0x3FF5E76F15AD2148 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3905D8E757CFB991, double 0xBC9383C17E40B497, double 0x3FF6247EB03A5585 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3934A337F4DC0A3B, double 0xBC9BB60987591C34, double 0x3FF6623882552225 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39357D3E3ADEC175, double 0xBC9BDD3413B26456, double 0x3FF6A09E667F3BCD }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38CA59F88ABBE778, double 0xBC6BBE3A683C88AB, double 0x3FF6DFB23C651A2F }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92269796953A4C3, double 0xBC816E4786887A99, double 0x3FF71F75E8EC5F74 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB938F8E7FA19E5E8, double 0xBC90245957316DD3, double 0x3FF75FEB564267C9 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8E4217A932D10D4, double 0xBC841577EE04992F, double 0x3FF7A11473EB0187 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38F70A1427F8FCDF, double 0x3C705D02BA15797E, double 0x3FF7E2F336CF4E62 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38F0F6AD65CBBAC1, double 0xBC9D4C1DD41532D8, double 0x3FF82589994CCE13 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92F16F65181D921, double 0xBC9FC6F89BD4F6BA, double 0x3FF868D99B4492ED }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB9130644A7836333, double 0x3C96E9F156864B27, double 0x3FF8ACE5422AA0DB }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38D3BF26D2B85163, double 0x3C85CC13A2E3976C, double 0x3FF8F1AE99157736 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390697E257AC0DB2, double 0xBC675FC781B57EBC, double 0x3FF93737B0CDC5E5 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3937EDB9D7144B6F, double 0xBC9D185B7C1B85D1, double 0x3FF97D829FDE4E50 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3916376B7943085C, double 0x3C7C7C46B071F2BE, double 0x3FF9C49182A3F090 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x392354084551B4FB, double 0xBC9359495D1CD533, double 0x3FFA0C667B5DE565 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90BFD7ADFD63F48, double 0xBC9D2F6EDB8D41E1, double 0x3FFA5503B23E255D }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3928B16AE39E8CB9, double 0x3C90FAC90EF7FD31, double 0x3FFA9E6B5579FDBF }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x393A7FBC3AE675EA, double 0x3C97A1CD345DCC81, double 0x3FFAE89F995AD3AD }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3902BABC0EDDA4D9, double 0xBC62805E3084D708, double 0x3FFB33A2B84F15FB }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390AA64481E1AB72, double 0xBC75584F7E54AC3B, double 0x3FFB7F76F2FB5E47 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3929A164050E1258, double 0x3C823DD07A2D9E84, double 0x3FFBCC1E904BC1D2 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39199E51125928DA, double 0x3C811065895048DD, double 0x3FFC199BDD85529C }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92FC44C329D5CB2, double 0x3C92884DFF483CAD, double 0x3FFC67F12E57D14B }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x391D8765566B032E, double 0x3C7503CBD1E949DB, double 0x3FFCB720DCEF9069 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB93E7044039DA0F6, double 0xBC9CBC3743797A9C, double 0x3FFD072D4A07897C }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90AB053B05531FC, double 0x3C82ED02D75B3707, double 0x3FFD5818DCFBA487 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3937F6246F0EC615, double 0x3C9C2300696DB532, double 0x3FFDA9E603DB3285 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x393B7225A944EFD6, double 0xBC91A5CD4F184B5C, double 0x3FFDFC97337B9B5F }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3921E92CB3C2D278, double 0x3C839E8980A9CC8F, double 0x3FFE502EE78B3FF6 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92FC0F242BBF3DE, double 0xBC9E9C23179C2893, double 0x3FFEA4AFA2A490DA }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x393F6DD5D229FF69, double 0x3C9DC7F486A4B6B0, double 0x3FFEFA1BEE615A27 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB914019BFFC80EF3, double 0x3C99D3E12DD8A18B, double 0x3FFF50765B6E4540 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38FDC060C36F7651, double 0x3C874853F3A5931E, double 0x3FFFA7C1819E90D8 }], align 16
+@_ZN13bucle_libm_rtL9EXP2_MID2E = internal unnamed_addr constant [64 x %"struct.bucle_libm_rt::fputil::TripleDouble"] [%"struct.bucle_libm_rt::fputil::TripleDouble" { double 0.000000e+00, double 0.000000e+00, double 1.000000e+00 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39339726694630E3, double 0x3C9AE8E38C59C72A, double 0x3FF000B175EFFDC7 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38FE5E06DDD31156, double 0xBC57B5D0D58EA8F4, double 0x3FF00162F3904052 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3905A0768B51F609, double 0x3C94115CB6B16A8E, double 0x3FF0021478E11CE6 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390D008403605217, double 0xBC8D7C96F201BB2F, double 0x3FF002C605E2E8CF }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39289BC16F765708, double 0x3C984711D4C35E9F, double 0x3FF003779A95F959 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB924535B7F8C1E2D, double 0xBC80484245243777, double 0x3FF0042936FAA3D8 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB938BA92F6B25456, double 0xBC94B237DA2025F9, double 0x3FF004DADB113DA0 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8E30C72E81F4294, double 0xBC75E00E62D6B30D, double 0x3FF0058C86DA1C0A }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB9134A5384E6F0B9, double 0x3C9A1D6CEDBB9481, double 0x3FF0063E3A559473 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x393F8D0580865D2E, double 0xBC94ACF197A00142, double 0x3FF006EFF583FC3D }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90002BCB3AE9A99, double 0xBC6EAF2EA42391A5, double 0x3FF007A1B865A8CA }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390C3C5AEDEE9851, double 0x3C7DA93F90835F75, double 0x3FF0085382FAEF83 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3927217851D1EC6E, double 0xBC86A79084AB093C, double 0x3FF00905554425D4 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB9180CBCA335A7C3, double 0x3C986364F8FBE8F8, double 0x3FF009B72F41A12B }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB91706BD4EB22595, double 0xBC882E8E14E3110E, double 0x3FF00A6910F3B6FD }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90B55DD523F3C08, double 0xBC84F6B2A7609F71, double 0x3FF00B1AFA5ABCBF }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39190A1E207CCED1, double 0xBC7E1A258EA8F71B, double 0x3FF00BCCEB7707EC }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39178D0472DB37C5, double 0x3C74362CA5BC26F1, double 0x3FF00C7EE448EE02 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92BCD4DB3CB52FE, double 0x3C9095A56C919D02, double 0x3FF00D30E4D0C483 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8FCF1B131575EC2, double 0xBC6406AC4E81A645, double 0x3FF00DE2ED0EE0F5 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8F6AAA1FA7FF913, double 0x3C9B5A6902767E09, double 0x3FF00E94FD0398E0 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39168F236DFF3218, double 0xBC991B2060859321, double 0x3FF00F4714AF41D3 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92E8BB58067E60A, double 0x3C8427068AB22306, double 0x3FF00FF93412315C }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x393D4CD5E1D71FDF, double 0x3C9C1D0660524E08, double 0x3FF010AB5B2CBD11 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x393E4ECF350EBE88, double 0xBC9E7BDFB3204BE8, double 0x3FF0115D89FF3A8B }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3926A2AA2C89C4F8, double 0x3C8843AA8B9CBBC6, double 0x3FF0120FC089FF63 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3911CA368A20ED05, double 0xBC734104EE7EDAE9, double 0x3FF012C1FECD613B }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38DEDB1095D925CF, double 0xBC72B6AEB6176892, double 0x3FF0137444C9B5B5 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90488C78EDED75F, double 0x3C7A8CD33B8A1BB3, double 0x3FF01426927F5278 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8E7480F5EA1B3C9, double 0x3C72EDC08E5DA99A, double 0x3FF014D8E7EE8D2F }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90AE45989A04DD5, double 0x3C857BA2DC7E0C73, double 0x3FF0158B4517BB88 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x392BF48007D80987, double 0x3C9B61299AB8CDB7, double 0x3FF0163DA9FB3335 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3921AA91A059292C, double 0xBC990565902C5F44, double 0x3FF016F0169949ED }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x391B6663292855F5, double 0x3C870FC41C5C2D53, double 0x3FF017A28AF25567 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x393E7FBCA6793D94, double 0x3C94B9A6E145D76C, double 0x3FF018550706AB62 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB915B9F5C7DE3B93, double 0xBC7008EFF5142BF9, double 0x3FF019078AD6A19F }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3914638BF2F6ACAB, double 0xBC977669F033C7DE, double 0x3FF019BA16628DE2 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92AB237B9A069C5, double 0xBC909BB78EEEAD0A, double 0x3FF01A6CA9AAC5F3 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3933AB358BE97CEF, double 0x3C9371231477ECE5, double 0x3FF01B1F44AF9F9E }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB914027B2294BB64, double 0x3C75E7626621EB5B, double 0x3FF01BD1E77170B4 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390656394426C990, double 0xBC9BC72B100828A5, double 0x3FF01C8491F08F08 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390BF9785189BDD8, double 0xBC6CE39CBBAB8BBE, double 0x3FF01D37442D5070 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3927C12F86114FE3, double 0x3C816996709DA2E2, double 0x3FF01DE9FE280AC8 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92653D5D24B5D28, double 0xBC8C11F5239BF535, double 0x3FF01E9CBFE113EF }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39204A0CDC1D86D7, double 0x3C8E1D4EB5EDC6B3, double 0x3FF01F4F8958C1C6 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x392C678C46149782, double 0xBC9AFB99946EE3F0, double 0x3FF020025A8F6A35 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39348524E1E9DF70, double 0xBC98F06D8A148A32, double 0x3FF020B533856324 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3929953EA727FF0B, double 0xBC82BF310FC54EB6, double 0x3FF02168143B0281 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB93CCFBBEC22D28E, double 0xBC9C95A035EB4175, double 0x3FF0221AFCB09E3E }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3939E2BB6E181DE1, double 0xBC9491793E46834D, double 0x3FF022CDECE68C4F }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x391F17609AE29308, double 0xBC73E8D0D9C49091, double 0x3FF02380E4DD22AD }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB91C7DC2C476BFB8, double 0xBC9314AA16278AA3, double 0x3FF02433E494B755 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92FAB994971D4A3, double 0x3C848DAF888E9651, double 0x3FF024E6EC0DA046 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x392848B62CBDD0AF, double 0x3C856DC8046821F4, double 0x3FF02599FB483385 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92BF603BA715D0C, double 0x3C945B42356B9D47, double 0x3FF0264D1244C719 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39189434E751E1AA, double 0xBC7082EF51B61D7E, double 0x3FF027003103B10E }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB9103B54FD64E8AC, double 0x3C72106ED0920A34, double 0x3FF027B357854772 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3927785EA0ACC486, double 0xBC9FD4CF26EA5D0F, double 0x3FF0286685C9E059 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92CE447FDB35FF9, double 0xBC909F8775E78084, double 0x3FF02919BBD1D1D8 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38F5B884AAB5642A, double 0x3C564CBBA902CA27, double 0x3FF029CCF99D720A }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB93CFB3E46D7C1C0, double 0x3C94383EF231D207, double 0x3FF02A803F2D170D }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8F0D40CEE4B81AF, double 0x3C94A47A505B3A47, double 0x3FF02B338C811703 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3926AE7D36D7C1F7, double 0x3C9E47120223467F, double 0x3FF02BE6E199C811 }], align 16
+@_ZZN13bucle_libm_rt6fputil7generic15quick_get_roundEvE1x = internal global float 0x3E70000000000000, comdat, align 4
+@__const._ZN13bucle_libm_rt12_GLOBAL__N_116poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128 = private unnamed_addr constant [8 x %"struct.bucle_libm_rt::fputil::DyadicFloat"] [%"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -127, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 0, i64 -9223372036854775808] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -127, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 0, i64 -9223372036854775808] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 0, i64 -9223372036854775808] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6148914691236517205, i64 -6148914691236517206] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -132, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6148914691236517205, i64 -6148914691236517206] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -134, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8608480567731124087, i64 -8608480567731124088] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6968769983401386166, i64 -5329059399071648245] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -140, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 58561092297490640, i64 -3455104445551947763] } } }], align 16
+@.str.137 = private unnamed_addr constant [38 x i8] c"0x80000000'00000000'00000000'00000000\00", align 1
+@__const._ZN13bucle_libm_rt4math14expm1_internalL16poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128 = private unnamed_addr constant [7 x %"struct.bucle_libm_rt::fputil::DyadicFloat"] [%"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -127, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 0, i64 -9223372036854775808] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 0, i64 -9223372036854775808] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6148914691236517205, i64 -6148914691236517206] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -132, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6148914691236517205, i64 -6148914691236517206] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -134, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8608480567731124087, i64 -8608480567731124088] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6968769983401386166, i64 -5329059399071648245] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -140, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 58561092297490640, i64 -3455104445551947763] } } }], align 16
+@_ZN13bucle_libm_rt25common_constants_internalL2RDE = internal unnamed_addr constant [128 x double] [double 1.000000e+00, double 0x3FEFC00000000000, double 9.843750e-01, double 0x3FEF400000000000, double 9.687500e-01, double 0x3FEEC00000000000, double 9.531250e-01, double 0x3FEE400000000000, double 9.375000e-01, double 0x3FEDE00000000000, double 0x3FEDA00000000000, double 0x3FED600000000000, double 0x3FED400000000000, double 9.062500e-01, double 0x3FECC00000000000, double 0x3FECA00000000000, double 0x3FEC600000000000, double 0x3FEC400000000000, double 8.750000e-01, double 0x3FEBE00000000000, double 0x3FEBA00000000000, double 8.593750e-01, double 0x3FEB400000000000, double 0x3FEB200000000000, double 0x3FEAE00000000000, double 0x3FEAC00000000000, double 8.281250e-01, double 0x3FEA600000000000, double 0x3FEA400000000000, double 8.125000e-01, double 0x3FE9E00000000000, double 0x3FE9C00000000000, double 7.968750e-01, double 0x3FE9600000000000, double 0x3FE9400000000000, double 0x3FE9200000000000, double 7.812500e-01, double 0x3FE8C00000000000, double 0x3FE8A00000000000, double 7.656250e-01, double 0x3FE8600000000000, double 0x3FE8400000000000, double 7.500000e-01, double 0x3FE7E00000000000, double 0x3FE7C00000000000, double 0x3FE7A00000000000, double 7.343750e-01, double 0x3FE7600000000000, double 0x3FE7400000000000, double 0x3FE7200000000000, double 7.187500e-01, double 0x3FE6E00000000000, double 0x3FE6C00000000000, double 0x3FE6A00000000000, double 7.031250e-01, double 0x3FE6600000000000, double 0x3FE6400000000000, double 0x3FE6200000000000, double 6.875000e-01, double 0x3FE5E00000000000, double 0x3FE5C00000000000, double 0x3FE5A00000000000, double 6.718750e-01, double 0x3FE5600000000000, double 0x3FE5400000000000, double 0x3FE5400000000000, double 0x3FE5200000000000, double 6.562500e-01, double 0x3FE4E00000000000, double 0x3FE4C00000000000, double 0x3FE4A00000000000, double 0x3FE4A00000000000, double 6.406250e-01, double 0x3FE4600000000000, double 0x3FE4400000000000, double 0x3FE4200000000000, double 6.250000e-01, double 6.250000e-01, double 0x3FE3E00000000000, double 0x3FE3C00000000000, double 0x3FE3A00000000000, double 0x3FE3A00000000000, double 6.093750e-01, double 0x3FE3600000000000, double 0x3FE3400000000000, double 0x3FE3400000000000, double 0x3FE3200000000000, double 5.937500e-01, double 5.937500e-01, double 0x3FE2E00000000000, double 0x3FE2C00000000000, double 0x3FE2C00000000000, double 0x3FE2A00000000000, double 5.781250e-01, double 5.781250e-01, double 0x3FE2600000000000, double 0x3FE2400000000000, double 0x3FE2400000000000, double 0x3FE2200000000000, double 5.625000e-01, double 5.625000e-01, double 0x3FE1E00000000000, double 0x3FE1C00000000000, double 0x3FE1C00000000000, double 0x3FE1A00000000000, double 0x3FE1A00000000000, double 5.468750e-01, double 0x3FE1600000000000, double 0x3FE1600000000000, double 0x3FE1400000000000, double 0x3FE1400000000000, double 0x3FE1200000000000, double 5.312500e-01, double 5.312500e-01, double 0x3FE0E00000000000, double 0x3FE0E00000000000, double 0x3FE0C00000000000, double 0x3FE0C00000000000, double 0x3FE0A00000000000, double 0x3FE0A00000000000, double 5.156250e-01, double 5.156250e-01, double 0x3FE0600000000000, double 0x3FE0600000000000, double 0x3FE0400000000000, double 0x3FE0400000000000, double 0x3FE0200000000000, double 5.000000e-01], align 16
+@_ZN13bucle_libm_rt25common_constants_internalL8LOG_R_DDE = internal unnamed_addr constant [128 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" zeroinitializer, %"struct.bucle_libm_rt::NumberPair" { double 0xBD10C76B999D2BE8, double 0x3F80101575890000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD23DC5B06E2F7D2, double 0x3F90205658938000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2AA0BA325A0C34, double 0x3F98492528C90000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D0111C05CF1D753, double 0x3FA0415D89E74000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2C167375BDFD28, double 0x3FA466AED42E0000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD197995D05A267D, double 0x3FA894AA149FC000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD1A68F247D82807, double 0x3FACCB73CDDDC000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD17E5DD7009902C, double 0x3FB08598B59E4000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD25325D560D9E9B, double 0x3FB1973BD1466000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2CC85EA5DB4ED7, double 0x3FB3BDF5A7D1E000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2C69063C5D1D1E, double 0x3FB5E95A4D97A000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3CEC1E8DA99DED32, double 0x3FB700D30AEAC000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D23115C3ABD47DA, double 0x3FB9335E5D594000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD1390802BF768E5, double 0x3FBB6AC88DAD6000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2646D1C65AACD3, double 0x3FBC885801BC4000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2DC068AFE645E0, double 0x3FBEC739830A2000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2534D64FA10AFD, double 0x3FBFE89139DBE000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D21EF78CE2D07F2, double 0x3FC1178E8227E000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2CA78E44389934, double 0x3FC1AA2B7E23F000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D039D6CCB81B4A1, double 0x3FC2D1610C868000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3CC62FA8234B7289, double 0x3FC365FCB0159000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D25837954FDB678, double 0x3FC4913D8333B000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2633E8E5697DC7, double 0x3FC527E5E4A1B000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D19CF8B2C3C2E78, double 0x3FC6574EBE8C1000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD25118DE59C21E1, double 0x3FC6F0128B757000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D1E0DDB9A631E83, double 0x3FC823C16551A000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD073D54AAE92CD1, double 0x3FC8BEAFEB390000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D07F22858A0FF6F, double 0x3FC95A5ADCF70000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD28724350562169, double 0x3FCA93ED3C8AE000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD0C358D4EACE1AA, double 0x3FCB31D8575BD000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2D4BC4595412B6, double 0x3FCBD087383BE000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD084A7E75B6F6E4, double 0x3FCD1037F2656000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2AFF2AF715B035, double 0x3FCDB13DB0D49000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3CC212276041F430, double 0x3FCE530EFFE71000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBCCA211565BB8E11, double 0x3FCEF5ADE4DD0000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D1BCBECCA0CDF30, double 0x3FCF991C6CB3B000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3CF89CDB16ED4E91, double 0x3FD07138604D5800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D27188B163CEAE9, double 0x3FD0C42D67616000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2C210E63A5F01C, double 0x3FD1178E8227E800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2B9ACDF7A51681, double 0x3FD16B5CCBACF800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2CA6ED5147BDB7, double 0x3FD1BF99635A6800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2C93C1DF5BB3B6, double 0x3FD269621134D800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2A9CFA4A5004F4, double 0x3FD2BEF07CDC9000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD28E27AD3213CB8, double 0x3FD314F1E1D36000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D116ECDB0F177C8, double 0x3FD36B6776BE1000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D183B54B606BD5C, double 0x3FD3C25277333000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D08E436EC90E09D, double 0x3FD419B423D5E800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2F27CE0967D675, double 0x3FD4718DC271C800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2E20891B0AD8A4, double 0x3FD4C9E09E173000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2EBE708164C759, double 0x3FD522AE0738A000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D1FADEDEE5D40EF, double 0x3FD57BF753C8D000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD0A0B2A08A465DC, double 0x3FD5D5BDDF596000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2DB623E731AE00, double 0x3FD630030B3AB000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D20A0D32756EBA0, double 0x3FD68AC83E9C6800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D1721657C222D87, double 0x3FD6E60EE6AF1800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2D8B0949DC60B3, double 0x3FD741D876C67800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D29EC7D2EFD1778, double 0x3FD79E26687CF800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD272090C812566A, double 0x3FD7FAFA3BD81800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2FD56F3333778A, double 0x3FD85855776DC800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD205AE1E5E70470, double 0x3FD8B639A88B3000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD1766B52EE6307D, double 0x3FD914A8635BF800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD152313A502D9F0, double 0x3FD973A343135800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD26279E10D0C0B0, double 0x3FD9D32BEA15F000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D23C6457F9D79F5, double 0x3FDA33440224F800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D23C6457F9D79F5, double 0x3FDA33440224F800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D1E36F2BEA77A5D, double 0x3FDA93ED3C8AD800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD217CC552774458, double 0x3FDAF5295248D000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D1095252D841995, double 0x3FDB56FA04462800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D27D85BF40A666D, double 0x3FDBB9611B80E000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2CEC807FE8E180, double 0x3FDC1C60693FA000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2CEC807FE8E180, double 0x3FDC1C60693FA000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD29B6DDC15249AE, double 0x3FDC7FF9C7455800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD0797C33EC7A6B0, double 0x3FDCE42F18064800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D235BAFE9A767A8, double 0x3FDD490246DEF800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD1EA42D60DC616A, double 0x3FDDAE75484C9800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD1326B207322938, double 0x3FDE148A1A272800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD1326B207322938, double 0x3FDE148A1A272800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2465505372BD08, double 0x3FDE7B42C3DDB000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2F27F45A470251, double 0x3FDEE2A156B41000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D12CDE56F014A8B, double 0x3FDF4AA7EE031800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D12CDE56F014A8B, double 0x3FDF4AA7EE031800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D0085FA3C164935, double 0x3FDFB358AF7A4800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD053BA3B1727B1C, double 0x3FE00E5AE5B20800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD04C45FE79539E0, double 0x3FE04360BE760400 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD04C45FE79539E0, double 0x3FE04360BE760400 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D26812241EDF5FD, double 0x3FE078BF0533C400 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D1F486B887E7E27, double 0x3FE0AE76E2D05400 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D1F486B887E7E27, double 0x3FE0AE76E2D05400 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D1C299807801742, double 0x3FE0E4898611CC00 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD258647BB9DDCB2, double 0x3FE11AF823C75C00 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD258647BB9DDCB2, double 0x3FE11AF823C75C00 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2EDD97A293AE49, double 0x3FE151C3F6F29800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D14CC4EF8AB4650, double 0x3FE188EE40F23C00 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D14CC4EF8AB4650, double 0x3FE188EE40F23C00 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3CCCACDEED70E667, double 0x3FE1C07849AE6000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2A7242C9FE81D3, double 0x3FE1F8635FC61800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2A7242C9FE81D3, double 0x3FE1F8635FC61800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D12FC066E48667B, double 0x3FE230B0D8BEBC00 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD0B61F105226250, double 0x3FE269621134DC00 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD0B61F105226250, double 0x3FE269621134DC00 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D206D2BE797882D, double 0x3FE2A2786D0EC000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD17A6E507B9DC11, double 0x3FE2DBF557B0E000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD17A6E507B9DC11, double 0x3FE2DBF557B0E000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD274E93C5A0ED9C, double 0x3FE315DA44340800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD274E93C5A0ED9C, double 0x3FE315DA44340800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D10B83F9527E6AC, double 0x3FE35028AD9D8C00 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD218B7ABB5569A4, double 0x3FE38AE217197800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD218B7ABB5569A4, double 0x3FE38AE217197800 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD02B7367CFE13C2, double 0x3FE3C6080C36C000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD02B7367CFE13C2, double 0x3FE3C6080C36C000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD26CE7930F0C74C, double 0x3FE4019C2125CC00 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBCFD984F481051F7, double 0x3FE43D9FF2F92400 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBCFD984F481051F7, double 0x3FE43D9FF2F92400 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD22CB6AF94D60AA, double 0x3FE47A1527E8A400 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD22CB6AF94D60AA, double 0x3FE47A1527E8A400 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3CEF7115ED4C541C, double 0x3FE4B6FD6F970C00 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3CEF7115ED4C541C, double 0x3FE4B6FD6F970C00 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2E6C516D93B8FB, double 0x3FE4F45A835A5000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2E6C516D93B8FB, double 0x3FE4F45A835A5000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D05CCC45D257531, double 0x3FE5322E26867800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D05CCC45D257531, double 0x3FE5322E26867800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D09980BFF3303DD, double 0x3FE5707A26BB8C00 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D09980BFF3303DD, double 0x3FE5707A26BB8C00 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2DFA63AC10C9FB, double 0x3FE5AF405C364800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2DFA63AC10C9FB, double 0x3FE5AF405C364800 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2202380CDA46BE, double 0x3FE5EE82AA241800 }, %"struct.bucle_libm_rt::NumberPair" zeroinitializer], align 16
+@_ZN13bucle_libm_rt4math12log_internal5LOG_2E = internal constant %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3899075386890062161, i64 -5660435428506895957] } } }, comdat, align 8
+@_ZN13bucle_libm_rt4math12log_internal9LOG_TABLEE = internal unnamed_addr constant %"struct.bucle_libm_rt::math::log_range_reduction_internal::LogRR" { [128 x %"struct.bucle_libm_rt::fputil::DyadicFloat"] [%"struct.bucle_libm_rt::fputil::DyadicFloat" zeroinitializer, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -134, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7362612970628610630, i64 -9187154483422721722] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -133, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7939702257826804424, i64 -9150554935383672241] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -133, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2711381652316807747, i64 -4446977775247166372] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -132, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5052002325698908409, i64 -9076182273989926016] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -132, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5913251314163108200, i64 -6686307636035498908] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -132, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4713186291283635187, i64 -4276923601558824536] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -132, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2260983063556300794, i64 -1847709022835811274] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2300459422758559896, i64 -8922539415145794491] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6356402523244048045, i64 -8306363352571234678] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7535301338319107573, i64 -7066238806114754182] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1048084757231956174, i64 -5815604604333827097] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7667232459316798177, i64 -5186290419997669469] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1516271174828931910, i64 -3919553435442330256] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6336232392779472011, i64 -2641848894671495425] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1831473341248883986, i64 -1998824118734480569] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4640652098949575488, i64 -704307461904335267] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -131, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4504773847579192852, i64 -52765774029575002] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7180409185724264674, i64 -8593866371507167503] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8615049187709633344, i64 -8263722750070665444] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7332100232270349444, i64 -7598970719794770250] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4691162654327867144, i64 -7264335333112630915] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6198240680126180937, i64 -6590476984916441358] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3831723748721603872, i64 -6251225921577261103] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3187473727328287352, i64 -5568008296837034101] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3803215381363232734, i64 -5224012446312309532] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7321975020919256828, i64 -4531171897704051237] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6157711965486399696, i64 -4182296655360138923] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3193192562509791082, i64 -3831764042225288940] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6869041863017260775, i64 -3125663186941961351] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6388794960549506715, i64 -2770062612934564551] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5573163394617117354, i64 -2412739995534792585] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4241119202779078592, i64 -1692861346112873792] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1284827263716045179, i64 -1330271052373556822] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4251978184537183378, i64 -965890182022655855] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6111986743361759665, i64 -599700962478706953] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -130, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3887486980737354225, i64 -231685355234145300] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7124036905633554932, i64 -8968422767783111781] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1602413851996983070, i64 -8781619897062451061] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7180409185724264674, i64 -8593866371507167503] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -602050231229117542, i64 -8405152465684817203] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5856858433521382812, i64 -8215468304154974483] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2352088786016083630, i64 -7833148943484808255] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5354785402677244691, i64 -7640493215109702406] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3233236294430652473, i64 -7446826165942674043] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2848320177130258907, i64 -7252137122339440794] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6558189584457041247, i64 -7056415240781816406] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4961779148342633602, i64 -6859649504253691635] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -677746067514753230, i64 -6661828718519855055] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1948607986920996321, i64 -6462941508304511114] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -9122947758327979511, i64 -6262976313366233488] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -635394063212844077, i64 -6061921384465967370] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9067688375501273859, i64 -5859764779224564427] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1787456261958433229, i64 -5656494357866198564] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2834712088100944248, i64 -5452097778843868973] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4750991103943251091, i64 -5246562494343049038] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5322235180224194059, i64 -5039875745659385079] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3385888299480756204, i64 -4832024558446187395] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4030063703885597872, i64 -4622995737827287185] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3689423953623966358, i64 -4412775863370656401] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1880529438704071296, i64 -4201351283918002914] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7533651095606670362, i64 -3988708112265360219] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3278219240385807976, i64 -3774832219689488778] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1211680163954501975, i64 -3559709230314694559] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9195640107834307329, i64 -3343324515314448827] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9195640107834307329, i64 -3343324515314448827] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6869041863017260775, i64 -3125663186941961351] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5942293378878215968, i64 -2906710092383616198] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7583484758953415995, i64 -2686449807428924782] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -861763762371942333, i64 -2464866629950384037] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9216864578002625750, i64 -2241944573186347904] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9216864578002625750, i64 -2241944573186347904] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4516466463361123642, i64 -2017667358819727070] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3480744111619545459, i64 -1792018409845024241] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1610204370284210200, i64 -1564980843215889489] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5733591722519439768, i64 -1336537462265041431] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -259261113647012813, i64 -1106670748888044378] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -259261113647012813, i64 -1106670748888044378] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6013076296475712045, i64 -875362855482058065] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6505170732938346128, i64 -642595596630284300] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5223993849265435185, i64 -408350440522422542] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5223993849265435185, i64 -408350440522422542] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8140939891362229051, i64 -172608500101013122] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8515831234427617014, i64 -9191047298816321397] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 219929555511732767, i64 -9071650480217823372] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 219929555511732767, i64 -9071650480217823372] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2375361824724576441, i64 -8951475826698010479] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2152826682851229518, i64 -8830513137034210790] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2152826682851229518, i64 -8830513137034210790] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 135114381573728504, i64 -8708752007996437914] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2463769880235007532, i64 -8586181828978328356] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2463769880235007532, i64 -8586181828978328356] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3365922695277692973, i64 -8462791776448507596] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4743748823527053915, i64 -8338570808215129325] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4743748823527053915, i64 -8338570808215129325] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4766248985870174152, i64 -8213507657495987879] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7277606894496785817, i64 -8087590826786240802] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7277606894496785817, i64 -8087590826786240802] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7236693481318204751, i64 -7960808581515395327] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2352088786016083630, i64 -7833148943484808255] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2352088786016083630, i64 -7833148943484808255] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -879393700730273774, i64 -7704599684076521835] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4750865516903649515, i64 -7575148317223807418] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4750865516903649515, i64 -7575148317223807418] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2103050399220478808, i64 -7444782092133312330] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2103050399220478808, i64 -7444782092133312330] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1924732853254572575, i64 -7313487985748201969] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6749405806336041373, i64 -7181252694941156798] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6749405806336041373, i64 -7181252694941156798] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3485853764682744237, i64 -7048062628425520871] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3485853764682744237, i64 -7048062628425520871] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7460103218942251586, i64 -6913903898372302653] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 828375223850597910, i64 -6778762311720098181] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 828375223850597910, i64 -6778762311720098181] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8982060385812345499, i64 -6642623361164338614] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8982060385812345499, i64 -6642623361164338614] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5806720326468968333, i64 -6505472215811556472] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5806720326468968333, i64 -6505472215811556472] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5275443057572480122, i64 -6367293711483614761] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5275443057572480122, i64 -6367293711483614761] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8384384577920018687, i64 -6228072340656047720] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8384384577920018687, i64 -6228072340656047720] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9216159771693084476, i64 -6087792242013818111] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9216159771693084476, i64 -6087792242013818111] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3024056109496579117, i64 -5946437189606900431] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3024056109496579117, i64 -5946437189606900431] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 463065227184862173, i64 -5803990581587148516] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" zeroinitializer], [193 x %"struct.bucle_libm_rt::fputil::DyadicFloat"] [%"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6789471123950077744, i64 -9205451325471872014] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6762740054781747756, i64 -251271798454378665] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4377662857225037655, i64 -538402476814814335] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8120734306565104196, i64 -825550614438496580] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2113456581838901680, i64 -1112716213448809856] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5844097579422146517, i64 -1399899275969526010] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4660021285947941586, i64 -1687099804124804371] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2398932470417166599, i64 -1974317800039191851] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4162942319787542432, i64 -2261553265837623031] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6046816910478041951, i64 -2548806203645420264] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2717957849121506130, i64 -2836076615588293762] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4336143912458248280, i64 -3123364503792341695] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5709713729578585658, i64 -3410669870384050283] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3386717030382401849, i64 -3697992717490293892] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8468937667851764690, i64 -3985333047238335126] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5523474629214023547, i64 -4272690861755824926] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4361452351932756756, i64 -4560066163170802659] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8103750644941760877, i64 -4847458953611696218] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4162480355814123390, i64 -5134869235207322112] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8279786153891455771, i64 -5494156687381944924] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4329598780183581900, i64 -5781606331861217497] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2160339858643036227, i64 -6069073474416561096] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -259068953037770222, i64 -6356558117178444915] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1748355983899090348, i64 -6644060262277727258] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5616233532030088095, i64 -6931579911845655642] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6061134654867080552, i64 -7219117068013866888] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3338628725428595849, i64 -7506671732914387216] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1014675614876699251, i64 -7794243908679632340] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3751657179188748651, i64 -8081833597442407563] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2819363336731293869, i64 -8369440801335907872] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2093761161088935307, i64 -8657065522493718035] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -42817174145528473, i64 -8944707763049812690] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4356153453621633942, i64 -17990976567561275] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -500507922323306772, i64 -593345548079856337] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3870908564121846558, i64 -1168735171197248610] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3964119277184233759, i64 -1744159850190808266] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9100925852949494664, i64 -2319619589332386176] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5726935845454398350, i64 -2895114392894614097] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8318340393609930568, i64 -3470644265150904867] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7427710030605414245, i64 -4046209210375452592] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1811654155166312574, i64 -4621809232843232839] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7748001197721489529, i64 -5197444336830002823] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7495626056018398658, i64 -5773114526612301603] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7476397003393341937, i64 -6348819806467450267] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8185799226301430195, i64 -6924560180673552126] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4885588277010438806, i64 -7500335653509492904] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8893784942859910464, i64 -8076146229254940929] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -768098447490874449, i64 -8651991912190347323] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2774934880794589753, i64 -9001339484340768] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -9023717505384392662, i64 -1160833159803958029] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2708534779453629456, i64 -2312735220195596114] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2696562186252652012, i64 -3464707529226423443] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5443438253931742458, i64 -4616750095465175936] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5672465899552754400, i64 -5768862927482157395] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6308404457262680777, i64 -6921046033849239886] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6329974011235251612, i64 -8073299423139864122] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -139, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4347879750226264739, i64 -4502134148528077] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -139, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3384714827742935082, i64 -2309290095877140815] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -139, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4007845770419371875, i64 -4614218674912312745] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -139, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4582178941339088727, i64 -6919287888413482128] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -140, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2449274133035330403, i64 -2251433376905083] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -140, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1374926190850685390, i64 -4612952501224993755] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -141, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8301195658835127634, i64 -1125808289261432] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8656516450721184908, i64 -562927047977592] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 0, %"struct.bucle_libm_rt::BigInt" zeroinitializer }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -141, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4943152207653686373, i64 -9223090550424294716] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -140, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5687826519406562507, i64 -9222809041084175292] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -140, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2311674473042480044, i64 -4610419226392130522] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -139, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7373549558730821997, i64 -9222245953662434235] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -139, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7764735785215215796, i64 -6915769451040758918] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -139, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7521312917082193155, i64 -4609152124991782283] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -139, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4097071918543853379, i64 -2302393958318321923] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -900235995474728475, i64 -9221119503764798354] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6240624222998489692, i64 -8067599554001509773] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3300952469894377512, i64 -6914009158120753160] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6875156609094794139, i64 -5760348307517634322] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5436224355046034527, i64 -4606616993585682356] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1502468764847309882, i64 -3452815207716849263] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2299467965025657486, i64 -2298942941301509567] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -138, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7358340141148306496, i64 -1145000185728459921] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4725418426332445821, i64 -9218865503047235174] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7335877754153139373, i64 -8641823623183038690] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6103923400052081679, i64 -8064746485818446689] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8850111766843264894, i64 -7487634086644699839] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2251633155865230882, i64 -6910486421352248909] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1079255948827017506, i64 -6333303485630754580] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6991918439115051571, i64 -5756085275169087245] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2977175067238984038, i64 -5178831785655326825] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -888273908979647075, i64 -4601543012776762567] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1809693914990067126, i64 -4024218952219892856] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3572792163867544161, i64 -3446859599670425020] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2935006488938569653, i64 -2869464950813275136] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6121251432307523686, i64 -2292035001332567839] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2470953327383747654, i64 -1714569746911636124] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7973940182307057179, i64 -1137069183233021157] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -137, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3142749241155748224, i64 -559533305978472078] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3715319473413521194, i64 -9214353092269248712] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4608610166997582061, i64 -8925549833587079237] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3730868082597696750, i64 -8636728911637189374] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1925684232537475691, i64 -8347890324258868673] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8080981092257956918, i64 -8059034069291010191] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1721702908742864052, i64 -7770160144572110387] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8075959474643118067, i64 -7481268547940269032] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -208843676898323186, i64 -7192359277233189107] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8872885221161629129, i64 -6903432330288176707] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3569997559466963892, i64 -6614487704942140947] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4899038506035194712, i64 -6325525399031593862] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7072588398923362192, i64 -6036545410392650308] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5401944203117240621, i64 -5747547736861027869] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8277085711579295485, i64 -5458532376272046758] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1174916242019760009, i64 -5241759247396504956] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5426695773292563048, i64 -4952712929247189863] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2708214986194311950, i64 -4663648918085596942] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2377650497720881925, i64 -4374567211745555396] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2725137358955603908, i64 -4085467808060496595] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1558404996403247578, i64 -3796350704863453978] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6238231681541767797, i64 -3507215899987062955] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6270027254098888075, i64 -3218063391263560811] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -685062253887863775, i64 -2928893176524786607] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6424164865968765978, i64 -2639705253602181082] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7616548929113327092, i64 -2350499620326786558] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2623697441966464195, i64 -2061276274529246840] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7736276146117563574, i64 -1772035214039807120] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -389111684801741836, i64 -1482776436688313877] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3819683113391939926, i64 -1193499940304214781] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7533750881901243043, i64 -904205722716558596] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1923426027413549859, i64 -614893781753995082] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3785078107477271090, i64 -325564115244774894] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -136, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1295524017733227516, i64 -36216721016749489] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2339640571586587869, i64 -9096797835303461320] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2553324639570937209, i64 -8952106407211621940] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1874607125801040049, i64 -8807406112000959044] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5517146838263145418, i64 -8662696948584599473] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7697017067228185489, i64 -8517978915875470218] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1667089834389567259, i64 -8373252012786298380] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4601247599020020848, i64 -8228516238229611114] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8366820538028342513, i64 -8083771591117735585] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8937449221375475060, i64 -7939018070362798917] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8745150362546930682, i64 -7794255674876728143] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -362734258557457716, i64 -7649484403571250158] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2099219144355421143, i64 -7504704255357891667] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6402108379721549269, i64 -7359915229147979139] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1117577993868394332, i64 -7215117323852638758] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2155807628012553076, i64 -7106513067326182805] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8909877526675331481, i64 -6961699621010638456] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6479550198082784857, i64 -6816877292614230126] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1633364185826094961, i64 -6672046081047332486] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -45793370566845266, i64 -6527205985220119688] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8838251918378808536, i64 -6382357004042565311] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8500276822906181123, i64 -6237499136424442320] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3937618134991903945, i64 -6092632381275323010] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 343842913054957785, i64 -5947756737504578960] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4141034134478372770, i64 -5802872204021380983] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7981136937419522450, i64 -5657978779734699076] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8609566002328210380, i64 -5513076463553302371] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6187542847521395166, i64 -5368165254385759087] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1757253537749245468, i64 -5223245151140436480] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8027612438989876343, i64 -5078316152725500791] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5161036887054378931, i64 -4933378258048917202] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2960990792018111382, i64 -4788431466018449781] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8230040555038024088, i64 -4643475775541661438] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5707422252640522467, i64 -4498511185525913870] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1300632296237882174, i64 -4353537694878367516] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1272918374557442275, i64 -4208555302505981506] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2032809405095402737, i64 -4063564007315513611] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1349542049858684674, i64 -3918563808213520195] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7831561534914171185, i64 -3809807815037198207] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4549944917322655055, i64 -3664792031458330402] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8699828836665016563, i64 -3519767340959928161] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6225227037057846923, i64 -3374733742447792126] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2953829522720050905, i64 -3229691234827521297] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2167745831401852039, i64 -3084639817004512982] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6664447667070149438, i64 -2939579487883962744] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6157583824526851757, i64 -2794510246370864357] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4395388474654182128, i64 -2649432091370009753] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7411413212726263777, i64 -2504345021785988973] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4806240343240086989, i64 -2359249036523190116] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5781275636842093504, i64 -2214144134485799293] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4759519752960232124, i64 -2069030314577800574] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1835525857955729775, i64 -1923907575702975938] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3568610088309066908, i64 -1778775916764905228] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3926250128756099513, i64 -1633635336666966096] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5839645475376199684, i64 -1488485834312333954] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6966013107728286160, i64 -1343327408603981929] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5582556018087069562, i64 -1198160058444680807] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5265411079887454877, i64 -1089278688494103534] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2358901381792397267, i64 -944095717904824926] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -993096555920423245, i64 -798903819846173173] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5970641688046182546, i64 -653702993220159850] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 973169505235553868, i64 -508493236928593959] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5938586886918831149, i64 -363274549873081877] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1687958605286637545, i64 -218046930955027304] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -135, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7346715941907941261, i64 -72810379075631220] } } }], [161 x %"struct.bucle_libm_rt::fputil::DyadicFloat"] [%"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3984323652187744707, i64 -6917748924374391718] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9182564611372316526, i64 -7061858649458943910] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4419687224618757625, i64 -7205968443257795786] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3685172833107985316, i64 -7350078305771012876] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8204739191754422706, i64 -7494188236998660707] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6356817538602032456, i64 -7638298236940804809] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7797186996720960147, i64 -7782408305597510711] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2338829640136594682, i64 -7926518442968843941] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2155142978173563040, i64 -8070628649054870030] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6588024542689158324, i64 -8214738923855654505] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2002120472769184674, i64 -8358849267371262896] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2045408633793802537, i64 -8502959679601760734] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9219768278019220613, i64 -8647070160547213546] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6678644450752526632, i64 -8791180710207686863] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3623456700351152152, i64 -8935291328583246215] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1076371040935731805, i64 -9079402015673957130] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8609981728339690380, i64 -281469250218664] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -925937277867077245, i64 -288503118292639932] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5015448432060952547, i64 -576724904765757507] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4013143544286126751, i64 -864946828669702451] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5854504749633436792, i64 -1153168890004605824] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1578217456610505861, i64 -1441391088770598687] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3032346850312918851, i64 -1729613424967812099] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 651704133662140881, i64 -2017835898596377123] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5680467093883888319, i64 -2306058509656424820] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7832628222390463326, i64 -2594281258148086251] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4489735423731248246, i64 -2882504144071492477] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8667246796180888863, i64 -3170727167426774561] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8603676436713584411, i64 -3458950328214063564] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1929122892217470120, i64 -3747173626433490549] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8724770157191756422, i64 -4035397062085186577] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6136377927159849174, i64 -4323620635169282712] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4439014968820333772, i64 -4611844345685910016] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2908262288752344929, i64 -4900068193635199552] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3280945006801904979, i64 -5188292179017282383] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7694401361978881939, i64 -5476516301832289572] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2917292089864741477, i64 -5764740562080352183] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7169007008650827038, i64 -6052964959761601280] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4878863544735074956, i64 -6341189494876167926] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4535557656138754058, i64 -6629414167424183186] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6668419325282415015, i64 -6917638977405778123] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -9019122314899348737, i64 -7205863924821083802] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4098824047098372275, i64 -7494089009670231288] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6323933257761302629, i64 -7782314231953351645] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3324115628121450724, i64 -8070539591670575938] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3511879605132705064, i64 -8358765088822035233] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6340876785771009610, i64 -8646990723407860595] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2007347582810562371, i64 -8935216495428183089] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8608527479613683965, i64 -140736056715947] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3289375400738940816, i64 -576592829836135860] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1939904613037177078, i64 -1153045198485336433] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3504196991192611428, i64 -1729497842004579798] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4256635771673818674, i64 -2305950760394128090] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5901117725040665424, i64 -2882403953654243440] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2843586282814225614, i64 -3458857421785187983] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3859958126908870406, i64 -4035311164787223853] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 875491418226301454, i64 -4611765182660613184] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2655010792610385162, i64 -5188219475405618112] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8252786241374444083, i64 -5764674043022500770] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4772503548979993207, i64 -6341128885511523295] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6500755615945027491, i64 -6917584002872947823] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7670160896646444403, i64 -7494039395107036490] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4403927305685852785, i64 -8070495062214051433] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6016798188633566366, i64 -8646951004194254788] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6379497526151969816, i64 -70368386265771] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -409473419156841406, i64 -1152983351840998959] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3192725436020528172, i64 -2305896885043681798] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3569270325530080376, i64 -3458810967994838568] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 54718474554567995, i64 -4611725600694993544] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2533411927947159336, i64 -5764640783144671007] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3052467200443714795, i64 -6917556515344395236] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -563475786319566832, i64 -8070472797294690510] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -146, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6163326164231268098, i64 -35184282610603] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -146, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7294444419632745835, i64 -2305869947188631020] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -146, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3419912813327490, i64 -4611705809598939217] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -146, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4997367573433729143, i64 -6917542771514583762] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -147, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6149815409730337880, i64 -17592163674827] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -147, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2305629264408057953, i64 -4611695914022600715] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -148, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6148970986187120130, i64 -8796087429807] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -149, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3074453827182447820, i64 -4398045113004] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" zeroinitializer, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -148, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1537226913589825809, i64 -9223369837830821206] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -147, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6148886543716476500, i64 -9223367638805468500] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -147, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2306056754528937887, i64 -4611676122813300726] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -146, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6148464330557951103, i64 -9223363240750568774] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -146, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7303210588108756428, i64 -6917515283723889284] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -146, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3419929120781442, i64 -4611666227180339119] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -146, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4988601369297745941, i64 -2305816071118869696] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6141708908926157268, i64 -9223354444623992022] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 589445811163326482, i64 -8070428267073765171] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3052467025681048125, i64 -6917501539763005811] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3686333742156730841, i64 -5764574262691189644] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 54718996393094472, i64 -4611646435857792376] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2416347977377221045, i64 -3458718059262289711] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3192726751902318339, i64 -2305789132904157349] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -145, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 743450076106005647, i64 -1152859656782870994] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6033621807763287135, i64 -9223336852303728982] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6593261050109952603, i64 -8646871564479145362] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4819447703202405939, i64 -8070406001772198296] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -976746276973098042, i64 -7493940164182625634] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6500761208350361206, i64 -6917474051710165223] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -3874400241213350741, i64 -6341007664354554914] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -970575888193146181, i64 -5764541002115532554] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2078537104733598501, i64 -5188074064992835991] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 875508117059149942, i64 -4611606852986203072] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4436440212545629501, i64 -4035139366095371646] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6379758760568152501, i64 -3458671604320079559] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2745759706191793215, i64 -2882203567660064657] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4256593663456529119, i64 -2305735256115064786] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5142662316903846697, i64 -1729266669684817792] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7283531124809608507, i64 -1152797808369061520] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -144, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2712837097180520598, i64 -576328672167533816] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4304216827310715348, i64 -9223301667394762070] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2295634384058828850, i64 -8935066824407833551] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7494113775976336146, i64 -8646831843977626083] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8411876314762488157, i64 -8358596726104008586] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3324210733192919807, i64 -8070361470786849982] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7799467271969892479, i64 -7782126078026019193] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 512993521146955905, i64 -7493890547821385139] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 492633834367925955, i64 -7205654880172816742] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6668240368311699520, i64 -6917419075080182923] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4976252292088818437, i64 -6629183132543352601] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8955954691090766759, i64 -6340947052562194698] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2845827550941090805, i64 -6052710835136578133] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2917609123054757355, i64 -5764474480266371827] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5852063520095444747, i64 -5476237987951444700] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1331154949973216462, i64 -5188001358191665670] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2619560961496588214, i64 -4899764590986903659] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4438480606169024684, i64 -4611527686337027584] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5847542815942553335, i64 -4323290644241906365] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5109605231423449585, i64 -4035053464701408921] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 2971562295906854749, i64 -3746816147715404170] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8604540227830609319, i64 -3458578693283761032] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5457010010967417227, i64 -3170341101406348424] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9102504748363637946, i64 -2882103372083035265] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1680183576259314759, i64 -2593865505313690472] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5681814556837694529, i64 -2305627501098182964] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8281939092395485995, i64 -2017389359436381658] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7645696115297636622, i64 -1729151080328155471] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5899830203249956998, i64 -1440912663773373321] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5856543181378688204, i64 -1152674109771904124] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8915310898369403060, i64 -864435418323616798] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -8817127983060095721, i64 -576196589428380259] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -143, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -634975208219670580, i64 -287957623086063424] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4919882372561769359, i64 -9223231296503043412] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1222133779818108055, i64 -9079111675884608072] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1315808088046700752, i64 -8934991986542435959] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -92793295299910770, i64 -8790872228476461529] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 9221928071134672500, i64 -8646752401686619240] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -4204778946684501097, i64 -8502632506172843551] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4310533563606359515, i64 -8358512541935068918] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7393947094073615765, i64 -8214392508973229800] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2152099615884534572, i64 -8070272407287260654] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7097936793260868057, i64 -7926152236877095936] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5487756841990524988, i64 -7782031997742670105] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5024394319386851936, i64 -7637911689883917617] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 8208948785931621329, i64 -7493791313300772929] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1230661579446661114, i64 -7349670867993170499] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6730449794181468099, i64 -7205550353961044782] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 108618089094056346, i64 -7061429771204330236] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -142, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 3990050275255328041, i64 -6917309119722961318] } } }], [130 x %"struct.bucle_libm_rt::fputil::DyadicFloat"] [%"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -149, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5535572005344973230, i64 -9079257982918538453] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 4995993406531952094, i64 -2199022906027] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1082535033711651041, i64 -288232506992028077] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -7164336581607868620, i64 -576462816034891446] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5197435915719951918, i64 -864693126151496143] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -890604259246109663, i64 -1152923437341842177] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6981613252161261284, i64 -1441153749605929554] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5371251142053322032, i64 -1729384062943758283] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -725402741918181267, i64 -2017614377355328373] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6824735997528954145, i64 -2305844692840639830] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5520088632501779606, i64 -2594075009399692663] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -584325464939924065, i64 -2882305327032486881] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6691144331105444347, i64 -3170535645739022490] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5646464343487725013, i64 -3458765965519299499] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -464901002072703719, i64 -3746996286373317917] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6578411356836527139, i64 -4035226608301077750] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5752760640880269864, i64 -4323456931302579007] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -364791517633165306, i64 -4611687255377821697] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6484243769225267841, i64 -4899917580526805826] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5841226299989265051, i64 -5188147906749531403] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -281792766499205279, i64 -5476378234045998437] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6406481853337973800, i64 -5764608562416206934] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5913976505559328777, i64 -6052838891860156903] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -213834094115943432, i64 -6341069222377848353] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6343099484810166357, i64 -6629299553969281290] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5972992851763874601, i64 -6917529886634455723] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -158978436501694858, i64 -7205760220373371661] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6292204129852552809, i64 -7493990555186029110] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6020123342199139472, i64 -7782220891072428079] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -115422320253941915, i64 -8070451228032568577] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6252036845256998374, i64 -8358681566066450610] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6057082389878211762, i64 -8646911905174074187] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -81495862555306191, i64 -8935142245355439317] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6004799516904555315, i64 -1099511540395] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6275842439259432996, i64 -576461784169236910] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -111325542359040927, i64 -1152922470974416577] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6051706739187253447, i64 -1729383159927079411] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6233392361572436717, i64 -2305843851027225430] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -73040688994801337, i64 -2882304544274854649] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6086108392901307750, i64 -3458765239669967083] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6202601778436517516, i64 -4035225937212562750] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -45598942965635725, i64 -4611686636902641665] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6110453639694285158, i64 -5188147338740203843] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6181110588610126514, i64 -5764608042725249302] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -26729263437340371, i64 -6341068748857778057] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6126924459991717124, i64 -6917529457137790123] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6166825872077731627, i64 -7493990167565285518] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -14427790805709662, i64 -8070450880140264257] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6137435652985155690, i64 -8646911594862726355] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6130900293586028638, i64 -549755792043] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -13915693416960029, i64 -1152921987790649777] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6159474400469092508, i64 -2305843430120474326] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6141063903640452835, i64 -3458764876745265723] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5699868074547617, i64 -4611686327665024001] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6152939178540151335, i64 -5764607782879749190] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6146165912248997203, i64 -6917529242389441323] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -1803473899086645, i64 -8070450706194100433] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -153, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6146662891476519047, i64 -274877901483] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -153, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6150234654918125705, i64 -2305843219667087798] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -153, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -712483522058650, i64 -4611686173046208257] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -153, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6148571093857957205, i64 -6917529135015262923] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -154, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6148633216263161992, i64 -137438952107] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -154, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -89060441053594, i64 -4611686095736798657] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -155, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6148879506864638089, i64 -68719476395] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -156, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6148910293190019209, i64 -34359738283] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" zeroinitializer, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -155, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6148912492213255100, i64 -9223372019674906582] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -154, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6148897099050367932, i64 -9223372002495037270] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -154, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 89060442646118, i64 -4611685941117976000] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -153, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6148773953746484156, i64 -9223371968135298390] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -153, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6149258288625317205, i64 -6917528920266898123] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -153, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 712483547539047, i64 -4611685863808562944] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -153, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6147594727499835528, i64 -2305842798760292790] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6147788791302831035, i64 -9223371899415819606] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1803473995832526, i64 -8070450358301749456] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6151663470387877208, i64 -6917528812892711723] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6144890203669017118, i64 -5764607263188706374] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 5699868482233966, i64 -4611685709189733376] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6156765479440908027, i64 -3458764150895792699] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6138354981122771061, i64 -2305842588306884310] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -152, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 13915694661120029, i64 -1152921021423008176] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6139907491552279462, i64 -9223371761976857942] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6160393730651025575, i64 -8646910974239952083] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 14427792353643768, i64 -8070450184355562304] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6131003508366882483, i64 -7493989392323688590] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6170904925102757287, i64 -6917528598144330923] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 26729266783035911, i64 -6341067801817489288] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6116718789641052562, i64 -5764607003343163670] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6187375748051401438, i64 -5188146202721354051] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 45598949488617305, i64 -4611685399952060416] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6095227596036516895, i64 -4035224595035282750] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6211720999304949880, i64 -3458763787971021035] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 73040700749425952, i64 -2882302978759275256] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6064437006801864228, i64 -2305842167400045398] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6246122660088514224, i64 -1729381353893331443] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 111325562265600927, i64 -1152920538239133376] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -151, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6021986919760600915, i64 -576459720437451182] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6076857090326640913, i64 -9223371487098918230] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 81495878585163163, i64 -8935141076050592980] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6240747011205172319, i64 -8646910663928525643] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6045792515703076037, i64 -8358680250732716210] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 115422345020887605, i64 -8070449836463164672] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6277706068677179726, i64 -7782219421119871023] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -6005625220165756789, i64 -7493989004702835254] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 158978473457526768, i64 -7205758587212057356] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6324836572652199810, i64 -6917528168647537323] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5954729850208168124, i64 -6629297749009275146] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 213834147647072059, i64 -6341067328297270816] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6383852937128363887, i64 -6052836906511524327] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5891347461585375261, i64 -5764606483652035670] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 281792842081925279, i64 -5476376059718804836] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6456603166846204330, i64 -5188145634711831819] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5813585519308051702, i64 -4899915208631116610] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 364791622000870598, i64 -4611684781476659200] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6545068857294626537, i64 -4323454353248459583] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5719417897636507271, i64 -4035223923946517750] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 464901143395046528, i64 -3746993493570833692] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6651365194716880905, i64 -3458763062121407403] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5606684880074716131, i64 -3170532629598238874] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 584325653013917895, i64 -2882302196001328096] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6777740956116534804, i64 -2594071761330675063] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5473093159364344816, i64 -2305841325586279766] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 725402988371247815, i64 -2017610888768142196] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 6926578509263444551, i64 -1729380450876262347] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5316215837478780256, i64 -1441150011910640210] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 890604577751069663, i64 -1152919571871275776] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 7100393812699727382, i64 -864689130758169039] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5133492425617157803, i64 -576458688571319990] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -150, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 1082535440213659054, i64 -288228245310728620] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -149, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5572453828981909094, i64 -9223370937342973270] } } }] }, comdat, align 16
+@_ZN13bucle_libm_rt4math12log_internal10BIG_COEFFSE = internal constant [3 x %"struct.bucle_libm_rt::fputil::DyadicFloat"] [%"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -5360311714475845604, i64 -9223372036854339824] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" zeroinitializer, i32 -129, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 -2448331155046806610, i64 -6148914691236517187] } } }, %"struct.bucle_libm_rt::fputil::DyadicFloat" { %"struct.bucle_libm_rt::Sign" { i8 1 }, i32 -128, %"struct.bucle_libm_rt::BigInt" { %"struct.bucle_libm_rt::cpp::array" { [2 x i64] [i64 0, i64 -9223372036854775808] } } }], comdat, align 16
+@_ZN13bucle_libm_rt25common_constants_internalL2S2E = internal unnamed_addr constant [193 x i32] [i32 257, i32 253, i32 249, i32 245, i32 241, i32 237, i32 233, i32 229, i32 225, i32 221, i32 217, i32 213, i32 209, i32 205, i32 201, i32 197, i32 193, i32 189, i32 185, i32 180, i32 176, i32 172, i32 168, i32 164, i32 160, i32 156, i32 152, i32 148, i32 144, i32 140, i32 136, i32 132, i32 128, i32 124, i32 120, i32 116, i32 112, i32 108, i32 104, i32 100, i32 96, i32 92, i32 88, i32 84, i32 80, i32 76, i32 72, i32 68, i32 64, i32 60, i32 56, i32 52, i32 48, i32 44, i32 40, i32 36, i32 32, i32 28, i32 24, i32 20, i32 16, i32 12, i32 8, i32 4, i32 0, i32 -4, i32 -8, i32 -12, i32 -16, i32 -20, i32 -24, i32 -28, i32 -32, i32 -36, i32 -40, i32 -44, i32 -48, i32 -52, i32 -56, i32 -60, i32 -64, i32 -68, i32 -72, i32 -76, i32 -80, i32 -84, i32 -88, i32 -92, i32 -96, i32 -100, i32 -104, i32 -108, i32 -112, i32 -116, i32 -120, i32 -124, i32 -128, i32 -132, i32 -136, i32 -140, i32 -144, i32 -148, i32 -152, i32 -156, i32 -160, i32 -164, i32 -168, i32 -172, i32 -176, i32 -180, i32 -183, i32 -187, i32 -191, i32 -195, i32 -199, i32 -203, i32 -207, i32 -211, i32 -215, i32 -219, i32 -223, i32 -227, i32 -231, i32 -235, i32 -239, i32 -243, i32 -247, i32 -251, i32 -255, i32 -259, i32 -263, i32 -267, i32 -271, i32 -275, i32 -279, i32 -283, i32 -287, i32 -291, i32 -295, i32 -299, i32 -303, i32 -307, i32 -311, i32 -314, i32 -318, i32 -322, i32 -326, i32 -330, i32 -334, i32 -338, i32 -342, i32 -346, i32 -350, i32 -354, i32 -358, i32 -362, i32 -366, i32 -370, i32 -374, i32 -378, i32 -382, i32 -386, i32 -390, i32 -394, i32 -398, i32 -402, i32 -405, i32 -409, i32 -413, i32 -417, i32 -421, i32 -425, i32 -429, i32 -433, i32 -437, i32 -441, i32 -445, i32 -449, i32 -453, i32 -457, i32 -461, i32 -465, i32 -469, i32 -473, i32 -477, i32 -480, i32 -484, i32 -488, i32 -492, i32 -496, i32 -500, i32 -504, i32 -508], align 8
+@_ZN13bucle_libm_rt25common_constants_internalL2S3E = internal unnamed_addr constant [161 x i32] [i32 80, i32 79, i32 78, i32 77, i32 76, i32 75, i32 74, i32 73, i32 72, i32 71, i32 70, i32 69, i32 68, i32 67, i32 66, i32 65, i32 64, i32 63, i32 62, i32 61, i32 60, i32 59, i32 58, i32 57, i32 56, i32 55, i32 54, i32 53, i32 52, i32 51, i32 50, i32 49, i32 48, i32 47, i32 46, i32 45, i32 44, i32 43, i32 42, i32 41, i32 40, i32 39, i32 38, i32 37, i32 36, i32 35, i32 34, i32 33, i32 32, i32 31, i32 30, i32 29, i32 28, i32 27, i32 26, i32 25, i32 24, i32 23, i32 22, i32 21, i32 20, i32 19, i32 18, i32 17, i32 16, i32 15, i32 14, i32 13, i32 12, i32 11, i32 10, i32 9, i32 8, i32 7, i32 6, i32 5, i32 4, i32 3, i32 2, i32 1, i32 0, i32 -1, i32 -2, i32 -3, i32 -4, i32 -5, i32 -6, i32 -7, i32 -8, i32 -9, i32 -10, i32 -11, i32 -12, i32 -13, i32 -14, i32 -15, i32 -16, i32 -17, i32 -18, i32 -19, i32 -20, i32 -21, i32 -22, i32 -23, i32 -24, i32 -25, i32 -26, i32 -27, i32 -28, i32 -29, i32 -30, i32 -31, i32 -32, i32 -33, i32 -34, i32 -35, i32 -36, i32 -37, i32 -38, i32 -39, i32 -40, i32 -41, i32 -42, i32 -43, i32 -44, i32 -45, i32 -46, i32 -47, i32 -48, i32 -49, i32 -50, i32 -51, i32 -52, i32 -53, i32 -54, i32 -55, i32 -56, i32 -57, i32 -58, i32 -59, i32 -60, i32 -61, i32 -62, i32 -63, i32 -64, i32 -65, i32 -66, i32 -67, i32 -68, i32 -69, i32 -70, i32 -71, i32 -72, i32 -73, i32 -74, i32 -75, i32 -76, i32 -77, i32 -78, i32 -79, i32 -80], align 8
+@_ZN13bucle_libm_rt25common_constants_internalL2S4E = internal unnamed_addr constant [130 x i32] [i32 65, i32 64, i32 63, i32 62, i32 61, i32 60, i32 59, i32 58, i32 57, i32 56, i32 55, i32 54, i32 53, i32 52, i32 51, i32 50, i32 49, i32 48, i32 47, i32 46, i32 45, i32 44, i32 43, i32 42, i32 41, i32 40, i32 39, i32 38, i32 37, i32 36, i32 35, i32 34, i32 33, i32 32, i32 31, i32 30, i32 29, i32 28, i32 27, i32 26, i32 25, i32 24, i32 23, i32 22, i32 21, i32 20, i32 19, i32 18, i32 17, i32 16, i32 15, i32 14, i32 13, i32 12, i32 11, i32 10, i32 9, i32 8, i32 7, i32 6, i32 5, i32 4, i32 3, i32 2, i32 1, i32 0, i32 -1, i32 -2, i32 -3, i32 -4, i32 -5, i32 -6, i32 -7, i32 -8, i32 -9, i32 -10, i32 -11, i32 -12, i32 -13, i32 -14, i32 -15, i32 -16, i32 -17, i32 -18, i32 -19, i32 -20, i32 -21, i32 -22, i32 -23, i32 -24, i32 -25, i32 -26, i32 -27, i32 -28, i32 -29, i32 -30, i32 -31, i32 -32, i32 -33, i32 -34, i32 -35, i32 -36, i32 -37, i32 -38, i32 -39, i32 -40, i32 -41, i32 -42, i32 -43, i32 -44, i32 -45, i32 -46, i32 -47, i32 -48, i32 -49, i32 -50, i32 -51, i32 -52, i32 -53, i32 -54, i32 -55, i32 -56, i32 -57, i32 -58, i32 -59, i32 -60, i32 -61, i32 -62, i32 -63, i32 -64], align 8
+@switch.table._ZN13bucle_libm_rt8internalL15b36_char_to_intEc = private unnamed_addr constant [74 x i32] [i32 1, i32 2, i32 3, i32 4, i32 5, i32 6, i32 7, i32 8, i32 9, i32 0, i32 0, i32 0, i32 0, i32 0, i32 0, i32 0, i32 10, i32 11, i32 12, i32 13, i32 14, i32 15, i32 16, i32 17, i32 18, i32 19, i32 20, i32 21, i32 22, i32 23, i32 24, i32 25, i32 26, i32 27, i32 28, i32 29, i32 30, i32 31, i32 32, i32 33, i32 34, i32 35, i32 0, i32 0, i32 0, i32 0, i32 0, i32 0, i32 10, i32 11, i32 12, i32 13, i32 14, i32 15, i32 16, i32 17, i32 18, i32 19, i32 20, i32 21, i32 22, i32 23, i32 24, i32 25, i32 26, i32 27, i32 28, i32 29, i32 30, i32 31, i32 32, i32 33, i32 34, i32 35], align 4
+@_ZZN19bucle_libm_rt_hypot6fputil7generic15quick_get_roundEvE1x = internal global float 0x3E70000000000000, align 4
+@str.154 = private unnamed_addr constant [2 x i8] c")\00", align 1
+@str.155 = private unnamed_addr constant [2 x i8] c"'\00", align 1
+@str.156 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
 
 ; Function Attrs: uwtable
 define noundef i64 @main() local_unnamed_addr #0 {
@@ -54,30 +108,30 @@ entry:
   %4 = alloca { ptr, ptr }, align 8
   store i64 3, ptr %2, align 8
   %5 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 8, ptr nonnull %2)
-  %6 = load ptr, ptr %5, align 8, !tbaa !22
+  %6 = load ptr, ptr %5, align 8, !tbaa !40
   %7 = getelementptr inbounds nuw i8, ptr %5, i64 24
   store double 1.000000e+00, ptr %6, align 8
-  %8 = load ptr, ptr %5, align 8, !tbaa !22
-  %9 = load i64, ptr %7, align 8, !tbaa !24
+  %8 = load ptr, ptr %5, align 8, !tbaa !40
+  %9 = load i64, ptr %7, align 8, !tbaa !42
   %10 = getelementptr inbounds i8, ptr %8, i64 %9
   store double 2.000000e+00, ptr %10, align 8
-  %11 = load ptr, ptr %5, align 8, !tbaa !22
-  %12 = load i64, ptr %7, align 8, !tbaa !24
+  %11 = load ptr, ptr %5, align 8, !tbaa !40
+  %12 = load i64, ptr %7, align 8, !tbaa !42
   %13 = shl i64 %12, 1
   %14 = getelementptr inbounds i8, ptr %11, i64 %13
   store double 3.000000e+00, ptr %14, align 8
   store ptr %5, ptr @__bucle.src.6.values, align 8
   store i64 3, ptr %3, align 8
   %15 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 8, ptr nonnull %3)
-  %16 = load ptr, ptr %15, align 8, !tbaa !22
+  %16 = load ptr, ptr %15, align 8, !tbaa !40
   %17 = getelementptr inbounds nuw i8, ptr %15, i64 24
   store double 4.000000e+00, ptr %16, align 8
-  %18 = load ptr, ptr %15, align 8, !tbaa !22
-  %19 = load i64, ptr %17, align 8, !tbaa !24
+  %18 = load ptr, ptr %15, align 8, !tbaa !40
+  %19 = load i64, ptr %17, align 8, !tbaa !42
   %20 = getelementptr inbounds i8, ptr %18, i64 %19
   store double 5.000000e+00, ptr %20, align 8
-  %21 = load ptr, ptr %15, align 8, !tbaa !22
-  %22 = load i64, ptr %17, align 8, !tbaa !24
+  %21 = load ptr, ptr %15, align 8, !tbaa !40
+  %22 = load i64, ptr %17, align 8, !tbaa !42
   %23 = shl i64 %22, 1
   %24 = getelementptr inbounds i8, ptr %21, i64 %23
   store double 6.000000e+00, ptr %24, align 8
@@ -121,13 +175,13 @@ call_dtor.i.i:                                    ; preds = %read_dtor.i.i
 
 skip_dtor.i.i:                                    ; preds = %call_dtor.i.i, %read_dtor.i.i, %lookup_desc.i.i, %do_free.i.i
   tail call void @free(ptr %hdr.i.i)
-  %.pre = load ptr, ptr @__bucle.src.6.values, align 8, !tbaa !22
+  %.pre = load ptr, ptr @__bucle.src.6.values, align 8, !tbaa !40
   br label %__bucle.src.6.refill.exit
 
 __bucle.src.6.refill.exit:                        ; preds = %entry, %skip_dtor.i.i
   %33 = phi ptr [ %27, %entry ], [ %.pre, %skip_dtor.i.i ]
   %34 = getelementptr inbounds nuw i8, ptr %33, i64 40
-  %35 = load i64, ptr %34, align 8, !tbaa !24
+  %35 = load i64, ptr %34, align 8, !tbaa !42
   %36 = icmp sgt i64 %35, 2
   br i1 %36, label %buchar_dynarray_addr1.exit, label %37
 
@@ -136,19 +190,19 @@ __bucle.src.6.refill.exit:                        ; preds = %entry, %skip_dtor.i
   unreachable
 
 buchar_dynarray_addr1.exit:                       ; preds = %__bucle.src.6.refill.exit
-  %38 = load ptr, ptr %33, align 8, !tbaa !22
+  %38 = load ptr, ptr %33, align 8, !tbaa !40
   %39 = getelementptr inbounds nuw i8, ptr %33, i64 24
-  %40 = load i64, ptr %39, align 8, !tbaa !24
+  %40 = load i64, ptr %39, align 8, !tbaa !42
   %41 = shl i64 %40, 1
   %42 = getelementptr inbounds i8, ptr %38, i64 %41
-  %43 = load double, ptr %42, align 8, !tbaa !26
-  %44 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.136, double noundef %43) #28
+  %43 = load double, ptr %42, align 8, !tbaa !44
+  %44 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.132, double noundef %43) #40
   %putchar.i = tail call i32 @putchar(i32 10)
   call void @llvm.lifetime.start.p0(ptr nonnull %1)
   store i64 3, ptr %1, align 8
   %45 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 8, ptr nonnull %1)
   call void @llvm.lifetime.end.p0(ptr nonnull %1)
-  %46 = load ptr, ptr @__bucle.src.6.values, align 8, !tbaa !22
+  %46 = load ptr, ptr @__bucle.src.6.values, align 8, !tbaa !40
   %47 = icmp eq ptr %46, null
   br i1 %47, label %bucle_arc_release.exit, label %do_release.i
 
@@ -189,9 +243,9 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   br label %bucle_arc_release.exit
 
 bucle_arc_release.exit:                           ; preds = %buchar_dynarray_addr1.exit, %do_release.i, %skip_dtor.i
-  store ptr %45, ptr @__bucle.src.6.values, align 8, !tbaa !22
+  store ptr %45, ptr @__bucle.src.6.values, align 8, !tbaa !40
   %53 = getelementptr inbounds nuw i8, ptr %45, i64 40
-  %54 = load i64, ptr %53, align 8, !tbaa !24
+  %54 = load i64, ptr %53, align 8, !tbaa !42
   %55 = icmp sgt i64 %54, 2
   br i1 %55, label %buchar_dynarray_addr1.exit1, label %56
 
@@ -200,158 +254,158 @@ bucle_arc_release.exit:                           ; preds = %buchar_dynarray_add
   unreachable
 
 buchar_dynarray_addr1.exit1:                      ; preds = %bucle_arc_release.exit
-  %57 = load ptr, ptr %45, align 8, !tbaa !22
+  %57 = load ptr, ptr %45, align 8, !tbaa !40
   %58 = getelementptr inbounds nuw i8, ptr %45, i64 24
-  %59 = load i64, ptr %58, align 8, !tbaa !24
+  %59 = load i64, ptr %58, align 8, !tbaa !42
   %60 = shl i64 %59, 1
   %61 = getelementptr inbounds i8, ptr %57, i64 %60
-  %62 = load double, ptr %61, align 8, !tbaa !26
-  %63 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.136, double noundef %62) #28
+  %62 = load double, ptr %61, align 8, !tbaa !44
+  %63 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.132, double noundef %62) #40
   %putchar.i2 = tail call i32 @putchar(i32 10)
   %64 = tail call ptr @buchar_list_new(i64 8)
   %65 = getelementptr inbounds nuw i8, ptr %64, i64 8
-  %66 = load i64, ptr %65, align 8, !tbaa !28
+  %66 = load i64, ptr %65, align 8, !tbaa !46
   %67 = add i64 %66, 1
   %68 = getelementptr inbounds nuw i8, ptr %64, i64 16
-  %69 = load i64, ptr %68, align 8, !tbaa !30
+  %69 = load i64, ptr %68, align 8, !tbaa !48
   %70 = icmp slt i64 %69, %67
   br i1 %70, label %71, label %buchar_list_append_slot.exit
 
 71:                                               ; preds = %buchar_dynarray_addr1.exit1
-  tail call fastcc void @list_grow(ptr noundef nonnull %64, i64 noundef %67) #29
-  %.pre75 = load i64, ptr %68, align 8, !tbaa !30
+  tail call fastcc void @list_grow(ptr noundef nonnull %64, i64 noundef %67) #41
+  %.pre75 = load i64, ptr %68, align 8, !tbaa !48
   br label %buchar_list_append_slot.exit
 
 buchar_list_append_slot.exit:                     ; preds = %buchar_dynarray_addr1.exit1, %71
   %72 = phi i64 [ %69, %buchar_dynarray_addr1.exit1 ], [ %.pre75, %71 ]
-  store i64 %67, ptr %65, align 8, !tbaa !28
-  %73 = load ptr, ptr %64, align 8, !tbaa !31
+  store i64 %67, ptr %65, align 8, !tbaa !46
+  %73 = load ptr, ptr %64, align 8, !tbaa !49
   %74 = getelementptr inbounds nuw i8, ptr %64, i64 24
-  %75 = load i64, ptr %74, align 8, !tbaa !32
+  %75 = load i64, ptr %74, align 8, !tbaa !50
   %76 = mul i64 %75, %66
   %77 = getelementptr inbounds i8, ptr %73, i64 %76
-  store i64 7, ptr %77, align 4, !tbaa !33
+  store i64 7, ptr %77, align 4, !tbaa !51
   %78 = add i64 %66, 2
   %79 = icmp slt i64 %72, %78
   br i1 %79, label %80, label %buchar_list_append_slot.exit3
 
 80:                                               ; preds = %buchar_list_append_slot.exit
-  tail call fastcc void @list_grow(ptr noundef nonnull %64, i64 noundef %78) #29
-  %.pre76 = load ptr, ptr %64, align 8, !tbaa !31
-  %.pre77 = load i64, ptr %74, align 8, !tbaa !32
-  %.pre78 = load i64, ptr %68, align 8, !tbaa !30
+  tail call fastcc void @list_grow(ptr noundef nonnull %64, i64 noundef %78) #41
+  %.pre76 = load ptr, ptr %64, align 8, !tbaa !49
+  %.pre77 = load i64, ptr %74, align 8, !tbaa !50
+  %.pre78 = load i64, ptr %68, align 8, !tbaa !48
   br label %buchar_list_append_slot.exit3
 
 buchar_list_append_slot.exit3:                    ; preds = %buchar_list_append_slot.exit, %80
   %81 = phi i64 [ %72, %buchar_list_append_slot.exit ], [ %.pre78, %80 ]
   %82 = phi i64 [ %75, %buchar_list_append_slot.exit ], [ %.pre77, %80 ]
   %83 = phi ptr [ %73, %buchar_list_append_slot.exit ], [ %.pre76, %80 ]
-  store i64 %78, ptr %65, align 8, !tbaa !28
+  store i64 %78, ptr %65, align 8, !tbaa !46
   %84 = mul i64 %82, %67
   %85 = getelementptr inbounds i8, ptr %83, i64 %84
-  store i64 8, ptr %85, align 4, !tbaa !33
+  store i64 8, ptr %85, align 4, !tbaa !51
   %86 = add i64 %66, 3
   %87 = icmp slt i64 %81, %86
   br i1 %87, label %88, label %buchar_list_append_slot.exit4
 
 88:                                               ; preds = %buchar_list_append_slot.exit3
-  tail call fastcc void @list_grow(ptr noundef nonnull %64, i64 noundef %86) #29
-  %.pre79 = load ptr, ptr %64, align 8, !tbaa !31
-  %.pre80 = load i64, ptr %74, align 8, !tbaa !32
+  tail call fastcc void @list_grow(ptr noundef nonnull %64, i64 noundef %86) #41
+  %.pre79 = load ptr, ptr %64, align 8, !tbaa !49
+  %.pre80 = load i64, ptr %74, align 8, !tbaa !50
   br label %buchar_list_append_slot.exit4
 
 buchar_list_append_slot.exit4:                    ; preds = %buchar_list_append_slot.exit3, %88
   %89 = phi i64 [ %82, %buchar_list_append_slot.exit3 ], [ %.pre80, %88 ]
   %90 = phi ptr [ %83, %buchar_list_append_slot.exit3 ], [ %.pre79, %88 ]
-  store i64 %86, ptr %65, align 8, !tbaa !28
+  store i64 %86, ptr %65, align 8, !tbaa !46
   %91 = mul i64 %89, %78
   %92 = getelementptr inbounds i8, ptr %90, i64 %91
-  store i64 9, ptr %92, align 4, !tbaa !33
+  store i64 9, ptr %92, align 4, !tbaa !51
   %hdr.i.i5 = getelementptr i8, ptr %64, i64 -16
   %rc.i.i6 = load i64, ptr %hdr.i.i5, align 8
   %93 = add i64 %rc.i.i6, 1
   store i64 %93, ptr %hdr.i.i5, align 8
   %94 = tail call ptr @buchar_list_new(i64 8)
   %95 = getelementptr inbounds nuw i8, ptr %94, i64 8
-  %96 = load i64, ptr %95, align 8, !tbaa !28
+  %96 = load i64, ptr %95, align 8, !tbaa !46
   %97 = add i64 %96, 1
   %98 = getelementptr inbounds nuw i8, ptr %94, i64 16
-  %99 = load i64, ptr %98, align 8, !tbaa !30
+  %99 = load i64, ptr %98, align 8, !tbaa !48
   %100 = icmp slt i64 %99, %97
   br i1 %100, label %101, label %buchar_list_append_slot.exit.i
 
 101:                                              ; preds = %buchar_list_append_slot.exit4
-  tail call fastcc void @list_grow(ptr noundef nonnull %94, i64 noundef %97) #29
-  %.pre.i = load i64, ptr %98, align 8, !tbaa !30
+  tail call fastcc void @list_grow(ptr noundef nonnull %94, i64 noundef %97) #41
+  %.pre.i = load i64, ptr %98, align 8, !tbaa !48
   br label %buchar_list_append_slot.exit.i
 
 buchar_list_append_slot.exit.i:                   ; preds = %101, %buchar_list_append_slot.exit4
   %102 = phi i64 [ %99, %buchar_list_append_slot.exit4 ], [ %.pre.i, %101 ]
-  store i64 %97, ptr %95, align 8, !tbaa !28
-  %103 = load ptr, ptr %94, align 8, !tbaa !31
+  store i64 %97, ptr %95, align 8, !tbaa !46
+  %103 = load ptr, ptr %94, align 8, !tbaa !49
   %104 = getelementptr inbounds nuw i8, ptr %94, i64 24
-  %105 = load i64, ptr %104, align 8, !tbaa !32
+  %105 = load i64, ptr %104, align 8, !tbaa !50
   %106 = mul i64 %105, %96
   %107 = getelementptr inbounds i8, ptr %103, i64 %106
-  store i64 0, ptr %107, align 4, !tbaa !33
+  store i64 0, ptr %107, align 4, !tbaa !51
   %108 = add i64 %96, 2
   %109 = icmp slt i64 %102, %108
   br i1 %109, label %110, label %buchar_list_append_slot.exit9.i
 
 110:                                              ; preds = %buchar_list_append_slot.exit.i
-  tail call fastcc void @list_grow(ptr noundef nonnull %94, i64 noundef %108) #29
-  %.pre31.i = load ptr, ptr %94, align 8, !tbaa !31
-  %.pre32.i = load i64, ptr %104, align 8, !tbaa !32
-  %.pre33.i = load i64, ptr %98, align 8, !tbaa !30
+  tail call fastcc void @list_grow(ptr noundef nonnull %94, i64 noundef %108) #41
+  %.pre31.i = load ptr, ptr %94, align 8, !tbaa !49
+  %.pre32.i = load i64, ptr %104, align 8, !tbaa !50
+  %.pre33.i = load i64, ptr %98, align 8, !tbaa !48
   br label %buchar_list_append_slot.exit9.i
 
 buchar_list_append_slot.exit9.i:                  ; preds = %110, %buchar_list_append_slot.exit.i
   %111 = phi i64 [ %102, %buchar_list_append_slot.exit.i ], [ %.pre33.i, %110 ]
   %112 = phi i64 [ %105, %buchar_list_append_slot.exit.i ], [ %.pre32.i, %110 ]
   %113 = phi ptr [ %103, %buchar_list_append_slot.exit.i ], [ %.pre31.i, %110 ]
-  store i64 %108, ptr %95, align 8, !tbaa !28
+  store i64 %108, ptr %95, align 8, !tbaa !46
   %114 = mul i64 %112, %97
   %115 = getelementptr inbounds i8, ptr %113, i64 %114
-  store i64 0, ptr %115, align 4, !tbaa !33
+  store i64 0, ptr %115, align 4, !tbaa !51
   %116 = add i64 %96, 3
   %117 = icmp slt i64 %111, %116
   br i1 %117, label %118, label %buchar_list_append_slot.exit10.i
 
 118:                                              ; preds = %buchar_list_append_slot.exit9.i
-  tail call fastcc void @list_grow(ptr noundef nonnull %94, i64 noundef %116) #29
-  %.pre34.i = load ptr, ptr %94, align 8, !tbaa !31
-  %.pre35.i = load i64, ptr %104, align 8, !tbaa !32
-  %.pre36.i = load i64, ptr %98, align 8, !tbaa !30
+  tail call fastcc void @list_grow(ptr noundef nonnull %94, i64 noundef %116) #41
+  %.pre34.i = load ptr, ptr %94, align 8, !tbaa !49
+  %.pre35.i = load i64, ptr %104, align 8, !tbaa !50
+  %.pre36.i = load i64, ptr %98, align 8, !tbaa !48
   br label %buchar_list_append_slot.exit10.i
 
 buchar_list_append_slot.exit10.i:                 ; preds = %118, %buchar_list_append_slot.exit9.i
   %119 = phi i64 [ %111, %buchar_list_append_slot.exit9.i ], [ %.pre36.i, %118 ]
   %120 = phi i64 [ %112, %buchar_list_append_slot.exit9.i ], [ %.pre35.i, %118 ]
   %121 = phi ptr [ %113, %buchar_list_append_slot.exit9.i ], [ %.pre34.i, %118 ]
-  store i64 %116, ptr %95, align 8, !tbaa !28
+  store i64 %116, ptr %95, align 8, !tbaa !46
   %122 = mul i64 %120, %108
   %123 = getelementptr inbounds i8, ptr %121, i64 %122
-  store i64 0, ptr %123, align 4, !tbaa !33
+  store i64 0, ptr %123, align 4, !tbaa !51
   %124 = add i64 %96, 4
   %125 = icmp slt i64 %119, %124
   br i1 %125, label %126, label %buchar_list_append_slot.exit11.i
 
 126:                                              ; preds = %buchar_list_append_slot.exit10.i
-  tail call fastcc void @list_grow(ptr noundef nonnull %94, i64 noundef %124) #29
-  %.pre37.i = load ptr, ptr %94, align 8, !tbaa !31
-  %.pre38.i = load i64, ptr %104, align 8, !tbaa !32
+  tail call fastcc void @list_grow(ptr noundef nonnull %94, i64 noundef %124) #41
+  %.pre37.i = load ptr, ptr %94, align 8, !tbaa !49
+  %.pre38.i = load i64, ptr %104, align 8, !tbaa !50
   br label %buchar_list_append_slot.exit11.i
 
 buchar_list_append_slot.exit11.i:                 ; preds = %126, %buchar_list_append_slot.exit10.i
   %127 = phi i64 [ %120, %buchar_list_append_slot.exit10.i ], [ %.pre38.i, %126 ]
   %128 = phi ptr [ %121, %buchar_list_append_slot.exit10.i ], [ %.pre37.i, %126 ]
-  store i64 %124, ptr %95, align 8, !tbaa !28
+  store i64 %124, ptr %95, align 8, !tbaa !46
   %129 = mul i64 %127, %116
   %130 = getelementptr inbounds i8, ptr %128, i64 %129
-  store i64 0, ptr %130, align 4, !tbaa !33
+  store i64 0, ptr %130, align 4, !tbaa !51
   %131 = tail call ptr @buchar_list_assign(ptr nonnull %94, ptr nonnull %64)
   %132 = getelementptr inbounds nuw i8, ptr %131, i64 8
-  %133 = load i64, ptr %132, align 8, !tbaa !28
+  %133 = load i64, ptr %132, align 8, !tbaa !46
   %134 = add i64 %133, -1
   %135 = icmp sgt i64 %133, 0
   br i1 %135, label %do_release.i.i, label %136
@@ -361,9 +415,9 @@ buchar_list_append_slot.exit11.i:                 ; preds = %126, %buchar_list_a
   unreachable
 
 do_release.i.i:                                   ; preds = %buchar_list_append_slot.exit11.i
-  %137 = load ptr, ptr %131, align 8, !tbaa !31
+  %137 = load ptr, ptr %131, align 8, !tbaa !49
   %138 = getelementptr inbounds nuw i8, ptr %131, i64 24
-  %139 = load i64, ptr %138, align 8, !tbaa !32
+  %139 = load i64, ptr %138, align 8, !tbaa !50
   %140 = mul i64 %139, %134
   %141 = getelementptr inbounds i8, ptr %137, i64 %140
   %142 = load i64, ptr %141, align 4
@@ -438,7 +492,7 @@ skip_dtor.i21.i:                                  ; preds = %call_dtor.i29.i, %r
   br label %__bucle.src.7.last_of.exit
 
 __bucle.src.7.last_of.exit:                       ; preds = %bucle_arc_release.exit.i, %skip_dtor.i21.i
-  %153 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.119, i64 noundef %142) #28
+  %153 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %142) #40
   %putchar.i20 = tail call i32 @putchar(i32 10)
   %rc.i23 = load i64, ptr %hdr.i.i5, align 4
   %rc1.i24 = add i64 %rc.i23, -1
@@ -478,44 +532,44 @@ bucle_arc_release.exit37:                         ; preds = %__bucle.src.7.last_
   %159 = tail call ptr @buchar_string_from_literal(ptr nonnull @.str.lit.178, i64 1)
   %160 = tail call ptr @buchar_list_new(i64 8)
   %161 = getelementptr inbounds nuw i8, ptr %160, i64 8
-  %162 = load i64, ptr %161, align 8, !tbaa !28
+  %162 = load i64, ptr %161, align 8, !tbaa !46
   %163 = add i64 %162, 1
   %164 = getelementptr inbounds nuw i8, ptr %160, i64 16
-  %165 = load i64, ptr %164, align 8, !tbaa !30
+  %165 = load i64, ptr %164, align 8, !tbaa !48
   %166 = icmp slt i64 %165, %163
   br i1 %166, label %167, label %buchar_list_append_slot.exit38
 
 167:                                              ; preds = %bucle_arc_release.exit37
-  tail call fastcc void @list_grow(ptr noundef nonnull %160, i64 noundef %163) #29
-  %.pre81 = load i64, ptr %164, align 8, !tbaa !30
+  tail call fastcc void @list_grow(ptr noundef nonnull %160, i64 noundef %163) #41
+  %.pre81 = load i64, ptr %164, align 8, !tbaa !48
   br label %buchar_list_append_slot.exit38
 
 buchar_list_append_slot.exit38:                   ; preds = %bucle_arc_release.exit37, %167
   %168 = phi i64 [ %165, %bucle_arc_release.exit37 ], [ %.pre81, %167 ]
-  store i64 %163, ptr %161, align 8, !tbaa !28
-  %169 = load ptr, ptr %160, align 8, !tbaa !31
+  store i64 %163, ptr %161, align 8, !tbaa !46
+  %169 = load ptr, ptr %160, align 8, !tbaa !49
   %170 = getelementptr inbounds nuw i8, ptr %160, i64 24
-  %171 = load i64, ptr %170, align 8, !tbaa !32
+  %171 = load i64, ptr %170, align 8, !tbaa !50
   %172 = mul i64 %171, %162
   %173 = getelementptr inbounds i8, ptr %169, i64 %172
-  store i64 1, ptr %173, align 4, !tbaa !33
+  store i64 1, ptr %173, align 4, !tbaa !51
   %174 = add i64 %162, 2
   %175 = icmp slt i64 %168, %174
   br i1 %175, label %176, label %buchar_list_append_slot.exit39
 
 176:                                              ; preds = %buchar_list_append_slot.exit38
-  tail call fastcc void @list_grow(ptr noundef nonnull %160, i64 noundef %174) #29
-  %.pre82 = load ptr, ptr %160, align 8, !tbaa !31
-  %.pre83 = load i64, ptr %170, align 8, !tbaa !32
+  tail call fastcc void @list_grow(ptr noundef nonnull %160, i64 noundef %174) #41
+  %.pre82 = load ptr, ptr %160, align 8, !tbaa !49
+  %.pre83 = load i64, ptr %170, align 8, !tbaa !50
   br label %buchar_list_append_slot.exit39
 
 buchar_list_append_slot.exit39:                   ; preds = %buchar_list_append_slot.exit38, %176
   %177 = phi i64 [ %171, %buchar_list_append_slot.exit38 ], [ %.pre83, %176 ]
   %178 = phi ptr [ %169, %buchar_list_append_slot.exit38 ], [ %.pre82, %176 ]
-  store i64 %174, ptr %161, align 8, !tbaa !28
+  store i64 %174, ptr %161, align 8, !tbaa !46
   %179 = mul i64 %177, %163
   %180 = getelementptr inbounds i8, ptr %178, i64 %179
-  store i64 2, ptr %180, align 4, !tbaa !33
+  store i64 2, ptr %180, align 4, !tbaa !51
   store ptr %159, ptr %4, align 8
   %181 = getelementptr inbounds nuw i8, ptr %4, i64 8
   store ptr %160, ptr %181, align 8
@@ -576,11 +630,11 @@ __bucle.src.7.relabel.exit:                       ; preds = %buchar_list_append_
   %193 = tail call ptr @buchar_list_assign(ptr nonnull %185, ptr nonnull %160)
   store ptr %193, ptr %192, align 8
   %194 = getelementptr inbounds nuw i8, ptr %193, i64 8
-  %195 = load i64, ptr %194, align 8, !tbaa !28
+  %195 = load i64, ptr %194, align 8, !tbaa !46
   call fastcc void @__arc_elem_witness_pair(i64 2, ptr %0)
   call fastcc void @__arc_elem_witness_pair(i64 2, ptr %4)
   call void @llvm.lifetime.end.p0(ptr nonnull %0)
-  %196 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.119, i64 noundef %195) #28
+  %196 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %195) #40
   %putchar.i40 = tail call i32 @putchar(i32 10)
   call fastcc void @__arc_elem_witness_pair(i64 2, ptr %4)
   %197 = load ptr, ptr @__bucle.src.6.values, align 8
@@ -865,13 +919,13 @@ declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) 
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_i64_noeol(i64 noundef %0) local_unnamed_addr #6 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.119, i64 noundef %0) #28
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %0) #40
   ret void
 }
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_f64_noeol(double noundef %0) local_unnamed_addr #6 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.136, double noundef %0) #28
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.132, double noundef %0) #40
   ret void
 }
 
@@ -884,7 +938,7 @@ declare dso_local void @exit(i32 noundef) local_unnamed_addr #8
 ; Function Attrs: mustprogress nounwind willreturn memory(readwrite, target_mem0: none, target_mem1: none) uwtable
 define internal void @buchar_string_arc_destructor(ptr noundef readonly captures(none) %0) #9 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 16
-  %3 = load ptr, ptr %2, align 8, !tbaa !35
+  %3 = load ptr, ptr %2, align 8, !tbaa !53
   tail call void @free(ptr noundef %3)
   ret void
 }
@@ -959,7 +1013,7 @@ declare dso_local noalias noundef ptr @malloc(i64 noundef) local_unnamed_addr #1
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local noundef nonnull ptr @buchar_string_from_literal(ptr noundef readonly captures(none) %0, i64 noundef %1) local_unnamed_addr #11 {
-  %3 = load i32, ptr @kBucharStringTypeId, align 4, !tbaa !13
+  %3 = load i32, ptr @kBucharStringTypeId, align 4, !tbaa !27
   %4 = icmp eq i32 %3, 0
   %count.i4.pre.i = load i32, ptr @bucle_arc_count, align 4
   br i1 %4, label %5, label %9
@@ -979,7 +1033,7 @@ bucle_arc_register_type.exit.i:                   ; preds = %5
   store ptr @kBucharStringDesc, ptr %slot.i.i, align 8
   %8 = add nuw nsw i32 %count.i4.pre.i, 1
   store i32 %8, ptr @bucle_arc_count, align 4
-  store i32 %count.i4.pre.i, ptr @kBucharStringTypeId, align 4, !tbaa !13
+  store i32 %count.i4.pre.i, ptr @kBucharStringTypeId, align 4, !tbaa !27
   br label %9
 
 9:                                                ; preds = %bucle_arc_register_type.exit.i, %2
@@ -1016,53 +1070,53 @@ bucle_arc_alloc.exit.i:                           ; preds = %alloc.i.i
   br i1 %18, label %bucle_arc_alloc.exit.thread.i, label %19
 
 bucle_arc_alloc.exit.thread.i:                    ; preds = %bucle_arc_alloc.exit.i, %alloc.i.i, %lookup.i.i, %9
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.42) #28
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.40) #40
   unreachable
 
 19:                                               ; preds = %bucle_arc_alloc.exit.i
   %20 = getelementptr i8, ptr %hdr.i.i, i64 24
-  store i64 %1, ptr %20, align 8, !tbaa !38
+  store i64 %1, ptr %20, align 8, !tbaa !56
   %21 = add i64 %1, 1
   %22 = icmp slt i64 %21, 0
   br i1 %22, label %23, label %24
 
 23:                                               ; preds = %19
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.42, i64 noundef %21) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.40, i64 noundef %21) #40
   unreachable
 
 24:                                               ; preds = %19
   %25 = tail call i64 @llvm.umax.i64(i64 %21, i64 1)
-  %26 = tail call ptr @malloc(i64 noundef %25) #30
+  %26 = tail call ptr @malloc(i64 noundef %25) #42
   %27 = icmp eq ptr %26, null
   br i1 %27, label %28, label %buchar_string_alloc.exit
 
 28:                                               ; preds = %24
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.42) #28
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.40) #40
   unreachable
 
 buchar_string_alloc.exit:                         ; preds = %24
   %29 = getelementptr i8, ptr %hdr.i.i, i64 32
-  store ptr %26, ptr %29, align 8, !tbaa !35
-  store i8 0, ptr %26, align 1, !tbaa !39
+  store ptr %26, ptr %29, align 8, !tbaa !53
+  store i8 0, ptr %26, align 1, !tbaa !57
   tail call void @llvm.memcpy.p0.p0.i64(ptr nonnull align 1 %26, ptr align 1 %0, i64 %1, i1 false)
   %30 = getelementptr inbounds i8, ptr %26, i64 %1
-  store i8 0, ptr %30, align 1, !tbaa !39
-  store i64 %1, ptr %payload.i.i, align 8, !tbaa !40
+  store i8 0, ptr %30, align 1, !tbaa !57
+  store i64 %1, ptr %payload.i.i, align 8, !tbaa !58
   ret ptr %payload.i.i
 }
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(read, inaccessiblemem: none, target_mem0: none, target_mem1: none) uwtable
 define dso_local range(i64 0, 2) i64 @buchar_string_eq(ptr noundef readonly captures(none) %0, ptr noundef readonly captures(none) %1) local_unnamed_addr #14 {
-  %3 = load i64, ptr %0, align 8, !tbaa !40
-  %4 = load i64, ptr %1, align 8, !tbaa !40
+  %3 = load i64, ptr %0, align 8, !tbaa !58
+  %4 = load i64, ptr %1, align 8, !tbaa !58
   %5 = icmp eq i64 %3, %4
   br i1 %5, label %6, label %14
 
 6:                                                ; preds = %2
   %7 = getelementptr inbounds nuw i8, ptr %0, i64 16
-  %8 = load ptr, ptr %7, align 8, !tbaa !35
+  %8 = load ptr, ptr %7, align 8, !tbaa !53
   %9 = getelementptr inbounds nuw i8, ptr %1, i64 16
-  %10 = load ptr, ptr %9, align 8, !tbaa !35
+  %10 = load ptr, ptr %9, align 8, !tbaa !53
   %11 = tail call i32 @memcmp(ptr noundef %8, ptr noundef %10, i64 noundef %3)
   %12 = icmp eq i32 %11, 0
   %13 = zext i1 %12 to i64
@@ -1082,21 +1136,30 @@ declare void @llvm.assume(i1 noundef) #16
 ; Function Attrs: mustprogress nounwind willreturn allockind("realloc") allocsize(1) memory(argmem: readwrite, inaccessiblemem: readwrite)
 declare dso_local noalias noundef ptr @realloc(ptr allocptr noundef captures(none), i64 noundef) local_unnamed_addr #17
 
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare i64 @llvm.umin.i64(i64, i64) #7
+
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_string_noeol(ptr noundef readonly captures(none) %0) local_unnamed_addr #6 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 16
-  %3 = load ptr, ptr %2, align 8, !tbaa !35
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.118, ptr noundef %3) #28
+  %3 = load ptr, ptr %2, align 8, !tbaa !53
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef %3) #40
   ret void
 }
 
+; Function Attrs: mustprogress nocallback nofree nosync nounwind willreturn memory(argmem: readwrite)
+declare void @llvm.lifetime.start.p0(ptr captures(none)) #18
+
+; Function Attrs: mustprogress nocallback nofree nosync nounwind willreturn memory(argmem: readwrite)
+declare void @llvm.lifetime.end.p0(ptr captures(none)) #18
+
 ; Function Attrs: nounwind uwtable
-define internal void @buchar_dynarray_arc_destructor(ptr noundef readonly %0) #18 {
+define internal void @buchar_dynarray_arc_destructor(ptr noundef readonly %0) #19 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 32
-  %3 = load ptr, ptr %2, align 8, !tbaa !22
-  %4 = load ptr, ptr %0, align 8, !tbaa !22
+  %3 = load ptr, ptr %2, align 8, !tbaa !40
+  %4 = load ptr, ptr %0, align 8, !tbaa !40
   %5 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %6 = load i64, ptr %5, align 8, !tbaa !24
+  %6 = load i64, ptr %5, align 8, !tbaa !42
   %7 = icmp sgt i64 %6, 0
   br i1 %7, label %8, label %.loopexit
 
@@ -1114,32 +1177,32 @@ define internal void @buchar_dynarray_arc_destructor(ptr noundef readonly %0) #1
   %15 = phi i64 [ 0, %12 ], [ %41, %14 ]
   %16 = phi i64 [ 1, %12 ], [ %40, %14 ]
   %17 = getelementptr inbounds nuw i64, ptr %9, i64 %15
-  %18 = load i64, ptr %17, align 8, !tbaa !24
+  %18 = load i64, ptr %17, align 8, !tbaa !42
   %19 = mul i64 %18, %16
   %20 = getelementptr inbounds nuw i8, ptr %17, i64 8
-  %21 = load i64, ptr %20, align 8, !tbaa !24
+  %21 = load i64, ptr %20, align 8, !tbaa !42
   %22 = mul i64 %19, %21
   %23 = getelementptr inbounds nuw i8, ptr %17, i64 16
-  %24 = load i64, ptr %23, align 8, !tbaa !24
+  %24 = load i64, ptr %23, align 8, !tbaa !42
   %25 = mul i64 %22, %24
   %26 = getelementptr inbounds nuw i8, ptr %17, i64 24
-  %27 = load i64, ptr %26, align 8, !tbaa !24
+  %27 = load i64, ptr %26, align 8, !tbaa !42
   %28 = mul i64 %25, %27
   %29 = getelementptr inbounds nuw i8, ptr %17, i64 32
-  %30 = load i64, ptr %29, align 8, !tbaa !24
+  %30 = load i64, ptr %29, align 8, !tbaa !42
   %31 = mul i64 %28, %30
   %32 = getelementptr inbounds nuw i8, ptr %17, i64 40
-  %33 = load i64, ptr %32, align 8, !tbaa !24
+  %33 = load i64, ptr %32, align 8, !tbaa !42
   %34 = mul i64 %31, %33
   %35 = getelementptr inbounds nuw i8, ptr %17, i64 48
-  %36 = load i64, ptr %35, align 8, !tbaa !24
+  %36 = load i64, ptr %35, align 8, !tbaa !42
   %37 = mul i64 %34, %36
   %38 = getelementptr inbounds nuw i8, ptr %17, i64 56
-  %39 = load i64, ptr %38, align 8, !tbaa !24
+  %39 = load i64, ptr %38, align 8, !tbaa !42
   %40 = mul i64 %37, %39
   %41 = add nuw nsw i64 %15, 8
   %42 = icmp eq i64 %41, %13
-  br i1 %42, label %43, label %14, !llvm.loop !41
+  br i1 %42, label %43, label %14, !llvm.loop !59
 
 43:                                               ; preds = %14
   %44 = icmp eq i64 %10, 0
@@ -1157,17 +1220,17 @@ define internal void @buchar_dynarray_arc_destructor(ptr noundef readonly %0) #1
   %51 = phi i64 [ %47, %45 ], [ %55, %49 ]
   %52 = phi i64 [ 0, %45 ], [ %57, %49 ]
   %53 = getelementptr inbounds nuw i64, ptr %9, i64 %50
-  %54 = load i64, ptr %53, align 8, !tbaa !24
+  %54 = load i64, ptr %53, align 8, !tbaa !42
   %55 = mul i64 %54, %51
   %56 = add nuw nsw i64 %50, 1
   %57 = add nuw nsw i64 %52, 1
   %58 = icmp eq i64 %57, %10
-  br i1 %58, label %.loopexit, label %49, !llvm.loop !46
+  br i1 %58, label %.loopexit, label %49, !llvm.loop !64
 
 .loopexit:                                        ; preds = %49, %43, %1
   %59 = phi i64 [ 1, %1 ], [ %40, %43 ], [ %55, %49 ]
   %60 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %61 = load i64, ptr %60, align 8, !tbaa !24
+  %61 = load i64, ptr %60, align 8, !tbaa !42
   %.not.i = icmp ne ptr %3, null
   %62 = icmp sgt i64 %59, 0
   %or.cond.i = and i1 %.not.i, %62
@@ -1177,14 +1240,14 @@ body.i:                                           ; preds = %.loopexit, %body.i
   %j1.i = phi i64 [ %64, %body.i ], [ 0, %.loopexit ]
   %63 = mul i64 %j1.i, %61
   %slot.i = getelementptr i8, ptr %4, i64 %63
-  tail call void %3(i64 2, ptr %slot.i) #28
+  tail call void %3(i64 2, ptr %slot.i) #40
   %64 = add nuw nsw i64 %j1.i, 1
   %exitcond.not.i = icmp eq i64 %64, %59
   br i1 %exitcond.not.i, label %buchar_arc_elems_release_n.exit.loopexit, label %body.i
 
 buchar_arc_elems_release_n.exit.loopexit:         ; preds = %body.i
-  %.pre = load ptr, ptr %0, align 8, !tbaa !22
-  %.pre8 = load i64, ptr %5, align 8, !tbaa !24
+  %.pre = load ptr, ptr %0, align 8, !tbaa !40
+  %.pre8 = load i64, ptr %5, align 8, !tbaa !42
   br label %buchar_arc_elems_release_n.exit
 
 buchar_arc_elems_release_n.exit:                  ; preds = %buchar_arc_elems_release_n.exit.loopexit, %.loopexit
@@ -1209,14 +1272,14 @@ buchar_arc_elems_release_n.exit:                  ; preds = %buchar_arc_elems_re
 declare ptr @llvm.ptrmask.p0.i64(ptr, i64) #7
 
 ; Function Attrs: nounwind uwtable
-define internal void @buchar_list_arc_destructor(ptr noundef readonly captures(none) %0) #18 {
+define internal void @buchar_list_arc_destructor(ptr noundef readonly captures(none) %0) #19 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 32
-  %3 = load ptr, ptr %2, align 8, !tbaa !48
-  %4 = load ptr, ptr %0, align 8, !tbaa !31
+  %3 = load ptr, ptr %2, align 8, !tbaa !66
+  %4 = load ptr, ptr %0, align 8, !tbaa !49
   %5 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %6 = load i64, ptr %5, align 8, !tbaa !28
+  %6 = load i64, ptr %5, align 8, !tbaa !46
   %7 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %8 = load i64, ptr %7, align 8, !tbaa !32
+  %8 = load i64, ptr %7, align 8, !tbaa !50
   %.not.i = icmp ne ptr %3, null
   %9 = icmp sgt i64 %6, 0
   %or.cond.i = and i1 %.not.i, %9
@@ -1226,13 +1289,13 @@ body.i:                                           ; preds = %1, %body.i
   %j1.i = phi i64 [ %11, %body.i ], [ 0, %1 ]
   %10 = mul i64 %j1.i, %8
   %slot.i = getelementptr i8, ptr %4, i64 %10
-  tail call void %3(i64 2, ptr %slot.i) #28
+  tail call void %3(i64 2, ptr %slot.i) #40
   %11 = add nuw nsw i64 %j1.i, 1
   %exitcond.not.i = icmp eq i64 %11, %6
   br i1 %exitcond.not.i, label %buchar_arc_elems_release_n.exit.loopexit, label %body.i
 
 buchar_arc_elems_release_n.exit.loopexit:         ; preds = %body.i
-  %.pre = load ptr, ptr %0, align 8, !tbaa !31
+  %.pre = load ptr, ptr %0, align 8, !tbaa !49
   br label %buchar_arc_elems_release_n.exit
 
 buchar_arc_elems_release_n.exit:                  ; preds = %buchar_arc_elems_release_n.exit.loopexit, %1
@@ -1243,7 +1306,7 @@ buchar_arc_elems_release_n.exit:                  ; preds = %buchar_arc_elems_re
 
 ; Function Attrs: nofree nounwind uwtable
 define internal fastcc nonnull ptr @dynarray_alloc(i64 noundef %0, i64 noundef %1, i64 noundef range(i64 1, 0) %2) unnamed_addr #11 {
-  %4 = load i32, ptr @kBucharDynArrayTypeId, align 4, !tbaa !13
+  %4 = load i32, ptr @kBucharDynArrayTypeId, align 4, !tbaa !27
   %5 = icmp eq i32 %4, 0
   br i1 %5, label %6, label %10
 
@@ -1263,7 +1326,7 @@ bucle_arc_register_type.exit:                     ; preds = %6
   store ptr @kBucharDynArrayDesc, ptr %slot.i, align 8
   %9 = add nuw nsw i32 %count.i, 1
   store i32 %9, ptr @bucle_arc_count, align 4
-  store i32 %count.i, ptr @kBucharDynArrayTypeId, align 4, !tbaa !13
+  store i32 %count.i, ptr @kBucharDynArrayTypeId, align 4, !tbaa !27
   br label %10
 
 10:                                               ; preds = %3, %bucle_arc_register_type.exit
@@ -1274,7 +1337,7 @@ bucle_arc_register_type.exit:                     ; preds = %6
   br i1 %14, label %15, label %16
 
 15:                                               ; preds = %10
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.67, i64 noundef %2) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.63, i64 noundef %2) #40
   unreachable
 
 16:                                               ; preds = %10
@@ -1284,7 +1347,7 @@ bucle_arc_register_type.exit:                     ; preds = %6
   br i1 %19, label %20, label %21
 
 20:                                               ; preds = %16
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.67, i64 noundef %18) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.63, i64 noundef %18) #40
   unreachable
 
 21:                                               ; preds = %16
@@ -1318,19 +1381,19 @@ bucle_arc_alloc_zeroed.exit:                      ; preds = %alloc.i
   br i1 %30, label %bucle_arc_alloc_zeroed.exit.thread, label %31
 
 bucle_arc_alloc_zeroed.exit.thread:               ; preds = %21, %lookup.i, %alloc.i, %bucle_arc_alloc_zeroed.exit
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.67) #28
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.63) #40
   unreachable
 
 31:                                               ; preds = %bucle_arc_alloc_zeroed.exit
   %32 = getelementptr i8, ptr %hdr.i, i64 24
-  store i64 %0, ptr %32, align 8, !tbaa !24
+  store i64 %0, ptr %32, align 8, !tbaa !42
   %33 = getelementptr i8, ptr %hdr.i, i64 40
-  store i64 %1, ptr %33, align 8, !tbaa !24
+  store i64 %1, ptr %33, align 8, !tbaa !42
   ret ptr %payload.i
 }
 
 ; Function Attrs: mustprogress nofree nounwind willreturn memory(readwrite, argmem: none, target_mem0: none, target_mem1: none) uwtable
-define dso_local noalias noundef ptr @bucle_arc_alloc_zeroed(i32 noundef %0, i64 noundef %1) local_unnamed_addr #19 {
+define dso_local noalias noundef ptr @bucle_arc_alloc_zeroed(i32 noundef %0, i64 noundef %1) local_unnamed_addr #20 {
 entry:
   %count = load i32, ptr @bucle_arc_count, align 4
   %2 = icmp eq i32 %0, 0
@@ -1377,13 +1440,13 @@ define dso_local nonnull ptr @buchar_dynarray_new_shaped(i64 noundef %0, i64 nou
 .preheader:                                       ; preds = %32, %34
   %7 = phi i64 [ %35, %34 ], [ %33, %32 ]
   %8 = getelementptr inbounds nuw i64, ptr %2, i64 %7
-  %9 = load i64, ptr %8, align 8, !tbaa !33
+  %9 = load i64, ptr %8, align 8, !tbaa !51
   %10 = icmp sgt i64 %9, -1
   br i1 %10, label %12, label %.loopexit12
 
 .loopexit12:                                      ; preds = %.preheader15, %.preheader
   %11 = phi i64 [ %9, %.preheader ], [ %28, %.preheader15 ]
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.67, i64 noundef %11) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.63, i64 noundef %11) #40
   unreachable
 
 12:                                               ; preds = %.preheader
@@ -1399,21 +1462,21 @@ define dso_local nonnull ptr @buchar_dynarray_new_shaped(i64 noundef %0, i64 nou
   br i1 %18, label %19, label %20
 
 19:                                               ; preds = %.loopexit13
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.67) #28
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.63) #40
   unreachable
 
 20:                                               ; preds = %.loopexit13
   %21 = extractvalue { i64, i1 } %17, 0
   %22 = add nuw nsw i64 %14, 1
   %23 = icmp eq i64 %22, %0
-  br i1 %23, label %5, label %.preheader15, !llvm.loop !49
+  br i1 %23, label %5, label %.preheader15, !llvm.loop !67
 
 .preheader15:                                     ; preds = %3, %20
   %24 = phi i64 [ %21, %20 ], [ 1, %3 ]
   %25 = phi i64 [ %22, %20 ], [ 0, %3 ]
   %26 = phi i32 [ %15, %20 ], [ 0, %3 ]
   %27 = getelementptr inbounds nuw i64, ptr %2, i64 %25
-  %28 = load i64, ptr %27, align 8, !tbaa !33
+  %28 = load i64, ptr %27, align 8, !tbaa !51
   %29 = icmp sgt i64 %28, -1
   br i1 %29, label %30, label %.loopexit12
 
@@ -1429,14 +1492,14 @@ define dso_local nonnull ptr @buchar_dynarray_new_shaped(i64 noundef %0, i64 nou
 34:                                               ; preds = %12
   %35 = add nuw nsw i64 %7, 1
   %.not.not.not = icmp eq i64 %35, %0
-  br i1 %.not.not.not, label %.loopexit14, label %.preheader, !llvm.loop !50
+  br i1 %.not.not.not, label %.loopexit14, label %.preheader, !llvm.loop !68
 
 36:                                               ; preds = %5
   %37 = icmp slt i64 %21, 0
   br i1 %37, label %38, label %.loopexit14
 
 38:                                               ; preds = %36
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.67, i64 noundef %21) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.63, i64 noundef %21) #40
   unreachable
 
 .loopexit14:                                      ; preds = %32, %34, %5, %3, %36
@@ -1450,7 +1513,7 @@ define dso_local nonnull ptr @buchar_dynarray_new_shaped(i64 noundef %0, i64 nou
   br i1 %43, label %44, label %45
 
 44:                                               ; preds = %41
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.67, i64 noundef %39) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.63, i64 noundef %39) #40
   unreachable
 
 45:                                               ; preds = %.loopexit14, %41
@@ -1462,7 +1525,7 @@ define dso_local nonnull ptr @buchar_dynarray_new_shaped(i64 noundef %0, i64 nou
   br i1 %50, label %51, label %52
 
 51:                                               ; preds = %45
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.67, i64 noundef %39) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.63, i64 noundef %39) #40
   unreachable
 
 52:                                               ; preds = %45
@@ -1482,15 +1545,15 @@ define dso_local nonnull ptr @buchar_dynarray_new_shaped(i64 noundef %0, i64 nou
   %60 = phi i64 [ 0, %57 ], [ %67, %59 ]
   %61 = getelementptr inbounds nuw i64, ptr %2, i64 %60
   %62 = getelementptr inbounds nuw i8, ptr %61, i64 16
-  %63 = load <2 x i64>, ptr %61, align 8, !tbaa !33
-  %64 = load <2 x i64>, ptr %62, align 8, !tbaa !33
+  %63 = load <2 x i64>, ptr %61, align 8, !tbaa !51
+  %64 = load <2 x i64>, ptr %62, align 8, !tbaa !51
   %65 = getelementptr inbounds nuw i64, ptr %55, i64 %60
   %66 = getelementptr inbounds nuw i8, ptr %65, i64 16
-  store <2 x i64> %63, ptr %65, align 8, !tbaa !24
-  store <2 x i64> %64, ptr %66, align 8, !tbaa !24
+  store <2 x i64> %63, ptr %65, align 8, !tbaa !42
+  store <2 x i64> %64, ptr %66, align 8, !tbaa !42
   %67 = add nuw nsw i64 %60, 4
   %68 = icmp eq i64 %67, %58
-  br i1 %68, label %69, label %59, !llvm.loop !52
+  br i1 %68, label %69, label %59, !llvm.loop !70
 
 69:                                               ; preds = %59
   %70 = icmp eq i64 %0, %58
@@ -1502,25 +1565,25 @@ define dso_local nonnull ptr @buchar_dynarray_new_shaped(i64 noundef %0, i64 nou
 
 .loopexit:                                        ; preds = %78, %69, %52
   %71 = getelementptr inbounds nuw i8, ptr %53, i64 8
-  %72 = load i64, ptr %71, align 8, !tbaa !24
+  %72 = load i64, ptr %71, align 8, !tbaa !42
   %73 = shl i64 %72, 3
   %74 = getelementptr i8, ptr %53, i64 %73
   %75 = getelementptr i8, ptr %74, i64 71
   %76 = tail call align 32 ptr @llvm.ptrmask.p0.i64(ptr readonly %75, i64 -32)
-  store ptr %76, ptr %53, align 8, !tbaa !22
+  store ptr %76, ptr %53, align 8, !tbaa !40
   %77 = getelementptr inbounds nuw i8, ptr %53, i64 16
-  store i64 %39, ptr %77, align 8, !tbaa !24
+  store i64 %39, ptr %77, align 8, !tbaa !42
   ret ptr %53
 
 78:                                               ; preds = %.preheader165, %78
   %79 = phi i64 [ %83, %78 ], [ %.ph, %.preheader165 ]
   %80 = getelementptr inbounds nuw i64, ptr %2, i64 %79
-  %81 = load i64, ptr %80, align 8, !tbaa !33
+  %81 = load i64, ptr %80, align 8, !tbaa !51
   %82 = getelementptr inbounds nuw i64, ptr %55, i64 %79
-  store i64 %81, ptr %82, align 8, !tbaa !24
+  store i64 %81, ptr %82, align 8, !tbaa !42
   %83 = add nuw nsw i64 %79, 1
   %84 = icmp eq i64 %83, %0
-  br i1 %84, label %.loopexit, label %78, !llvm.loop !54
+  br i1 %84, label %.loopexit, label %78, !llvm.loop !72
 }
 
 ; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
@@ -1530,16 +1593,16 @@ declare { i64, i1 } @llvm.smul.with.overflow.i64(i64, i64) #7
 declare { i64, i1 } @llvm.umul.with.overflow.i64(i64, i64) #7
 
 ; Function Attrs: mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(inaccessiblemem: readwrite)
-declare dso_local noalias noundef ptr @calloc(i64 noundef, i64 noundef) local_unnamed_addr #20
+declare dso_local noalias noundef ptr @calloc(i64 noundef, i64 noundef) local_unnamed_addr #21
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
-define internal fastcc void @buchar_dynarray_oob(i64 noundef %0, i64 noundef %1) unnamed_addr #21 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.118, ptr noundef nonnull @.str.2.69) #28
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.119, i64 noundef %0) #28
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.118, ptr noundef nonnull @.str.3.70) #28
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.119, i64 noundef %1) #28
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.141)
-  tail call void @exit(i32 noundef 1) #31
+define internal fastcc void @buchar_dynarray_oob(i64 noundef %0, i64 noundef %1) unnamed_addr #22 {
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef nonnull @.str.2.65) #40
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %0) #40
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef nonnull @.str.3.66) #40
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %1) #40
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.154)
+  tail call void @exit(i32 noundef 1) #43
   unreachable
 }
 
@@ -1547,7 +1610,7 @@ define internal fastcc void @buchar_dynarray_oob(i64 noundef %0, i64 noundef %1)
 define dso_local ptr @buchar_dynarray_addr1(ptr noundef readonly captures(none) %0, i64 noundef %1) local_unnamed_addr #6 {
   %3 = getelementptr inbounds nuw i8, ptr %0, i64 40
   %4 = icmp sgt i64 %1, -1
-  %5 = load i64, ptr %3, align 8, !tbaa !24
+  %5 = load i64, ptr %3, align 8, !tbaa !42
   %6 = icmp slt i64 %1, %5
   %7 = select i1 %4, i1 %6, i1 false
   br i1 %7, label %9, label %8
@@ -1557,28 +1620,28 @@ define dso_local ptr @buchar_dynarray_addr1(ptr noundef readonly captures(none) 
   unreachable
 
 9:                                                ; preds = %2
-  %10 = load ptr, ptr %0, align 8, !tbaa !22
+  %10 = load ptr, ptr %0, align 8, !tbaa !40
   %11 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %12 = load i64, ptr %11, align 8, !tbaa !24
+  %12 = load i64, ptr %11, align 8, !tbaa !42
   %13 = mul i64 %12, %1
   %14 = getelementptr inbounds i8, ptr %10, i64 %13
   ret ptr %14
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable
-define dso_local ptr @buchar_dynarray_flat_addr(ptr noundef readonly captures(none) %0, i64 noundef %1) local_unnamed_addr #22 {
-  %3 = load ptr, ptr %0, align 8, !tbaa !22
+define dso_local ptr @buchar_dynarray_flat_addr(ptr noundef readonly captures(none) %0, i64 noundef %1) local_unnamed_addr #23 {
+  %3 = load ptr, ptr %0, align 8, !tbaa !40
   %4 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %5 = load i64, ptr %4, align 8, !tbaa !24
+  %5 = load i64, ptr %4, align 8, !tbaa !42
   %6 = mul i64 %5, %1
   %7 = getelementptr inbounds i8, ptr %3, i64 %6
   ret ptr %7
 }
 
 ; Function Attrs: nounwind uwtable
-define internal fastcc noundef nonnull ptr @buchar_dynarray_clone(ptr noundef readonly captures(none) %0) unnamed_addr #18 {
+define internal fastcc noundef nonnull ptr @buchar_dynarray_clone(ptr noundef readonly captures(none) %0) unnamed_addr #19 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %3 = load i64, ptr %2, align 8, !tbaa !24
+  %3 = load i64, ptr %2, align 8, !tbaa !42
   %4 = icmp sgt i64 %3, 0
   br i1 %4, label %5, label %59
 
@@ -1596,32 +1659,32 @@ define internal fastcc noundef nonnull ptr @buchar_dynarray_clone(ptr noundef re
   %12 = phi i64 [ 0, %9 ], [ %38, %11 ]
   %13 = phi i64 [ 1, %9 ], [ %37, %11 ]
   %14 = getelementptr inbounds nuw i64, ptr %6, i64 %12
-  %15 = load i64, ptr %14, align 8, !tbaa !24
+  %15 = load i64, ptr %14, align 8, !tbaa !42
   %16 = mul i64 %15, %13
   %17 = getelementptr inbounds nuw i8, ptr %14, i64 8
-  %18 = load i64, ptr %17, align 8, !tbaa !24
+  %18 = load i64, ptr %17, align 8, !tbaa !42
   %19 = mul i64 %16, %18
   %20 = getelementptr inbounds nuw i8, ptr %14, i64 16
-  %21 = load i64, ptr %20, align 8, !tbaa !24
+  %21 = load i64, ptr %20, align 8, !tbaa !42
   %22 = mul i64 %19, %21
   %23 = getelementptr inbounds nuw i8, ptr %14, i64 24
-  %24 = load i64, ptr %23, align 8, !tbaa !24
+  %24 = load i64, ptr %23, align 8, !tbaa !42
   %25 = mul i64 %22, %24
   %26 = getelementptr inbounds nuw i8, ptr %14, i64 32
-  %27 = load i64, ptr %26, align 8, !tbaa !24
+  %27 = load i64, ptr %26, align 8, !tbaa !42
   %28 = mul i64 %25, %27
   %29 = getelementptr inbounds nuw i8, ptr %14, i64 40
-  %30 = load i64, ptr %29, align 8, !tbaa !24
+  %30 = load i64, ptr %29, align 8, !tbaa !42
   %31 = mul i64 %28, %30
   %32 = getelementptr inbounds nuw i8, ptr %14, i64 48
-  %33 = load i64, ptr %32, align 8, !tbaa !24
+  %33 = load i64, ptr %32, align 8, !tbaa !42
   %34 = mul i64 %31, %33
   %35 = getelementptr inbounds nuw i8, ptr %14, i64 56
-  %36 = load i64, ptr %35, align 8, !tbaa !24
+  %36 = load i64, ptr %35, align 8, !tbaa !42
   %37 = mul i64 %34, %36
   %38 = add nuw nsw i64 %12, 8
   %39 = icmp eq i64 %38, %10
-  br i1 %39, label %40, label %11, !llvm.loop !55
+  br i1 %39, label %40, label %11, !llvm.loop !73
 
 40:                                               ; preds = %11
   %41 = icmp eq i64 %7, 0
@@ -1639,12 +1702,12 @@ define internal fastcc noundef nonnull ptr @buchar_dynarray_clone(ptr noundef re
   %48 = phi i64 [ %44, %42 ], [ %52, %46 ]
   %49 = phi i64 [ 0, %42 ], [ %54, %46 ]
   %50 = getelementptr inbounds nuw i64, ptr %6, i64 %47
-  %51 = load i64, ptr %50, align 8, !tbaa !24
+  %51 = load i64, ptr %50, align 8, !tbaa !42
   %52 = mul i64 %51, %48
   %53 = add nuw nsw i64 %47, 1
   %54 = add nuw nsw i64 %49, 1
   %55 = icmp eq i64 %54, %7
-  br i1 %55, label %.loopexit, label %46, !llvm.loop !56
+  br i1 %55, label %.loopexit, label %46, !llvm.loop !74
 
 .loopexit:                                        ; preds = %46, %40
   %56 = phi i64 [ %37, %40 ], [ %52, %46 ]
@@ -1652,13 +1715,13 @@ define internal fastcc noundef nonnull ptr @buchar_dynarray_clone(ptr noundef re
   br i1 %57, label %58, label %59
 
 58:                                               ; preds = %.loopexit
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.5.72, i64 noundef %56) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.5.68, i64 noundef %56) #40
   unreachable
 
 59:                                               ; preds = %1, %.loopexit
   %60 = phi i64 [ %56, %.loopexit ], [ 1, %1 ]
   %61 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %62 = load i64, ptr %61, align 8, !tbaa !24
+  %62 = load i64, ptr %61, align 8, !tbaa !42
   %63 = icmp eq i64 %62, 0
   br i1 %63, label %68, label %64
 
@@ -1668,7 +1731,7 @@ define internal fastcc noundef nonnull ptr @buchar_dynarray_clone(ptr noundef re
   br i1 %66, label %67, label %68
 
 67:                                               ; preds = %64
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.5.72, i64 noundef %60) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.5.68, i64 noundef %60) #40
   unreachable
 
 68:                                               ; preds = %59, %64
@@ -1676,34 +1739,34 @@ define internal fastcc noundef nonnull ptr @buchar_dynarray_clone(ptr noundef re
   %70 = tail call i64 @llvm.umax.i64(i64 %69, i64 1)
   %71 = tail call fastcc ptr @dynarray_alloc(i64 noundef %3, i64 noundef %62, i64 noundef %70)
   %72 = getelementptr inbounds nuw i8, ptr %0, i64 32
-  %73 = load ptr, ptr %72, align 8, !tbaa !22
+  %73 = load ptr, ptr %72, align 8, !tbaa !40
   %74 = getelementptr inbounds nuw i8, ptr %71, i64 32
-  store ptr %73, ptr %74, align 8, !tbaa !22
+  store ptr %73, ptr %74, align 8, !tbaa !40
   %75 = getelementptr inbounds nuw i8, ptr %71, i64 40
   %76 = getelementptr inbounds nuw i8, ptr %0, i64 40
-  %77 = load i64, ptr %2, align 8, !tbaa !24
+  %77 = load i64, ptr %2, align 8, !tbaa !42
   %78 = shl i64 %77, 3
   tail call void @llvm.memcpy.p0.p0.i64(ptr nonnull align 1 %75, ptr nonnull align 1 %76, i64 %78, i1 false)
   %79 = getelementptr inbounds nuw i8, ptr %71, i64 8
-  %80 = load i64, ptr %79, align 8, !tbaa !24
+  %80 = load i64, ptr %79, align 8, !tbaa !42
   %81 = shl i64 %80, 3
   %82 = getelementptr i8, ptr %71, i64 %81
   %83 = getelementptr i8, ptr %82, i64 71
   %84 = tail call align 32 ptr @llvm.ptrmask.p0.i64(ptr readonly %83, i64 -32)
-  store ptr %84, ptr %71, align 8, !tbaa !22
+  store ptr %84, ptr %71, align 8, !tbaa !40
   %85 = getelementptr inbounds nuw i8, ptr %71, i64 16
-  store i64 %60, ptr %85, align 8, !tbaa !24
+  store i64 %60, ptr %85, align 8, !tbaa !42
   %.not = icmp eq i64 %60, 0
   br i1 %.not, label %buchar_arc_elems_copyin_n.exit, label %86
 
 86:                                               ; preds = %68
-  %87 = load ptr, ptr %0, align 8, !tbaa !22
-  %88 = load i64, ptr %61, align 8, !tbaa !24
+  %87 = load ptr, ptr %0, align 8, !tbaa !40
+  %88 = load i64, ptr %61, align 8, !tbaa !42
   %89 = mul i64 %88, %60
   tail call void @llvm.memcpy.p0.p0.i64(ptr align 32 %84, ptr align 1 %87, i64 %89, i1 false)
-  %90 = load ptr, ptr %72, align 8, !tbaa !22
-  %91 = load ptr, ptr %71, align 8, !tbaa !22
-  %92 = load i64, ptr %61, align 8, !tbaa !24
+  %90 = load ptr, ptr %72, align 8, !tbaa !40
+  %91 = load ptr, ptr %71, align 8, !tbaa !40
+  %92 = load i64, ptr %61, align 8, !tbaa !42
   %.not.i = icmp eq ptr %90, null
   br i1 %.not.i, label %buchar_arc_elems_copyin_n.exit, label %body.i
 
@@ -1711,7 +1774,7 @@ body.i:                                           ; preds = %86, %body.i
   %j1.i = phi i64 [ %94, %body.i ], [ 0, %86 ]
   %93 = mul i64 %j1.i, %92
   %slot.i = getelementptr i8, ptr %91, i64 %93
-  tail call void %90(i64 0, ptr %slot.i) #28
+  tail call void %90(i64 0, ptr %slot.i) #40
   %94 = add nuw nsw i64 %j1.i, 1
   %exitcond.not.i = icmp eq i64 %94, %60
   br i1 %exitcond.not.i, label %buchar_arc_elems_copyin_n.exit, label %body.i
@@ -1721,7 +1784,7 @@ buchar_arc_elems_copyin_n.exit:                   ; preds = %body.i, %86, %68
 }
 
 ; Function Attrs: nounwind uwtable
-define dso_local noundef ptr @buchar_dynarray_assign(ptr noundef %0, ptr noundef readonly captures(address) %1) local_unnamed_addr #18 {
+define dso_local noundef ptr @buchar_dynarray_assign(ptr noundef %0, ptr noundef readonly captures(address) %1) local_unnamed_addr #19 {
   %3 = icmp eq ptr %0, %1
   br i1 %3, label %bucle_arc_release.exit, label %4
 
@@ -1737,25 +1800,25 @@ bucle_arc_refcount.exit:                          ; preds = %4
 
 8:                                                ; preds = %bucle_arc_refcount.exit
   %9 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %10 = load i64, ptr %9, align 8, !tbaa !24
+  %10 = load i64, ptr %9, align 8, !tbaa !42
   %11 = getelementptr inbounds nuw i8, ptr %1, i64 8
-  %12 = load i64, ptr %11, align 8, !tbaa !24
+  %12 = load i64, ptr %11, align 8, !tbaa !42
   %13 = icmp eq i64 %10, %12
   br i1 %13, label %14, label %do_release.i
 
 14:                                               ; preds = %8
   %15 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %16 = load i64, ptr %15, align 8, !tbaa !24
+  %16 = load i64, ptr %15, align 8, !tbaa !42
   %17 = getelementptr inbounds nuw i8, ptr %1, i64 24
-  %18 = load i64, ptr %17, align 8, !tbaa !24
+  %18 = load i64, ptr %17, align 8, !tbaa !42
   %19 = icmp eq i64 %16, %18
   br i1 %19, label %20, label %do_release.i
 
 20:                                               ; preds = %14
   %21 = getelementptr inbounds nuw i8, ptr %0, i64 32
-  %22 = load ptr, ptr %21, align 8, !tbaa !22
+  %22 = load ptr, ptr %21, align 8, !tbaa !40
   %23 = getelementptr inbounds nuw i8, ptr %1, i64 32
-  %24 = load ptr, ptr %23, align 8, !tbaa !22
+  %24 = load ptr, ptr %23, align 8, !tbaa !40
   %25 = icmp eq ptr %22, %24
   br i1 %25, label %26, label %do_release.i
 
@@ -1800,7 +1863,7 @@ read_dtor.i:                                      ; preds = %lookup_desc.i
   br i1 %39, label %skip_dtor.i, label %call_dtor.i
 
 call_dtor.i:                                      ; preds = %read_dtor.i
-  tail call void %dtor.i(ptr nonnull %0) #28
+  tail call void %dtor.i(ptr nonnull %0) #40
   br label %skip_dtor.i
 
 skip_dtor.i:                                      ; preds = %call_dtor.i, %read_dtor.i, %lookup_desc.i, %do_free.i
@@ -1824,32 +1887,32 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   %48 = phi i64 [ 0, %45 ], [ %74, %47 ]
   %49 = phi i64 [ 1, %45 ], [ %73, %47 ]
   %50 = getelementptr inbounds nuw i64, ptr %28, i64 %48
-  %51 = load i64, ptr %50, align 8, !tbaa !24
+  %51 = load i64, ptr %50, align 8, !tbaa !42
   %52 = mul i64 %51, %49
   %53 = getelementptr inbounds nuw i8, ptr %50, i64 8
-  %54 = load i64, ptr %53, align 8, !tbaa !24
+  %54 = load i64, ptr %53, align 8, !tbaa !42
   %55 = mul i64 %52, %54
   %56 = getelementptr inbounds nuw i8, ptr %50, i64 16
-  %57 = load i64, ptr %56, align 8, !tbaa !24
+  %57 = load i64, ptr %56, align 8, !tbaa !42
   %58 = mul i64 %55, %57
   %59 = getelementptr inbounds nuw i8, ptr %50, i64 24
-  %60 = load i64, ptr %59, align 8, !tbaa !24
+  %60 = load i64, ptr %59, align 8, !tbaa !42
   %61 = mul i64 %58, %60
   %62 = getelementptr inbounds nuw i8, ptr %50, i64 32
-  %63 = load i64, ptr %62, align 8, !tbaa !24
+  %63 = load i64, ptr %62, align 8, !tbaa !42
   %64 = mul i64 %61, %63
   %65 = getelementptr inbounds nuw i8, ptr %50, i64 40
-  %66 = load i64, ptr %65, align 8, !tbaa !24
+  %66 = load i64, ptr %65, align 8, !tbaa !42
   %67 = mul i64 %64, %66
   %68 = getelementptr inbounds nuw i8, ptr %50, i64 48
-  %69 = load i64, ptr %68, align 8, !tbaa !24
+  %69 = load i64, ptr %68, align 8, !tbaa !42
   %70 = mul i64 %67, %69
   %71 = getelementptr inbounds nuw i8, ptr %50, i64 56
-  %72 = load i64, ptr %71, align 8, !tbaa !24
+  %72 = load i64, ptr %71, align 8, !tbaa !42
   %73 = mul i64 %70, %72
   %74 = add nuw nsw i64 %48, 8
   %75 = icmp eq i64 %74, %46
-  br i1 %75, label %76, label %47, !llvm.loop !57
+  br i1 %75, label %76, label %47, !llvm.loop !75
 
 76:                                               ; preds = %47
   %77 = icmp eq i64 %43, 0
@@ -1867,12 +1930,12 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   %84 = phi i64 [ %88, %82 ], [ %80, %78 ]
   %85 = phi i64 [ %90, %82 ], [ 0, %78 ]
   %86 = getelementptr inbounds nuw i64, ptr %28, i64 %83
-  %87 = load i64, ptr %86, align 8, !tbaa !24
+  %87 = load i64, ptr %86, align 8, !tbaa !42
   %88 = mul i64 %87, %84
   %89 = add nuw nsw i64 %83, 1
   %90 = add nuw nsw i64 %85, 1
   %91 = icmp eq i64 %90, %43
-  br i1 %91, label %.loopexit, label %82, !llvm.loop !58
+  br i1 %91, label %.loopexit, label %82, !llvm.loop !76
 
 .loopexit:                                        ; preds = %82, %76
   %92 = phi i64 [ %73, %76 ], [ %88, %82 ]
@@ -1881,7 +1944,7 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
 
 94:                                               ; preds = %40, %.loopexit
   %95 = phi i64 [ %92, %.loopexit ], [ 1, %40 ]
-  %96 = load ptr, ptr %0, align 8, !tbaa !22
+  %96 = load ptr, ptr %0, align 8, !tbaa !40
   %.not.i.not = icmp eq ptr %22, null
   br i1 %.not.i.not, label %buchar_arc_elems_release_n.exit, label %body.i
 
@@ -1889,25 +1952,25 @@ body.i:                                           ; preds = %94, %body.i
   %j1.i = phi i64 [ %98, %body.i ], [ 0, %94 ]
   %97 = mul i64 %j1.i, %16
   %slot.i7 = getelementptr i8, ptr %96, i64 %97
-  tail call void %22(i64 2, ptr %slot.i7) #28
+  tail call void %22(i64 2, ptr %slot.i7) #40
   %98 = add nuw nsw i64 %j1.i, 1
   %exitcond.not.i = icmp eq i64 %98, %95
   br i1 %exitcond.not.i, label %buchar_arc_elems_release_n.exit.loopexit, label %body.i
 
 buchar_arc_elems_release_n.exit.loopexit:         ; preds = %body.i
-  %.pre = load ptr, ptr %0, align 8, !tbaa !22
-  %.pre21 = load i64, ptr %17, align 8, !tbaa !24
+  %.pre = load ptr, ptr %0, align 8, !tbaa !40
+  %.pre21 = load i64, ptr %17, align 8, !tbaa !42
   br label %buchar_arc_elems_release_n.exit
 
 buchar_arc_elems_release_n.exit:                  ; preds = %buchar_arc_elems_release_n.exit.loopexit, %94
   %99 = phi i64 [ %.pre21, %buchar_arc_elems_release_n.exit.loopexit ], [ %16, %94 ]
   %100 = phi ptr [ %.pre, %buchar_arc_elems_release_n.exit.loopexit ], [ %96, %94 ]
-  %101 = load ptr, ptr %1, align 8, !tbaa !22
+  %101 = load ptr, ptr %1, align 8, !tbaa !40
   %102 = mul i64 %99, %95
   tail call void @llvm.memcpy.p0.p0.i64(ptr align 1 %100, ptr align 1 %101, i64 %102, i1 false)
-  %103 = load ptr, ptr %21, align 8, !tbaa !22
-  %104 = load ptr, ptr %0, align 8, !tbaa !22
-  %105 = load i64, ptr %15, align 8, !tbaa !24
+  %103 = load ptr, ptr %21, align 8, !tbaa !40
+  %104 = load ptr, ptr %0, align 8, !tbaa !40
+  %105 = load i64, ptr %15, align 8, !tbaa !42
   %.not.i8 = icmp eq ptr %103, null
   br i1 %.not.i8, label %bucle_arc_release.exit, label %body.i10
 
@@ -1915,7 +1978,7 @@ body.i10:                                         ; preds = %buchar_arc_elems_re
   %j1.i11 = phi i64 [ %107, %body.i10 ], [ 0, %buchar_arc_elems_release_n.exit ]
   %106 = mul i64 %j1.i11, %105
   %slot.i12 = getelementptr i8, ptr %104, i64 %106
-  tail call void %103(i64 0, ptr %slot.i12) #28
+  tail call void %103(i64 0, ptr %slot.i12) #40
   %107 = add nuw nsw i64 %j1.i11, 1
   %exitcond.not.i13 = icmp eq i64 %107, %95
   br i1 %exitcond.not.i13, label %bucle_arc_release.exit, label %body.i10
@@ -1926,7 +1989,7 @@ bucle_arc_release.exit:                           ; preds = %body.i10, %buchar_a
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable
-define dso_local i64 @bucle_arc_refcount(ptr noundef readonly captures(address_is_null) %0) local_unnamed_addr #23 {
+define dso_local i64 @bucle_arc_refcount(ptr noundef readonly captures(address_is_null) %0) local_unnamed_addr #24 {
 entry:
   %1 = icmp eq ptr %0, null
   br i1 %1, label %common.ret, label %read
@@ -1943,7 +2006,7 @@ read:                                             ; preds = %entry
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local nonnull ptr @buchar_list_new(i64 noundef %0) local_unnamed_addr #11 {
-  %2 = load i32, ptr @kBucharListTypeId, align 4, !tbaa !13
+  %2 = load i32, ptr @kBucharListTypeId, align 4, !tbaa !27
   %3 = icmp eq i32 %2, 0
   %count.i2.pre = load i32, ptr @bucle_arc_count, align 4
   br i1 %3, label %4, label %8
@@ -1963,7 +2026,7 @@ bucle_arc_register_type.exit:                     ; preds = %4
   store ptr @kBucharListDesc, ptr %slot.i, align 8
   %7 = add nuw nsw i32 %count.i2.pre, 1
   store i32 %7, ptr @bucle_arc_count, align 4
-  store i32 %count.i2.pre, ptr @kBucharListTypeId, align 4, !tbaa !13
+  store i32 %count.i2.pre, ptr @kBucharListTypeId, align 4, !tbaa !27
   br label %8
 
 8:                                                ; preds = %1, %bucle_arc_register_type.exit
@@ -2000,29 +2063,29 @@ bucle_arc_alloc.exit:                             ; preds = %alloc.i
   br i1 %17, label %bucle_arc_alloc.exit.thread, label %18
 
 bucle_arc_alloc.exit.thread:                      ; preds = %8, %lookup.i, %alloc.i, %bucle_arc_alloc.exit
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.7.74) #28
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.7.70) #40
   unreachable
 
 18:                                               ; preds = %bucle_arc_alloc.exit
   %19 = getelementptr i8, ptr %hdr.i, i64 40
   tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %payload.i, i8 0, i64 24, i1 false)
-  store i64 %0, ptr %19, align 8, !tbaa !32
+  store i64 %0, ptr %19, align 8, !tbaa !50
   %20 = getelementptr i8, ptr %hdr.i, i64 48
-  store ptr null, ptr %20, align 8, !tbaa !48
+  store ptr null, ptr %20, align 8, !tbaa !66
   ret ptr %payload.i
 }
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable
-define dso_local i64 @buchar_list_len(ptr noundef readonly captures(none) %0) local_unnamed_addr #22 {
+define dso_local i64 @buchar_list_len(ptr noundef readonly captures(none) %0) local_unnamed_addr #23 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %3 = load i64, ptr %2, align 8, !tbaa !28
+  %3 = load i64, ptr %2, align 8, !tbaa !46
   ret i64 %3
 }
 
 ; Function Attrs: cold noinline nounwind optsize uwtable
-define internal fastcc void @list_grow(ptr noundef captures(none) %0, i64 noundef %1) unnamed_addr #24 {
+define internal fastcc void @list_grow(ptr noundef captures(none) %0, i64 noundef %1) unnamed_addr #25 {
   %3 = getelementptr inbounds nuw i8, ptr %0, i64 16
-  %4 = load i64, ptr %3, align 8, !tbaa !30
+  %4 = load i64, ptr %3, align 8, !tbaa !48
   %5 = tail call i64 @llvm.smax.i64(i64 %4, i64 4)
   br label %6
 
@@ -2030,17 +2093,17 @@ define internal fastcc void @list_grow(ptr noundef captures(none) %0, i64 nounde
   %7 = phi i64 [ %5, %2 ], [ %9, %6 ]
   %8 = icmp slt i64 %7, %1
   %9 = shl i64 %7, 1
-  br i1 %8, label %6, label %10, !llvm.loop !59
+  br i1 %8, label %6, label %10, !llvm.loop !77
 
 10:                                               ; preds = %6
-  %11 = load ptr, ptr %0, align 8, !tbaa !31
+  %11 = load ptr, ptr %0, align 8, !tbaa !49
   %12 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %13 = load i64, ptr %12, align 8, !tbaa !32
+  %13 = load i64, ptr %12, align 8, !tbaa !50
   %14 = icmp slt i64 %7, 0
   br i1 %14, label %15, label %16
 
 15:                                               ; preds = %10
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.23.90, i64 noundef %7) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.23.86, i64 noundef %7) #40
   unreachable
 
 16:                                               ; preds = %10
@@ -2053,34 +2116,34 @@ define internal fastcc void @list_grow(ptr noundef captures(none) %0, i64 nounde
   br i1 %20, label %21, label %22
 
 21:                                               ; preds = %18
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.23.90, i64 noundef %7) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.23.86, i64 noundef %7) #40
   unreachable
 
 22:                                               ; preds = %18, %16
   %23 = mul i64 %13, %7
   %24 = tail call i64 @llvm.umax.i64(i64 %23, i64 1)
-  %25 = tail call ptr @realloc(ptr noundef %11, i64 noundef %24) #32
+  %25 = tail call ptr @realloc(ptr noundef %11, i64 noundef %24) #44
   %26 = icmp eq ptr %25, null
   br i1 %26, label %27, label %28
 
 27:                                               ; preds = %22
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.23.90) #28
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.23.86) #40
   unreachable
 
 28:                                               ; preds = %22
-  store ptr %25, ptr %0, align 8, !tbaa !31
-  store i64 %7, ptr %3, align 8, !tbaa !30
+  store ptr %25, ptr %0, align 8, !tbaa !49
+  store i64 %7, ptr %3, align 8, !tbaa !48
   ret void
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
-define internal fastcc void @buchar_list_oob(i64 noundef %0, i64 noundef %1) unnamed_addr #21 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.118, ptr noundef nonnull @.str.8.75) #28
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.119, i64 noundef %0) #28
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.118, ptr noundef nonnull @.str.3.70) #28
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.119, i64 noundef %1) #28
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.141)
-  tail call void @exit(i32 noundef 1) #31
+define internal fastcc void @buchar_list_oob(i64 noundef %0, i64 noundef %1) unnamed_addr #22 {
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef nonnull @.str.8.71) #40
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %0) #40
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef nonnull @.str.3.66) #40
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %1) #40
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.154)
+  tail call void @exit(i32 noundef 1) #43
   unreachable
 }
 
@@ -2088,7 +2151,7 @@ define internal fastcc void @buchar_list_oob(i64 noundef %0, i64 noundef %1) unn
 define dso_local ptr @buchar_list_addr(ptr noundef readonly captures(none) %0, i64 noundef %1) local_unnamed_addr #6 {
   %3 = icmp sgt i64 %1, -1
   %4 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %5 = load i64, ptr %4, align 8, !tbaa !28
+  %5 = load i64, ptr %4, align 8, !tbaa !46
   %6 = icmp slt i64 %1, %5
   %7 = select i1 %3, i1 %6, i1 false
   br i1 %7, label %9, label %8
@@ -2098,45 +2161,45 @@ define dso_local ptr @buchar_list_addr(ptr noundef readonly captures(none) %0, i
   unreachable
 
 9:                                                ; preds = %2
-  %10 = load ptr, ptr %0, align 8, !tbaa !31
+  %10 = load ptr, ptr %0, align 8, !tbaa !49
   %11 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %12 = load i64, ptr %11, align 8, !tbaa !32
+  %12 = load i64, ptr %11, align 8, !tbaa !50
   %13 = mul i64 %12, %1
   %14 = getelementptr inbounds i8, ptr %10, i64 %13
   ret ptr %14
 }
 
 ; Function Attrs: nounwind uwtable
-define dso_local ptr @buchar_list_append_slot(ptr noundef captures(none) %0) local_unnamed_addr #25 {
+define dso_local ptr @buchar_list_append_slot(ptr noundef captures(none) %0) local_unnamed_addr #26 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %3 = load i64, ptr %2, align 8, !tbaa !28
+  %3 = load i64, ptr %2, align 8, !tbaa !46
   %4 = add i64 %3, 1
   %5 = getelementptr inbounds nuw i8, ptr %0, i64 16
-  %6 = load i64, ptr %5, align 8, !tbaa !30
+  %6 = load i64, ptr %5, align 8, !tbaa !48
   %7 = icmp slt i64 %6, %4
   br i1 %7, label %8, label %9
 
 8:                                                ; preds = %1
-  tail call fastcc void @list_grow(ptr noundef nonnull %0, i64 noundef %4) #29
+  tail call fastcc void @list_grow(ptr noundef nonnull %0, i64 noundef %4) #41
   br label %9
 
 9:                                                ; preds = %1, %8
-  store i64 %4, ptr %2, align 8, !tbaa !28
-  %10 = load ptr, ptr %0, align 8, !tbaa !31
+  store i64 %4, ptr %2, align 8, !tbaa !46
+  %10 = load ptr, ptr %0, align 8, !tbaa !49
   %11 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %12 = load i64, ptr %11, align 8, !tbaa !32
+  %12 = load i64, ptr %11, align 8, !tbaa !50
   %13 = mul i64 %12, %3
   %14 = getelementptr inbounds i8, ptr %10, i64 %13
   ret ptr %14
 }
 
 ; Function Attrs: nounwind uwtable
-define dso_local nonnull ptr @buchar_list_clone(ptr noundef readonly captures(none) %0) local_unnamed_addr #18 {
+define dso_local nonnull ptr @buchar_list_clone(ptr noundef readonly captures(none) %0) local_unnamed_addr #19 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %3 = load i64, ptr %2, align 8, !tbaa !32
+  %3 = load i64, ptr %2, align 8, !tbaa !50
   %4 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %5 = load i64, ptr %4, align 8, !tbaa !28
-  %6 = load i32, ptr @kBucharListTypeId, align 4, !tbaa !13
+  %5 = load i64, ptr %4, align 8, !tbaa !46
+  %6 = load i32, ptr @kBucharListTypeId, align 4, !tbaa !27
   %7 = icmp eq i32 %6, 0
   %count.i5.pre = load i32, ptr @bucle_arc_count, align 4
   br i1 %7, label %8, label %12
@@ -2156,7 +2219,7 @@ bucle_arc_register_type.exit:                     ; preds = %8
   store ptr @kBucharListDesc, ptr %slot.i, align 8
   %11 = add nuw nsw i32 %count.i5.pre, 1
   store i32 %11, ptr @bucle_arc_count, align 4
-  store i32 %count.i5.pre, ptr @kBucharListTypeId, align 4, !tbaa !13
+  store i32 %count.i5.pre, ptr @kBucharListTypeId, align 4, !tbaa !27
   br label %12
 
 12:                                               ; preds = %bucle_arc_register_type.exit, %1
@@ -2193,17 +2256,17 @@ bucle_arc_alloc.exit:                             ; preds = %alloc.i
   br i1 %21, label %bucle_arc_alloc.exit.thread, label %22
 
 bucle_arc_alloc.exit.thread:                      ; preds = %12, %lookup.i, %alloc.i, %bucle_arc_alloc.exit
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.7.74) #28
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.7.70) #40
   unreachable
 
 22:                                               ; preds = %bucle_arc_alloc.exit
   %23 = getelementptr i8, ptr %hdr.i, i64 40
   tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %payload.i, i8 0, i64 24, i1 false)
-  store i64 %3, ptr %23, align 8, !tbaa !32
+  store i64 %3, ptr %23, align 8, !tbaa !50
   %24 = getelementptr i8, ptr %hdr.i, i64 48
   %25 = getelementptr inbounds nuw i8, ptr %0, i64 32
-  %26 = load ptr, ptr %25, align 8, !tbaa !48
-  store ptr %26, ptr %24, align 8, !tbaa !48
+  %26 = load ptr, ptr %25, align 8, !tbaa !66
+  store ptr %26, ptr %24, align 8, !tbaa !66
   %27 = icmp sgt i64 %5, 0
   br i1 %27, label %28, label %buchar_arc_elems_copyin_n.exit
 
@@ -2218,27 +2281,27 @@ bucle_arc_alloc.exit.thread:                      ; preds = %12, %lookup.i, %all
   br i1 %33, label %34, label %35
 
 34:                                               ; preds = %31
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.10.77, i64 noundef %5) #28
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.10.73, i64 noundef %5) #40
   unreachable
 
 35:                                               ; preds = %31, %28
   %36 = tail call i64 @llvm.umax.i64(i64 %29, i64 1)
-  %37 = tail call ptr @malloc(i64 noundef %36) #30
+  %37 = tail call ptr @malloc(i64 noundef %36) #42
   %38 = icmp eq ptr %37, null
   br i1 %38, label %39, label %40
 
 39:                                               ; preds = %35
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.10.77) #28
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.10.73) #40
   unreachable
 
 40:                                               ; preds = %35
-  %41 = load ptr, ptr %0, align 8, !tbaa !31
+  %41 = load ptr, ptr %0, align 8, !tbaa !49
   tail call void @llvm.memcpy.p0.p0.i64(ptr nonnull align 1 %37, ptr align 1 %41, i64 %29, i1 false)
-  store ptr %37, ptr %payload.i, align 8, !tbaa !31
+  store ptr %37, ptr %payload.i, align 8, !tbaa !49
   %42 = getelementptr i8, ptr %hdr.i, i64 24
-  store i64 %5, ptr %42, align 8, !tbaa !28
+  store i64 %5, ptr %42, align 8, !tbaa !46
   %43 = getelementptr i8, ptr %hdr.i, i64 32
-  store i64 %5, ptr %43, align 8, !tbaa !30
+  store i64 %5, ptr %43, align 8, !tbaa !48
   %.not.i = icmp eq ptr %26, null
   br i1 %.not.i, label %buchar_arc_elems_copyin_n.exit, label %body.i
 
@@ -2246,7 +2309,7 @@ body.i:                                           ; preds = %40, %body.i
   %j1.i = phi i64 [ %45, %body.i ], [ 0, %40 ]
   %44 = mul i64 %j1.i, %3
   %slot.i8 = getelementptr i8, ptr %37, i64 %44
-  tail call void %26(i64 0, ptr %slot.i8) #28
+  tail call void %26(i64 0, ptr %slot.i8) #40
   %45 = add nuw nsw i64 %j1.i, 1
   %exitcond.not.i = icmp eq i64 %45, %5
   br i1 %exitcond.not.i, label %buchar_arc_elems_copyin_n.exit, label %body.i
@@ -2256,7 +2319,7 @@ buchar_arc_elems_copyin_n.exit:                   ; preds = %body.i, %40, %22
 }
 
 ; Function Attrs: nounwind uwtable
-define dso_local ptr @buchar_list_assign(ptr noundef %0, ptr noundef readonly captures(address) %1) local_unnamed_addr #18 {
+define dso_local ptr @buchar_list_assign(ptr noundef %0, ptr noundef readonly captures(address) %1) local_unnamed_addr #19 {
   %3 = icmp eq ptr %0, %1
   br i1 %3, label %bucle_arc_release.exit, label %4
 
@@ -2272,25 +2335,25 @@ bucle_arc_refcount.exit:                          ; preds = %4
 
 8:                                                ; preds = %bucle_arc_refcount.exit
   %9 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %10 = load i64, ptr %9, align 8, !tbaa !32
+  %10 = load i64, ptr %9, align 8, !tbaa !50
   %11 = getelementptr inbounds nuw i8, ptr %1, i64 24
-  %12 = load i64, ptr %11, align 8, !tbaa !32
+  %12 = load i64, ptr %11, align 8, !tbaa !50
   %13 = icmp eq i64 %10, %12
   br i1 %13, label %14, label %do_release.i
 
 14:                                               ; preds = %8
   %15 = getelementptr inbounds nuw i8, ptr %0, i64 32
-  %16 = load ptr, ptr %15, align 8, !tbaa !48
+  %16 = load ptr, ptr %15, align 8, !tbaa !66
   %17 = getelementptr inbounds nuw i8, ptr %1, i64 32
-  %18 = load ptr, ptr %17, align 8, !tbaa !48
+  %18 = load ptr, ptr %17, align 8, !tbaa !66
   %19 = icmp eq ptr %16, %18
   br i1 %19, label %20, label %do_release.i
 
 20:                                               ; preds = %14
   %21 = getelementptr inbounds nuw i8, ptr %0, i64 16
-  %22 = load i64, ptr %21, align 8, !tbaa !30
+  %22 = load i64, ptr %21, align 8, !tbaa !48
   %23 = getelementptr inbounds nuw i8, ptr %1, i64 8
-  %24 = load i64, ptr %23, align 8, !tbaa !28
+  %24 = load i64, ptr %23, align 8, !tbaa !46
   %25 = icmp slt i64 %22, %24
   br i1 %25, label %do_release.i, label %34
 
@@ -2327,7 +2390,7 @@ read_dtor.i:                                      ; preds = %lookup_desc.i
   br i1 %33, label %skip_dtor.i, label %call_dtor.i
 
 call_dtor.i:                                      ; preds = %read_dtor.i
-  tail call void %dtor.i(ptr nonnull %0) #28
+  tail call void %dtor.i(ptr nonnull %0) #40
   br label %skip_dtor.i
 
 skip_dtor.i:                                      ; preds = %call_dtor.i, %read_dtor.i, %lookup_desc.i, %do_free.i
@@ -2335,9 +2398,9 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   br label %bucle_arc_release.exit
 
 34:                                               ; preds = %20
-  %35 = load ptr, ptr %0, align 8, !tbaa !31
+  %35 = load ptr, ptr %0, align 8, !tbaa !49
   %36 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %37 = load i64, ptr %36, align 8, !tbaa !28
+  %37 = load i64, ptr %36, align 8, !tbaa !46
   %.not.i = icmp ne ptr %16, null
   %38 = icmp sgt i64 %37, 0
   %or.cond.i = and i1 %.not.i, %38
@@ -2347,7 +2410,7 @@ body.i:                                           ; preds = %34, %body.i
   %j1.i = phi i64 [ %40, %body.i ], [ 0, %34 ]
   %39 = mul i64 %j1.i, %10
   %slot.i6 = getelementptr i8, ptr %35, i64 %39
-  tail call void %16(i64 2, ptr %slot.i6) #28
+  tail call void %16(i64 2, ptr %slot.i6) #40
   %40 = add nuw nsw i64 %j1.i, 1
   %exitcond.not.i = icmp eq i64 %40, %37
   br i1 %exitcond.not.i, label %buchar_arc_elems_release_n.exit, label %body.i
@@ -2357,12 +2420,12 @@ buchar_arc_elems_release_n.exit:                  ; preds = %body.i, %34
   br i1 %41, label %42, label %buchar_arc_elems_copyin_n.exit
 
 42:                                               ; preds = %buchar_arc_elems_release_n.exit
-  %43 = load ptr, ptr %0, align 8, !tbaa !31
-  %44 = load ptr, ptr %1, align 8, !tbaa !31
+  %43 = load ptr, ptr %0, align 8, !tbaa !49
+  %44 = load ptr, ptr %1, align 8, !tbaa !49
   %45 = mul i64 %24, %10
   tail call void @llvm.memcpy.p0.p0.i64(ptr align 1 %43, ptr align 1 %44, i64 %45, i1 false)
-  %46 = load ptr, ptr %15, align 8, !tbaa !48
-  %47 = load ptr, ptr %0, align 8, !tbaa !31
+  %46 = load ptr, ptr %15, align 8, !tbaa !66
+  %47 = load ptr, ptr %0, align 8, !tbaa !49
   %.not.i7 = icmp eq ptr %46, null
   br i1 %.not.i7, label %buchar_arc_elems_copyin_n.exit, label %body.i9
 
@@ -2370,13 +2433,13 @@ body.i9:                                          ; preds = %42, %body.i9
   %j1.i10 = phi i64 [ %49, %body.i9 ], [ 0, %42 ]
   %48 = mul i64 %j1.i10, %10
   %slot.i11 = getelementptr i8, ptr %47, i64 %48
-  tail call void %46(i64 0, ptr %slot.i11) #28
+  tail call void %46(i64 0, ptr %slot.i11) #40
   %49 = add nuw nsw i64 %j1.i10, 1
   %exitcond.not.i12 = icmp eq i64 %49, %24
   br i1 %exitcond.not.i12, label %buchar_arc_elems_copyin_n.exit, label %body.i9
 
 buchar_arc_elems_copyin_n.exit:                   ; preds = %body.i9, %42, %buchar_arc_elems_release_n.exit
-  store i64 %24, ptr %36, align 8, !tbaa !28
+  store i64 %24, ptr %36, align 8, !tbaa !46
   br label %bucle_arc_release.exit
 
 bucle_arc_release.exit:                           ; preds = %skip_dtor.i, %do_release.i, %26, %2, %buchar_arc_elems_copyin_n.exit
@@ -2385,29 +2448,29 @@ bucle_arc_release.exit:                           ; preds = %skip_dtor.i, %do_re
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
-define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr #21 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.118, ptr noundef nonnull @.str.113) #28
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.118, ptr noundef %0) #28
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.142)
-  tail call void @exit(i32 noundef 1) #31
+define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr #22 {
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef nonnull @.str.109) #40
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef %0) #40
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.155)
+  tail call void @exit(i32 noundef 1) #43
   unreachable
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
-define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) local_unnamed_addr #21 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.118, ptr noundef nonnull @.str.2.115) #28
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.118, ptr noundef %0) #28
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.118, ptr noundef nonnull @.str.3.116) #28
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.119, i64 noundef %1) #28
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.143)
-  tail call void @exit(i32 noundef 1) #31
+define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) local_unnamed_addr #22 {
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef nonnull @.str.2.111) #40
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef %0) #40
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.114, ptr noundef nonnull @.str.3.112) #40
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.115, i64 noundef %1) #40
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.156)
+  tail call void @exit(i32 noundef 1) #43
   unreachable
 }
 
 ; Function Attrs: mustprogress nofree norecurse nounwind willreturn memory(read, inaccessiblemem: none, target_mem0: none, target_mem1: none) uwtable
 define dso_local range(i64 0, 2) i64 @buchar_variant_eq(ptr noundef readonly captures(none) %0, ptr noundef readonly captures(none) %1) local_unnamed_addr #14 {
-  %3 = load i64, ptr %0, align 8, !tbaa !60
-  %4 = load i64, ptr %1, align 8, !tbaa !60
+  %3 = load i64, ptr %0, align 8, !tbaa !78
+  %4 = load i64, ptr %1, align 8, !tbaa !78
   %5 = icmp eq i64 %3, %4
   br i1 %5, label %6, label %buchar_string_eq.exit
 
@@ -2421,9 +2484,9 @@ define dso_local range(i64 0, 2) i64 @buchar_variant_eq(ptr noundef readonly cap
 
 7:                                                ; preds = %6
   %8 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %9 = load i64, ptr %8, align 8, !tbaa !33
+  %9 = load i64, ptr %8, align 8, !tbaa !51
   %10 = getelementptr inbounds nuw i8, ptr %1, i64 8
-  %11 = load i64, ptr %10, align 8, !tbaa !33
+  %11 = load i64, ptr %10, align 8, !tbaa !51
   %12 = icmp eq i64 %9, %11
   br label %buchar_string_eq.exit
 
@@ -2453,21 +2516,21 @@ define dso_local range(i64 0, 2) i64 @buchar_variant_eq(ptr noundef readonly cap
 
 31:                                               ; preds = %6
   %32 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %33 = load i64, ptr %32, align 8, !tbaa !33
+  %33 = load i64, ptr %32, align 8, !tbaa !51
   %34 = inttoptr i64 %33 to ptr
   %35 = getelementptr inbounds nuw i8, ptr %1, i64 8
-  %36 = load i64, ptr %35, align 8, !tbaa !33
+  %36 = load i64, ptr %35, align 8, !tbaa !51
   %37 = inttoptr i64 %36 to ptr
-  %38 = load i64, ptr %34, align 8, !tbaa !40
-  %39 = load i64, ptr %37, align 8, !tbaa !40
+  %38 = load i64, ptr %34, align 8, !tbaa !58
+  %39 = load i64, ptr %37, align 8, !tbaa !58
   %40 = icmp eq i64 %38, %39
   br i1 %40, label %41, label %buchar_string_eq.exit
 
 41:                                               ; preds = %31
   %42 = getelementptr inbounds nuw i8, ptr %34, i64 16
-  %43 = load ptr, ptr %42, align 8, !tbaa !35
+  %43 = load ptr, ptr %42, align 8, !tbaa !53
   %44 = getelementptr inbounds nuw i8, ptr %37, i64 16
-  %45 = load ptr, ptr %44, align 8, !tbaa !35
+  %45 = load ptr, ptr %44, align 8, !tbaa !53
   %46 = tail call i32 @memcmp(ptr noundef %43, ptr noundef %45, i64 noundef %38)
   %47 = icmp eq i32 %46, 0
   br label %buchar_string_eq.exit
@@ -2480,23 +2543,4796 @@ buchar_string_eq.exit:                            ; preds = %41, %31, %6, %19, %
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_complex_noeol(double noundef %0, double noundef %1) local_unnamed_addr #6 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.136, double noundef %0) #28
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.137, double noundef %1) #28
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.132, double noundef %0) #40
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.133, double noundef %1) #40
   %putchar = tail call i32 @putchar(i32 105)
   ret void
 }
 
-; Function Attrs: nofree nounwind
-declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #26
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare double @llvm.copysign.f64(double, double) #7
+
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare double @llvm.fabs.f64(double) #7
+
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare <2 x double> @llvm.fabs.v2f64(<2 x double>) #7
+
+; Function Attrs: mustprogress nofree noinline norecurse nounwind memory(read, inaccessiblemem: readwrite, target_mem0: none, target_mem1: none) uwtable
+define dso_local double @bucle_libm_sin(double noundef %0) local_unnamed_addr #27 {
+  %2 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %3 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %4 = alloca %"struct.bucle_libm_rt::math::range_reduction_double_internal::LargeRangeReduction", align 8
+  %5 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %6 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %7 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %8 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %9 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %10 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %11 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %12 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  call void @llvm.lifetime.start.p0(ptr nonnull %11)
+  call void @llvm.lifetime.start.p0(ptr nonnull %12)
+  %13 = bitcast double %0 to i64
+  %14 = lshr i64 %13, 52
+  %15 = trunc nuw nsw i64 %14 to i16
+  %16 = and i16 %15, 2047
+  call void @llvm.lifetime.start.p0(ptr nonnull %4) #40
+  %17 = getelementptr inbounds nuw i8, ptr %4, i64 8
+  %18 = icmp samesign ult i16 %16, 1039
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(48) %4, i8 0, i64 48, i1 false)
+  br i1 %18, label %19, label %39
+
+19:                                               ; preds = %1
+  %20 = icmp samesign ult i16 %16, 1016
+  br i1 %20, label %21, label %29
+
+21:                                               ; preds = %19
+  %22 = icmp samesign ult i16 %16, 997
+  br i1 %22, label %23, label %96
+
+23:                                               ; preds = %21
+  %24 = fcmp oeq double %0, 0.000000e+00
+  br i1 %24, label %25, label %27
+
+25:                                               ; preds = %23
+  %26 = fadd double %0, %0
+  br label %186
+
+27:                                               ; preds = %23
+  %28 = tail call noundef double @llvm.fma.f64(double %0, double 0xBC90000000000000, double %0)
+  br label %186
+
+29:                                               ; preds = %19
+  %30 = fmul double %0, 0x40445F306DC9C883
+  %31 = tail call noundef double @llvm.roundeven.f64(double %30)
+  %32 = tail call noundef double @llvm.fma.f64(double %31, double 0xBF9921FB54400000, double %0)
+  %33 = tail call noundef double @llvm.fma.f64(double %31, double 0xBD70B4611A600000, double %32)
+  %34 = fsub double %32, %33
+  %35 = tail call noundef double @llvm.fma.f64(double %31, double 0xBD70B4611A600000, double %34)
+  %36 = tail call noundef double @llvm.fma.f64(double %31, double 0xBB43198A2E037073, double %35)
+  %37 = fptosi double %31 to i64
+  %38 = trunc i64 %37 to i32
+  br label %96
+
+39:                                               ; preds = %1
+  %40 = icmp eq i16 %16, 2047
+  br i1 %40, label %186, label %41
+
+41:                                               ; preds = %39
+  %42 = trunc nuw nsw i64 %14 to i32
+  %43 = and i32 %42, 2047
+  %44 = add nsw i32 %43, -1085
+  %45 = ashr i32 %44, 4
+  %46 = add nsw i32 %45, 3
+  store i32 %46, ptr %4, align 8, !tbaa !80
+  %47 = and i32 %44, 15
+  %48 = add nuw nsw i32 %47, 1085
+  %49 = zext nneg i32 %48 to i64
+  %50 = shl nuw nsw i64 %49, 52
+  %51 = and i64 %13, -9218868437227405313
+  %52 = or disjoint i64 %50, %51
+  %53 = bitcast i64 %52 to double
+  store i64 %52, ptr %17, align 8, !tbaa !84
+  %54 = zext i32 %46 to i64
+  %55 = getelementptr inbounds nuw [4 x double], ptr @_ZN13bucle_libm_rt4math31range_reduction_double_internalL24ONE_TWENTY_EIGHT_OVER_PIE, i64 %54
+  %56 = load double, ptr %55, align 16, !tbaa !85
+  %57 = fneg double %53
+  %58 = fmul double %56, %57
+  %59 = tail call noundef double @llvm.fma.f64(double %53, double %56, double %58)
+  %60 = getelementptr inbounds nuw i8, ptr %55, i64 8
+  %61 = load double, ptr %60, align 8, !tbaa !85
+  %62 = fmul double %61, %53
+  %63 = fneg double %62
+  %64 = tail call noundef double @llvm.fma.f64(double %53, double %61, double %63)
+  %65 = getelementptr inbounds nuw i8, ptr %55, i64 16
+  %66 = load double, ptr %65, align 16, !tbaa !85
+  %67 = fmul double %66, %53
+  %68 = fneg double %67
+  %69 = tail call noundef double @llvm.fma.f64(double %53, double %66, double %68)
+  %70 = fadd double %59, %62
+  %71 = tail call noundef double @llvm.roundeven.f64(double %70)
+  %72 = fsub double %59, %71
+  %73 = fadd double %62, %72
+  %74 = getelementptr inbounds nuw i8, ptr %4, i64 16
+  store double %73, ptr %74, align 8, !tbaa !86
+  %75 = fadd double %64, %67
+  %76 = fsub double %75, %64
+  %77 = fsub double %67, %76
+  %78 = getelementptr inbounds nuw i8, ptr %4, i64 32
+  store double %77, ptr %78, align 8, !tbaa !85
+  %79 = getelementptr inbounds nuw i8, ptr %4, i64 40
+  store double %75, ptr %79, align 8, !tbaa !85
+  %80 = getelementptr inbounds nuw i8, ptr %4, i64 24
+  store double %69, ptr %80, align 8, !tbaa !87
+  %81 = getelementptr inbounds nuw i8, ptr %55, i64 24
+  %82 = load double, ptr %81, align 8, !tbaa !85
+  %83 = tail call noundef double @llvm.fma.f64(double %53, double %82, double %69)
+  %84 = fadd double %75, %73
+  %85 = fsub double %84, %73
+  %86 = fsub double %75, %85
+  %87 = fadd double %77, %83
+  %88 = fadd double %87, %86
+  %89 = fmul double %84, 0x3F9921FB54442D18
+  %90 = fneg double %89
+  %91 = tail call noundef double @llvm.fma.f64(double %84, double 0x3F9921FB54442D18, double %90)
+  %92 = tail call noundef double @llvm.fma.f64(double %84, double 0x3C31A62633145C07, double %91)
+  %93 = tail call noundef double @llvm.fma.f64(double %88, double 0x3F9921FB54442D18, double %92)
+  %94 = fptosi double %71 to i64
+  %95 = trunc i64 %94 to i32
+  br label %96
+
+96:                                               ; preds = %41, %29, %21
+  %97 = phi double [ %89, %41 ], [ %33, %29 ], [ %0, %21 ]
+  %98 = phi double [ %93, %41 ], [ %36, %29 ], [ 0.000000e+00, %21 ]
+  %99 = phi i32 [ %95, %41 ], [ %38, %29 ], [ 0, %21 ]
+  %100 = fmul double %97, %97
+  %101 = tail call noundef double @llvm.fma.f64(double %100, double 0x3FA5555555555555, double -5.000000e-01)
+  %102 = tail call noundef double @llvm.fma.f64(double %100, double %101, double 1.000000e+00)
+  %103 = fmul double %98, %102
+  %104 = fmul double %97, -5.000000e-01
+  %105 = tail call noundef double @llvm.fma.f64(double %97, double %104, double 1.000000e+00)
+  %106 = fsub double 1.000000e+00, %105
+  %107 = tail call noundef double @llvm.fma.f64(double %97, double %104, double %106)
+  %108 = tail call noundef double @llvm.fma.f64(double %100, double 0x3FC5555555555555, double -1.000000e+00)
+  %109 = fmul double %97, %98
+  %110 = tail call noundef double @llvm.fma.f64(double %109, double %108, double %107)
+  %111 = and i32 %99, 255
+  %112 = zext nneg i32 %111 to i64
+  %113 = getelementptr inbounds nuw %"struct.bucle_libm_rt::NumberPair", ptr @_ZN13bucle_libm_rt4math31range_reduction_double_internal17SIN_K_PI_OVER_128E, i64 %112
+  %114 = add i32 %99, 64
+  %115 = and i32 %114, 255
+  %116 = zext nneg i32 %115 to i64
+  %117 = getelementptr inbounds nuw %"struct.bucle_libm_rt::NumberPair", ptr @_ZN13bucle_libm_rt4math31range_reduction_double_internal17SIN_K_PI_OVER_128E, i64 %116
+  %118 = insertelement <2 x double> poison, double %100, i64 0
+  %119 = shufflevector <2 x double> %118, <2 x double> poison, <2 x i32> zeroinitializer
+  %120 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %119, <2 x double> <double 0xBF2A01A01A01A01A, double 0x3EFA01A01A01A01A>, <2 x double> <double 0x3F81111111111111, double 0xBF56C16C16C16C17>)
+  %121 = insertelement <2 x double> %119, double %97, i64 0
+  %122 = fmul <2 x double> %119, %121
+  %123 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %119, <2 x double> %120, <2 x double> <double 0xBFC5555555555555, double 0x3FA5555555555555>)
+  %124 = insertelement <2 x double> poison, double %103, i64 0
+  %125 = insertelement <2 x double> %124, double %110, i64 1
+  %126 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %122, <2 x double> %123, <2 x double> %125)
+  %127 = insertelement <2 x double> %121, double %105, i64 1
+  %128 = fadd <2 x double> %127, %126
+  %129 = fsub <2 x double> %128, %127
+  %130 = fsub <2 x double> %126, %129
+  %131 = extractelement <2 x double> %122, i64 0
+  %132 = tail call double @llvm.fabs.f64(double %131)
+  %133 = tail call noundef double @llvm.fma.f64(double %132, double 0x3CC0000000000000, double 0x3960000000000000)
+  %134 = load <2 x double>, ptr %113, align 16, !tbaa !85
+  %135 = load <2 x double>, ptr %117, align 16, !tbaa !85
+  %136 = shufflevector <2 x double> %135, <2 x double> %134, <2 x i32> <i32 1, i32 3>
+  %137 = fmul <2 x double> %136, %128
+  %138 = fneg <2 x double> %137
+  %139 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %128, <2 x double> %136, <2 x double> %138)
+  %140 = shufflevector <2 x double> %135, <2 x double> %134, <2 x i32> <i32 0, i32 2>
+  %141 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %128, <2 x double> %140, <2 x double> %139)
+  %142 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %130, <2 x double> %136, <2 x double> %141)
+  %143 = extractelement <2 x double> %137, i64 0
+  %144 = extractelement <2 x double> %137, i64 1
+  %145 = fadd double %143, %144
+  %146 = fsub double %145, %144
+  %147 = fsub double %145, %146
+  %148 = fsub double %143, %146
+  %149 = fsub double %144, %147
+  %150 = fadd double %148, %149
+  %151 = shufflevector <2 x double> %142, <2 x double> poison, <2 x i32> <i32 1, i32 poison>
+  %152 = fadd <2 x double> %142, %151
+  %153 = extractelement <2 x double> %152, i64 0
+  %154 = fadd double %153, %150
+  %155 = fadd double %133, %154
+  %156 = fsub double %154, %133
+  %157 = fadd double %145, %155
+  %158 = fadd double %145, %156
+  %159 = fcmp oeq double %157, %158
+  br i1 %159, label %186, label %160
+
+160:                                              ; preds = %96
+  call void @llvm.lifetime.start.p0(ptr nonnull %5) #40
+  store i8 0, ptr %5, align 8, !tbaa !88
+  %161 = getelementptr inbounds nuw i8, ptr %5, i64 4
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 4 dereferenceable(20) %161, i8 0, i64 20, i1 false)
+  call void @llvm.lifetime.start.p0(ptr nonnull %6) #40
+  %162 = getelementptr inbounds nuw i8, ptr %6, i64 4
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 4 dereferenceable(20) %162, i8 0, i64 20, i1 false)
+  call void @llvm.lifetime.start.p0(ptr nonnull %7) #40
+  %163 = getelementptr inbounds nuw i8, ptr %7, i64 4
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 4 dereferenceable(20) %163, i8 0, i64 20, i1 false)
+  br i1 %18, label %164, label %165
+
+164:                                              ; preds = %160
+  call fastcc void @_ZN13bucle_libm_rt4math31range_reduction_double_internalL26range_reduction_small_f128Ed(ptr dead_on_unwind writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %5, double noundef %0)
+  br label %166
+
+165:                                              ; preds = %160
+  call fastcc void @_ZNK13bucle_libm_rt4math31range_reduction_double_internal19LargeRangeReduction8accurateEv(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %5, ptr noundef nonnull align 8 dereferenceable(48) %4)
+  br label %166
+
+166:                                              ; preds = %165, %164
+  call void @llvm.lifetime.start.p0(ptr nonnull %2) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %2, ptr noundef nonnull align 8 dereferenceable(24) %5, ptr noundef nonnull align 8 dereferenceable(24) %5)
+  call void @llvm.lifetime.start.p0(ptr nonnull %3) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_(ptr dead_on_unwind writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %3, ptr noundef nonnull align 8 dereferenceable(24) %2, ptr noundef nonnull align 8 dereferenceable(24) @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 24), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 48), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 72), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 96), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 120), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 144))
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %6, ptr noundef nonnull align 8 dereferenceable(24) %5, ptr noundef nonnull align 8 dereferenceable(24) %3)
+  call void @llvm.lifetime.end.p0(ptr nonnull %3) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_(ptr dead_on_unwind writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %7, ptr noundef nonnull align 8 dereferenceable(24) %2, ptr noundef nonnull align 8 dereferenceable(24) @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 24), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 48), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 72), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 96), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 120), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 144))
+  call void @llvm.lifetime.end.p0(ptr nonnull %2) #40
+  call void @llvm.lifetime.start.p0(ptr nonnull %8) #40
+  %167 = and i32 %99, 64
+  %168 = icmp eq i32 %167, 0
+  %169 = and i32 %99, 63
+  %170 = sub nuw nsw i32 64, %169
+  %171 = select i1 %168, i32 %169, i32 %170
+  %172 = zext nneg i32 %171 to i64
+  %173 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::DyadicFloat", ptr @_ZN13bucle_libm_rt4math31range_reduction_double_internalL22SIN_K_PI_OVER_128_F128E, i64 %172
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %8, ptr noundef nonnull align 8 dereferenceable(24) %173, i64 24, i1 false), !tbaa.struct !90
+  %174 = and i32 %99, 128
+  %175 = icmp eq i32 %174, 0
+  br i1 %175, label %177, label %176
+
+176:                                              ; preds = %166
+  store i8 1, ptr %8, align 8, !tbaa !88, !alias.scope !92
+  br label %177
+
+177:                                              ; preds = %176, %166
+  call void @llvm.lifetime.start.p0(ptr nonnull %9) #40
+  %178 = select i1 %168, i32 %170, i32 %169
+  %179 = zext nneg i32 %178 to i64
+  %180 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::DyadicFloat", ptr @_ZN13bucle_libm_rt4math31range_reduction_double_internalL22SIN_K_PI_OVER_128_F128E, i64 %179
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %9, ptr noundef nonnull align 8 dereferenceable(24) %180, i64 24, i1 false), !tbaa.struct !90
+  %181 = and i32 %114, 128
+  %182 = icmp eq i32 %181, 0
+  br i1 %182, label %184, label %183
+
+183:                                              ; preds = %177
+  store i8 1, ptr %9, align 8, !tbaa !88, !alias.scope !95
+  br label %184
+
+184:                                              ; preds = %183, %177
+  call void @llvm.lifetime.start.p0(ptr nonnull %10) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %11, ptr noundef nonnull align 8 dereferenceable(24) %8, ptr noundef nonnull align 8 dereferenceable(24) %7)
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %12, ptr noundef nonnull align 8 dereferenceable(24) %9, ptr noundef nonnull align 8 dereferenceable(24) %6)
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %10, ptr dead_on_return noundef nonnull %11, ptr dead_on_return noundef nonnull %12)
+  %185 = call fastcc noundef double @_ZNK13bucle_libm_rt6fputil11DyadicFloatILy128EE7fast_asIdLb0EvEET_v(ptr noundef nonnull align 8 dereferenceable(24) %10)
+  call void @llvm.lifetime.end.p0(ptr nonnull %10) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %9) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %8) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %7) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %6) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %5) #40
+  br label %186
+
+186:                                              ; preds = %25, %27, %39, %96, %184
+  %187 = phi double [ %26, %25 ], [ %28, %27 ], [ %157, %96 ], [ %185, %184 ], [ 0x7FF8000000000000, %39 ]
+  call void @llvm.lifetime.end.p0(ptr nonnull %4) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %11)
+  call void @llvm.lifetime.end.p0(ptr nonnull %12)
+  ret double %187
+}
+
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare double @llvm.fma.f64(double, double, double) #7
+
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare double @llvm.roundeven.f64(double) #7
+
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare <2 x double> @llvm.fma.v2f64(<2 x double>, <2 x double>, <2 x double>) #7
+
+; Function Attrs: inlinehint mustprogress nofree norecurse nosync nounwind willreturn memory(read, argmem: readwrite, inaccessiblemem: write, target_mem0: none, target_mem1: none) uwtable
+define internal fastcc void @_ZN13bucle_libm_rt4math31range_reduction_double_internalL26range_reduction_small_f128Ed(ptr dead_on_unwind noalias nonnull writable writeonly sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 captures(none) initializes((0, 1), (4, 24)) %0, double noundef %1) unnamed_addr #28 {
+  %3 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %4 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %5 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %6 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %7 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %8 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %9 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %10 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %11 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %12 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %13 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  call void @llvm.lifetime.start.p0(ptr nonnull %3) #40
+  %14 = getelementptr inbounds nuw i8, ptr %3, i64 4
+  %15 = bitcast double %1 to i64
+  %16 = lshr i64 %15, 63
+  %17 = trunc nuw nsw i64 %16 to i8
+  store i8 %17, ptr %3, align 8, !tbaa !88
+  %18 = lshr i64 %15, 52
+  %19 = trunc nuw nsw i64 %18 to i32
+  %20 = and i32 %19, 2047
+  %21 = fcmp oeq double %1, 0.000000e+00
+  %22 = icmp eq i32 %20, 0
+  %23 = add nsw i32 %20, -1075
+  %24 = select i1 %22, i32 -1074, i32 %23
+  %25 = select i1 %21, i32 -52, i32 %24
+  store i32 %25, ptr %14, align 4, !tbaa !98
+  %26 = and i64 %15, 9218868437227405312
+  %27 = icmp eq i64 %26, 0
+  %28 = and i64 %15, 4503599627370495
+  %29 = or disjoint i64 %28, 4503599627370496
+  %30 = select i1 %27, i64 %28, i64 %29
+  %31 = icmp eq i64 %30, 0
+  br i1 %31, label %37, label %32
+
+32:                                               ; preds = %2
+  %33 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %30, i1 true)
+  %34 = trunc nuw nsw i64 %33 to i32
+  %reass.sub = sub nsw i32 %25, %34
+  %35 = add nsw i32 %reass.sub, -64
+  store i32 %35, ptr %14, align 4, !tbaa !98
+  %36 = shl i64 %30, %33
+  br label %37
+
+37:                                               ; preds = %2, %32
+  %38 = phi i64 [ %36, %32 ], [ 0, %2 ]
+  %39 = fmul double %1, 0x40445F306DC9C883
+  %40 = tail call noundef double @llvm.roundeven.f64(double %39)
+  %41 = fneg double %40
+  %42 = bitcast double %41 to i64
+  %43 = and i64 %42, 9218868437227405312
+  %44 = icmp eq i64 %43, 0
+  %45 = and i64 %42, 4503599627370495
+  %46 = or disjoint i64 %45, 4503599627370496
+  %47 = select i1 %44, i64 %45, i64 %46
+  %48 = icmp eq i64 %47, 0
+  %49 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %47, i1 true)
+  %50 = shl i64 %47, %49
+  %51 = select i1 %48, i64 0, i64 %50
+  %52 = fcmp oeq double %40, 0.000000e+00
+  %53 = lshr i64 %42, 52
+  %54 = trunc nuw nsw i64 %53 to i32
+  %55 = and i32 %54, 2047
+  %56 = icmp eq i32 %55, 0
+  %57 = add nsw i32 %55, -1075
+  %58 = select i1 %56, i32 -1074, i32 %57
+  %59 = select i1 %52, i32 -52, i32 %58
+  %60 = trunc nuw nsw i64 %49 to i32
+  %61 = or disjoint i32 %60, 64
+  %62 = select i1 %48, i32 0, i32 %61
+  %63 = sub nsw i32 %59, %62
+  %64 = lshr i64 %42, 63
+  %65 = trunc nuw nsw i64 %64 to i8
+  %66 = getelementptr inbounds nuw i8, ptr %3, i64 16
+  %67 = getelementptr inbounds nuw i8, ptr %3, i64 8
+  store i64 0, ptr %67, align 8
+  store i64 %38, ptr %66, align 8, !tbaa !91
+  call void @llvm.lifetime.start.p0(ptr nonnull %4) #40
+  %68 = getelementptr inbounds nuw i8, ptr %4, i64 4
+  store i8 0, ptr %4, align 8, !tbaa !88
+  store i32 -122, ptr %68, align 4, !tbaa !98
+  %69 = getelementptr inbounds nuw i8, ptr %4, i64 16
+  %70 = getelementptr inbounds nuw i8, ptr %4, i64 8
+  store i64 0, ptr %70, align 8
+  store i64 -6703182060581543936, ptr %69, align 8, !tbaa !91
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %7, ptr noundef nonnull align 8 dereferenceable(24) %3, ptr noundef nonnull align 8 dereferenceable(24) %4)
+  call void @llvm.lifetime.end.p0(ptr nonnull %4) #40
+  call void @llvm.lifetime.start.p0(ptr nonnull %5) #40
+  %71 = getelementptr inbounds nuw i8, ptr %5, i64 4
+  store i8 1, ptr %5, align 8, !tbaa !88
+  store i32 -174, ptr %71, align 4, !tbaa !98
+  %72 = getelementptr inbounds nuw i8, ptr %5, i64 16
+  %73 = getelementptr inbounds nuw i8, ptr %5, i64 8
+  store i64 0, ptr %73, align 8
+  store i64 -5953691042273255424, ptr %72, align 8, !tbaa !91
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %9, ptr noundef nonnull align 8 dereferenceable(24) %3, ptr noundef nonnull align 8 dereferenceable(24) %5)
+  call void @llvm.lifetime.end.p0(ptr nonnull %5) #40
+  call void @llvm.lifetime.start.p0(ptr nonnull %6) #40
+  %74 = getelementptr inbounds nuw i8, ptr %6, i64 4
+  store i8 1, ptr %6, align 8, !tbaa !88
+  store i32 -226, ptr %74, align 4, !tbaa !98
+  %75 = getelementptr inbounds nuw i8, ptr %6, i64 16
+  %76 = getelementptr inbounds nuw i8, ptr %6, i64 8
+  store i64 0, ptr %76, align 8
+  store i64 -3809412908309651456, ptr %75, align 8, !tbaa !91
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %10, ptr noundef nonnull align 8 dereferenceable(24) %3, ptr noundef nonnull align 8 dereferenceable(24) %6)
+  call void @llvm.lifetime.end.p0(ptr nonnull %6) #40
+  store i8 %65, ptr %8, align 8, !tbaa !88
+  %77 = getelementptr inbounds nuw i8, ptr %8, i64 4
+  store i32 %63, ptr %77, align 4, !tbaa !31
+  %78 = getelementptr inbounds nuw i8, ptr %8, i64 8
+  store i64 0, ptr %78, align 8
+  %79 = getelementptr inbounds nuw i8, ptr %8, i64 16
+  store i64 %51, ptr %79, align 8, !tbaa !91
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %12, ptr dead_on_return noundef nonnull %7, ptr dead_on_return noundef nonnull %8)
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %13, ptr dead_on_return noundef nonnull %9, ptr dead_on_return noundef nonnull %10)
+  call void @llvm.lifetime.start.p0(ptr nonnull %11) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %11, ptr dead_on_return noundef nonnull %12, ptr dead_on_return noundef nonnull %13)
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %0, ptr noundef nonnull align 8 dereferenceable(24) %11, ptr noundef nonnull align 8 dereferenceable(24) @__const._ZNK13bucle_libm_rt4math31range_reduction_double_internal19LargeRangeReduction8accurateEv.PI_OVER_128_F128)
+  call void @llvm.lifetime.end.p0(ptr nonnull %11) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %3) #40
+  ret void
+}
+
+; Function Attrs: inlinehint mustprogress nofree norecurse nosync nounwind willreturn memory(read, argmem: readwrite, inaccessiblemem: write, target_mem0: none, target_mem1: none) uwtable
+define internal fastcc void @_ZNK13bucle_libm_rt4math31range_reduction_double_internal19LargeRangeReduction8accurateEv(ptr dead_on_unwind noalias nonnull writable writeonly sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 captures(none) initializes((0, 1), (4, 24)) %0, ptr noundef nonnull readonly align 8 captures(none) dereferenceable(48) %1) unnamed_addr #29 comdat align 2 {
+  %3 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %4 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %5 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %6 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %7 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %8 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %9 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %10 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %11 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %12 = getelementptr inbounds nuw i8, ptr %1, i64 8
+  %13 = load double, ptr %12, align 8, !tbaa !84
+  %14 = load i32, ptr %1, align 8, !tbaa !80
+  %15 = zext i32 %14 to i64
+  %16 = getelementptr inbounds nuw [4 x double], ptr @_ZN13bucle_libm_rt4math31range_reduction_double_internalL24ONE_TWENTY_EIGHT_OVER_PIE, i64 %15
+  %17 = getelementptr inbounds nuw i8, ptr %16, i64 24
+  %18 = load double, ptr %17, align 8, !tbaa !85
+  %19 = fmul double %13, %18
+  %20 = bitcast double %19 to i64
+  %21 = lshr i64 %20, 63
+  %22 = trunc nuw nsw i64 %21 to i8
+  %23 = lshr i64 %20, 52
+  %24 = trunc nuw nsw i64 %23 to i32
+  %25 = and i32 %24, 2047
+  %26 = fcmp oeq double %19, 0.000000e+00
+  %27 = icmp eq i32 %25, 0
+  %28 = add nsw i32 %25, -1075
+  %29 = select i1 %27, i32 -1074, i32 %28
+  %30 = select i1 %26, i32 -52, i32 %29
+  %31 = and i64 %20, 9218868437227405312
+  %32 = icmp eq i64 %31, 0
+  %33 = and i64 %20, 4503599627370495
+  %34 = or disjoint i64 %33, 4503599627370496
+  %35 = select i1 %32, i64 %33, i64 %34
+  %36 = icmp eq i64 %35, 0
+  %37 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %35, i1 true)
+  %38 = trunc nuw nsw i64 %37 to i32
+  %39 = or disjoint i32 %38, 64
+  %40 = shl i64 %35, %37
+  %41 = select i1 %36, i32 0, i32 %39
+  %42 = sub nsw i32 %30, %41
+  %43 = select i1 %36, i64 0, i64 %40
+  %44 = getelementptr inbounds nuw i8, ptr %1, i64 24
+  %45 = load double, ptr %44, align 8, !tbaa !87
+  %46 = getelementptr inbounds nuw i8, ptr %4, i64 4
+  %47 = bitcast double %45 to i64
+  %48 = lshr i64 %47, 63
+  %49 = trunc nuw nsw i64 %48 to i8
+  store i8 %49, ptr %4, align 8, !tbaa !88
+  %50 = lshr i64 %47, 52
+  %51 = trunc nuw nsw i64 %50 to i32
+  %52 = and i32 %51, 2047
+  %53 = fcmp oeq double %45, 0.000000e+00
+  %54 = icmp eq i32 %52, 0
+  %55 = add nsw i32 %52, -1075
+  %56 = select i1 %54, i32 -1074, i32 %55
+  %57 = select i1 %53, i32 -52, i32 %56
+  store i32 %57, ptr %46, align 4, !tbaa !98
+  %58 = and i64 %47, 9218868437227405312
+  %59 = icmp eq i64 %58, 0
+  %60 = and i64 %47, 4503599627370495
+  %61 = or disjoint i64 %60, 4503599627370496
+  %62 = select i1 %59, i64 %60, i64 %61
+  %63 = icmp eq i64 %62, 0
+  br i1 %63, label %69, label %64
+
+64:                                               ; preds = %2
+  %65 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %62, i1 true)
+  %66 = trunc nuw nsw i64 %65 to i32
+  %reass.sub = sub nsw i32 %57, %66
+  %67 = add nsw i32 %reass.sub, -64
+  store i32 %67, ptr %46, align 4, !tbaa !98
+  %68 = shl i64 %62, %65
+  br label %69
+
+69:                                               ; preds = %2, %64
+  %70 = phi i64 [ %68, %64 ], [ 0, %2 ]
+  %71 = getelementptr inbounds nuw i8, ptr %4, i64 16
+  %72 = getelementptr inbounds nuw i8, ptr %4, i64 8
+  store i64 0, ptr %72, align 8
+  store i64 %70, ptr %71, align 8, !tbaa !91
+  store i8 %22, ptr %5, align 8, !tbaa !88
+  %73 = getelementptr inbounds nuw i8, ptr %5, i64 4
+  store i32 %42, ptr %73, align 4, !tbaa !31
+  %74 = getelementptr inbounds nuw i8, ptr %5, i64 8
+  store i64 0, ptr %74, align 8
+  %75 = getelementptr inbounds nuw i8, ptr %5, i64 16
+  store i64 %43, ptr %75, align 8, !tbaa !91
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %3, ptr dead_on_return noundef nonnull %4, ptr dead_on_return noundef nonnull %5)
+  %76 = getelementptr inbounds nuw i8, ptr %1, i64 32
+  %77 = load double, ptr %76, align 8, !tbaa !103
+  %78 = getelementptr inbounds nuw i8, ptr %7, i64 4
+  %79 = bitcast double %77 to i64
+  %80 = lshr i64 %79, 63
+  %81 = trunc nuw nsw i64 %80 to i8
+  store i8 %81, ptr %7, align 8, !tbaa !88
+  %82 = lshr i64 %79, 52
+  %83 = trunc nuw nsw i64 %82 to i32
+  %84 = and i32 %83, 2047
+  %85 = fcmp oeq double %77, 0.000000e+00
+  %86 = icmp eq i32 %84, 0
+  %87 = add nsw i32 %84, -1075
+  %88 = select i1 %86, i32 -1074, i32 %87
+  %89 = select i1 %85, i32 -52, i32 %88
+  store i32 %89, ptr %78, align 4, !tbaa !98
+  %90 = and i64 %79, 9218868437227405312
+  %91 = icmp eq i64 %90, 0
+  %92 = and i64 %79, 4503599627370495
+  %93 = or disjoint i64 %92, 4503599627370496
+  %94 = select i1 %91, i64 %92, i64 %93
+  %95 = icmp eq i64 %94, 0
+  br i1 %95, label %101, label %96
+
+96:                                               ; preds = %69
+  %97 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %94, i1 true)
+  %98 = trunc nuw nsw i64 %97 to i32
+  %reass.sub7 = sub nsw i32 %89, %98
+  %99 = add nsw i32 %reass.sub7, -64
+  store i32 %99, ptr %78, align 4, !tbaa !98
+  %100 = shl i64 %94, %97
+  br label %101
+
+101:                                              ; preds = %69, %96
+  %102 = phi i64 [ %100, %96 ], [ 0, %69 ]
+  %103 = getelementptr inbounds nuw i8, ptr %7, i64 16
+  %104 = getelementptr inbounds nuw i8, ptr %7, i64 8
+  store i64 0, ptr %104, align 8
+  store i64 %102, ptr %103, align 8, !tbaa !91
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %6, ptr dead_on_return noundef nonnull %7, ptr dead_on_return noundef nonnull %3)
+  %105 = getelementptr inbounds nuw i8, ptr %1, i64 16
+  %106 = load double, ptr %105, align 8, !tbaa !86
+  %107 = getelementptr inbounds nuw i8, ptr %8, i64 4
+  %108 = bitcast double %106 to i64
+  %109 = lshr i64 %108, 63
+  %110 = trunc nuw nsw i64 %109 to i8
+  store i8 %110, ptr %8, align 8, !tbaa !88
+  %111 = lshr i64 %108, 52
+  %112 = trunc nuw nsw i64 %111 to i32
+  %113 = and i32 %112, 2047
+  %114 = fcmp oeq double %106, 0.000000e+00
+  %115 = icmp eq i32 %113, 0
+  %116 = add nsw i32 %113, -1075
+  %117 = select i1 %115, i32 -1074, i32 %116
+  %118 = select i1 %114, i32 -52, i32 %117
+  store i32 %118, ptr %107, align 4, !tbaa !98
+  %119 = and i64 %108, 9218868437227405312
+  %120 = icmp eq i64 %119, 0
+  %121 = and i64 %108, 4503599627370495
+  %122 = or disjoint i64 %121, 4503599627370496
+  %123 = select i1 %120, i64 %121, i64 %122
+  %124 = icmp eq i64 %123, 0
+  br i1 %124, label %130, label %125
+
+125:                                              ; preds = %101
+  %126 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %123, i1 true)
+  %127 = trunc nuw nsw i64 %126 to i32
+  %reass.sub8 = sub nsw i32 %118, %127
+  %128 = add nsw i32 %reass.sub8, -64
+  store i32 %128, ptr %107, align 4, !tbaa !98
+  %129 = shl i64 %123, %126
+  br label %130
+
+130:                                              ; preds = %101, %125
+  %131 = phi i64 [ %129, %125 ], [ 0, %101 ]
+  %132 = getelementptr inbounds nuw i8, ptr %8, i64 16
+  %133 = getelementptr inbounds nuw i8, ptr %8, i64 8
+  store i64 0, ptr %133, align 8
+  store i64 %131, ptr %132, align 8, !tbaa !91
+  %134 = getelementptr inbounds nuw i8, ptr %1, i64 40
+  %135 = load double, ptr %134, align 8, !tbaa !104
+  %136 = getelementptr inbounds nuw i8, ptr %9, i64 4
+  %137 = bitcast double %135 to i64
+  %138 = lshr i64 %137, 63
+  %139 = trunc nuw nsw i64 %138 to i8
+  store i8 %139, ptr %9, align 8, !tbaa !88
+  %140 = lshr i64 %137, 52
+  %141 = trunc nuw nsw i64 %140 to i32
+  %142 = and i32 %141, 2047
+  %143 = fcmp oeq double %135, 0.000000e+00
+  %144 = icmp eq i32 %142, 0
+  %145 = add nsw i32 %142, -1075
+  %146 = select i1 %144, i32 -1074, i32 %145
+  %147 = select i1 %143, i32 -52, i32 %146
+  store i32 %147, ptr %136, align 4, !tbaa !98
+  %148 = and i64 %137, 9218868437227405312
+  %149 = icmp eq i64 %148, 0
+  %150 = and i64 %137, 4503599627370495
+  %151 = or disjoint i64 %150, 4503599627370496
+  %152 = select i1 %149, i64 %150, i64 %151
+  %153 = icmp eq i64 %152, 0
+  br i1 %153, label %159, label %154
+
+154:                                              ; preds = %130
+  %155 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %152, i1 true)
+  %156 = trunc nuw nsw i64 %155 to i32
+  %reass.sub9 = sub nsw i32 %147, %156
+  %157 = add nsw i32 %reass.sub9, -64
+  store i32 %157, ptr %136, align 4, !tbaa !98
+  %158 = shl i64 %152, %155
+  br label %159
+
+159:                                              ; preds = %130, %154
+  %160 = phi i64 [ %158, %154 ], [ 0, %130 ]
+  %161 = getelementptr inbounds nuw i8, ptr %9, i64 16
+  %162 = getelementptr inbounds nuw i8, ptr %9, i64 8
+  store i64 0, ptr %162, align 8
+  store i64 %160, ptr %161, align 8, !tbaa !91
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %11, ptr dead_on_return noundef nonnull %8, ptr dead_on_return noundef nonnull %9)
+  call void @llvm.lifetime.start.p0(ptr nonnull %10) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %10, ptr dead_on_return noundef nonnull %11, ptr dead_on_return noundef nonnull %6)
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %0, ptr noundef nonnull align 8 dereferenceable(24) %10, ptr noundef nonnull align 8 dereferenceable(24) @__const._ZNK13bucle_libm_rt4math31range_reduction_double_internal19LargeRangeReduction8accurateEv.PI_OVER_128_F128)
+  call void @llvm.lifetime.end.p0(ptr nonnull %10) #40
+  ret void
+}
+
+; Function Attrs: inlinehint mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: readwrite) uwtable
+define internal fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind noalias nonnull writable writeonly sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 captures(none) initializes((0, 1), (4, 24)) %0, ptr noundef nonnull readonly align 8 captures(none) dereferenceable(24) %1, ptr noundef nonnull readonly align 8 captures(none) dereferenceable(24) %2) unnamed_addr #30 comdat {
+  %4 = getelementptr inbounds nuw i8, ptr %0, i64 4
+  %5 = getelementptr inbounds nuw i8, ptr %0, i64 8
+  %6 = load i8, ptr %1, align 8, !tbaa !88
+  %7 = load i8, ptr %2, align 8, !tbaa !88
+  %8 = xor i8 %7, %6
+  %9 = and i8 %8, 1
+  store i8 %9, ptr %0, align 8, !tbaa !88
+  %10 = getelementptr inbounds nuw i8, ptr %1, i64 4
+  %11 = load i32, ptr %10, align 4, !tbaa !98
+  %12 = getelementptr inbounds nuw i8, ptr %2, i64 4
+  %13 = load i32, ptr %12, align 4, !tbaa !98
+  %14 = add i32 %13, %11
+  %15 = add i32 %14, 128
+  store i32 %15, ptr %4, align 4, !tbaa !98
+  %16 = getelementptr inbounds nuw i8, ptr %1, i64 8
+  %17 = load i64, ptr %16, align 8, !tbaa !105
+  %18 = icmp eq i64 %17, 0
+  %19 = getelementptr inbounds nuw i8, ptr %1, i64 16
+  %20 = load i64, ptr %19, align 8
+  %21 = icmp eq i64 %20, 0
+  %22 = select i1 %18, i1 %21, i1 false
+  br i1 %22, label %123, label %23
+
+23:                                               ; preds = %3
+  %24 = getelementptr inbounds nuw i8, ptr %2, i64 8
+  %25 = load i64, ptr %24, align 8, !tbaa !105
+  %26 = icmp eq i64 %25, 0
+  %27 = getelementptr inbounds nuw i8, ptr %2, i64 16
+  %28 = load i64, ptr %27, align 8
+  %29 = icmp eq i64 %28, 0
+  %30 = select i1 %26, i1 %29, i1 false
+  br i1 %30, label %123, label %31
+
+31:                                               ; preds = %23
+  %32 = and i64 %17, 4294967295
+  %33 = and i64 %28, 4294967295
+  %34 = lshr i64 %17, 32
+  %35 = lshr i64 %28, 32
+  %36 = mul nuw i64 %33, %32
+  %37 = mul nuw i64 %33, %34
+  %38 = mul nuw i64 %35, %32
+  %39 = mul nuw i64 %35, %34
+  %40 = shl i64 %37, 32
+  %41 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %36, i64 %40)
+  %42 = extractvalue { i64, i1 } %41, 1
+  %43 = extractvalue { i64, i1 } %41, 0
+  %44 = zext i1 %42 to i64
+  %45 = lshr i64 %37, 32
+  %46 = add nuw i64 %45, %39
+  %47 = shl i64 %38, 32
+  %48 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %43, i64 %47)
+  %49 = extractvalue { i64, i1 } %48, 1
+  %50 = extractvalue { i64, i1 } %48, 0
+  %51 = zext i1 %49 to i64
+  %52 = lshr i64 %38, 32
+  %53 = add nuw i64 %46, %52
+  %54 = add nuw i64 %53, %44
+  %55 = add nuw i64 %54, %51
+  %56 = and i64 %20, 4294967295
+  %57 = and i64 %25, 4294967295
+  %58 = lshr i64 %20, 32
+  %59 = lshr i64 %25, 32
+  %60 = mul nuw i64 %57, %56
+  %61 = mul nuw i64 %57, %58
+  %62 = mul nuw i64 %59, %56
+  %63 = mul nuw i64 %59, %58
+  %64 = shl i64 %61, 32
+  %65 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %60, i64 %64)
+  %66 = extractvalue { i64, i1 } %65, 1
+  %67 = extractvalue { i64, i1 } %65, 0
+  %68 = zext i1 %66 to i64
+  %69 = lshr i64 %61, 32
+  %70 = add nuw i64 %69, %63
+  %71 = shl i64 %62, 32
+  %72 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %67, i64 %71)
+  %73 = extractvalue { i64, i1 } %72, 1
+  %74 = extractvalue { i64, i1 } %72, 0
+  %75 = zext i1 %73 to i64
+  %76 = lshr i64 %62, 32
+  %77 = add nuw i64 %70, %76
+  %78 = add nuw i64 %77, %68
+  %79 = add nuw i64 %78, %75
+  %80 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %50, i64 %74)
+  %81 = extractvalue { i64, i1 } %80, 1
+  %82 = zext i1 %81 to i64
+  %83 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %55, i64 %79)
+  %84 = extractvalue { i64, i1 } %83, 1
+  %85 = extractvalue { i64, i1 } %83, 0
+  %86 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %85, i64 %82)
+  %87 = extractvalue { i64, i1 } %86, 1
+  %88 = extractvalue { i64, i1 } %86, 0
+  %89 = or i1 %84, %87
+  %90 = zext i1 %89 to i64
+  %91 = mul nuw i64 %33, %56
+  %92 = mul nuw i64 %33, %58
+  %93 = mul nuw i64 %35, %56
+  %94 = mul nuw i64 %35, %58
+  %95 = shl i64 %92, 32
+  %96 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %91, i64 %95)
+  %97 = extractvalue { i64, i1 } %96, 1
+  %98 = extractvalue { i64, i1 } %96, 0
+  %99 = zext i1 %97 to i64
+  %100 = lshr i64 %92, 32
+  %101 = add nuw i64 %100, %94
+  %102 = shl i64 %93, 32
+  %103 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %98, i64 %102)
+  %104 = extractvalue { i64, i1 } %103, 1
+  %105 = extractvalue { i64, i1 } %103, 0
+  %106 = zext i1 %104 to i64
+  %107 = lshr i64 %93, 32
+  %108 = add nuw i64 %101, %107
+  %109 = add nuw i64 %108, %99
+  %110 = add nuw i64 %109, %106
+  %111 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %88, i64 %105)
+  %112 = extractvalue { i64, i1 } %111, 1
+  %113 = extractvalue { i64, i1 } %111, 0
+  %114 = zext i1 %112 to i64
+  %115 = add i64 %110, %90
+  %116 = add i64 %115, %114
+  store i64 %113, ptr %5, align 8
+  %117 = getelementptr inbounds nuw i8, ptr %0, i64 16
+  store i64 %116, ptr %117, align 8, !tbaa !91
+  %118 = icmp sgt i64 %116, -1
+  br i1 %118, label %119, label %124
+
+119:                                              ; preds = %31
+  %120 = add i32 %14, 127
+  store i32 %120, ptr %4, align 4, !tbaa !98
+  %121 = tail call i64 @llvm.fshl.i64(i64 %116, i64 %113, i64 1)
+  %122 = shl i64 %113, 1
+  store i64 %122, ptr %5, align 8
+  store i64 %121, ptr %117, align 8, !tbaa !91
+  br label %124
+
+123:                                              ; preds = %23, %3
+  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %5, i8 0, i64 16, i1 false)
+  br label %124
+
+124:                                              ; preds = %31, %119, %123
+  ret void
+}
+
+; Function Attrs: inlinehint mustprogress nofree norecurse nosync nounwind willreturn memory(read, argmem: readwrite, inaccessiblemem: write, target_mem0: none, target_mem1: none) uwtable
+define internal fastcc void @_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_(ptr dead_on_unwind noalias nonnull writable writeonly sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 captures(none) initializes((0, 1), (4, 24)) %0, ptr noundef nonnull readonly align 8 captures(none) dereferenceable(24) %1, ptr noundef nonnull readonly align 8 captures(none) dereferenceable(24) %2, ptr noundef nonnull readonly align 8 captures(none) dereferenceable(24) %3, ptr noundef nonnull readonly align 8 captures(none) dereferenceable(24) %4, ptr noundef nonnull readonly align 8 captures(none) dereferenceable(24) %5, ptr noundef nonnull readonly align 8 captures(none) dereferenceable(24) %6, ptr noundef nonnull readonly align 8 captures(none) dereferenceable(24) %7, ptr noundef nonnull readonly align 8 captures(none) dereferenceable(24) %8) unnamed_addr #29 {
+  %10 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %11 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %12 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %13 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %14 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %15 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %16 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %17 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %18 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %19 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %20 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %21 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %22 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %23 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %24 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %25 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %26 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  call void @llvm.lifetime.start.p0(ptr nonnull %26) #40
+  call void @llvm.lifetime.start.p0(ptr nonnull %25) #40, !noalias !107
+  call void @llvm.lifetime.start.p0(ptr nonnull %24) #40, !noalias !110
+  call void @llvm.lifetime.start.p0(ptr nonnull %23) #40, !noalias !113
+  call void @llvm.lifetime.start.p0(ptr nonnull %22) #40, !noalias !116
+  call void @llvm.lifetime.start.p0(ptr nonnull %20), !noalias !119
+  call void @llvm.lifetime.start.p0(ptr nonnull %21), !noalias !119
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %20, ptr noundef nonnull readonly align 8 dereferenceable(24) %7, i64 24, i1 false), !tbaa.struct !90, !noalias !122
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %21, ptr noundef nonnull align 8 dereferenceable(24) %1, ptr noundef nonnull align 8 dereferenceable(24) %8), !noalias !119
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %22, ptr dead_on_return noundef nonnull %20, ptr dead_on_return noundef nonnull %21), !noalias !116
+  call void @llvm.lifetime.end.p0(ptr nonnull %20), !noalias !119
+  call void @llvm.lifetime.end.p0(ptr nonnull %21), !noalias !119
+  call void @llvm.lifetime.start.p0(ptr nonnull %18), !noalias !116
+  call void @llvm.lifetime.start.p0(ptr nonnull %19), !noalias !116
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %18, ptr noundef nonnull readonly align 8 dereferenceable(24) %6, i64 24, i1 false), !tbaa.struct !90, !noalias !125
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %19, ptr noundef nonnull align 8 dereferenceable(24) %1, ptr noundef nonnull align 8 dereferenceable(24) %22), !noalias !125
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %23, ptr dead_on_return noundef nonnull %18, ptr dead_on_return noundef nonnull %19), !noalias !113
+  call void @llvm.lifetime.end.p0(ptr nonnull %18), !noalias !116
+  call void @llvm.lifetime.end.p0(ptr nonnull %19), !noalias !116
+  call void @llvm.lifetime.end.p0(ptr nonnull %22) #40, !noalias !116
+  call void @llvm.lifetime.start.p0(ptr nonnull %16), !noalias !113
+  call void @llvm.lifetime.start.p0(ptr nonnull %17), !noalias !113
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %16, ptr noundef nonnull readonly align 8 dereferenceable(24) %5, i64 24, i1 false), !tbaa.struct !90, !noalias !128
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %17, ptr noundef nonnull align 8 dereferenceable(24) %1, ptr noundef nonnull align 8 dereferenceable(24) %23), !noalias !128
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %24, ptr dead_on_return noundef nonnull %16, ptr dead_on_return noundef nonnull %17), !noalias !110
+  call void @llvm.lifetime.end.p0(ptr nonnull %16), !noalias !113
+  call void @llvm.lifetime.end.p0(ptr nonnull %17), !noalias !113
+  call void @llvm.lifetime.end.p0(ptr nonnull %23) #40, !noalias !113
+  call void @llvm.lifetime.start.p0(ptr nonnull %14), !noalias !110
+  call void @llvm.lifetime.start.p0(ptr nonnull %15), !noalias !110
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %14, ptr noundef nonnull readonly align 8 dereferenceable(24) %4, i64 24, i1 false), !tbaa.struct !90, !noalias !131
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %15, ptr noundef nonnull align 8 dereferenceable(24) %1, ptr noundef nonnull align 8 dereferenceable(24) %24), !noalias !131
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %25, ptr dead_on_return noundef nonnull %14, ptr dead_on_return noundef nonnull %15), !noalias !107
+  call void @llvm.lifetime.end.p0(ptr nonnull %14), !noalias !110
+  call void @llvm.lifetime.end.p0(ptr nonnull %15), !noalias !110
+  call void @llvm.lifetime.end.p0(ptr nonnull %24) #40, !noalias !110
+  call void @llvm.lifetime.start.p0(ptr nonnull %12), !noalias !107
+  call void @llvm.lifetime.start.p0(ptr nonnull %13), !noalias !107
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %12, ptr noundef nonnull readonly align 8 dereferenceable(24) %3, i64 24, i1 false), !tbaa.struct !90, !noalias !134
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %13, ptr noundef nonnull align 8 dereferenceable(24) %1, ptr noundef nonnull align 8 dereferenceable(24) %25), !noalias !134
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %26, ptr dead_on_return noundef nonnull %12, ptr dead_on_return noundef nonnull %13)
+  call void @llvm.lifetime.end.p0(ptr nonnull %12), !noalias !107
+  call void @llvm.lifetime.end.p0(ptr nonnull %13), !noalias !107
+  call void @llvm.lifetime.end.p0(ptr nonnull %25) #40, !noalias !107
+  call void @llvm.lifetime.start.p0(ptr nonnull %10)
+  call void @llvm.lifetime.start.p0(ptr nonnull %11)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %10, ptr noundef nonnull align 8 dereferenceable(24) %2, i64 24, i1 false), !tbaa.struct !90, !noalias !137
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %11, ptr noundef nonnull align 8 dereferenceable(24) %1, ptr noundef nonnull align 8 dereferenceable(24) %26), !noalias !137
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %0, ptr dead_on_return noundef nonnull %10, ptr dead_on_return noundef nonnull %11)
+  call void @llvm.lifetime.end.p0(ptr nonnull %10)
+  call void @llvm.lifetime.end.p0(ptr nonnull %11)
+  call void @llvm.lifetime.end.p0(ptr nonnull %26) #40
+  ret void
+}
+
+; Function Attrs: inlinehint mustprogress nofree norecurse nosync nounwind willreturn memory(read, argmem: readwrite, inaccessiblemem: write, target_mem0: none, target_mem1: none) uwtable
+define internal fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind noalias nonnull writable writeonly sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 captures(none) initializes((0, 1), (4, 24)) %0, ptr dead_on_return noundef nonnull captures(none) %1, ptr dead_on_return noundef nonnull captures(none) %2) unnamed_addr #29 comdat {
+  %4 = alloca %"struct.bucle_libm_rt::cpp::array", align 8
+  %5 = alloca %"struct.bucle_libm_rt::cpp::array", align 8
+  %6 = alloca %"struct.bucle_libm_rt::cpp::array", align 8
+  %7 = getelementptr inbounds nuw i8, ptr %1, i64 8
+  %8 = load i64, ptr %7, align 8, !tbaa !105
+  %9 = icmp eq i64 %8, 0
+  %10 = getelementptr inbounds nuw i8, ptr %1, i64 16
+  %11 = load i64, ptr %10, align 8
+  %12 = icmp eq i64 %11, 0
+  %13 = select i1 %9, i1 %12, i1 false
+  br i1 %13, label %14, label %15
+
+14:                                               ; preds = %3
+  tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %0, ptr noundef nonnull align 8 dereferenceable(24) %2, i64 24, i1 false), !tbaa.struct !90
+  br label %179
+
+15:                                               ; preds = %3
+  %16 = getelementptr inbounds nuw i8, ptr %2, i64 8
+  %17 = load i64, ptr %16, align 8, !tbaa !105
+  %18 = icmp eq i64 %17, 0
+  %19 = getelementptr inbounds nuw i8, ptr %2, i64 16
+  %20 = load i64, ptr %19, align 8
+  %21 = icmp eq i64 %20, 0
+  %22 = select i1 %18, i1 %21, i1 false
+  br i1 %22, label %23, label %24
+
+23:                                               ; preds = %15
+  tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %0, ptr noundef nonnull align 8 dereferenceable(24) %1, i64 24, i1 false), !tbaa.struct !90
+  br label %179
+
+24:                                               ; preds = %15
+  %25 = getelementptr inbounds nuw i8, ptr %1, i64 4
+  %26 = load i32, ptr %25, align 4, !tbaa !98
+  %27 = getelementptr inbounds nuw i8, ptr %2, i64 4
+  %28 = load i32, ptr %27, align 4, !tbaa !98
+  %29 = icmp sgt i32 %26, %28
+  br i1 %29, label %30, label %49
+
+30:                                               ; preds = %24
+  %31 = sub i32 %26, %28
+  %32 = icmp ult i32 %31, 128
+  br i1 %32, label %33, label %48
+
+33:                                               ; preds = %30
+  store i32 %26, ptr %27, align 4, !tbaa !98
+  call void @llvm.lifetime.start.p0(ptr nonnull %6)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %6, ptr noundef nonnull align 8 dereferenceable(16) %16, i64 16, i1 false), !tbaa.struct !140
+  %34 = zext nneg i32 %31 to i64
+  %35 = lshr i64 %34, 6
+  %36 = and i64 %34, 63
+  %37 = icmp eq i64 %36, 0
+  %38 = getelementptr inbounds nuw i64, ptr %6, i64 %35
+  %39 = load i64, ptr %38, align 8, !tbaa !105, !noalias !141
+  %40 = icmp eq i64 %35, 0
+  %41 = getelementptr inbounds nuw i8, ptr %6, i64 8
+  %42 = load i64, ptr %41, align 8
+  %43 = select i1 %40, i64 %42, i64 0
+  %44 = tail call i64 @llvm.fshr.i64(i64 %43, i64 %39, i64 %34)
+  %45 = select i1 %37, i64 %39, i64 %44
+  %46 = tail call i64 @llvm.fshr.i64(i64 0, i64 %43, i64 %34)
+  %47 = select i1 %37, i64 %43, i64 %46
+  store i64 %45, ptr %16, align 8
+  store i64 %47, ptr %19, align 8, !tbaa !91
+  call void @llvm.lifetime.end.p0(ptr nonnull %6)
+  br label %70
+
+48:                                               ; preds = %30
+  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 4 dereferenceable(20) %27, i8 0, i64 20, i1 false)
+  br label %70
+
+49:                                               ; preds = %24
+  %50 = icmp sgt i32 %28, %26
+  br i1 %50, label %51, label %70
+
+51:                                               ; preds = %49
+  %52 = sub i32 %28, %26
+  %53 = icmp ult i32 %52, 128
+  br i1 %53, label %54, label %69
+
+54:                                               ; preds = %51
+  store i32 %28, ptr %25, align 4, !tbaa !98
+  call void @llvm.lifetime.start.p0(ptr nonnull %5)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %5, ptr noundef nonnull align 8 dereferenceable(16) %7, i64 16, i1 false), !tbaa.struct !140
+  %55 = zext nneg i32 %52 to i64
+  %56 = lshr i64 %55, 6
+  %57 = and i64 %55, 63
+  %58 = icmp eq i64 %57, 0
+  %59 = getelementptr inbounds nuw i64, ptr %5, i64 %56
+  %60 = load i64, ptr %59, align 8, !tbaa !105, !noalias !144
+  %61 = icmp eq i64 %56, 0
+  %62 = getelementptr inbounds nuw i8, ptr %5, i64 8
+  %63 = load i64, ptr %62, align 8
+  %64 = select i1 %61, i64 %63, i64 0
+  %65 = tail call i64 @llvm.fshr.i64(i64 %64, i64 %60, i64 %55)
+  %66 = select i1 %58, i64 %60, i64 %65
+  %67 = tail call i64 @llvm.fshr.i64(i64 0, i64 %64, i64 %55)
+  %68 = select i1 %58, i64 %64, i64 %67
+  store i64 %66, ptr %7, align 8
+  store i64 %68, ptr %10, align 8, !tbaa !91
+  call void @llvm.lifetime.end.p0(ptr nonnull %5)
+  br label %70
+
+69:                                               ; preds = %51
+  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 4 dereferenceable(20) %25, i8 0, i64 20, i1 false)
+  br label %70
+
+70:                                               ; preds = %69, %54, %48, %33, %49
+  %71 = load i8, ptr %1, align 8, !tbaa !88
+  %72 = load i8, ptr %2, align 8, !tbaa !88
+  %73 = xor i8 %72, %71
+  %74 = and i8 %73, 1
+  %75 = icmp eq i8 %74, 0
+  br i1 %75, label %76, label %105
+
+76:                                               ; preds = %70
+  %77 = load i32, ptr %25, align 4, !tbaa !98
+  %78 = load i64, ptr %7, align 8
+  %79 = load i64, ptr %10, align 8, !tbaa !91
+  %80 = load i64, ptr %16, align 8, !tbaa !105
+  %81 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %78, i64 %80)
+  %82 = extractvalue { i64, i1 } %81, 1
+  %83 = extractvalue { i64, i1 } %81, 0
+  %84 = zext i1 %82 to i64
+  %85 = load i64, ptr %19, align 8, !tbaa !105
+  %86 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %79, i64 %85)
+  %87 = extractvalue { i64, i1 } %86, 1
+  %88 = extractvalue { i64, i1 } %86, 0
+  %89 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %88, i64 %84)
+  %90 = extractvalue { i64, i1 } %89, 1
+  %91 = extractvalue { i64, i1 } %89, 0
+  %92 = or i1 %87, %90
+  br i1 %92, label %93, label %98
+
+93:                                               ; preds = %76
+  %94 = add i32 %77, 1
+  %95 = tail call i64 @llvm.fshl.i64(i64 %91, i64 %83, i64 63)
+  %96 = lshr i64 %91, 1
+  %97 = or disjoint i64 %96, -9223372036854775808
+  br label %98
+
+98:                                               ; preds = %93, %76
+  %99 = phi i64 [ %91, %76 ], [ %97, %93 ]
+  %100 = phi i64 [ %83, %76 ], [ %95, %93 ]
+  %101 = phi i32 [ %77, %76 ], [ %94, %93 ]
+  store i8 %71, ptr %0, align 8, !tbaa !88
+  %102 = getelementptr inbounds nuw i8, ptr %0, i64 4
+  store i32 %101, ptr %102, align 4, !tbaa !31
+  %103 = getelementptr inbounds nuw i8, ptr %0, i64 8
+  store i64 %100, ptr %103, align 8
+  %104 = getelementptr inbounds nuw i8, ptr %0, i64 16
+  store i64 %99, ptr %104, align 8, !tbaa !91
+  br label %179
+
+105:                                              ; preds = %70
+  %106 = load i64, ptr %10, align 8, !tbaa !105
+  %107 = load i64, ptr %19, align 8, !tbaa !105
+  %108 = icmp eq i64 %106, %107
+  %109 = load i64, ptr %7, align 8
+  %110 = load i64, ptr %16, align 8, !tbaa !105, !noalias !147
+  br i1 %108, label %111, label %113, !llvm.loop !150
+
+111:                                              ; preds = %105
+  %112 = icmp eq i64 %109, %110
+  br i1 %112, label %117, label %113, !llvm.loop !150
+
+113:                                              ; preds = %105, %111
+  %114 = phi i64 [ %106, %105 ], [ %109, %111 ]
+  %115 = phi i64 [ %107, %105 ], [ %110, %111 ]
+  %116 = icmp ult i64 %114, %115
+  br i1 %116, label %124, label %117
+
+117:                                              ; preds = %111, %113
+  %118 = phi i64 [ %109, %111 ], [ %110, %113 ]
+  %119 = tail call { i64, i1 } @llvm.usub.with.overflow.i64(i64 %109, i64 %118)
+  %120 = extractvalue { i64, i1 } %119, 1
+  %121 = sext i1 %120 to i64
+  %122 = sub i64 %106, %107
+  %123 = add i64 %122, %121
+  br label %130
+
+124:                                              ; preds = %113
+  %125 = tail call { i64, i1 } @llvm.usub.with.overflow.i64(i64 %110, i64 %109)
+  %126 = extractvalue { i64, i1 } %125, 1
+  %127 = sext i1 %126 to i64
+  %128 = sub i64 %107, %106
+  %129 = add i64 %128, %127
+  br label %130
+
+130:                                              ; preds = %124, %117
+  %131 = phi i8 [ %71, %117 ], [ %72, %124 ]
+  %132 = phi i64 [ %123, %117 ], [ %129, %124 ]
+  %133 = phi { i64, i1 } [ %119, %117 ], [ %125, %124 ]
+  %134 = phi ptr [ %25, %117 ], [ %27, %124 ]
+  %135 = load i32, ptr %134, align 4, !tbaa !98
+  %136 = extractvalue { i64, i1 } %133, 0
+  %137 = icmp eq i64 %136, 0
+  %138 = icmp eq i64 %132, 0
+  %139 = select i1 %137, i1 %138, i1 false
+  br i1 %139, label %172, label %140
+
+140:                                              ; preds = %130
+  %141 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %132, i1 false)
+  %142 = trunc nuw nsw i64 %141 to i32
+  %143 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %136, i1 false)
+  %144 = trunc nuw nsw i64 %143 to i32
+  %145 = select i1 %138, i32 %144, i32 0
+  %146 = add nuw nsw i32 %145, %142
+  %147 = sub i32 %135, %146
+  %148 = zext nneg i32 %146 to i64
+  call void @llvm.lifetime.start.p0(ptr nonnull %4)
+  store i64 %136, ptr %4, align 8
+  %149 = getelementptr inbounds nuw i8, ptr %4, i64 8
+  store i64 %132, ptr %149, align 8, !tbaa !91
+  %150 = icmp eq i32 %146, 0
+  br i1 %150, label %169, label %151
+
+151:                                              ; preds = %140
+  %152 = lshr i64 %148, 6
+  %153 = and i64 %148, 63
+  %154 = icmp samesign ult i32 %146, 128
+  tail call void @llvm.assume(i1 %154)
+  %155 = xor i64 %152, 1
+  %156 = getelementptr inbounds nuw i64, ptr %4, i64 %155
+  %157 = load i64, ptr %156, align 8, !tbaa !105, !noalias !151
+  %158 = icmp eq i64 %152, 0
+  br i1 %158, label %161, label %159
+
+159:                                              ; preds = %151
+  %160 = shl i64 %157, %153
+  br label %165
+
+161:                                              ; preds = %151
+  %162 = icmp eq i64 %153, 0
+  %163 = tail call i64 @llvm.fshl.i64(i64 %157, i64 %136, i64 %148)
+  %164 = select i1 %162, i64 %157, i64 %163
+  br label %165
+
+165:                                              ; preds = %161, %159
+  %166 = phi i64 [ %164, %161 ], [ %160, %159 ]
+  %167 = phi i64 [ %136, %161 ], [ 0, %159 ]
+  %168 = shl i64 %167, %153
+  br label %169
+
+169:                                              ; preds = %140, %165
+  %170 = phi i64 [ %166, %165 ], [ %132, %140 ]
+  %171 = phi i64 [ %168, %165 ], [ %136, %140 ]
+  call void @llvm.lifetime.end.p0(ptr nonnull %4)
+  br label %172
+
+172:                                              ; preds = %130, %169
+  %173 = phi i64 [ 0, %130 ], [ %170, %169 ]
+  %174 = phi i64 [ 0, %130 ], [ %171, %169 ]
+  %175 = phi i32 [ %135, %130 ], [ %147, %169 ]
+  store i8 %131, ptr %0, align 8, !tbaa !88
+  %176 = getelementptr inbounds nuw i8, ptr %0, i64 4
+  store i32 %175, ptr %176, align 4, !tbaa !31
+  %177 = getelementptr inbounds nuw i8, ptr %0, i64 8
+  store i64 %174, ptr %177, align 8
+  %178 = getelementptr inbounds nuw i8, ptr %0, i64 16
+  store i64 %173, ptr %178, align 8, !tbaa !91
+  br label %179
+
+179:                                              ; preds = %98, %172, %23, %14
+  ret void
+}
+
+; Function Attrs: inlinehint mustprogress nofree norecurse nounwind memory(argmem: readwrite, inaccessiblemem: readwrite) uwtable
+define internal fastcc noundef double @_ZNK13bucle_libm_rt6fputil11DyadicFloatILy128EE7fast_asIdLb0EvEET_v(ptr noundef nonnull readonly align 8 captures(none) dereferenceable(24) %0) unnamed_addr #31 comdat align 2 {
+  %2 = alloca %"struct.bucle_libm_rt::cpp::array", align 8
+  %3 = alloca %"struct.bucle_libm_rt::cpp::array", align 8
+  %4 = alloca double, align 8
+  %5 = getelementptr inbounds nuw i8, ptr %0, i64 8
+  %6 = load i64, ptr %5, align 8, !tbaa !105
+  %7 = icmp eq i64 %6, 0
+  %8 = getelementptr inbounds nuw i8, ptr %0, i64 16
+  %9 = load i64, ptr %8, align 8
+  %10 = icmp eq i64 %9, 0
+  %11 = select i1 %7, i1 %10, i1 false
+  br i1 %11, label %12, label %17
+
+12:                                               ; preds = %1
+  %13 = load i8, ptr %0, align 8, !tbaa !88
+  %14 = zext i8 %13 to i64
+  %15 = shl i64 %14, 63
+  %16 = bitcast i64 %15 to double
+  br label %143
+
+17:                                               ; preds = %1
+  %18 = getelementptr inbounds nuw i8, ptr %0, i64 4
+  %19 = load i32, ptr %18, align 4, !tbaa !98
+  %20 = add i32 %19, 1150
+  %21 = icmp sgt i32 %20, 2046
+  br i1 %21, label %22, label %27
+
+22:                                               ; preds = %17
+  %23 = load i8, ptr %0, align 8, !tbaa !88
+  %24 = trunc nuw i8 %23 to i1
+  %25 = select i1 %24, double 0xFFE0000000000000, double 0x7FE0000000000000
+  call void @llvm.lifetime.start.p0(ptr nonnull %4)
+  store volatile double 2.000000e+00, ptr %4, align 8, !tbaa !85
+  %.0..0..0..0. = load volatile double, ptr %4, align 8, !tbaa !85
+  %26 = fmul double %25, %.0..0..0..0.
+  call void @llvm.lifetime.end.p0(ptr nonnull %4)
+  br label %143
+
+27:                                               ; preds = %17
+  %28 = icmp slt i32 %20, 1
+  %29 = sub i32 -1074, %19
+  %30 = select i1 %28, i32 %29, i32 75
+  %31 = select i1 %28, i32 1023, i32 %20
+  %32 = add i32 %31, -54
+  %33 = icmp ugt i32 %30, 127
+  br i1 %33, label %54, label %34
+
+34:                                               ; preds = %27
+  call void @llvm.lifetime.start.p0(ptr nonnull %3)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %3, ptr noundef nonnull align 8 dereferenceable(16) %5, i64 16, i1 false), !tbaa.struct !140, !noalias !154
+  %35 = icmp eq i32 %30, 0
+  br i1 %35, label %36, label %38
+
+36:                                               ; preds = %34
+  %37 = load i64, ptr %3, align 8, !noalias !154
+  br label %51
+
+38:                                               ; preds = %34
+  %39 = zext nneg i32 %30 to i64
+  %40 = lshr i64 %39, 6
+  %41 = and i64 %39, 63
+  %42 = icmp eq i64 %41, 0
+  %43 = getelementptr inbounds nuw i64, ptr %3, i64 %40
+  %44 = load i64, ptr %43, align 8, !tbaa !105, !noalias !157
+  %45 = icmp eq i64 %40, 0
+  %46 = getelementptr inbounds nuw i8, ptr %3, i64 8
+  %47 = load i64, ptr %46, align 8, !noalias !154
+  %48 = select i1 %45, i64 %47, i64 0
+  %49 = tail call i64 @llvm.fshr.i64(i64 %48, i64 %44, i64 %39)
+  %50 = select i1 %42, i64 %44, i64 %49
+  br label %51
+
+51:                                               ; preds = %36, %38
+  %52 = phi i64 [ %37, %36 ], [ %50, %38 ]
+  call void @llvm.lifetime.end.p0(ptr nonnull %3)
+  %53 = and i64 %52, 4503599627370495
+  br label %54
+
+54:                                               ; preds = %27, %51
+  %55 = phi i64 [ %53, %51 ], [ 0, %27 ]
+  %56 = load i8, ptr %0, align 8, !tbaa !88
+  %57 = zext i32 %31 to i64
+  %58 = trunc nuw i8 %56 to i1
+  %59 = shl i64 %57, 52
+  %60 = or disjoint i64 %59, %55
+  %61 = or i64 %60, -9223372036854775808
+  %62 = and i64 %59, 9218868437227405312
+  %63 = or disjoint i64 %55, %62
+  %64 = select i1 %58, i64 %61, i64 %63
+  %65 = bitcast i64 %64 to double
+  %66 = add i32 %30, -1
+  %67 = icmp ugt i32 %66, 127
+  br i1 %67, label %92, label %68
+
+68:                                               ; preds = %54
+  %69 = zext nneg i32 %66 to i64
+  call void @llvm.lifetime.start.p0(ptr nonnull %2)
+  store i64 1, ptr %2, align 8, !noalias !160
+  %70 = getelementptr inbounds nuw i8, ptr %2, i64 8
+  store i64 0, ptr %70, align 8, !tbaa !91, !noalias !160
+  %71 = icmp eq i32 %66, 0
+  br i1 %71, label %89, label %72
+
+72:                                               ; preds = %68
+  %73 = lshr i64 %69, 6
+  %74 = and i64 %69, 63
+  %75 = xor i64 %73, 1
+  %76 = getelementptr inbounds nuw i64, ptr %2, i64 %75
+  %77 = load i64, ptr %76, align 8, !tbaa !105, !noalias !163
+  %78 = icmp eq i64 %73, 0
+  br i1 %78, label %81, label %79
+
+79:                                               ; preds = %72
+  %80 = shl i64 %77, %74
+  br label %85
+
+81:                                               ; preds = %72
+  %82 = icmp eq i64 %74, 0
+  %83 = tail call i64 @llvm.fshl.i64(i64 %77, i64 1, i64 %69)
+  %84 = select i1 %82, i64 %77, i64 %83
+  br label %85
+
+85:                                               ; preds = %81, %79
+  %86 = phi i64 [ %84, %81 ], [ %80, %79 ]
+  %87 = phi i64 [ 1, %81 ], [ 0, %79 ]
+  %88 = shl nuw i64 %87, %74
+  br label %89
+
+89:                                               ; preds = %68, %85
+  %90 = phi i64 [ %86, %85 ], [ 0, %68 ]
+  %91 = phi i64 [ %88, %85 ], [ 1, %68 ]
+  call void @llvm.lifetime.end.p0(ptr nonnull %2)
+  br label %92
+
+92:                                               ; preds = %54, %89
+  %93 = phi i64 [ %90, %89 ], [ 0, %54 ]
+  %94 = phi i64 [ %91, %89 ], [ 0, %54 ]
+  %95 = tail call { i64, i1 } @llvm.usub.with.overflow.i64(i64 %94, i64 1)
+  %96 = extractvalue { i64, i1 } %95, 1
+  %97 = extractvalue { i64, i1 } %95, 0
+  %98 = sext i1 %96 to i64
+  %99 = add i64 %93, %98
+  %100 = and i64 %94, %6
+  %101 = and i64 %93, %9
+  %102 = icmp eq i64 %100, 0
+  %103 = icmp eq i64 %101, 0
+  %104 = select i1 %102, i1 %103, i1 false
+  %105 = and i64 %97, %6
+  %106 = and i64 %99, %9
+  %107 = icmp ne i64 %105, 0
+  %108 = icmp ne i64 %106, 0
+  %109 = select i1 %107, i1 true, i1 %108
+  %110 = select i1 %104, i32 0, i32 2
+  %111 = zext i1 %109 to i32
+  %112 = or disjoint i32 %110, %111
+  %113 = icmp slt i32 %32, 1
+  br i1 %113, label %114, label %130
+
+114:                                              ; preds = %92
+  %115 = sub i32 1078, %31
+  %116 = zext i32 %115 to i64
+  %117 = shl i64 %116, 52
+  %118 = and i64 %117, 9218868437227405312
+  %119 = bitcast i64 %118 to double
+  %120 = add nsw i32 %31, 968
+  %121 = zext i32 %120 to i64
+  %122 = shl i64 %121, 52
+  %123 = and i64 %122, 9218868437227405312
+  %124 = bitcast i64 %123 to double
+  %125 = select i1 %58, double 0x8010000000000000, double 0x10000000000000
+  %126 = uitofp nneg i32 %112 to double
+  %127 = fmul double %119, %65
+  %128 = tail call noundef double @llvm.fma.f64(double %125, double %126, double %127)
+  %129 = fmul double %128, %124
+  br label %143
+
+130:                                              ; preds = %92
+  %131 = zext nneg i32 %32 to i64
+  %132 = shl i64 %131, 52
+  %133 = or i64 %132, -9223372036854775808
+  %134 = and i64 %132, 9218868437227405312
+  %135 = select i1 %58, i64 %133, i64 %134
+  %136 = bitcast i64 %135 to double
+  %137 = uitofp nneg i32 %112 to double
+  %138 = tail call noundef double @llvm.fma.f64(double %136, double %137, double %65)
+  br i1 %28, label %139, label %143
+
+139:                                              ; preds = %130
+  %140 = bitcast double %138 to i64
+  %141 = sub i64 %140, %59
+  %142 = bitcast i64 %141 to double
+  br label %143
+
+143:                                              ; preds = %114, %130, %139, %22, %12
+  %144 = phi double [ %16, %12 ], [ %26, %22 ], [ %129, %114 ], [ %142, %139 ], [ %138, %130 ]
+  ret double %144
+}
+
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare i64 @llvm.fshr.i64(i64, i64, i64) #7
+
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare i64 @llvm.fshl.i64(i64, i64, i64) #7
+
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare { i64, i1 } @llvm.usub.with.overflow.i64(i64, i64) #7
+
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare { i64, i1 } @llvm.uadd.with.overflow.i64(i64, i64) #7
+
+; Function Attrs: mustprogress nocallback nofree nosync nounwind speculatable willreturn memory(none)
+declare i64 @llvm.ctlz.i64(i64, i1 immarg) #32
+
+; Function Attrs: mustprogress nofree noinline norecurse nounwind memory(read, inaccessiblemem: readwrite, target_mem0: none, target_mem1: none) uwtable
+define dso_local double @bucle_libm_cos(double noundef %0) local_unnamed_addr #27 {
+  %2 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %3 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %4 = alloca double, align 8
+  %5 = alloca %"struct.bucle_libm_rt::math::range_reduction_double_internal::LargeRangeReduction", align 8
+  %6 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %7 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %8 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %9 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %10 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %11 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %12 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %13 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  call void @llvm.lifetime.start.p0(ptr nonnull %12)
+  call void @llvm.lifetime.start.p0(ptr nonnull %13)
+  %14 = bitcast double %0 to i64
+  %15 = lshr i64 %14, 52
+  %16 = trunc nuw nsw i64 %15 to i16
+  %17 = and i16 %16, 2047
+  call void @llvm.lifetime.start.p0(ptr nonnull %5) #40
+  store i32 0, ptr %5, align 8, !tbaa !80
+  %18 = getelementptr inbounds nuw i8, ptr %5, i64 8
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(40) %18, i8 0, i64 40, i1 false)
+  %19 = icmp samesign ult i16 %17, 1039
+  br i1 %19, label %20, label %38
+
+20:                                               ; preds = %1
+  %21 = icmp samesign ult i16 %17, 1016
+  br i1 %21, label %22, label %28
+
+22:                                               ; preds = %20
+  %23 = icmp samesign ult i16 %17, 996
+  br i1 %23, label %24, label %95
+
+24:                                               ; preds = %22
+  %25 = fcmp oeq double %0, 0.000000e+00
+  br i1 %25, label %186, label %26
+
+26:                                               ; preds = %24
+  call void @llvm.lifetime.start.p0(ptr nonnull %4)
+  store volatile double 1.000000e+00, ptr %4, align 8, !tbaa !85
+  %.0..0..0..0. = load volatile double, ptr %4, align 8, !tbaa !85
+  %27 = fadd double %.0..0..0..0., 0x8010000000000000
+  store volatile double %27, ptr %4, align 8, !tbaa !85
+  %.0..0..0..0.1 = load volatile double, ptr %4, align 8, !tbaa !85
+  call void @llvm.lifetime.end.p0(ptr nonnull %4)
+  br label %186
+
+28:                                               ; preds = %20
+  %29 = fmul double %0, 0x40445F306DC9C883
+  %30 = tail call noundef double @llvm.roundeven.f64(double %29)
+  %31 = tail call noundef double @llvm.fma.f64(double %30, double 0xBF9921FB54400000, double %0)
+  %32 = tail call noundef double @llvm.fma.f64(double %30, double 0xBD70B4611A600000, double %31)
+  %33 = fsub double %31, %32
+  %34 = tail call noundef double @llvm.fma.f64(double %30, double 0xBD70B4611A600000, double %33)
+  %35 = tail call noundef double @llvm.fma.f64(double %30, double 0xBB43198A2E037073, double %34)
+  %36 = fptosi double %30 to i64
+  %37 = trunc i64 %36 to i32
+  br label %95
+
+38:                                               ; preds = %1
+  %39 = icmp eq i16 %17, 2047
+  br i1 %39, label %186, label %40
+
+40:                                               ; preds = %38
+  %41 = trunc nuw nsw i64 %15 to i32
+  %42 = and i32 %41, 2047
+  %43 = add nsw i32 %42, -1085
+  %44 = ashr i32 %43, 4
+  %45 = add nsw i32 %44, 3
+  store i32 %45, ptr %5, align 8, !tbaa !80
+  %46 = and i32 %43, 15
+  %47 = add nuw nsw i32 %46, 1085
+  %48 = zext nneg i32 %47 to i64
+  %49 = shl nuw nsw i64 %48, 52
+  %50 = and i64 %14, -9218868437227405313
+  %51 = or disjoint i64 %49, %50
+  %52 = bitcast i64 %51 to double
+  store i64 %51, ptr %18, align 8, !tbaa !84
+  %53 = zext i32 %45 to i64
+  %54 = getelementptr inbounds nuw [4 x double], ptr @_ZN13bucle_libm_rt4math31range_reduction_double_internalL24ONE_TWENTY_EIGHT_OVER_PIE, i64 %53
+  %55 = load double, ptr %54, align 16, !tbaa !85
+  %56 = fneg double %52
+  %57 = fmul double %55, %56
+  %58 = tail call noundef double @llvm.fma.f64(double %52, double %55, double %57)
+  %59 = getelementptr inbounds nuw i8, ptr %54, i64 8
+  %60 = load double, ptr %59, align 8, !tbaa !85
+  %61 = fmul double %60, %52
+  %62 = fneg double %61
+  %63 = tail call noundef double @llvm.fma.f64(double %52, double %60, double %62)
+  %64 = getelementptr inbounds nuw i8, ptr %54, i64 16
+  %65 = load double, ptr %64, align 16, !tbaa !85
+  %66 = fmul double %65, %52
+  %67 = fneg double %66
+  %68 = tail call noundef double @llvm.fma.f64(double %52, double %65, double %67)
+  %69 = fadd double %58, %61
+  %70 = tail call noundef double @llvm.roundeven.f64(double %69)
+  %71 = fsub double %58, %70
+  %72 = fadd double %61, %71
+  %73 = getelementptr inbounds nuw i8, ptr %5, i64 16
+  store double %72, ptr %73, align 8, !tbaa !86
+  %74 = fadd double %63, %66
+  %75 = fsub double %74, %63
+  %76 = fsub double %66, %75
+  %77 = getelementptr inbounds nuw i8, ptr %5, i64 32
+  store double %76, ptr %77, align 8, !tbaa !85
+  %78 = getelementptr inbounds nuw i8, ptr %5, i64 40
+  store double %74, ptr %78, align 8, !tbaa !85
+  %79 = getelementptr inbounds nuw i8, ptr %5, i64 24
+  store double %68, ptr %79, align 8, !tbaa !87
+  %80 = getelementptr inbounds nuw i8, ptr %54, i64 24
+  %81 = load double, ptr %80, align 8, !tbaa !85
+  %82 = tail call noundef double @llvm.fma.f64(double %52, double %81, double %68)
+  %83 = fadd double %74, %72
+  %84 = fsub double %83, %72
+  %85 = fsub double %74, %84
+  %86 = fadd double %76, %82
+  %87 = fadd double %86, %85
+  %88 = fmul double %83, 0x3F9921FB54442D18
+  %89 = fneg double %88
+  %90 = tail call noundef double @llvm.fma.f64(double %83, double 0x3F9921FB54442D18, double %89)
+  %91 = tail call noundef double @llvm.fma.f64(double %83, double 0x3C31A62633145C07, double %90)
+  %92 = tail call noundef double @llvm.fma.f64(double %87, double 0x3F9921FB54442D18, double %91)
+  %93 = fptosi double %70 to i64
+  %94 = trunc i64 %93 to i32
+  br label %95
+
+95:                                               ; preds = %40, %28, %22
+  %96 = phi double [ %88, %40 ], [ %32, %28 ], [ %0, %22 ]
+  %97 = phi double [ %92, %40 ], [ %35, %28 ], [ 0.000000e+00, %22 ]
+  %98 = phi i32 [ %94, %40 ], [ %37, %28 ], [ 0, %22 ]
+  %99 = fmul double %96, %96
+  %100 = tail call noundef double @llvm.fma.f64(double %99, double 0x3FA5555555555555, double -5.000000e-01)
+  %101 = tail call noundef double @llvm.fma.f64(double %99, double %100, double 1.000000e+00)
+  %102 = fmul double %97, %101
+  %103 = fmul double %96, -5.000000e-01
+  %104 = tail call noundef double @llvm.fma.f64(double %96, double %103, double 1.000000e+00)
+  %105 = fsub double 1.000000e+00, %104
+  %106 = tail call noundef double @llvm.fma.f64(double %96, double %103, double %105)
+  %107 = tail call noundef double @llvm.fma.f64(double %99, double 0x3FC5555555555555, double -1.000000e+00)
+  %108 = fmul double %96, %97
+  %109 = tail call noundef double @llvm.fma.f64(double %108, double %107, double %106)
+  %110 = and i32 %98, 255
+  %111 = xor i32 %110, 128
+  %112 = zext nneg i32 %111 to i64
+  %113 = getelementptr inbounds nuw %"struct.bucle_libm_rt::NumberPair", ptr @_ZN13bucle_libm_rt4math31range_reduction_double_internal17SIN_K_PI_OVER_128E, i64 %112
+  %114 = add i32 %98, 64
+  %115 = and i32 %114, 255
+  %116 = zext nneg i32 %115 to i64
+  %117 = getelementptr inbounds nuw %"struct.bucle_libm_rt::NumberPair", ptr @_ZN13bucle_libm_rt4math31range_reduction_double_internal17SIN_K_PI_OVER_128E, i64 %116
+  %118 = insertelement <2 x double> poison, double %99, i64 0
+  %119 = shufflevector <2 x double> %118, <2 x double> poison, <2 x i32> zeroinitializer
+  %120 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %119, <2 x double> <double 0xBF2A01A01A01A01A, double 0x3EFA01A01A01A01A>, <2 x double> <double 0x3F81111111111111, double 0xBF56C16C16C16C17>)
+  %121 = insertelement <2 x double> %119, double %96, i64 0
+  %122 = fmul <2 x double> %119, %121
+  %123 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %119, <2 x double> %120, <2 x double> <double 0xBFC5555555555555, double 0x3FA5555555555555>)
+  %124 = insertelement <2 x double> poison, double %102, i64 0
+  %125 = insertelement <2 x double> %124, double %109, i64 1
+  %126 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %122, <2 x double> %123, <2 x double> %125)
+  %127 = insertelement <2 x double> %121, double %104, i64 1
+  %128 = fadd <2 x double> %127, %126
+  %129 = fsub <2 x double> %128, %127
+  %130 = fsub <2 x double> %126, %129
+  %131 = extractelement <2 x double> %122, i64 0
+  %132 = tail call double @llvm.fabs.f64(double %131)
+  %133 = tail call noundef double @llvm.fma.f64(double %132, double 0x3CC0000000000000, double 0x3960000000000000)
+  %134 = load <2 x double>, ptr %113, align 16, !tbaa !85
+  %135 = load <2 x double>, ptr %117, align 16, !tbaa !85
+  %136 = shufflevector <2 x double> %134, <2 x double> %135, <2 x i32> <i32 1, i32 3>
+  %137 = fmul <2 x double> %136, %128
+  %138 = fneg <2 x double> %137
+  %139 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %128, <2 x double> %136, <2 x double> %138)
+  %140 = shufflevector <2 x double> %134, <2 x double> %135, <2 x i32> <i32 0, i32 2>
+  %141 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %128, <2 x double> %140, <2 x double> %139)
+  %142 = tail call <2 x double> @llvm.fma.v2f64(<2 x double> %130, <2 x double> %136, <2 x double> %141)
+  %143 = extractelement <2 x double> %137, i64 0
+  %144 = extractelement <2 x double> %137, i64 1
+  %145 = fadd double %143, %144
+  %146 = fsub double %145, %144
+  %147 = fsub double %145, %146
+  %148 = fsub double %143, %146
+  %149 = fsub double %144, %147
+  %150 = fadd double %148, %149
+  %151 = shufflevector <2 x double> %142, <2 x double> poison, <2 x i32> <i32 1, i32 poison>
+  %152 = fadd <2 x double> %142, %151
+  %153 = extractelement <2 x double> %152, i64 0
+  %154 = fadd double %153, %150
+  %155 = fadd double %133, %154
+  %156 = fsub double %154, %133
+  %157 = fadd double %145, %155
+  %158 = fadd double %145, %156
+  %159 = fcmp oeq double %157, %158
+  br i1 %159, label %186, label %160
+
+160:                                              ; preds = %95
+  call void @llvm.lifetime.start.p0(ptr nonnull %6) #40
+  store i8 0, ptr %6, align 8, !tbaa !88
+  %161 = getelementptr inbounds nuw i8, ptr %6, i64 4
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 4 dereferenceable(20) %161, i8 0, i64 20, i1 false)
+  call void @llvm.lifetime.start.p0(ptr nonnull %7) #40
+  %162 = getelementptr inbounds nuw i8, ptr %7, i64 4
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 4 dereferenceable(20) %162, i8 0, i64 20, i1 false)
+  call void @llvm.lifetime.start.p0(ptr nonnull %8) #40
+  %163 = getelementptr inbounds nuw i8, ptr %8, i64 4
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 4 dereferenceable(20) %163, i8 0, i64 20, i1 false)
+  br i1 %19, label %164, label %165
+
+164:                                              ; preds = %160
+  call fastcc void @_ZN13bucle_libm_rt4math31range_reduction_double_internalL26range_reduction_small_f128Ed(ptr dead_on_unwind writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %6, double noundef %0)
+  br label %166
+
+165:                                              ; preds = %160
+  call fastcc void @_ZNK13bucle_libm_rt4math31range_reduction_double_internal19LargeRangeReduction8accurateEv(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %6, ptr noundef nonnull align 8 dereferenceable(48) %5)
+  br label %166
+
+166:                                              ; preds = %165, %164
+  call void @llvm.lifetime.start.p0(ptr nonnull %2) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %2, ptr noundef nonnull align 8 dereferenceable(24) %6, ptr noundef nonnull align 8 dereferenceable(24) %6)
+  call void @llvm.lifetime.start.p0(ptr nonnull %3) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_(ptr dead_on_unwind writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %3, ptr noundef nonnull align 8 dereferenceable(24) %2, ptr noundef nonnull align 8 dereferenceable(24) @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 24), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 48), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 72), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 96), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 120), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.SIN_COEFFS, i64 144))
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %7, ptr noundef nonnull align 8 dereferenceable(24) %6, ptr noundef nonnull align 8 dereferenceable(24) %3)
+  call void @llvm.lifetime.end.p0(ptr nonnull %3) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_(ptr dead_on_unwind writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %8, ptr noundef nonnull align 8 dereferenceable(24) %2, ptr noundef nonnull align 8 dereferenceable(24) @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 24), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 48), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 72), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 96), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 120), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math20sincos_eval_internal11sincos_evalERKNS_6fputil11DyadicFloatILy128EEERS4_S7_.COS_COEFFS, i64 144))
+  call void @llvm.lifetime.end.p0(ptr nonnull %2) #40
+  call void @llvm.lifetime.start.p0(ptr nonnull %9) #40
+  %167 = and i32 %98, 64
+  %168 = icmp eq i32 %167, 0
+  %169 = and i32 %98, 63
+  %170 = sub nuw nsw i32 64, %169
+  %171 = select i1 %168, i32 %169, i32 %170
+  %172 = zext nneg i32 %171 to i64
+  %173 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::DyadicFloat", ptr @_ZN13bucle_libm_rt4math31range_reduction_double_internalL22SIN_K_PI_OVER_128_F128E, i64 %172
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %9, ptr noundef nonnull align 8 dereferenceable(24) %173, i64 24, i1 false), !tbaa.struct !90
+  %174 = and i32 %98, 128
+  %175 = icmp eq i32 %174, 0
+  br i1 %175, label %176, label %177
+
+176:                                              ; preds = %166
+  store i8 1, ptr %9, align 8, !tbaa !88, !alias.scope !166
+  br label %177
+
+177:                                              ; preds = %176, %166
+  call void @llvm.lifetime.start.p0(ptr nonnull %10) #40
+  %178 = select i1 %168, i32 %170, i32 %169
+  %179 = zext nneg i32 %178 to i64
+  %180 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::DyadicFloat", ptr @_ZN13bucle_libm_rt4math31range_reduction_double_internalL22SIN_K_PI_OVER_128_F128E, i64 %179
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %10, ptr noundef nonnull align 8 dereferenceable(24) %180, i64 24, i1 false), !tbaa.struct !90
+  %181 = and i32 %114, 128
+  %182 = icmp eq i32 %181, 0
+  br i1 %182, label %184, label %183
+
+183:                                              ; preds = %177
+  store i8 1, ptr %10, align 8, !tbaa !88, !alias.scope !169
+  br label %184
+
+184:                                              ; preds = %183, %177
+  call void @llvm.lifetime.start.p0(ptr nonnull %11) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %12, ptr noundef nonnull align 8 dereferenceable(24) %10, ptr noundef nonnull align 8 dereferenceable(24) %8)
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %13, ptr noundef nonnull align 8 dereferenceable(24) %9, ptr noundef nonnull align 8 dereferenceable(24) %7)
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %11, ptr dead_on_return noundef nonnull %12, ptr dead_on_return noundef nonnull %13)
+  %185 = call fastcc noundef double @_ZNK13bucle_libm_rt6fputil11DyadicFloatILy128EE7fast_asIdLb0EvEET_v(ptr noundef nonnull align 8 dereferenceable(24) %11)
+  call void @llvm.lifetime.end.p0(ptr nonnull %11) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %10) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %9) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %8) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %7) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %6) #40
+  br label %186
+
+186:                                              ; preds = %24, %26, %38, %95, %184
+  %187 = phi double [ %185, %184 ], [ %.0..0..0..0.1, %26 ], [ %157, %95 ], [ 1.000000e+00, %24 ], [ 0x7FF8000000000000, %38 ]
+  call void @llvm.lifetime.end.p0(ptr nonnull %5) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %12)
+  call void @llvm.lifetime.end.p0(ptr nonnull %13)
+  ret double %187
+}
+
+; Function Attrs: mustprogress nofree noinline norecurse nosync nounwind willreturn memory(none) uwtable
+define dso_local double @bucle_libm_atan2(double noundef %0, double noundef %1) local_unnamed_addr #33 {
+  %3 = bitcast double %1 to i64
+  %4 = bitcast double %0 to i64
+  %5 = icmp slt i64 %3, 0
+  %6 = icmp slt i64 %4, 0
+  %7 = insertelement <2 x double> poison, double %1, i64 0
+  %8 = insertelement <2 x double> %7, double %0, i64 1
+  %9 = tail call <2 x double> @llvm.fabs.v2f64(<2 x double> %8)
+  %10 = bitcast <2 x double> %9 to <2 x i64>
+  %11 = extractelement <2 x i64> %10, i64 1
+  %12 = extractelement <2 x i64> %10, i64 0
+  %13 = icmp samesign ult i64 %12, %11
+  %14 = tail call i64 @llvm.umin.i64(i64 %12, i64 %11)
+  %15 = tail call i64 @llvm.umax.i64(i64 %12, i64 %11)
+  %16 = bitcast i64 %14 to double
+  %17 = bitcast i64 %15 to double
+  %18 = icmp samesign ugt i64 %15, 8646911284551352319
+  %19 = icmp samesign ult i64 %14, 576460752303423488
+  %20 = or i1 %18, %19
+  br i1 %20, label %21, label %64
+
+21:                                               ; preds = %2
+  %22 = icmp samesign ugt i64 %12, 9218868437227405312
+  %23 = icmp samesign ugt i64 %11, 9218868437227405312
+  %24 = select i1 %22, i1 true, i1 %23
+  br i1 %24, label %152, label %25
+
+25:                                               ; preds = %21
+  %26 = fcmp oeq double %1, 0.000000e+00
+  %27 = icmp eq i64 %12, 9218868437227405312
+  %28 = select i1 %27, i32 2, i32 1
+  %29 = select i1 %26, i32 0, i32 %28
+  %30 = fcmp oeq double %0, 0.000000e+00
+  br i1 %30, label %50, label %31
+
+31:                                               ; preds = %25
+  %32 = icmp ne i64 %11, 9218868437227405312
+  %33 = select i1 %32, i64 1, i64 2
+  %34 = icmp eq i32 %29, 1
+  %35 = and i1 %32, %34
+  br i1 %35, label %36, label %50
+
+36:                                               ; preds = %31
+  br i1 %19, label %37, label %41
+
+37:                                               ; preds = %36
+  %38 = fmul double %16, 0x43F0000000000000
+  %39 = fmul double %17, 0x43F0000000000000
+  %40 = select i1 %18, double %17, double %39
+  br label %45
+
+41:                                               ; preds = %36
+  br i1 %18, label %42, label %45
+
+42:                                               ; preds = %41
+  %43 = fmul double %17, 0x3BF0000000000000
+  %44 = fmul double %16, 0x3BF0000000000000
+  br label %45
+
+45:                                               ; preds = %42, %41, %37
+  %46 = phi double [ %40, %37 ], [ %43, %42 ], [ %17, %41 ]
+  %47 = phi double [ %38, %37 ], [ %44, %42 ], [ %16, %41 ]
+  %48 = bitcast double %47 to i64
+  %49 = bitcast double %46 to i64
+  br label %64
+
+50:                                               ; preds = %31, %25
+  %51 = phi i64 [ %33, %31 ], [ 0, %25 ]
+  %52 = getelementptr inbounds nuw [3 x [2 x %"struct.bucle_libm_rt::NumberPair"]], ptr @__const._ZN13bucle_libm_rt4mathL5atan2Edd.EXCEPTS, i64 %51
+  %53 = zext nneg i32 %29 to i64
+  %54 = getelementptr inbounds nuw [2 x %"struct.bucle_libm_rt::NumberPair"], ptr %52, i64 %53
+  %55 = select i1 %5, i64 16, i64 0
+  %56 = getelementptr inbounds nuw i8, ptr %54, i64 %55
+  %57 = load double, ptr %56, align 16, !tbaa !85
+  %58 = select i1 %5, i64 24, i64 8
+  %59 = getelementptr inbounds nuw i8, ptr %54, i64 %58
+  %60 = load double, ptr %59, align 8, !tbaa !85
+  %61 = select i1 %6, double -1.000000e+00, double 1.000000e+00
+  %62 = fmul double %61, %57
+  %63 = tail call noundef double @llvm.fma.f64(double %61, double %60, double %62)
+  br label %152
+
+64:                                               ; preds = %45, %2
+  %65 = phi double [ %46, %45 ], [ %17, %2 ]
+  %66 = phi double [ %47, %45 ], [ %16, %2 ]
+  %67 = phi i64 [ %49, %45 ], [ %15, %2 ]
+  %68 = phi i64 [ %48, %45 ], [ %14, %2 ]
+  %69 = lshr i64 %68, 52
+  %70 = trunc nuw nsw i64 %69 to i32
+  %71 = lshr i64 %67, 52
+  %72 = trunc nuw nsw i64 %71 to i32
+  %73 = xor i1 %6, %5
+  %74 = xor i1 %73, %13
+  %75 = select i1 %74, double -1.000000e+00, double 1.000000e+00
+  %76 = select i1 %5, ptr getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4mathL5atan2Edd.CONST_ADJ, i64 64), ptr @__const._ZN13bucle_libm_rt4mathL5atan2Edd.CONST_ADJ
+  %77 = lshr i64 %4, 63
+  %78 = getelementptr inbounds nuw [2 x %"struct.bucle_libm_rt::NumberPair"], ptr %76, i64 %77
+  %79 = select i1 %13, i64 16, i64 0
+  %80 = getelementptr inbounds nuw i8, ptr %78, i64 %79
+  %81 = load double, ptr %80, align 16, !tbaa !85
+  %82 = getelementptr inbounds nuw i8, ptr %80, i64 8
+  %83 = load double, ptr %82, align 8, !tbaa !85
+  %84 = sub nsw i32 %72, %70
+  %85 = icmp ugt i32 %84, 54
+  br i1 %85, label %86, label %91
+
+86:                                               ; preds = %64
+  %87 = fdiv double %66, %65
+  %88 = fadd double %87, %81
+  %89 = fmul double %75, %88
+  %90 = tail call noundef double @llvm.fma.f64(double %75, double %83, double %89)
+  br label %152
+
+91:                                               ; preds = %64
+  %92 = fmul double %66, 6.400000e+01
+  %93 = fdiv double %92, %65
+  %94 = tail call noundef double @llvm.roundeven.f64(double %93)
+  %95 = fptoui double %94 to i32
+  %96 = fmul double %94, 1.562500e-02
+  %97 = fmul double %66, %96
+  %98 = fneg double %97
+  %99 = tail call noundef double @llvm.fma.f64(double %66, double %96, double %98)
+  %100 = fmul double %65, %96
+  %101 = fneg double %100
+  %102 = tail call noundef double @llvm.fma.f64(double %65, double %96, double %101)
+  %103 = fsub double %66, %100
+  %104 = fneg double %102
+  %105 = fsub double %103, %102
+  %106 = fsub double %105, %103
+  %107 = fsub double %104, %106
+  %108 = fadd double %65, %97
+  %109 = fsub double %108, %65
+  %110 = fsub double %97, %109
+  %111 = fadd double %99, %110
+  %112 = fdiv double 1.000000e+00, %108
+  %113 = fmul double %105, %112
+  %114 = fneg double %113
+  %115 = tail call noundef double @llvm.fma.f64(double %108, double %114, double %105)
+  %116 = tail call noundef double @llvm.fma.f64(double %111, double %114, double %107)
+  %117 = fadd double %115, %116
+  %118 = fmul double %112, %117
+  %119 = fmul double %113, %113
+  %120 = tail call noundef double @llvm.fma.f64(double %119, double 2.000000e-01, double 0xBFD5555555555555)
+  %121 = tail call noundef double @llvm.fma.f64(double %119, double 0x3FBC71C71C71C71C, double 0xBFC2492492492492)
+  %122 = fmul double %113, %119
+  %123 = fmul double %119, %119
+  %124 = tail call noundef double @llvm.fma.f64(double %123, double %121, double %120)
+  %125 = fsub double %123, %119
+  %126 = tail call noundef double @llvm.fma.f64(double %125, double %118, double %118)
+  %127 = tail call noundef double @llvm.fma.f64(double %122, double %124, double %126)
+  %128 = zext i32 %95 to i64
+  %129 = getelementptr inbounds nuw %"struct.bucle_libm_rt::NumberPair", ptr @_ZN13bucle_libm_rt13atan_internalL6ATAN_IE, i64 %128
+  %130 = getelementptr inbounds nuw i8, ptr %129, i64 8
+  %131 = load double, ptr %130, align 8, !tbaa !172, !noalias !173
+  %132 = fadd double %113, %131
+  %133 = fsub double %132, %131
+  %134 = fsub double %113, %133
+  %135 = load double, ptr %129, align 16, !tbaa !176, !noalias !173
+  %136 = fadd double %127, %135
+  %137 = fadd double %136, %134
+  %138 = fadd double %132, %137
+  %139 = fsub double %138, %132
+  %140 = fsub double %137, %139
+  %141 = fadd double %83, %138
+  %142 = fsub double %141, %83
+  %143 = fsub double %138, %142
+  %144 = fadd double %81, %140
+  %145 = fadd double %143, %144
+  %146 = fadd double %141, %145
+  %147 = fsub double %146, %141
+  %148 = fsub double %145, %147
+  %149 = fmul double %75, %146
+  %150 = fmul double %75, %148
+  %151 = fadd double %149, %150
+  br label %152
+
+152:                                              ; preds = %21, %50, %86, %91
+  %153 = phi double [ %63, %50 ], [ %151, %91 ], [ 0x7FF8000000000000, %21 ], [ %90, %86 ]
+  ret double %153
+}
+
+; Function Attrs: mustprogress nofree noinline norecurse nounwind memory(readwrite, target_mem0: none, target_mem1: none) uwtable
+define dso_local noundef double @bucle_libm_exp(double noundef %0) local_unnamed_addr #34 {
+  %2 = tail call fastcc noundef double @_ZN13bucle_libm_rt4mathL3expEd(double noundef %0)
+  ret double %2
+}
+
+; Function Attrs: inlinehint mustprogress nofree norecurse nounwind memory(readwrite, argmem: read, target_mem0: none, target_mem1: none) uwtable
+define internal fastcc noundef double @_ZN13bucle_libm_rt4mathL3expEd(double noundef %0) unnamed_addr #35 {
+  %2 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %3 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %4 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %5 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %6 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %7 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %8 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %9 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %10 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %11 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %12 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %13 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %14 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %15 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %16 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %17 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %18 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %19 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %20 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %21 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %22 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %23 = bitcast double %0 to i64
+  %24 = icmp ugt i64 %23, -4573606559926636463
+  %25 = add i64 %23, -4649454530587146736
+  %26 = icmp ult i64 %25, 8942409144817010192
+  %27 = add i64 %23, 4573606559926636462
+  %28 = icmp ult i64 %27, 8942098198476017582
+  %29 = or i1 %28, %26
+  br i1 %29, label %30, label %65
+
+30:                                               ; preds = %1
+  %31 = tail call double @llvm.fabs.f64(double %0)
+  %32 = bitcast double %31 to i64
+  %33 = icmp samesign ult i64 %32, 4368491638549381121
+  br i1 %33, label %34, label %36
+
+34:                                               ; preds = %30
+  %35 = fadd double %0, 1.000000e+00
+  br label %489
+
+36:                                               ; preds = %30
+  br i1 %24, label %37, label %53
+
+37:                                               ; preds = %36
+  %38 = icmp eq i64 %32, 9218868437227405312
+  br i1 %38, label %489, label %39
+
+39:                                               ; preds = %37
+  %40 = icmp samesign ugt i64 %32, 9218868437227405312
+  br i1 %40, label %489, label %41
+
+41:                                               ; preds = %39
+  %42 = load volatile float, ptr @_ZZN13bucle_libm_rt6fputil7generic15quick_get_roundEvE1x, align 4, !tbaa !177
+  %43 = fadd float %42, 0x3FF0000020000000
+  %44 = fsub float -1.000000e+00, %42
+  %45 = fadd float %43, %44
+  %46 = fcmp oeq float %45, 0.000000e+00
+  %47 = fcmp oeq float %45, 0x3E80000000000000
+  %48 = or i1 %46, %47
+  br i1 %48, label %489, label %49
+
+49:                                               ; preds = %41
+  %50 = fadd float %42, 2.000000e+00
+  %51 = fcmp oeq float %50, 2.000000e+00
+  br i1 %51, label %52, label %489
+
+52:                                               ; preds = %49
+  br label %489
+
+53:                                               ; preds = %36
+  %54 = icmp ult i64 %23, 9218868437227405312
+  br i1 %54, label %55, label %63
+
+55:                                               ; preds = %53
+  %56 = load volatile float, ptr @_ZZN13bucle_libm_rt6fputil7generic15quick_get_roundEvE1x, align 4, !tbaa !177
+  %57 = fadd float %56, 0x3FF0000020000000
+  %58 = fsub float -1.000000e+00, %56
+  %59 = fadd float %57, %58
+  %60 = fcmp oeq float %59, 0.000000e+00
+  %61 = fcmp oeq float %59, 0x3E80000000000000
+  %62 = or i1 %60, %61
+  br i1 %62, label %489, label %63
+
+63:                                               ; preds = %55, %53
+  %64 = fadd double %0, 0x7FF0000000000000
+  br label %489
+
+65:                                               ; preds = %1
+  %66 = tail call noundef double @llvm.fma.f64(double %0, double 0x3FF71547652B82FE, double 0x4148000000040000)
+  %67 = bitcast double %66 to i64
+  %68 = lshr i64 %67, 19
+  %69 = trunc i64 %68 to i32
+  %70 = sitofp i32 %69 to double
+  %71 = lshr i32 %69, 6
+  %72 = and i32 %71, 63
+  %73 = and i32 %69, 63
+  %74 = ashr i32 %69, 12
+  %75 = icmp slt i32 %74, -1021
+  %76 = zext nneg i32 %72 to i64
+  %77 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::TripleDouble", ptr @_ZN13bucle_libm_rtL9EXP2_MID1E, i64 %76
+  %78 = getelementptr inbounds nuw i8, ptr %77, i64 8
+  %79 = load double, ptr %78, align 8
+  %80 = getelementptr inbounds nuw i8, ptr %77, i64 16
+  %81 = load double, ptr %80, align 8
+  %82 = and i64 %68, 63
+  %83 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::TripleDouble", ptr @_ZN13bucle_libm_rtL9EXP2_MID2E, i64 %82
+  %84 = getelementptr inbounds nuw i8, ptr %83, i64 8
+  %85 = load double, ptr %84, align 8
+  %86 = getelementptr inbounds nuw i8, ptr %83, i64 16
+  %87 = load double, ptr %86, align 8
+  %88 = fmul double %81, %87
+  %89 = fneg double %88
+  %90 = tail call noundef double @llvm.fma.f64(double %81, double %87, double %89)
+  %91 = tail call noundef double @llvm.fma.f64(double %81, double %85, double %90)
+  %92 = tail call noundef double @llvm.fma.f64(double %79, double %87, double %91)
+  %93 = tail call noundef double @llvm.fma.f64(double %70, double 0xBF262E42FF000000, double %0)
+  %94 = tail call noundef double @llvm.fma.f64(double %70, double 0x3D0718432A1B0E26, double %93)
+  %95 = fmul double %94, %88
+  %96 = fmul double %94, %94
+  %97 = tail call noundef double @llvm.fma.f64(double %94, double 5.000000e-01, double 1.000000e+00)
+  %98 = tail call noundef double @llvm.fma.f64(double %94, double 0x3FA5555555555555, double 0x3FC5555555555555)
+  %99 = tail call noundef double @llvm.fma.f64(double %96, double %98, double %97)
+  %100 = tail call noundef double @llvm.fma.f64(double %99, double %95, double %92)
+  %101 = bitcast double %81 to i64
+  %102 = bitcast double %79 to i64
+  %103 = bitcast double %87 to i64
+  %104 = bitcast double %85 to i64
+  br i1 %75, label %105, label %136
+
+105:                                              ; preds = %65
+  %106 = add nsw i32 %74, 1022
+  %107 = zext i32 %106 to i64
+  %108 = shl i64 %107, 52
+  %109 = bitcast double %88 to i64
+  %110 = add i64 %108, %109
+  %111 = bitcast i64 %110 to double
+  %112 = fcmp une double %100, 0.000000e+00
+  %113 = bitcast double %100 to i64
+  %114 = add i64 %108, %113
+  %115 = bitcast i64 %114 to double
+  %116 = select i1 %112, double %115, double 0.000000e+00
+  %117 = fsub double 1.000000e+00, %111
+  %118 = fcmp ogt double %117, %116
+  %119 = select i1 %118, double 0x3CB0030000000000, double 0x3C08000000000000
+  %120 = select i1 %118, double 1.000000e+00, double 0.000000e+00
+  %121 = bitcast double %119 to i64
+  %122 = add i64 %108, %121
+  %123 = bitcast i64 %122 to double
+  %124 = fadd double %116, %123
+  %125 = fsub double %116, %123
+  %126 = fadd double %124, %111
+  %127 = fadd double %120, %126
+  %128 = fadd double %125, %111
+  %129 = fadd double %120, %128
+  %130 = fcmp oeq double %127, %129
+  br i1 %130, label %131, label %148
+
+131:                                              ; preds = %105
+  %132 = select i1 %118, i64 -4607182418800017408, i64 -4602678819172646912
+  %133 = bitcast double %127 to i64
+  %134 = add i64 %132, %133
+  %135 = bitcast i64 %134 to double
+  br label %489
+
+136:                                              ; preds = %65
+  %137 = fadd double %100, 0x3C08000000000000
+  %138 = fadd double %88, %137
+  %139 = fadd double %100, 0xBC08000000000000
+  %140 = fadd double %88, %139
+  %141 = fcmp oeq double %138, %140
+  br i1 %141, label %142, label %148
+
+142:                                              ; preds = %136
+  %143 = zext i32 %74 to i64
+  %144 = shl i64 %143, 52
+  %145 = bitcast double %138 to i64
+  %146 = add i64 %144, %145
+  %147 = bitcast i64 %146 to double
+  br label %489
+
+148:                                              ; preds = %136, %105
+  %149 = fmul double %70, 0x3D0718432A000000
+  %150 = fmul double %70, 0x3B0B0E2633FE0685
+  %151 = fadd double %93, %149
+  %152 = fsub double %151, %93
+  %153 = fsub double %149, %152
+  %154 = fadd double %150, %153
+  %155 = fmul double %151, 0x3F56C16C16C16C17
+  %156 = fneg double %155
+  %157 = tail call noundef double @llvm.fma.f64(double %151, double 0x3F56C16C16C16C17, double %156)
+  %158 = tail call noundef double @llvm.fma.f64(double %151, double 0xBBEF49F49F49F49F, double %157)
+  %159 = tail call noundef double @llvm.fma.f64(double %154, double 0x3F56C16C16C16C17, double %158)
+  %160 = fadd double %155, 0x3F81111111111111
+  %161 = fadd double %160, 0xBF81111111111111
+  %162 = fsub double %155, %161
+  %163 = fadd double %159, 0x3C01111111111111
+  %164 = fadd double %162, %163
+  %165 = fadd double %160, %164
+  %166 = fsub double %160, %165
+  %167 = fadd double %164, %166
+  %168 = fmul double %151, %165
+  %169 = fneg double %168
+  %170 = tail call noundef double @llvm.fma.f64(double %151, double %165, double %169)
+  %171 = tail call noundef double @llvm.fma.f64(double %151, double %167, double %170)
+  %172 = tail call noundef double @llvm.fma.f64(double %154, double %165, double %171)
+  %173 = fadd double %168, 0x3FA5555555555555
+  %174 = fadd double %173, 0xBFA5555555555555
+  %175 = fsub double %168, %174
+  %176 = fadd double %172, 0x3C45555555555555
+  %177 = fadd double %175, %176
+  %178 = fadd double %173, %177
+  %179 = fsub double %173, %178
+  %180 = fadd double %177, %179
+  %181 = fmul double %151, %178
+  %182 = fneg double %181
+  %183 = tail call noundef double @llvm.fma.f64(double %151, double %178, double %182)
+  %184 = tail call noundef double @llvm.fma.f64(double %151, double %180, double %183)
+  %185 = tail call noundef double @llvm.fma.f64(double %154, double %178, double %184)
+  %186 = fadd double %181, 0x3FC5555555555555
+  %187 = fadd double %186, 0xBFC5555555555555
+  %188 = fsub double %181, %187
+  %189 = fadd double %185, 0x3C65555555555555
+  %190 = fadd double %188, %189
+  %191 = fadd double %186, %190
+  %192 = fsub double %186, %191
+  %193 = fadd double %190, %192
+  %194 = fmul double %151, %191
+  %195 = fneg double %194
+  %196 = tail call noundef double @llvm.fma.f64(double %151, double %191, double %195)
+  %197 = tail call noundef double @llvm.fma.f64(double %151, double %193, double %196)
+  %198 = tail call noundef double @llvm.fma.f64(double %154, double %191, double %197)
+  %199 = fadd double %194, 5.000000e-01
+  %200 = fadd double %199, -5.000000e-01
+  %201 = fsub double %194, %200
+  %202 = fadd double %198, 0.000000e+00
+  %203 = fadd double %201, %202
+  %204 = fadd double %199, %203
+  %205 = fsub double %199, %204
+  %206 = fadd double %203, %205
+  %207 = fmul double %151, %204
+  %208 = fneg double %207
+  %209 = tail call noundef double @llvm.fma.f64(double %151, double %204, double %208)
+  %210 = tail call noundef double @llvm.fma.f64(double %151, double %206, double %209)
+  %211 = tail call noundef double @llvm.fma.f64(double %154, double %204, double %210)
+  %212 = fadd double %207, 1.000000e+00
+  %213 = fadd double %212, -1.000000e+00
+  %214 = fsub double %207, %213
+  %215 = fadd double %211, 0.000000e+00
+  %216 = fadd double %214, %215
+  %217 = fadd double %212, %216
+  %218 = fsub double %212, %217
+  %219 = fadd double %216, %218
+  %220 = fmul double %151, %217
+  %221 = fneg double %220
+  %222 = tail call noundef double @llvm.fma.f64(double %151, double %217, double %221)
+  %223 = tail call noundef double @llvm.fma.f64(double %151, double %219, double %222)
+  %224 = tail call noundef double @llvm.fma.f64(double %154, double %217, double %223)
+  %225 = fadd double %220, 1.000000e+00
+  %226 = fadd double %225, -1.000000e+00
+  %227 = fsub double %220, %226
+  %228 = fadd double %224, 0.000000e+00
+  %229 = fadd double %227, %228
+  %230 = fadd double %225, %229
+  %231 = fsub double %225, %230
+  %232 = fadd double %229, %231
+  %233 = fmul double %230, %88
+  %234 = fneg double %233
+  %235 = tail call noundef double @llvm.fma.f64(double %88, double %230, double %234)
+  %236 = tail call noundef double @llvm.fma.f64(double %88, double %232, double %235)
+  %237 = tail call noundef double @llvm.fma.f64(double %92, double %230, double %236)
+  br i1 %75, label %238, label %269
+
+238:                                              ; preds = %148
+  %239 = add nsw i32 %74, 1022
+  %240 = zext i32 %239 to i64
+  %241 = shl i64 %240, 52
+  %242 = bitcast double %233 to i64
+  %243 = add i64 %241, %242
+  %244 = bitcast i64 %243 to double
+  %245 = fcmp une double %237, 0.000000e+00
+  %246 = bitcast double %237 to i64
+  %247 = add i64 %241, %246
+  %248 = bitcast i64 %247 to double
+  %249 = select i1 %245, double %248, double 0.000000e+00
+  %250 = fsub double 1.000000e+00, %244
+  %251 = fcmp ogt double %250, %249
+  %252 = select i1 %251, double 0x3CB0000000000020, double 0x39C0000000000000
+  %253 = select i1 %251, double 1.000000e+00, double 0.000000e+00
+  %254 = bitcast double %252 to i64
+  %255 = add i64 %241, %254
+  %256 = bitcast i64 %255 to double
+  %257 = fadd double %249, %256
+  %258 = fsub double %249, %256
+  %259 = fadd double %257, %244
+  %260 = fadd double %253, %259
+  %261 = fadd double %258, %244
+  %262 = fadd double %253, %261
+  %263 = fcmp oeq double %260, %262
+  br i1 %263, label %264, label %281
+
+264:                                              ; preds = %238
+  %265 = select i1 %251, i64 -4607182418800017408, i64 -4602678819172646912
+  %266 = bitcast double %260 to i64
+  %267 = add i64 %265, %266
+  %268 = bitcast i64 %267 to double
+  br label %489
+
+269:                                              ; preds = %148
+  %270 = fadd double %237, 0x39C0000000000000
+  %271 = fadd double %233, %270
+  %272 = fadd double %237, 0xB9C0000000000000
+  %273 = fadd double %233, %272
+  %274 = fcmp oeq double %271, %273
+  br i1 %274, label %275, label %281
+
+275:                                              ; preds = %269
+  %276 = zext i32 %74 to i64
+  %277 = shl i64 %276, 52
+  %278 = bitcast double %271 to i64
+  %279 = add i64 %277, %278
+  %280 = bitcast i64 %279 to double
+  br label %489
+
+281:                                              ; preds = %269, %238
+  call void @llvm.lifetime.start.p0(ptr nonnull %22) #40
+  tail call void @llvm.experimental.noalias.scope.decl(metadata !179)
+  call void @llvm.lifetime.start.p0(ptr nonnull %6)
+  call void @llvm.lifetime.start.p0(ptr nonnull %7)
+  call void @llvm.lifetime.start.p0(ptr nonnull %8)
+  call void @llvm.lifetime.start.p0(ptr nonnull %9)
+  call void @llvm.lifetime.start.p0(ptr nonnull %11)
+  call void @llvm.lifetime.start.p0(ptr nonnull %12)
+  call void @llvm.lifetime.start.p0(ptr nonnull %13)
+  call void @llvm.lifetime.start.p0(ptr nonnull %14)
+  call void @llvm.lifetime.start.p0(ptr nonnull %16)
+  call void @llvm.lifetime.start.p0(ptr nonnull %17)
+  call void @llvm.lifetime.start.p0(ptr nonnull %18)
+  call void @llvm.lifetime.start.p0(ptr nonnull %19)
+  call void @llvm.lifetime.start.p0(ptr nonnull %5) #40, !noalias !179
+  %282 = getelementptr inbounds nuw i8, ptr %6, i64 4
+  %283 = bitcast double %93 to i64
+  %284 = lshr i64 %283, 63
+  %285 = trunc nuw nsw i64 %284 to i8
+  store i8 %285, ptr %6, align 8, !tbaa !88, !noalias !179
+  %286 = lshr i64 %283, 52
+  %287 = trunc nuw nsw i64 %286 to i32
+  %288 = and i32 %287, 2047
+  %289 = fcmp oeq double %93, 0.000000e+00
+  %290 = icmp eq i32 %288, 0
+  %291 = add nsw i32 %288, -1075
+  %292 = select i1 %290, i32 -1074, i32 %291
+  %293 = select i1 %289, i32 -52, i32 %292
+  store i32 %293, ptr %282, align 4, !tbaa !98, !noalias !179
+  %294 = and i64 %283, 9218868437227405312
+  %295 = icmp eq i64 %294, 0
+  %296 = and i64 %283, 4503599627370495
+  %297 = or disjoint i64 %296, 4503599627370496
+  %298 = select i1 %295, i64 %296, i64 %297
+  %299 = icmp eq i64 %298, 0
+  br i1 %299, label %305, label %300
+
+300:                                              ; preds = %281
+  %301 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %298, i1 true)
+  %302 = trunc nuw nsw i64 %301 to i32
+  %reass.sub = sub nsw i32 %293, %302
+  %303 = add nsw i32 %reass.sub, -64
+  store i32 %303, ptr %282, align 4, !tbaa !98, !noalias !179
+  %304 = shl i64 %298, %301
+  br label %305
+
+305:                                              ; preds = %300, %281
+  %306 = phi i64 [ %304, %300 ], [ 0, %281 ]
+  %307 = getelementptr inbounds nuw i8, ptr %6, i64 16
+  %308 = getelementptr inbounds nuw i8, ptr %6, i64 8
+  store i64 0, ptr %308, align 8, !noalias !179
+  store i64 %306, ptr %307, align 8, !tbaa !91, !noalias !179
+  %309 = getelementptr inbounds nuw i8, ptr %8, i64 4
+  %310 = bitcast double %149 to i64
+  %311 = lshr i64 %310, 63
+  %312 = trunc nuw nsw i64 %311 to i8
+  store i8 %312, ptr %8, align 8, !tbaa !88, !noalias !179
+  %313 = lshr i64 %310, 52
+  %314 = trunc nuw nsw i64 %313 to i32
+  %315 = and i32 %314, 2047
+  %316 = fcmp oeq double %149, 0.000000e+00
+  %317 = icmp eq i32 %315, 0
+  %318 = add nsw i32 %315, -1075
+  %319 = select i1 %317, i32 -1074, i32 %318
+  %320 = select i1 %316, i32 -52, i32 %319
+  store i32 %320, ptr %309, align 4, !tbaa !98, !noalias !179
+  %321 = and i64 %310, 9218868437227405312
+  %322 = icmp eq i64 %321, 0
+  %323 = and i64 %310, 4503599627370495
+  %324 = or disjoint i64 %323, 4503599627370496
+  %325 = select i1 %322, i64 %323, i64 %324
+  %326 = icmp eq i64 %325, 0
+  br i1 %326, label %332, label %327
+
+327:                                              ; preds = %305
+  %328 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %325, i1 true)
+  %329 = trunc nuw nsw i64 %328 to i32
+  %reass.sub20 = sub nsw i32 %320, %329
+  %330 = add nsw i32 %reass.sub20, -64
+  store i32 %330, ptr %309, align 4, !tbaa !98, !noalias !179
+  %331 = shl i64 %325, %328
+  br label %332
+
+332:                                              ; preds = %327, %305
+  %333 = phi i64 [ %331, %327 ], [ 0, %305 ]
+  %334 = getelementptr inbounds nuw i8, ptr %8, i64 16
+  %335 = getelementptr inbounds nuw i8, ptr %8, i64 8
+  store i64 0, ptr %335, align 8, !noalias !179
+  store i64 %333, ptr %334, align 8, !tbaa !91, !noalias !179
+  %336 = getelementptr inbounds nuw i8, ptr %9, i64 4
+  %337 = bitcast double %150 to i64
+  %338 = lshr i64 %337, 63
+  %339 = trunc nuw nsw i64 %338 to i8
+  store i8 %339, ptr %9, align 8, !tbaa !88, !noalias !179
+  %340 = lshr i64 %337, 52
+  %341 = trunc nuw nsw i64 %340 to i32
+  %342 = and i32 %341, 2047
+  %343 = fcmp oeq double %150, 0.000000e+00
+  %344 = icmp eq i32 %342, 0
+  %345 = add nsw i32 %342, -1075
+  %346 = select i1 %344, i32 -1074, i32 %345
+  %347 = select i1 %343, i32 -52, i32 %346
+  store i32 %347, ptr %336, align 4, !tbaa !98, !noalias !179
+  %348 = and i64 %337, 9218868437227405312
+  %349 = icmp eq i64 %348, 0
+  %350 = and i64 %337, 4503599627370495
+  %351 = or disjoint i64 %350, 4503599627370496
+  %352 = select i1 %349, i64 %350, i64 %351
+  %353 = icmp eq i64 %352, 0
+  br i1 %353, label %359, label %354
+
+354:                                              ; preds = %332
+  %355 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %352, i1 true)
+  %356 = trunc nuw nsw i64 %355 to i32
+  %reass.sub21 = sub nsw i32 %347, %356
+  %357 = add nsw i32 %reass.sub21, -64
+  store i32 %357, ptr %336, align 4, !tbaa !98, !noalias !179
+  %358 = shl i64 %352, %355
+  br label %359
+
+359:                                              ; preds = %354, %332
+  %360 = phi i64 [ %358, %354 ], [ 0, %332 ]
+  %361 = getelementptr inbounds nuw i8, ptr %9, i64 16
+  %362 = getelementptr inbounds nuw i8, ptr %9, i64 8
+  store i64 0, ptr %362, align 8, !noalias !179
+  store i64 %360, ptr %361, align 8, !tbaa !91, !noalias !179
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %7, ptr dead_on_return noundef nonnull %8, ptr dead_on_return noundef nonnull %9), !noalias !179
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %5, ptr dead_on_return noundef nonnull %6, ptr dead_on_return noundef nonnull %7), !noalias !179
+  call void @llvm.lifetime.start.p0(ptr nonnull %10) #40, !noalias !179
+  %363 = getelementptr inbounds nuw i8, ptr %11, i64 4
+  %364 = lshr i64 %101, 63
+  %365 = trunc nuw nsw i64 %364 to i8
+  store i8 %365, ptr %11, align 8, !tbaa !88, !noalias !179
+  %366 = lshr i64 %101, 52
+  %367 = trunc nuw nsw i64 %366 to i32
+  %368 = and i32 %367, 2047
+  %369 = icmp eq i32 %368, 0
+  %370 = add nsw i32 %368, -1150
+  %371 = select i1 %369, i32 -1149, i32 %370
+  store i32 %371, ptr %363, align 4, !tbaa !98, !noalias !179
+  %372 = shl i64 %101, 11
+  %373 = or i64 %372, -9223372036854775808
+  %374 = getelementptr inbounds nuw i8, ptr %11, i64 16
+  %375 = getelementptr inbounds nuw i8, ptr %11, i64 8
+  store i64 0, ptr %375, align 8, !noalias !179
+  store i64 %373, ptr %374, align 8, !tbaa !91, !noalias !179
+  %376 = getelementptr inbounds nuw i8, ptr %13, i64 4
+  %377 = lshr i64 %102, 63
+  %378 = trunc nuw nsw i64 %377 to i8
+  store i8 %378, ptr %13, align 8, !tbaa !88, !noalias !179
+  %379 = lshr i64 %102, 52
+  %380 = trunc nuw nsw i64 %379 to i32
+  %381 = and i32 %380, 2047
+  %382 = icmp eq i32 %72, 0
+  %383 = icmp eq i32 %381, 0
+  %384 = add nsw i32 %381, -1075
+  %385 = select i1 %383, i32 -1074, i32 %384
+  %386 = select i1 %382, i32 -52, i32 %385
+  store i32 %386, ptr %376, align 4, !tbaa !98, !noalias !179
+  %387 = and i64 %102, 4503599627370495
+  %388 = or disjoint i64 %387, 4503599627370496
+  %389 = select i1 %382, i64 %387, i64 %388
+  %390 = icmp eq i64 %389, 0
+  br i1 %390, label %396, label %391
+
+391:                                              ; preds = %359
+  %392 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %389, i1 true)
+  %393 = trunc nuw nsw i64 %392 to i32
+  %reass.sub22 = sub nsw i32 %386, %393
+  %394 = add nsw i32 %reass.sub22, -64
+  store i32 %394, ptr %376, align 4, !tbaa !98, !noalias !179
+  %395 = shl i64 %389, %392
+  br label %396
+
+396:                                              ; preds = %391, %359
+  %397 = phi i64 [ %395, %391 ], [ 0, %359 ]
+  %398 = getelementptr inbounds nuw i8, ptr %13, i64 16
+  %399 = getelementptr inbounds nuw i8, ptr %13, i64 8
+  store i64 0, ptr %399, align 8, !noalias !179
+  store i64 %397, ptr %398, align 8, !tbaa !91, !noalias !179
+  %400 = load i64, ptr %77, align 8, !tbaa !182, !noalias !179
+  %401 = getelementptr inbounds nuw i8, ptr %14, i64 4
+  %402 = lshr i64 %400, 63
+  %403 = trunc nuw nsw i64 %402 to i8
+  store i8 %403, ptr %14, align 8, !tbaa !88, !noalias !179
+  %404 = lshr i64 %400, 52
+  %405 = trunc nuw nsw i64 %404 to i32
+  %406 = and i32 %405, 2047
+  %407 = icmp eq i32 %406, 0
+  %408 = add nsw i32 %406, -1075
+  %409 = select i1 %407, i32 -1074, i32 %408
+  %410 = select i1 %382, i32 -52, i32 %409
+  store i32 %410, ptr %401, align 4, !tbaa !98, !noalias !179
+  %411 = and i64 %400, 4503599627370495
+  %412 = or disjoint i64 %411, 4503599627370496
+  %413 = select i1 %382, i64 %411, i64 %412
+  %414 = icmp eq i64 %413, 0
+  br i1 %414, label %420, label %415
+
+415:                                              ; preds = %396
+  %416 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %413, i1 true)
+  %417 = trunc nuw nsw i64 %416 to i32
+  %reass.sub23 = sub nsw i32 %410, %417
+  %418 = add nsw i32 %reass.sub23, -64
+  store i32 %418, ptr %401, align 4, !tbaa !98, !noalias !179
+  %419 = shl i64 %413, %416
+  br label %420
+
+420:                                              ; preds = %415, %396
+  %421 = phi i64 [ %419, %415 ], [ 0, %396 ]
+  %422 = getelementptr inbounds nuw i8, ptr %14, i64 16
+  %423 = getelementptr inbounds nuw i8, ptr %14, i64 8
+  store i64 0, ptr %423, align 8, !noalias !179
+  store i64 %421, ptr %422, align 8, !tbaa !91, !noalias !179
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %12, ptr dead_on_return noundef nonnull %13, ptr dead_on_return noundef nonnull %14), !noalias !179
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %10, ptr dead_on_return noundef nonnull %11, ptr dead_on_return noundef nonnull %12), !noalias !179
+  call void @llvm.lifetime.start.p0(ptr nonnull %15) #40, !noalias !179
+  %424 = getelementptr inbounds nuw i8, ptr %16, i64 4
+  %425 = lshr i64 %103, 63
+  %426 = trunc nuw nsw i64 %425 to i8
+  store i8 %426, ptr %16, align 8, !tbaa !88, !noalias !179
+  %427 = lshr i64 %103, 52
+  %428 = trunc nuw nsw i64 %427 to i32
+  %429 = and i32 %428, 2047
+  %430 = icmp eq i32 %429, 0
+  %431 = add nsw i32 %429, -1150
+  %432 = select i1 %430, i32 -1149, i32 %431
+  store i32 %432, ptr %424, align 4, !tbaa !98, !noalias !179
+  %433 = shl i64 %103, 11
+  %434 = or i64 %433, -9223372036854775808
+  %435 = getelementptr inbounds nuw i8, ptr %16, i64 16
+  %436 = getelementptr inbounds nuw i8, ptr %16, i64 8
+  store i64 0, ptr %436, align 8, !noalias !179
+  store i64 %434, ptr %435, align 8, !tbaa !91, !noalias !179
+  %437 = getelementptr inbounds nuw i8, ptr %18, i64 4
+  %438 = lshr i64 %104, 63
+  %439 = trunc nuw nsw i64 %438 to i8
+  store i8 %439, ptr %18, align 8, !tbaa !88, !noalias !179
+  %440 = lshr i64 %104, 52
+  %441 = trunc nuw nsw i64 %440 to i32
+  %442 = and i32 %441, 2047
+  %443 = icmp eq i32 %73, 0
+  %444 = icmp eq i32 %442, 0
+  %445 = add nsw i32 %442, -1075
+  %446 = select i1 %444, i32 -1074, i32 %445
+  %447 = select i1 %443, i32 -52, i32 %446
+  store i32 %447, ptr %437, align 4, !tbaa !98, !noalias !179
+  %448 = and i64 %104, 4503599627370495
+  %449 = or disjoint i64 %448, 4503599627370496
+  %450 = select i1 %443, i64 %448, i64 %449
+  %451 = icmp eq i64 %450, 0
+  br i1 %451, label %457, label %452
+
+452:                                              ; preds = %420
+  %453 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %450, i1 true)
+  %454 = trunc nuw nsw i64 %453 to i32
+  %reass.sub24 = sub nsw i32 %447, %454
+  %455 = add nsw i32 %reass.sub24, -64
+  store i32 %455, ptr %437, align 4, !tbaa !98, !noalias !179
+  %456 = shl i64 %450, %453
+  br label %457
+
+457:                                              ; preds = %452, %420
+  %458 = phi i64 [ %456, %452 ], [ 0, %420 ]
+  %459 = getelementptr inbounds nuw i8, ptr %18, i64 16
+  %460 = getelementptr inbounds nuw i8, ptr %18, i64 8
+  store i64 0, ptr %460, align 8, !noalias !179
+  store i64 %458, ptr %459, align 8, !tbaa !91, !noalias !179
+  %461 = load i64, ptr %83, align 8, !tbaa !182, !noalias !179
+  %462 = getelementptr inbounds nuw i8, ptr %19, i64 4
+  %463 = lshr i64 %461, 63
+  %464 = trunc nuw nsw i64 %463 to i8
+  store i8 %464, ptr %19, align 8, !tbaa !88, !noalias !179
+  %465 = lshr i64 %461, 52
+  %466 = trunc nuw nsw i64 %465 to i32
+  %467 = and i32 %466, 2047
+  %468 = icmp eq i32 %467, 0
+  %469 = add nsw i32 %467, -1075
+  %470 = select i1 %468, i32 -1074, i32 %469
+  %471 = select i1 %443, i32 -52, i32 %470
+  store i32 %471, ptr %462, align 4, !tbaa !98, !noalias !179
+  %472 = and i64 %461, 4503599627370495
+  %473 = or disjoint i64 %472, 4503599627370496
+  %474 = select i1 %443, i64 %472, i64 %473
+  %475 = icmp eq i64 %474, 0
+  br i1 %475, label %481, label %476
+
+476:                                              ; preds = %457
+  %477 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %474, i1 true)
+  %478 = trunc nuw nsw i64 %477 to i32
+  %reass.sub25 = sub nsw i32 %471, %478
+  %479 = add nsw i32 %reass.sub25, -64
+  store i32 %479, ptr %462, align 4, !tbaa !98, !noalias !179
+  %480 = shl i64 %474, %477
+  br label %481
+
+481:                                              ; preds = %457, %476
+  %482 = phi i64 [ %480, %476 ], [ 0, %457 ]
+  %483 = getelementptr inbounds nuw i8, ptr %19, i64 16
+  %484 = getelementptr inbounds nuw i8, ptr %19, i64 8
+  store i64 0, ptr %484, align 8, !noalias !179
+  store i64 %482, ptr %483, align 8, !tbaa !91, !noalias !179
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %17, ptr dead_on_return noundef nonnull %18, ptr dead_on_return noundef nonnull %19), !noalias !179
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %15, ptr dead_on_return noundef nonnull %16, ptr dead_on_return noundef nonnull %17), !noalias !179
+  call void @llvm.lifetime.start.p0(ptr nonnull %20) #40, !noalias !179
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %20, ptr noundef nonnull align 8 dereferenceable(24) %10, ptr noundef nonnull align 8 dereferenceable(24) %15), !noalias !179
+  call void @llvm.lifetime.start.p0(ptr nonnull %21) #40, !noalias !179
+  call void @llvm.lifetime.start.p0(ptr nonnull %4) #40, !noalias !184
+  call fastcc void @_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_(ptr dead_on_unwind writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %4, ptr noundef nonnull align 8 dereferenceable(24) %5, ptr noundef nonnull readonly align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt12_GLOBAL__N_116poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 24), ptr noundef nonnull readonly align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt12_GLOBAL__N_116poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 48), ptr noundef nonnull readonly align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt12_GLOBAL__N_116poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 72), ptr noundef nonnull readonly align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt12_GLOBAL__N_116poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 96), ptr noundef nonnull readonly align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt12_GLOBAL__N_116poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 120), ptr noundef nonnull readonly align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt12_GLOBAL__N_116poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 144), ptr noundef nonnull readonly align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt12_GLOBAL__N_116poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 168)), !noalias !184
+  call void @llvm.lifetime.start.p0(ptr nonnull %2), !noalias !184
+  call void @llvm.lifetime.start.p0(ptr nonnull %3), !noalias !184
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %2, ptr noundef nonnull readonly align 16 dereferenceable(24) @__const._ZN13bucle_libm_rt12_GLOBAL__N_116poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 24, i1 false), !tbaa.struct !90, !noalias !189
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %3, ptr noundef nonnull align 8 dereferenceable(24) %5, ptr noundef nonnull align 8 dereferenceable(24) %4), !noalias !189
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %21, ptr dead_on_return noundef nonnull %2, ptr dead_on_return noundef nonnull %3), !noalias !179
+  call void @llvm.lifetime.end.p0(ptr nonnull %2), !noalias !184
+  call void @llvm.lifetime.end.p0(ptr nonnull %3), !noalias !184
+  call void @llvm.lifetime.end.p0(ptr nonnull %4) #40, !noalias !184
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %22, ptr noundef nonnull align 8 dereferenceable(24) %20, ptr noundef nonnull align 8 dereferenceable(24) %21)
+  %485 = getelementptr inbounds nuw i8, ptr %22, i64 4
+  %486 = load i32, ptr %485, align 4, !tbaa !98, !alias.scope !179
+  %487 = add i32 %486, %74
+  store i32 %487, ptr %485, align 4, !tbaa !98, !alias.scope !179
+  call void @llvm.lifetime.end.p0(ptr nonnull %21) #40, !noalias !179
+  call void @llvm.lifetime.end.p0(ptr nonnull %20) #40, !noalias !179
+  call void @llvm.lifetime.end.p0(ptr nonnull %15) #40, !noalias !179
+  call void @llvm.lifetime.end.p0(ptr nonnull %10) #40, !noalias !179
+  call void @llvm.lifetime.end.p0(ptr nonnull %5) #40, !noalias !179
+  call void @llvm.lifetime.end.p0(ptr nonnull %6)
+  call void @llvm.lifetime.end.p0(ptr nonnull %7)
+  call void @llvm.lifetime.end.p0(ptr nonnull %8)
+  call void @llvm.lifetime.end.p0(ptr nonnull %9)
+  call void @llvm.lifetime.end.p0(ptr nonnull %11)
+  call void @llvm.lifetime.end.p0(ptr nonnull %12)
+  call void @llvm.lifetime.end.p0(ptr nonnull %13)
+  call void @llvm.lifetime.end.p0(ptr nonnull %14)
+  call void @llvm.lifetime.end.p0(ptr nonnull %16)
+  call void @llvm.lifetime.end.p0(ptr nonnull %17)
+  call void @llvm.lifetime.end.p0(ptr nonnull %18)
+  call void @llvm.lifetime.end.p0(ptr nonnull %19)
+  %488 = call fastcc noundef double @_ZNK13bucle_libm_rt6fputil11DyadicFloatILy128EE7fast_asIdLb0EvEET_v(ptr noundef nonnull align 8 dereferenceable(24) %22)
+  call void @llvm.lifetime.end.p0(ptr nonnull %22) #40
+  br label %489
+
+489:                                              ; preds = %131, %142, %275, %264, %481, %63, %55, %52, %49, %41, %39, %37, %34
+  %490 = phi double [ 0x7FEFFFFFFFFFFFFF, %55 ], [ %35, %34 ], [ 0.000000e+00, %52 ], [ 0.000000e+00, %37 ], [ %0, %39 ], [ 4.940660e-324, %49 ], [ %64, %63 ], [ 0.000000e+00, %41 ], [ %147, %142 ], [ %135, %131 ], [ %488, %481 ], [ %268, %264 ], [ %280, %275 ]
+  ret double %490
+}
+
+; Function Attrs: mustprogress nocallback nofree nosync nounwind willreturn memory(inaccessiblemem: readwrite)
+declare void @llvm.experimental.noalias.scope.decl(metadata) #36
+
+; Function Attrs: inlinehint mustprogress nofree norecurse nounwind memory(readwrite, argmem: read, target_mem0: none, target_mem1: none) uwtable
+define internal fastcc noundef double @_ZN13bucle_libm_rt4mathL5expm1Ed(double noundef %0) unnamed_addr #35 {
+  %2 = alloca %"struct.bucle_libm_rt::internal::DigitBuffer.18", align 8
+  %3 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %4 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %5 = alloca %"struct.bucle_libm_rt::cpp::array", align 8
+  %6 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %7 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %8 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %9 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %10 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %11 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %12 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %13 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %14 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %15 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %16 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %17 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %18 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %19 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %20 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %21 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %22 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %23 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %24 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %25 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %26 = alloca double, align 8
+  %27 = alloca double, align 8
+  %28 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %29 = bitcast double %0 to i64
+  %30 = icmp ugt i64 %29, -4592907422709636895
+  %31 = add i64 %29, -4649454530587146736
+  %32 = icmp ult i64 %31, 8942409144817010193
+  %33 = add i64 %29, 4592907422709636894
+  %34 = icmp ult i64 %33, 8961399061259018015
+  %35 = or i1 %34, %32
+  br i1 %35, label %36, label %68
+
+36:                                               ; preds = %1
+  %37 = tail call double @llvm.fabs.f64(double %0)
+  %38 = bitcast double %37 to i64
+  %39 = icmp samesign ult i64 %38, 4368491638549381121
+  br i1 %39, label %40, label %49
+
+40:                                               ; preds = %36
+  %41 = icmp samesign ult i64 %38, 247697979505377281
+  br i1 %41, label %42, label %47
+
+42:                                               ; preds = %40
+  %43 = icmp eq i64 %38, 0
+  br i1 %43, label %713, label %44
+
+44:                                               ; preds = %42
+  %45 = tail call noundef double @llvm.fma.f64(double %0, double 0x4C70000000000000, double 0x10000000000000)
+  %46 = fmul double %45, 0x3370000000000000
+  br label %713
+
+47:                                               ; preds = %40
+  call void @llvm.lifetime.start.p0(ptr nonnull %27)
+  store volatile double %0, ptr %27, align 8, !tbaa !85
+  %.0..0..0..0. = load volatile double, ptr %27, align 8, !tbaa !85
+  %48 = fadd double %.0..0..0..0., 0x10000000000000
+  store volatile double %48, ptr %27, align 8, !tbaa !85
+  %.0..0..0..0.1 = load volatile double, ptr %27, align 8, !tbaa !85
+  call void @llvm.lifetime.end.p0(ptr nonnull %27)
+  br label %713
+
+49:                                               ; preds = %36
+  br i1 %30, label %50, label %56
+
+50:                                               ; preds = %49
+  %51 = icmp eq i64 %38, 9218868437227405312
+  br i1 %51, label %713, label %52
+
+52:                                               ; preds = %50
+  %53 = icmp samesign ugt i64 %38, 9218868437227405312
+  br i1 %53, label %713, label %54
+
+54:                                               ; preds = %52
+  call void @llvm.lifetime.start.p0(ptr nonnull %26)
+  store volatile double -1.000000e+00, ptr %26, align 8, !tbaa !85
+  %.0..0..0..0.2 = load volatile double, ptr %26, align 8, !tbaa !85
+  %55 = fadd double %.0..0..0..0.2, 0x10000000000000
+  store volatile double %55, ptr %26, align 8, !tbaa !85
+  %.0..0..0..0.3 = load volatile double, ptr %26, align 8, !tbaa !85
+  call void @llvm.lifetime.end.p0(ptr nonnull %26)
+  br label %713
+
+56:                                               ; preds = %49
+  %57 = icmp ult i64 %29, 9218868437227405312
+  br i1 %57, label %58, label %66
+
+58:                                               ; preds = %56
+  %59 = load volatile float, ptr @_ZZN13bucle_libm_rt6fputil7generic15quick_get_roundEvE1x, align 4, !tbaa !177
+  %60 = fadd float %59, 0x3FF0000020000000
+  %61 = fsub float -1.000000e+00, %59
+  %62 = fadd float %60, %61
+  %63 = fcmp oeq float %62, 0.000000e+00
+  %64 = fcmp oeq float %62, 0x3E80000000000000
+  %65 = or i1 %63, %64
+  br i1 %65, label %713, label %66
+
+66:                                               ; preds = %58, %56
+  %67 = fadd double %0, 0x7FF0000000000000
+  br label %713
+
+68:                                               ; preds = %1
+  %69 = icmp slt i64 %29, 0
+  %70 = tail call noundef double @llvm.fma.f64(double %0, double 0x3FF71547652B82FE, double 0x4148000000040000)
+  %71 = bitcast double %70 to i64
+  %72 = lshr i64 %71, 19
+  %73 = trunc i64 %72 to i32
+  %74 = sitofp i32 %73 to double
+  %75 = lshr i32 %73, 6
+  %76 = and i32 %75, 63
+  %77 = and i32 %73, 63
+  %78 = ashr i32 %73, 12
+  %79 = zext nneg i32 %76 to i64
+  %80 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::TripleDouble", ptr @_ZN13bucle_libm_rtL9EXP2_MID1E, i64 %79
+  %81 = getelementptr inbounds nuw i8, ptr %80, i64 8
+  %82 = load double, ptr %81, align 8, !tbaa !192
+  %83 = getelementptr inbounds nuw i8, ptr %80, i64 16
+  %84 = load double, ptr %83, align 8, !tbaa !193
+  %85 = and i64 %72, 63
+  %86 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::TripleDouble", ptr @_ZN13bucle_libm_rtL9EXP2_MID2E, i64 %85
+  %87 = getelementptr inbounds nuw i8, ptr %86, i64 8
+  %88 = load double, ptr %87, align 8, !tbaa !192
+  %89 = getelementptr inbounds nuw i8, ptr %86, i64 16
+  %90 = load double, ptr %89, align 8, !tbaa !193
+  %91 = fmul double %84, %90
+  %92 = fneg double %91
+  %93 = tail call noundef double @llvm.fma.f64(double %84, double %90, double %92)
+  %94 = tail call noundef double @llvm.fma.f64(double %84, double %88, double %93)
+  %95 = tail call noundef double @llvm.fma.f64(double %82, double %90, double %94)
+  %96 = sub nsw i32 1023, %78
+  %97 = zext i32 %96 to i64
+  %98 = shl i64 %97, 52
+  %99 = or i64 %98, -9223372036854775808
+  %100 = bitcast i64 %99 to double
+  %101 = fadd double %91, %100
+  %102 = select i1 %69, double %100, double %91
+  %103 = select i1 %69, double %91, double %100
+  %104 = fsub double %101, %102
+  %105 = fsub double %103, %104
+  %106 = fadd double %95, %105
+  %107 = tail call noundef double @llvm.fma.f64(double %74, double 0xBF262E42FF000000, double %0)
+  %108 = tail call noundef double @llvm.fma.f64(double %74, double 0x3D0718432A1B0E26, double %107)
+  %109 = fmul double %108, %91
+  %110 = fmul double %108, %108
+  %111 = tail call noundef double @llvm.fma.f64(double %108, double 5.000000e-01, double 1.000000e+00)
+  %112 = tail call noundef double @llvm.fma.f64(double %108, double 0x3FA5555555555555, double 0x3FC5555555555555)
+  %113 = tail call noundef double @llvm.fma.f64(double %110, double %112, double %111)
+  %114 = tail call noundef double @llvm.fma.f64(double %113, double %109, double %106)
+  %115 = sub nsw i32 0, %78
+  %116 = zext i32 %115 to i64
+  %117 = shl i64 %116, 52
+  %118 = select i1 %69, i64 %117, i64 0
+  %119 = add i64 %118, 4325707442089361408
+  %120 = bitcast i64 %119 to double
+  %121 = fadd double %114, %120
+  %122 = fadd double %101, %121
+  %123 = fsub double %114, %120
+  %124 = fadd double %101, %123
+  %125 = fcmp oeq double %122, %124
+  br i1 %125, label %126, label %132
+
+126:                                              ; preds = %68
+  %127 = zext i32 %78 to i64
+  %128 = shl i64 %127, 52
+  %129 = bitcast double %122 to i64
+  %130 = add i64 %128, %129
+  %131 = bitcast i64 %130 to double
+  br label %713
+
+132:                                              ; preds = %68
+  %133 = fmul double %74, 0x3D0718432A000000
+  %134 = fmul double %74, 0x3B0B0E2633FE0685
+  %135 = fadd double %107, %133
+  %136 = fsub double %135, %107
+  %137 = fsub double %133, %136
+  %138 = fadd double %134, %137
+  %139 = fmul double %135, 0x3F2A01A01A01A01A
+  %140 = fneg double %139
+  %141 = tail call noundef double @llvm.fma.f64(double %135, double 0x3F2A01A01A01A01A, double %140)
+  %142 = tail call noundef double @llvm.fma.f64(double %135, double 0x3B6A01A01A01A01A, double %141)
+  %143 = tail call noundef double @llvm.fma.f64(double %138, double 0x3F2A01A01A01A01A, double %142)
+  %144 = fadd double %139, 0x3F56C16C16C16C17
+  %145 = fadd double %144, 0xBF56C16C16C16C17
+  %146 = fsub double %139, %145
+  %147 = fadd double %143, 0xBBEF49F49F49F49F
+  %148 = fadd double %146, %147
+  %149 = fadd double %144, %148
+  %150 = fsub double %144, %149
+  %151 = fadd double %148, %150
+  %152 = fmul double %135, %149
+  %153 = fneg double %152
+  %154 = tail call noundef double @llvm.fma.f64(double %135, double %149, double %153)
+  %155 = tail call noundef double @llvm.fma.f64(double %135, double %151, double %154)
+  %156 = tail call noundef double @llvm.fma.f64(double %138, double %149, double %155)
+  %157 = fadd double %152, 0x3F81111111111111
+  %158 = fadd double %157, 0xBF81111111111111
+  %159 = fsub double %152, %158
+  %160 = fadd double %156, 0x3C01111111111111
+  %161 = fadd double %159, %160
+  %162 = fadd double %157, %161
+  %163 = fsub double %157, %162
+  %164 = fadd double %161, %163
+  %165 = fmul double %135, %162
+  %166 = fneg double %165
+  %167 = tail call noundef double @llvm.fma.f64(double %135, double %162, double %166)
+  %168 = tail call noundef double @llvm.fma.f64(double %135, double %164, double %167)
+  %169 = tail call noundef double @llvm.fma.f64(double %138, double %162, double %168)
+  %170 = fadd double %165, 0x3FA5555555555555
+  %171 = fadd double %170, 0xBFA5555555555555
+  %172 = fsub double %165, %171
+  %173 = fadd double %169, 0x3C45555555555555
+  %174 = fadd double %172, %173
+  %175 = fadd double %170, %174
+  %176 = fsub double %170, %175
+  %177 = fadd double %174, %176
+  %178 = fmul double %135, %175
+  %179 = fneg double %178
+  %180 = tail call noundef double @llvm.fma.f64(double %135, double %175, double %179)
+  %181 = tail call noundef double @llvm.fma.f64(double %135, double %177, double %180)
+  %182 = tail call noundef double @llvm.fma.f64(double %138, double %175, double %181)
+  %183 = fadd double %178, 0x3FC5555555555555
+  %184 = fadd double %183, 0xBFC5555555555555
+  %185 = fsub double %178, %184
+  %186 = fadd double %182, 0x3C65555555555555
+  %187 = fadd double %185, %186
+  %188 = fadd double %183, %187
+  %189 = fsub double %183, %188
+  %190 = fadd double %187, %189
+  %191 = fmul double %135, %188
+  %192 = fneg double %191
+  %193 = tail call noundef double @llvm.fma.f64(double %135, double %188, double %192)
+  %194 = tail call noundef double @llvm.fma.f64(double %135, double %190, double %193)
+  %195 = tail call noundef double @llvm.fma.f64(double %138, double %188, double %194)
+  %196 = fadd double %191, 5.000000e-01
+  %197 = fadd double %196, -5.000000e-01
+  %198 = fsub double %191, %197
+  %199 = fadd double %195, 0.000000e+00
+  %200 = fadd double %198, %199
+  %201 = fadd double %196, %200
+  %202 = fsub double %196, %201
+  %203 = fadd double %200, %202
+  %204 = fmul double %135, %201
+  %205 = fneg double %204
+  %206 = tail call noundef double @llvm.fma.f64(double %135, double %201, double %205)
+  %207 = tail call noundef double @llvm.fma.f64(double %135, double %203, double %206)
+  %208 = tail call noundef double @llvm.fma.f64(double %138, double %201, double %207)
+  %209 = fadd double %204, 1.000000e+00
+  %210 = fadd double %209, -1.000000e+00
+  %211 = fsub double %204, %210
+  %212 = fadd double %208, 0.000000e+00
+  %213 = fadd double %211, %212
+  %214 = fadd double %209, %213
+  %215 = fsub double %209, %214
+  %216 = fadd double %213, %215
+  %217 = fmul double %135, %91
+  %218 = fneg double %217
+  %219 = tail call noundef double @llvm.fma.f64(double %91, double %135, double %218)
+  %220 = tail call noundef double @llvm.fma.f64(double %91, double %138, double %219)
+  %221 = tail call noundef double @llvm.fma.f64(double %95, double %135, double %220)
+  %222 = fmul double %214, %217
+  %223 = fneg double %222
+  %224 = tail call noundef double @llvm.fma.f64(double %217, double %214, double %223)
+  %225 = tail call noundef double @llvm.fma.f64(double %217, double %216, double %224)
+  %226 = tail call noundef double @llvm.fma.f64(double %221, double %214, double %225)
+  %227 = fadd double %101, %222
+  %228 = fsub double %227, %101
+  %229 = fsub double %222, %228
+  %230 = fadd double %106, %226
+  %231 = fadd double %229, %230
+  %232 = fadd double %227, %231
+  %233 = fsub double %232, %227
+  %234 = fsub double %231, %233
+  %235 = add i64 %118, 4161326055690338304
+  %236 = bitcast i64 %235 to double
+  %237 = fadd double %234, %236
+  %238 = fadd double %232, %237
+  %239 = fsub double %234, %236
+  %240 = fadd double %232, %239
+  %241 = fcmp oeq double %238, %240
+  br i1 %241, label %242, label %248
+
+242:                                              ; preds = %132
+  %243 = zext i32 %78 to i64
+  %244 = shl i64 %243, 52
+  %245 = bitcast double %238 to i64
+  %246 = add i64 %244, %245
+  %247 = bitcast i64 %246 to double
+  br label %713
+
+248:                                              ; preds = %132
+  call void @llvm.lifetime.start.p0(ptr nonnull %28) #40
+  tail call void @llvm.experimental.noalias.scope.decl(metadata !194)
+  call void @llvm.lifetime.start.p0(ptr nonnull %7)
+  call void @llvm.lifetime.start.p0(ptr nonnull %8)
+  call void @llvm.lifetime.start.p0(ptr nonnull %9)
+  call void @llvm.lifetime.start.p0(ptr nonnull %10)
+  call void @llvm.lifetime.start.p0(ptr nonnull %12)
+  call void @llvm.lifetime.start.p0(ptr nonnull %13)
+  call void @llvm.lifetime.start.p0(ptr nonnull %14)
+  call void @llvm.lifetime.start.p0(ptr nonnull %15)
+  call void @llvm.lifetime.start.p0(ptr nonnull %17)
+  call void @llvm.lifetime.start.p0(ptr nonnull %18)
+  call void @llvm.lifetime.start.p0(ptr nonnull %19)
+  call void @llvm.lifetime.start.p0(ptr nonnull %20)
+  call void @llvm.lifetime.start.p0(ptr nonnull %22)
+  call void @llvm.lifetime.start.p0(ptr nonnull %23)
+  call void @llvm.lifetime.start.p0(ptr nonnull %6) #40, !noalias !194
+  %249 = getelementptr inbounds nuw i8, ptr %7, i64 4
+  %250 = bitcast double %107 to i64
+  %251 = lshr i64 %250, 63
+  %252 = trunc nuw nsw i64 %251 to i8
+  store i8 %252, ptr %7, align 8, !tbaa !88, !noalias !194
+  %253 = lshr i64 %250, 52
+  %254 = trunc nuw nsw i64 %253 to i32
+  %255 = and i32 %254, 2047
+  %256 = fcmp oeq double %107, 0.000000e+00
+  %257 = icmp eq i32 %255, 0
+  %258 = add nsw i32 %255, -1075
+  %259 = select i1 %257, i32 -1074, i32 %258
+  %260 = select i1 %256, i32 -52, i32 %259
+  store i32 %260, ptr %249, align 4, !tbaa !98, !noalias !194
+  %261 = and i64 %250, 9218868437227405312
+  %262 = icmp eq i64 %261, 0
+  %263 = and i64 %250, 4503599627370495
+  %264 = or disjoint i64 %263, 4503599627370496
+  %265 = select i1 %262, i64 %263, i64 %264
+  %266 = icmp eq i64 %265, 0
+  br i1 %266, label %272, label %267
+
+267:                                              ; preds = %248
+  %268 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %265, i1 true)
+  %269 = trunc nuw nsw i64 %268 to i32
+  %reass.sub = sub nsw i32 %260, %269
+  %270 = add nsw i32 %reass.sub, -64
+  store i32 %270, ptr %249, align 4, !tbaa !98, !noalias !194
+  %271 = shl i64 %265, %268
+  br label %272
+
+272:                                              ; preds = %267, %248
+  %273 = phi i64 [ %271, %267 ], [ 0, %248 ]
+  %274 = getelementptr inbounds nuw i8, ptr %7, i64 16
+  %275 = getelementptr inbounds nuw i8, ptr %7, i64 8
+  store i64 0, ptr %275, align 8, !noalias !194
+  store i64 %273, ptr %274, align 8, !tbaa !91, !noalias !194
+  %276 = getelementptr inbounds nuw i8, ptr %9, i64 4
+  %277 = bitcast double %133 to i64
+  %278 = lshr i64 %277, 63
+  %279 = trunc nuw nsw i64 %278 to i8
+  store i8 %279, ptr %9, align 8, !tbaa !88, !noalias !194
+  %280 = lshr i64 %277, 52
+  %281 = trunc nuw nsw i64 %280 to i32
+  %282 = and i32 %281, 2047
+  %283 = fcmp oeq double %133, 0.000000e+00
+  %284 = icmp eq i32 %282, 0
+  %285 = add nsw i32 %282, -1075
+  %286 = select i1 %284, i32 -1074, i32 %285
+  %287 = select i1 %283, i32 -52, i32 %286
+  store i32 %287, ptr %276, align 4, !tbaa !98, !noalias !194
+  %288 = and i64 %277, 9218868437227405312
+  %289 = icmp eq i64 %288, 0
+  %290 = and i64 %277, 4503599627370495
+  %291 = or disjoint i64 %290, 4503599627370496
+  %292 = select i1 %289, i64 %290, i64 %291
+  %293 = icmp eq i64 %292, 0
+  br i1 %293, label %299, label %294
+
+294:                                              ; preds = %272
+  %295 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %292, i1 true)
+  %296 = trunc nuw nsw i64 %295 to i32
+  %reass.sub32 = sub nsw i32 %287, %296
+  %297 = add nsw i32 %reass.sub32, -64
+  store i32 %297, ptr %276, align 4, !tbaa !98, !noalias !194
+  %298 = shl i64 %292, %295
+  br label %299
+
+299:                                              ; preds = %294, %272
+  %300 = phi i64 [ %298, %294 ], [ 0, %272 ]
+  %301 = getelementptr inbounds nuw i8, ptr %9, i64 16
+  %302 = getelementptr inbounds nuw i8, ptr %9, i64 8
+  store i64 0, ptr %302, align 8, !noalias !194
+  store i64 %300, ptr %301, align 8, !tbaa !91, !noalias !194
+  %303 = getelementptr inbounds nuw i8, ptr %10, i64 4
+  %304 = bitcast double %134 to i64
+  %305 = lshr i64 %304, 63
+  %306 = trunc nuw nsw i64 %305 to i8
+  store i8 %306, ptr %10, align 8, !tbaa !88, !noalias !194
+  %307 = lshr i64 %304, 52
+  %308 = trunc nuw nsw i64 %307 to i32
+  %309 = and i32 %308, 2047
+  %310 = fcmp oeq double %134, 0.000000e+00
+  %311 = icmp eq i32 %309, 0
+  %312 = add nsw i32 %309, -1075
+  %313 = select i1 %311, i32 -1074, i32 %312
+  %314 = select i1 %310, i32 -52, i32 %313
+  store i32 %314, ptr %303, align 4, !tbaa !98, !noalias !194
+  %315 = and i64 %304, 9218868437227405312
+  %316 = icmp eq i64 %315, 0
+  %317 = and i64 %304, 4503599627370495
+  %318 = or disjoint i64 %317, 4503599627370496
+  %319 = select i1 %316, i64 %317, i64 %318
+  %320 = icmp eq i64 %319, 0
+  br i1 %320, label %326, label %321
+
+321:                                              ; preds = %299
+  %322 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %319, i1 true)
+  %323 = trunc nuw nsw i64 %322 to i32
+  %reass.sub33 = sub nsw i32 %314, %323
+  %324 = add nsw i32 %reass.sub33, -64
+  store i32 %324, ptr %303, align 4, !tbaa !98, !noalias !194
+  %325 = shl i64 %319, %322
+  br label %326
+
+326:                                              ; preds = %321, %299
+  %327 = phi i64 [ %325, %321 ], [ 0, %299 ]
+  %328 = getelementptr inbounds nuw i8, ptr %10, i64 16
+  %329 = getelementptr inbounds nuw i8, ptr %10, i64 8
+  store i64 0, ptr %329, align 8, !noalias !194
+  store i64 %327, ptr %328, align 8, !tbaa !91, !noalias !194
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %8, ptr dead_on_return noundef nonnull %9, ptr dead_on_return noundef nonnull %10), !noalias !194
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %6, ptr dead_on_return noundef nonnull %7, ptr dead_on_return noundef nonnull %8), !noalias !194
+  call void @llvm.lifetime.start.p0(ptr nonnull %11) #40, !noalias !194
+  %330 = load i64, ptr %83, align 8, !tbaa !193, !noalias !194
+  %331 = getelementptr inbounds nuw i8, ptr %12, i64 4
+  %332 = lshr i64 %330, 63
+  %333 = trunc nuw nsw i64 %332 to i8
+  store i8 %333, ptr %12, align 8, !tbaa !88, !noalias !194
+  %334 = lshr i64 %330, 52
+  %335 = trunc nuw nsw i64 %334 to i32
+  %336 = and i32 %335, 2047
+  %337 = icmp eq i32 %336, 0
+  %338 = add nsw i32 %336, -1150
+  %339 = select i1 %337, i32 -1149, i32 %338
+  store i32 %339, ptr %331, align 4, !tbaa !98, !noalias !194
+  %340 = shl i64 %330, 11
+  %341 = or i64 %340, -9223372036854775808
+  %342 = getelementptr inbounds nuw i8, ptr %12, i64 16
+  %343 = getelementptr inbounds nuw i8, ptr %12, i64 8
+  store i64 0, ptr %343, align 8, !noalias !194
+  store i64 %341, ptr %342, align 8, !tbaa !91, !noalias !194
+  %344 = load i64, ptr %81, align 8, !tbaa !192, !noalias !194
+  %345 = getelementptr inbounds nuw i8, ptr %14, i64 4
+  %346 = lshr i64 %344, 63
+  %347 = trunc nuw nsw i64 %346 to i8
+  store i8 %347, ptr %14, align 8, !tbaa !88, !noalias !194
+  %348 = lshr i64 %344, 52
+  %349 = trunc nuw nsw i64 %348 to i32
+  %350 = and i32 %349, 2047
+  %351 = icmp eq i32 %76, 0
+  %352 = icmp eq i32 %350, 0
+  %353 = add nsw i32 %350, -1075
+  %354 = select i1 %352, i32 -1074, i32 %353
+  %355 = select i1 %351, i32 -52, i32 %354
+  store i32 %355, ptr %345, align 4, !tbaa !98, !noalias !194
+  %356 = and i64 %344, 4503599627370495
+  %357 = or disjoint i64 %356, 4503599627370496
+  %358 = select i1 %351, i64 %356, i64 %357
+  %359 = icmp eq i64 %358, 0
+  br i1 %359, label %365, label %360
+
+360:                                              ; preds = %326
+  %361 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %358, i1 true)
+  %362 = trunc nuw nsw i64 %361 to i32
+  %reass.sub34 = sub nsw i32 %355, %362
+  %363 = add nsw i32 %reass.sub34, -64
+  store i32 %363, ptr %345, align 4, !tbaa !98, !noalias !194
+  %364 = shl i64 %358, %361
+  br label %365
+
+365:                                              ; preds = %360, %326
+  %366 = phi i64 [ %364, %360 ], [ 0, %326 ]
+  %367 = getelementptr inbounds nuw i8, ptr %14, i64 16
+  %368 = getelementptr inbounds nuw i8, ptr %14, i64 8
+  store i64 0, ptr %368, align 8, !noalias !194
+  store i64 %366, ptr %367, align 8, !tbaa !91, !noalias !194
+  %369 = load i64, ptr %80, align 8, !tbaa !182, !noalias !194
+  %370 = getelementptr inbounds nuw i8, ptr %15, i64 4
+  %371 = lshr i64 %369, 63
+  %372 = trunc nuw nsw i64 %371 to i8
+  store i8 %372, ptr %15, align 8, !tbaa !88, !noalias !194
+  %373 = lshr i64 %369, 52
+  %374 = trunc nuw nsw i64 %373 to i32
+  %375 = and i32 %374, 2047
+  %376 = icmp eq i32 %375, 0
+  %377 = add nsw i32 %375, -1075
+  %378 = select i1 %376, i32 -1074, i32 %377
+  %379 = select i1 %351, i32 -52, i32 %378
+  store i32 %379, ptr %370, align 4, !tbaa !98, !noalias !194
+  %380 = and i64 %369, 4503599627370495
+  %381 = or disjoint i64 %380, 4503599627370496
+  %382 = select i1 %351, i64 %380, i64 %381
+  %383 = icmp eq i64 %382, 0
+  br i1 %383, label %389, label %384
+
+384:                                              ; preds = %365
+  %385 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %382, i1 true)
+  %386 = trunc nuw nsw i64 %385 to i32
+  %reass.sub35 = sub nsw i32 %379, %386
+  %387 = add nsw i32 %reass.sub35, -64
+  store i32 %387, ptr %370, align 4, !tbaa !98, !noalias !194
+  %388 = shl i64 %382, %385
+  br label %389
+
+389:                                              ; preds = %384, %365
+  %390 = phi i64 [ %388, %384 ], [ 0, %365 ]
+  %391 = getelementptr inbounds nuw i8, ptr %15, i64 16
+  %392 = getelementptr inbounds nuw i8, ptr %15, i64 8
+  store i64 0, ptr %392, align 8, !noalias !194
+  store i64 %390, ptr %391, align 8, !tbaa !91, !noalias !194
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %13, ptr dead_on_return noundef nonnull %14, ptr dead_on_return noundef nonnull %15), !noalias !194
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %11, ptr dead_on_return noundef nonnull %12, ptr dead_on_return noundef nonnull %13), !noalias !194
+  call void @llvm.lifetime.start.p0(ptr nonnull %16) #40, !noalias !194
+  %393 = load i64, ptr %89, align 8, !tbaa !193, !noalias !194
+  %394 = getelementptr inbounds nuw i8, ptr %17, i64 4
+  %395 = lshr i64 %393, 63
+  %396 = trunc nuw nsw i64 %395 to i8
+  store i8 %396, ptr %17, align 8, !tbaa !88, !noalias !194
+  %397 = lshr i64 %393, 52
+  %398 = trunc nuw nsw i64 %397 to i32
+  %399 = and i32 %398, 2047
+  %400 = icmp eq i32 %399, 0
+  %401 = add nsw i32 %399, -1150
+  %402 = select i1 %400, i32 -1149, i32 %401
+  store i32 %402, ptr %394, align 4, !tbaa !98, !noalias !194
+  %403 = shl i64 %393, 11
+  %404 = or i64 %403, -9223372036854775808
+  %405 = getelementptr inbounds nuw i8, ptr %17, i64 16
+  %406 = getelementptr inbounds nuw i8, ptr %17, i64 8
+  store i64 0, ptr %406, align 8, !noalias !194
+  store i64 %404, ptr %405, align 8, !tbaa !91, !noalias !194
+  %407 = load i64, ptr %87, align 8, !tbaa !192, !noalias !194
+  %408 = getelementptr inbounds nuw i8, ptr %19, i64 4
+  %409 = lshr i64 %407, 63
+  %410 = trunc nuw nsw i64 %409 to i8
+  store i8 %410, ptr %19, align 8, !tbaa !88, !noalias !194
+  %411 = lshr i64 %407, 52
+  %412 = trunc nuw nsw i64 %411 to i32
+  %413 = and i32 %412, 2047
+  %414 = icmp eq i32 %77, 0
+  %415 = icmp eq i32 %413, 0
+  %416 = add nsw i32 %413, -1075
+  %417 = select i1 %415, i32 -1074, i32 %416
+  %418 = select i1 %414, i32 -52, i32 %417
+  store i32 %418, ptr %408, align 4, !tbaa !98, !noalias !194
+  %419 = and i64 %407, 4503599627370495
+  %420 = or disjoint i64 %419, 4503599627370496
+  %421 = select i1 %414, i64 %419, i64 %420
+  %422 = icmp eq i64 %421, 0
+  br i1 %422, label %428, label %423
+
+423:                                              ; preds = %389
+  %424 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %421, i1 true)
+  %425 = trunc nuw nsw i64 %424 to i32
+  %reass.sub36 = sub nsw i32 %418, %425
+  %426 = add nsw i32 %reass.sub36, -64
+  store i32 %426, ptr %408, align 4, !tbaa !98, !noalias !194
+  %427 = shl i64 %421, %424
+  br label %428
+
+428:                                              ; preds = %423, %389
+  %429 = phi i64 [ %427, %423 ], [ 0, %389 ]
+  %430 = getelementptr inbounds nuw i8, ptr %19, i64 16
+  %431 = getelementptr inbounds nuw i8, ptr %19, i64 8
+  store i64 0, ptr %431, align 8, !noalias !194
+  store i64 %429, ptr %430, align 8, !tbaa !91, !noalias !194
+  %432 = load i64, ptr %86, align 8, !tbaa !182, !noalias !194
+  %433 = getelementptr inbounds nuw i8, ptr %20, i64 4
+  %434 = lshr i64 %432, 63
+  %435 = trunc nuw nsw i64 %434 to i8
+  store i8 %435, ptr %20, align 8, !tbaa !88, !noalias !194
+  %436 = lshr i64 %432, 52
+  %437 = trunc nuw nsw i64 %436 to i32
+  %438 = and i32 %437, 2047
+  %439 = icmp eq i32 %438, 0
+  %440 = add nsw i32 %438, -1075
+  %441 = select i1 %439, i32 -1074, i32 %440
+  %442 = select i1 %414, i32 -52, i32 %441
+  store i32 %442, ptr %433, align 4, !tbaa !98, !noalias !194
+  %443 = and i64 %432, 4503599627370495
+  %444 = or disjoint i64 %443, 4503599627370496
+  %445 = select i1 %414, i64 %443, i64 %444
+  %446 = icmp eq i64 %445, 0
+  br i1 %446, label %452, label %447
+
+447:                                              ; preds = %428
+  %448 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %445, i1 true)
+  %449 = trunc nuw nsw i64 %448 to i32
+  %reass.sub37 = sub nsw i32 %442, %449
+  %450 = add nsw i32 %reass.sub37, -64
+  store i32 %450, ptr %433, align 4, !tbaa !98, !noalias !194
+  %451 = shl i64 %445, %448
+  br label %452
+
+452:                                              ; preds = %447, %428
+  %453 = phi i64 [ %451, %447 ], [ 0, %428 ]
+  %454 = getelementptr inbounds nuw i8, ptr %20, i64 16
+  %455 = getelementptr inbounds nuw i8, ptr %20, i64 8
+  store i64 0, ptr %455, align 8, !noalias !194
+  store i64 %453, ptr %454, align 8, !tbaa !91, !noalias !194
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %18, ptr dead_on_return noundef nonnull %19, ptr dead_on_return noundef nonnull %20), !noalias !194
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %16, ptr dead_on_return noundef nonnull %17, ptr dead_on_return noundef nonnull %18), !noalias !194
+  call void @llvm.lifetime.start.p0(ptr nonnull %21) #40, !noalias !194
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %21, ptr noundef nonnull align 8 dereferenceable(24) %11, ptr noundef nonnull align 8 dereferenceable(24) %16), !noalias !194
+  call void @llvm.lifetime.start.p0(ptr nonnull %2) #40, !noalias !197
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(40) %2, i8 0, i64 32, i1 false), !noalias !197
+  br label %456
+
+456:                                              ; preds = %474, %452
+  %457 = phi i64 [ 0, %452 ], [ %475, %474 ]
+  %458 = phi i64 [ 0, %452 ], [ %476, %474 ]
+  %459 = phi ptr [ getelementptr inbounds nuw (i8, ptr @.str.137, i64 2), %452 ], [ %477, %474 ]
+  %460 = load i8, ptr %459, align 1, !tbaa !91, !noalias !197
+  switch i8 %460, label %461 [
+    i8 0, label %478
+    i8 39, label %474
+  ]
+
+461:                                              ; preds = %456
+  %462 = add i8 %460, -49
+  %463 = icmp ult i8 %462, 74
+  br i1 %463, label %464, label %_ZN13bucle_libm_rt8internalL15b36_char_to_intEc.exit.i
+
+464:                                              ; preds = %461
+  %465 = zext nneg i8 %462 to i64
+  %466 = getelementptr inbounds nuw i32, ptr @switch.table._ZN13bucle_libm_rt8internalL15b36_char_to_intEc, i64 %465
+  %467 = load i32, ptr %466, align 4, !noalias !202
+  br label %_ZN13bucle_libm_rt8internalL15b36_char_to_intEc.exit.i
+
+_ZN13bucle_libm_rt8internalL15b36_char_to_intEc.exit.i: ; preds = %464, %461
+  %468 = phi i32 [ %467, %464 ], [ 0, %461 ]
+  %469 = icmp samesign ult i32 %468, 16
+  %470 = trunc nuw nsw i32 %468 to i8
+  tail call void @llvm.assume(i1 %469), !noalias !194
+  %471 = icmp ult i64 %458, 32
+  tail call void @llvm.assume(i1 %471), !noalias !194
+  %472 = getelementptr inbounds nuw i8, ptr %2, i64 %458
+  store i8 %470, ptr %472, align 1, !tbaa !91, !noalias !197
+  %473 = add nuw nsw i64 %458, 1
+  br label %474
+
+474:                                              ; preds = %_ZN13bucle_libm_rt8internalL15b36_char_to_intEc.exit.i, %456
+  %475 = phi i64 [ %457, %456 ], [ %473, %_ZN13bucle_libm_rt8internalL15b36_char_to_intEc.exit.i ]
+  %476 = phi i64 [ %458, %456 ], [ %473, %_ZN13bucle_libm_rt8internalL15b36_char_to_intEc.exit.i ]
+  %477 = getelementptr inbounds nuw i8, ptr %459, i64 1
+  br label %456, !llvm.loop !203
+
+478:                                              ; preds = %456
+  %479 = sub nsw i32 -127, %78
+  %480 = getelementptr inbounds nuw i8, ptr %2, i64 32
+  store i64 %457, ptr %480, align 8, !noalias !197
+  %481 = getelementptr inbounds nuw i8, ptr %2, i64 %457
+  %482 = tail call i64 @llvm.umin.i64(i64 %457, i64 16)
+  %483 = sub nsw i64 0, %482
+  %484 = getelementptr inbounds i8, ptr %481, i64 %483
+  %485 = sub i64 %457, %482
+  %486 = icmp eq i64 %457, 0
+  br i1 %486, label %_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc.exit, label %487
+
+487:                                              ; preds = %478
+  %488 = and i64 %482, 7
+  %489 = icmp ult i64 %457, 8
+  br i1 %489, label %574, label %490
+
+490:                                              ; preds = %487
+  %491 = and i64 %482, 24
+  %492 = load i8, ptr %484, align 1, !tbaa !91, !noalias !197
+  %493 = zext i8 %492 to i64
+  %494 = getelementptr inbounds nuw i8, ptr %484, i64 1
+  %495 = load i8, ptr %494, align 1, !tbaa !91, !noalias !197
+  %496 = zext i8 %495 to i64
+  %497 = getelementptr inbounds nuw i8, ptr %484, i64 2
+  %498 = load i8, ptr %497, align 1, !tbaa !91, !noalias !197
+  %499 = zext i8 %498 to i64
+  %500 = getelementptr inbounds nuw i8, ptr %484, i64 3
+  %501 = load i8, ptr %500, align 1, !tbaa !91, !noalias !197
+  %502 = zext i8 %501 to i64
+  %503 = getelementptr inbounds nuw i8, ptr %484, i64 4
+  %504 = load i8, ptr %503, align 1, !tbaa !91, !noalias !197
+  %505 = zext i8 %504 to i64
+  %506 = getelementptr inbounds nuw i8, ptr %484, i64 5
+  %507 = shl nuw nsw i64 %493, 20
+  %508 = shl nuw nsw i64 %496, 16
+  %509 = add nuw nsw i64 %507, %508
+  %510 = shl nuw nsw i64 %499, 12
+  %511 = shl nuw nsw i64 %502, 8
+  %512 = add nuw nsw i64 %511, %510
+  %513 = add nuw nsw i64 %512, %509
+  %514 = load i8, ptr %506, align 1, !tbaa !91, !noalias !197
+  %515 = zext i8 %514 to i64
+  %516 = or disjoint i64 %513, %515
+  %517 = getelementptr inbounds nuw i8, ptr %484, i64 6
+  %518 = load i8, ptr %517, align 1, !tbaa !91, !noalias !197
+  %519 = zext i8 %518 to i64
+  %520 = getelementptr inbounds nuw i8, ptr %484, i64 7
+  %521 = shl nuw nsw i64 %505, 12
+  %522 = shl nuw nsw i64 %516, 8
+  %523 = add nuw nsw i64 %521, %522
+  %524 = shl nuw nsw i64 %519, 4
+  %525 = load i8, ptr %520, align 1, !tbaa !91, !noalias !197
+  %526 = zext i8 %525 to i64
+  %527 = add nuw nsw i64 %524, %526
+  %528 = add nuw i64 %527, %523
+  %529 = icmp eq i64 %491, 8
+  br i1 %529, label %571, label %530, !llvm.loop !204
+
+530:                                              ; preds = %490
+  %531 = getelementptr inbounds nuw i8, ptr %484, i64 8
+  %532 = load i8, ptr %531, align 1, !tbaa !91, !noalias !197
+  %533 = zext i8 %532 to i64
+  %534 = getelementptr inbounds nuw i8, ptr %484, i64 9
+  %535 = shl i64 %528, 8
+  %536 = shl nuw nsw i64 %533, 4
+  %537 = add i64 %536, %535
+  %538 = load i8, ptr %534, align 1, !tbaa !91, !noalias !197
+  %539 = zext i8 %538 to i64
+  %540 = add i64 %537, %539
+  %541 = getelementptr inbounds nuw i8, ptr %484, i64 10
+  %542 = load i8, ptr %541, align 1, !tbaa !91, !noalias !197
+  %543 = zext i8 %542 to i64
+  %544 = getelementptr inbounds nuw i8, ptr %484, i64 11
+  %545 = load i8, ptr %544, align 1, !tbaa !91, !noalias !197
+  %546 = zext i8 %545 to i64
+  %547 = getelementptr inbounds nuw i8, ptr %484, i64 12
+  %548 = load i8, ptr %547, align 1, !tbaa !91, !noalias !197
+  %549 = zext i8 %548 to i64
+  %550 = getelementptr inbounds nuw i8, ptr %484, i64 13
+  %551 = shl i64 %540, 16
+  %552 = shl nuw nsw i64 %543, 12
+  %553 = shl nuw nsw i64 %546, 8
+  %554 = add nuw nsw i64 %553, %552
+  %555 = add i64 %554, %551
+  %556 = load i8, ptr %550, align 1, !tbaa !91, !noalias !197
+  %557 = zext i8 %556 to i64
+  %558 = or disjoint i64 %555, %557
+  %559 = getelementptr inbounds nuw i8, ptr %484, i64 14
+  %560 = load i8, ptr %559, align 1, !tbaa !91, !noalias !197
+  %561 = zext i8 %560 to i64
+  %562 = getelementptr inbounds nuw i8, ptr %484, i64 15
+  %563 = shl nuw nsw i64 %549, 12
+  %564 = shl i64 %558, 8
+  %565 = add i64 %563, %564
+  %566 = shl nuw nsw i64 %561, 4
+  %567 = load i8, ptr %562, align 1, !tbaa !91, !noalias !197
+  %568 = zext i8 %567 to i64
+  %569 = add nuw nsw i64 %566, %568
+  %570 = add i64 %569, %565
+  br label %571
+
+571:                                              ; preds = %530, %490
+  %.lcssa79 = phi i64 [ %528, %490 ], [ %570, %530 ]
+  %572 = getelementptr i8, ptr %2, i64 %485
+  %scevgep.i = getelementptr i8, ptr %572, i64 %491
+  %573 = icmp eq i64 %488, 0
+  br i1 %573, label %.loopexit4.i, label %574
+
+574:                                              ; preds = %571, %487
+  %575 = phi i64 [ 0, %487 ], [ %.lcssa79, %571 ]
+  %576 = phi ptr [ %484, %487 ], [ %scevgep.i, %571 ]
+  %577 = icmp ne i64 %488, 0
+  tail call void @llvm.assume(i1 %577), !noalias !194
+  br label %578
+
+578:                                              ; preds = %578, %574
+  %579 = phi i64 [ %585, %578 ], [ %575, %574 ]
+  %580 = phi ptr [ %586, %578 ], [ %576, %574 ]
+  %581 = phi i64 [ %587, %578 ], [ 0, %574 ]
+  %582 = shl i64 %579, 4
+  %583 = load i8, ptr %580, align 1, !tbaa !91, !noalias !197
+  %584 = zext i8 %583 to i64
+  %585 = add i64 %582, %584
+  %586 = getelementptr inbounds nuw i8, ptr %580, i64 1
+  %587 = add nuw nsw i64 %581, 1
+  %588 = icmp eq i64 %587, %488
+  br i1 %588, label %.loopexit4.i, label %578, !llvm.loop !205
+
+.loopexit4.i:                                     ; preds = %578, %571
+  %589 = phi i64 [ %.lcssa79, %571 ], [ %585, %578 ]
+  %590 = icmp ult i64 %457, 17
+  br i1 %590, label %_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc.exit, label %591
+
+591:                                              ; preds = %.loopexit4.i
+  %592 = tail call i64 @llvm.umin.i64(i64 %485, i64 16)
+  %593 = sub nsw i64 0, %592
+  %594 = getelementptr inbounds i8, ptr %484, i64 %593
+  %595 = and i64 %592, 7
+  %596 = icmp ult i64 %485, 8
+  br i1 %596, label %650, label %597
+
+597:                                              ; preds = %591
+  %598 = and i64 %592, 24
+  br label %599
+
+599:                                              ; preds = %599, %597
+  %600 = phi i64 [ 0, %597 ], [ %641, %599 ]
+  %601 = phi ptr [ %594, %597 ], [ %642, %599 ]
+  %602 = phi i64 [ 0, %597 ], [ %643, %599 ]
+  %603 = load i8, ptr %601, align 1, !tbaa !91, !noalias !197
+  %604 = zext i8 %603 to i64
+  %605 = getelementptr inbounds nuw i8, ptr %601, i64 1
+  %606 = shl i64 %600, 8
+  %607 = shl nuw nsw i64 %604, 4
+  %608 = add i64 %607, %606
+  %609 = load i8, ptr %605, align 1, !tbaa !91, !noalias !197
+  %610 = zext i8 %609 to i64
+  %611 = add i64 %608, %610
+  %612 = getelementptr inbounds nuw i8, ptr %601, i64 2
+  %613 = load i8, ptr %612, align 1, !tbaa !91, !noalias !197
+  %614 = zext i8 %613 to i64
+  %615 = getelementptr inbounds nuw i8, ptr %601, i64 3
+  %616 = load i8, ptr %615, align 1, !tbaa !91, !noalias !197
+  %617 = zext i8 %616 to i64
+  %618 = getelementptr inbounds nuw i8, ptr %601, i64 4
+  %619 = load i8, ptr %618, align 1, !tbaa !91, !noalias !197
+  %620 = zext i8 %619 to i64
+  %621 = getelementptr inbounds nuw i8, ptr %601, i64 5
+  %622 = shl i64 %611, 16
+  %623 = shl nuw nsw i64 %614, 12
+  %624 = shl nuw nsw i64 %617, 8
+  %625 = add nuw nsw i64 %624, %623
+  %626 = add i64 %625, %622
+  %627 = load i8, ptr %621, align 1, !tbaa !91, !noalias !197
+  %628 = zext i8 %627 to i64
+  %629 = or disjoint i64 %626, %628
+  %630 = getelementptr inbounds nuw i8, ptr %601, i64 6
+  %631 = load i8, ptr %630, align 1, !tbaa !91, !noalias !197
+  %632 = zext i8 %631 to i64
+  %633 = getelementptr inbounds nuw i8, ptr %601, i64 7
+  %634 = shl nuw nsw i64 %620, 12
+  %635 = shl i64 %629, 8
+  %636 = add i64 %634, %635
+  %637 = shl nuw nsw i64 %632, 4
+  %638 = load i8, ptr %633, align 1, !tbaa !91, !noalias !197
+  %639 = zext i8 %638 to i64
+  %640 = add nuw nsw i64 %637, %639
+  %641 = add i64 %640, %636
+  %642 = getelementptr inbounds nuw i8, ptr %601, i64 8
+  %643 = add i64 %602, 8
+  %644 = icmp eq i64 %643, %598
+  br i1 %644, label %645, label %599, !llvm.loop !206
+
+645:                                              ; preds = %599
+  %646 = add nuw nsw i64 %482, %592
+  %647 = sub i64 %457, %646
+  %648 = getelementptr i8, ptr %2, i64 %647
+  %scevgep26.i = getelementptr i8, ptr %648, i64 %598
+  %649 = icmp eq i64 %595, 0
+  br i1 %649, label %_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc.exit, label %650
+
+650:                                              ; preds = %645, %591
+  %651 = phi i64 [ 0, %591 ], [ %641, %645 ]
+  %652 = phi ptr [ %594, %591 ], [ %scevgep26.i, %645 ]
+  %653 = icmp ne i64 %595, 0
+  tail call void @llvm.assume(i1 %653), !noalias !194
+  br label %654
+
+654:                                              ; preds = %654, %650
+  %655 = phi i64 [ %661, %654 ], [ %651, %650 ]
+  %656 = phi ptr [ %662, %654 ], [ %652, %650 ]
+  %657 = phi i64 [ %663, %654 ], [ 0, %650 ]
+  %658 = shl i64 %655, 4
+  %659 = load i8, ptr %656, align 1, !tbaa !91, !noalias !197
+  %660 = zext i8 %659 to i64
+  %661 = add i64 %658, %660
+  %662 = getelementptr inbounds nuw i8, ptr %656, i64 1
+  %663 = add nuw nsw i64 %657, 1
+  %664 = icmp eq i64 %663, %595
+  br i1 %664, label %_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc.exit, label %654, !llvm.loop !207
+
+_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc.exit: ; preds = %654, %478, %.loopexit4.i, %645
+  %665 = phi i64 [ %589, %.loopexit4.i ], [ 0, %478 ], [ %589, %645 ], [ %589, %654 ]
+  %666 = phi i64 [ 0, %.loopexit4.i ], [ 0, %478 ], [ %641, %645 ], [ %661, %654 ]
+  call void @llvm.lifetime.end.p0(ptr nonnull %2) #40, !noalias !197
+  %667 = icmp eq i64 %665, 0
+  %668 = icmp eq i64 %666, 0
+  %669 = select i1 %667, i1 %668, i1 false
+  br i1 %669, label %702, label %670
+
+670:                                              ; preds = %_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc.exit
+  %671 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %666, i1 false)
+  %672 = trunc nuw nsw i64 %671 to i32
+  %673 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %665, i1 false)
+  %674 = trunc nuw nsw i64 %673 to i32
+  %675 = select i1 %668, i32 %674, i32 0
+  %676 = add nuw nsw i32 %675, %672
+  %677 = sub nsw i32 %479, %676
+  %678 = zext nneg i32 %676 to i64
+  call void @llvm.lifetime.start.p0(ptr nonnull %5), !noalias !194
+  store i64 %665, ptr %5, align 8, !noalias !194
+  %679 = getelementptr inbounds nuw i8, ptr %5, i64 8
+  store i64 %666, ptr %679, align 8, !tbaa !91, !noalias !194
+  %680 = icmp eq i32 %676, 0
+  br i1 %680, label %699, label %681
+
+681:                                              ; preds = %670
+  %682 = lshr i64 %678, 6
+  %683 = and i64 %678, 63
+  %684 = icmp samesign ult i32 %676, 128
+  tail call void @llvm.assume(i1 %684)
+  %685 = xor i64 %682, 1
+  %686 = getelementptr inbounds nuw i64, ptr %5, i64 %685
+  %687 = load i64, ptr %686, align 8, !tbaa !105, !noalias !208
+  %688 = icmp eq i64 %682, 0
+  br i1 %688, label %691, label %689
+
+689:                                              ; preds = %681
+  %690 = shl i64 %687, %683
+  br label %695
+
+691:                                              ; preds = %681
+  %692 = icmp eq i64 %683, 0
+  %693 = tail call i64 @llvm.fshl.i64(i64 %687, i64 %665, i64 %678)
+  %694 = select i1 %692, i64 %687, i64 %693
+  br label %695
+
+695:                                              ; preds = %691, %689
+  %696 = phi i64 [ %694, %691 ], [ %690, %689 ]
+  %697 = phi i64 [ %665, %691 ], [ 0, %689 ]
+  %698 = shl i64 %697, %683
+  br label %699
+
+699:                                              ; preds = %695, %670
+  %700 = phi i64 [ %696, %695 ], [ %666, %670 ]
+  %701 = phi i64 [ %698, %695 ], [ %665, %670 ]
+  call void @llvm.lifetime.end.p0(ptr nonnull %5), !noalias !194
+  br label %702
+
+702:                                              ; preds = %_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc.exit, %699
+  %703 = phi i64 [ 0, %_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc.exit ], [ %701, %699 ]
+  %704 = phi i32 [ %479, %_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc.exit ], [ %677, %699 ]
+  %705 = phi i64 [ 0, %_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc.exit ], [ %700, %699 ]
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %22, ptr noundef nonnull align 8 dereferenceable(24) %21, i64 24, i1 false), !tbaa.struct !90, !noalias !194
+  store i8 1, ptr %23, align 8, !tbaa !88, !noalias !194
+  %706 = getelementptr inbounds nuw i8, ptr %23, i64 4
+  store i32 %704, ptr %706, align 4, !tbaa !31, !noalias !194
+  %707 = getelementptr inbounds nuw i8, ptr %23, i64 8
+  store i64 %703, ptr %707, align 8, !noalias !194
+  %708 = getelementptr inbounds nuw i8, ptr %23, i64 16
+  store i64 %705, ptr %708, align 8, !tbaa !91, !noalias !194
+  call void @llvm.lifetime.start.p0(ptr nonnull %3), !noalias !194
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %3, ptr dead_on_return noundef nonnull %22, ptr dead_on_return noundef nonnull %23), !noalias !194
+  call void @llvm.lifetime.start.p0(ptr nonnull %24) #40, !noalias !194
+  call fastcc void @_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %24, ptr noundef nonnull align 8 dereferenceable(24) %6, ptr noundef nonnull align 8 dereferenceable(24) @__const._ZN13bucle_libm_rt4math14expm1_internalL16poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math14expm1_internalL16poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 24), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math14expm1_internalL16poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 48), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math14expm1_internalL16poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 72), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math14expm1_internalL16poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 96), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math14expm1_internalL16poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 120), ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @__const._ZN13bucle_libm_rt4math14expm1_internalL16poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE.COEFFS_128, i64 144)), !noalias !194
+  call void @llvm.lifetime.start.p0(ptr nonnull %25) #40, !noalias !194
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %25, ptr noundef nonnull align 8 dereferenceable(24) %21, ptr noundef nonnull align 8 dereferenceable(24) %6), !noalias !194
+  call void @llvm.lifetime.start.p0(ptr nonnull %4), !noalias !194
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %4, ptr noundef nonnull align 8 dereferenceable(24) %25, ptr noundef nonnull align 8 dereferenceable(24) %24), !noalias !211
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %28, ptr dead_on_return noundef nonnull %3, ptr dead_on_return noundef nonnull %4)
+  call void @llvm.lifetime.end.p0(ptr nonnull %3), !noalias !194
+  call void @llvm.lifetime.end.p0(ptr nonnull %4), !noalias !194
+  call void @llvm.lifetime.end.p0(ptr nonnull %25) #40, !noalias !194
+  %709 = getelementptr inbounds nuw i8, ptr %28, i64 4
+  %710 = load i32, ptr %709, align 4, !tbaa !98, !alias.scope !194
+  %711 = add i32 %710, %78
+  store i32 %711, ptr %709, align 4, !tbaa !98, !alias.scope !194
+  call void @llvm.lifetime.end.p0(ptr nonnull %24) #40, !noalias !194
+  call void @llvm.lifetime.end.p0(ptr nonnull %21) #40, !noalias !194
+  call void @llvm.lifetime.end.p0(ptr nonnull %16) #40, !noalias !194
+  call void @llvm.lifetime.end.p0(ptr nonnull %11) #40, !noalias !194
+  call void @llvm.lifetime.end.p0(ptr nonnull %6) #40, !noalias !194
+  call void @llvm.lifetime.end.p0(ptr nonnull %7)
+  call void @llvm.lifetime.end.p0(ptr nonnull %8)
+  call void @llvm.lifetime.end.p0(ptr nonnull %9)
+  call void @llvm.lifetime.end.p0(ptr nonnull %10)
+  call void @llvm.lifetime.end.p0(ptr nonnull %12)
+  call void @llvm.lifetime.end.p0(ptr nonnull %13)
+  call void @llvm.lifetime.end.p0(ptr nonnull %14)
+  call void @llvm.lifetime.end.p0(ptr nonnull %15)
+  call void @llvm.lifetime.end.p0(ptr nonnull %17)
+  call void @llvm.lifetime.end.p0(ptr nonnull %18)
+  call void @llvm.lifetime.end.p0(ptr nonnull %19)
+  call void @llvm.lifetime.end.p0(ptr nonnull %20)
+  call void @llvm.lifetime.end.p0(ptr nonnull %22)
+  call void @llvm.lifetime.end.p0(ptr nonnull %23)
+  %712 = call fastcc noundef double @_ZNK13bucle_libm_rt6fputil11DyadicFloatILy128EE7fast_asIdLb0EvEET_v(ptr noundef nonnull align 8 dereferenceable(24) %28)
+  call void @llvm.lifetime.end.p0(ptr nonnull %28) #40
+  br label %713
+
+713:                                              ; preds = %126, %702, %242, %66, %58, %54, %52, %50, %47, %44, %42
+  %714 = phi double [ %0, %52 ], [ 0x7FEFFFFFFFFFFFFF, %58 ], [ %46, %44 ], [ %.0..0..0..0.1, %47 ], [ %0, %42 ], [ -1.000000e+00, %50 ], [ %.0..0..0..0.3, %54 ], [ %67, %66 ], [ %131, %126 ], [ %247, %242 ], [ %712, %702 ]
+  ret double %714
+}
+
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare i64 @llvm.usub.sat.i64(i64, i64) #7
+
+; Function Attrs: mustprogress nofree noinline norecurse nounwind memory(read, inaccessiblemem: readwrite, target_mem0: none, target_mem1: none) uwtable
+define dso_local noundef double @bucle_libm_log(double noundef %0) local_unnamed_addr #37 {
+  %2 = alloca %"struct.bucle_libm_rt::cpp::array", align 8
+  %3 = alloca %"struct.bucle_libm_rt::cpp::array", align 8
+  %4 = alloca %"struct.bucle_libm_rt::BigInt.20", align 8
+  %5 = alloca %"struct.bucle_libm_rt::BigInt.20", align 8
+  %6 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %7 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %8 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %9 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %10 = alloca %"struct.bucle_libm_rt::BigInt", align 8
+  %11 = alloca %"struct.bucle_libm_rt::BigInt", align 8
+  %12 = alloca %"struct.bucle_libm_rt::BigInt", align 8
+  %13 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %14 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %15 = alloca %"struct.bucle_libm_rt::BigInt", align 8
+  %16 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %17 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %18 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %19 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %20 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %21 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %22 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %23 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %24 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %25 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %26 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %27 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %28 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %29 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %30 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %31 = alloca %"struct.bucle_libm_rt::fputil::DyadicFloat", align 8
+  %32 = bitcast double %0 to i64
+  %33 = icmp eq i64 %32, 4607182418800017408
+  br i1 %33, label %475, label %34
+
+34:                                               ; preds = %1
+  %35 = add i64 %32, -9218868437227405312
+  %36 = icmp ult i64 %35, -9214364837600034816
+  br i1 %36, label %37, label %51
+
+37:                                               ; preds = %34
+  %38 = fcmp oeq double %0, 0.000000e+00
+  br i1 %38, label %475, label %39
+
+39:                                               ; preds = %37
+  %40 = icmp sgt i64 %32, -1
+  %41 = tail call double @llvm.fabs.f64(double %0)
+  %42 = bitcast double %41 to i64
+  %43 = icmp samesign ugt i64 %42, 9218868437227405312
+  %44 = select i1 %40, i1 true, i1 %43
+  br i1 %44, label %45, label %475
+
+45:                                               ; preds = %39
+  %46 = and i64 %32, 9218868437227405312
+  %47 = icmp eq i64 %46, 9218868437227405312
+  br i1 %47, label %475, label %48
+
+48:                                               ; preds = %45
+  %49 = fmul double %0, 0x4330000000000000
+  %50 = bitcast double %49 to i64
+  br label %51
+
+51:                                               ; preds = %48, %34
+  %52 = phi i32 [ -1075, %48 ], [ -1023, %34 ]
+  %53 = phi i64 [ %50, %48 ], [ %32, %34 ]
+  %54 = lshr i64 %53, 45
+  %55 = and i64 %54, 127
+  %56 = getelementptr inbounds nuw double, ptr @_ZN13bucle_libm_rt25common_constants_internalL2RDE, i64 %55
+  %57 = load double, ptr %56, align 8, !tbaa !85
+  %58 = add i64 %53, 35184372088832
+  %59 = lshr i64 %58, 52
+  %60 = trunc nuw nsw i64 %59 to i32
+  %61 = add nsw i32 %52, %60
+  %62 = sitofp i32 %61 to double
+  %63 = getelementptr inbounds nuw %"struct.bucle_libm_rt::NumberPair", ptr @_ZN13bucle_libm_rt25common_constants_internalL8LOG_R_DDE, i64 %55
+  %64 = getelementptr inbounds nuw i8, ptr %63, i64 8
+  %65 = load double, ptr %64, align 8, !tbaa !172
+  %66 = tail call noundef double @llvm.fma.f64(double %62, double 0x3FE62E42FEFA3800, double %65)
+  %67 = load double, ptr %63, align 16, !tbaa !176
+  %68 = tail call noundef double @llvm.fma.f64(double %62, double 0x3D2EF35793C76730, double %67)
+  %69 = and i64 %53, 4503599627370495
+  %70 = or disjoint i64 %69, 4607182418800017408
+  %71 = bitcast i64 %70 to double
+  %72 = tail call noundef double @llvm.fma.f64(double %57, double %71, double -1.000000e+00)
+  %73 = fadd double %72, %66
+  %74 = fsub double %73, %66
+  %75 = fsub double %72, %74
+  %76 = fmul double %72, %72
+  %77 = tail call noundef double @llvm.fma.f64(double %72, double 0x3FD5555555554A9B, double 0xBFDFFFFFFFFFFFFF)
+  %78 = tail call noundef double @llvm.fma.f64(double %72, double 0x3FC99999DCC9823C, double 0xBFD0000000094567)
+  %79 = tail call noundef double @llvm.fma.f64(double %72, double 0x3FC21A02C4E624D7, double 0xBFC55550AC2E537A)
+  %80 = fadd double %68, %75
+  %81 = tail call noundef double @llvm.fma.f64(double %76, double %79, double %78)
+  %82 = tail call noundef double @llvm.fma.f64(double %76, double %81, double %77)
+  %83 = tail call noundef double @llvm.fma.f64(double %76, double %82, double %80)
+  %84 = tail call noundef double @llvm.fma.f64(double %76, double 0x3CD0000000000000, double 0x3AA0000000000000)
+  %85 = fsub double %83, %84
+  %86 = fadd double %73, %85
+  %87 = fadd double %84, %83
+  %88 = fadd double %73, %87
+  %89 = fcmp oeq double %86, %88
+  br i1 %89, label %475, label %90
+
+90:                                               ; preds = %51
+  call void @llvm.lifetime.start.p0(ptr nonnull %18)
+  call void @llvm.lifetime.start.p0(ptr nonnull %19)
+  call void @llvm.lifetime.start.p0(ptr nonnull %21)
+  call void @llvm.lifetime.start.p0(ptr nonnull %22)
+  call void @llvm.lifetime.start.p0(ptr nonnull %25)
+  call void @llvm.lifetime.start.p0(ptr nonnull %26)
+  call void @llvm.lifetime.start.p0(ptr nonnull %28)
+  call void @llvm.lifetime.start.p0(ptr nonnull %29)
+  call void @llvm.lifetime.start.p0(ptr nonnull %16) #40
+  %91 = sitofp i32 %61 to float
+  %92 = getelementptr inbounds nuw i8, ptr %16, i64 4
+  %93 = bitcast float %91 to i32
+  %94 = lshr i32 %93, 31
+  %95 = trunc nuw nsw i32 %94 to i8
+  store i8 %95, ptr %16, align 8, !tbaa !88
+  %96 = lshr i32 %93, 23
+  %97 = and i32 %96, 255
+  %98 = icmp eq i32 %61, 0
+  %99 = icmp eq i32 %97, 0
+  %100 = add nsw i32 %97, -150
+  %101 = select i1 %99, i32 -149, i32 %100
+  %102 = select i1 %98, i32 -23, i32 %101
+  store i32 %102, ptr %92, align 4, !tbaa !98
+  %103 = and i32 %93, 2139095040
+  %104 = icmp eq i32 %103, 0
+  %105 = and i32 %93, 8388607
+  %106 = or disjoint i32 %105, 8388608
+  %107 = select i1 %104, i32 %105, i32 %106
+  %108 = icmp eq i32 %107, 0
+  br i1 %108, label %117, label %109
+
+109:                                              ; preds = %90
+  %110 = zext nneg i32 %107 to i64
+  %111 = tail call range(i32 8, 33) i32 @llvm.ctlz.i32(i32 %107, i1 true)
+  %112 = or disjoint i32 %111, 96
+  %113 = sub nsw i32 %102, %112
+  store i32 %113, ptr %92, align 4, !tbaa !98
+  %114 = and i32 %112, 63
+  %115 = zext nneg i32 %114 to i64
+  %116 = shl i64 %110, %115
+  br label %117
+
+117:                                              ; preds = %109, %90
+  %118 = phi i64 [ %116, %109 ], [ 0, %90 ]
+  %119 = getelementptr inbounds nuw i8, ptr %16, i64 16
+  %120 = getelementptr inbounds nuw i8, ptr %16, i64 8
+  store i64 0, ptr %120, align 8
+  store i64 %118, ptr %119, align 8, !tbaa !91
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %17, ptr noundef nonnull align 8 dereferenceable(24) @_ZN13bucle_libm_rt4math12log_internal5LOG_2E, ptr noundef nonnull align 8 dereferenceable(24) %16)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %18, ptr noundef nonnull align 8 dereferenceable(24) %17, i64 24, i1 false)
+  %121 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::DyadicFloat", ptr @_ZN13bucle_libm_rt4math12log_internal9LOG_TABLEE, i64 %55
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %19, ptr noundef nonnull align 8 dereferenceable(24) %121, i64 24, i1 false), !tbaa.struct !90
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %17, ptr dead_on_return noundef nonnull %18, ptr dead_on_return noundef nonnull %19)
+  call void @llvm.lifetime.start.p0(ptr nonnull %20) #40
+  tail call void @llvm.experimental.noalias.scope.decl(metadata !214)
+  call void @llvm.lifetime.start.p0(ptr nonnull %6)
+  call void @llvm.lifetime.start.p0(ptr nonnull %7)
+  call void @llvm.lifetime.start.p0(ptr nonnull %8)
+  call void @llvm.lifetime.start.p0(ptr nonnull %9)
+  call void @llvm.lifetime.start.p0(ptr nonnull %13)
+  call void @llvm.lifetime.start.p0(ptr nonnull %14)
+  %122 = fmul double %72, 0x43B0000000000000
+  %123 = fptosi double %122 to i64
+  %124 = add i64 %123, 4538783999459328
+  %125 = ashr i64 %124, 46
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %6, ptr noundef nonnull align 8 dereferenceable(24) %17, i64 24, i1 false)
+  %126 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::DyadicFloat", ptr getelementptr inbounds nuw (i8, ptr @_ZN13bucle_libm_rt4math12log_internal9LOG_TABLEE, i64 3072), i64 %125
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %7, ptr noundef nonnull align 8 dereferenceable(24) %126, i64 24, i1 false), !tbaa.struct !90, !noalias !214
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %17, ptr dead_on_return noundef nonnull %6, ptr dead_on_return noundef nonnull %7)
+  %127 = getelementptr inbounds nuw i32, ptr @_ZN13bucle_libm_rt25common_constants_internalL2S2E, i64 %125
+  %128 = load i32, ptr %127, align 4, !tbaa !31, !noalias !214
+  %129 = sext i32 %128 to i64
+  %130 = shl i64 %123, 16
+  %131 = add i64 %123, 1152921504606846976
+  %132 = mul i64 %131, %129
+  %133 = add i64 %132, %130
+  %134 = add i64 %133, 2900318160026599424
+  %135 = ashr i64 %134, 55
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %8, ptr noundef nonnull align 8 dereferenceable(24) %17, i64 24, i1 false)
+  %136 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::DyadicFloat", ptr getelementptr inbounds nuw (i8, ptr @_ZN13bucle_libm_rt4math12log_internal9LOG_TABLEE, i64 7704), i64 %135
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %9, ptr noundef nonnull align 8 dereferenceable(24) %136, i64 24, i1 false), !tbaa.struct !90, !noalias !214
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %17, ptr dead_on_return noundef nonnull %8, ptr dead_on_return noundef nonnull %9)
+  %137 = getelementptr inbounds nuw i32, ptr @_ZN13bucle_libm_rt25common_constants_internalL2S3E, i64 %135
+  %138 = load i32, ptr %137, align 4, !tbaa !31, !noalias !214
+  %139 = sext i32 %138 to i64
+  call void @llvm.lifetime.start.p0(ptr nonnull %10) #40, !noalias !214
+  %140 = icmp eq i64 %135, 80
+  store i64 %139, ptr %10, align 8, !tbaa !105, !noalias !214
+  %141 = ashr i64 %139, 63
+  %142 = select i1 %140, i64 0, i64 %141
+  %143 = getelementptr inbounds nuw i8, ptr %10, i64 8
+  store i64 %142, ptr %143, align 8, !tbaa !105, !noalias !214
+  call void @llvm.lifetime.start.p0(ptr nonnull %11) #40, !noalias !214
+  store i64 %133, ptr %11, align 8, !tbaa !105, !noalias !214
+  %144 = ashr i64 %133, 63
+  %145 = getelementptr inbounds nuw i8, ptr %11, i64 8
+  store i64 %144, ptr %145, align 8, !tbaa !105, !noalias !214
+  call void @llvm.lifetime.start.p0(ptr nonnull %5) #40, !noalias !217
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(32) %5, i8 0, i64 32, i1 false), !noalias !217
+  %146 = lshr i64 %142, 32
+  %147 = and i64 %142, 4294967295
+  br label %148
+
+148:                                              ; preds = %238, %117
+  %149 = phi i64 [ 0, %117 ], [ %243, %238 ]
+  %150 = phi i64 [ 0, %117 ], [ %241, %238 ]
+  %151 = phi i64 [ 0, %117 ], [ %240, %238 ]
+  %152 = tail call i64 @llvm.usub.sat.i64(i64 %149, i64 1)
+  %153 = icmp ne i64 %149, 0
+  %154 = zext i1 %153 to i64
+  %155 = icmp samesign ugt i64 %152, %154
+  br i1 %155, label %238, label %156
+
+156:                                              ; preds = %148
+  %157 = getelementptr inbounds nuw i64, ptr %10, i64 %152
+  %158 = load i64, ptr %157, align 8, !tbaa !105, !noalias !217
+  %159 = sub nsw i64 %149, %152
+  %160 = getelementptr inbounds nuw i64, ptr %11, i64 %159
+  %161 = load i64, ptr %160, align 8, !tbaa !105, !noalias !217
+  %162 = and i64 %158, 4294967295
+  %163 = and i64 %161, 4294967295
+  %164 = lshr i64 %158, 32
+  %165 = lshr i64 %161, 32
+  %166 = mul nuw i64 %163, %162
+  %167 = mul nuw i64 %163, %164
+  %168 = mul nuw i64 %165, %162
+  %169 = mul nuw i64 %165, %164
+  %170 = shl i64 %167, 32
+  %171 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %166, i64 %170)
+  %172 = extractvalue { i64, i1 } %171, 1
+  %173 = extractvalue { i64, i1 } %171, 0
+  %174 = zext i1 %172 to i64
+  %175 = lshr i64 %167, 32
+  %176 = add nuw i64 %175, %169
+  %177 = shl i64 %168, 32
+  %178 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %173, i64 %177)
+  %179 = extractvalue { i64, i1 } %178, 1
+  %180 = extractvalue { i64, i1 } %178, 0
+  %181 = zext i1 %179 to i64
+  %182 = lshr i64 %168, 32
+  %183 = add nuw i64 %176, %182
+  %184 = add nuw i64 %183, %174
+  %185 = add nuw i64 %184, %181
+  %186 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %151, i64 %180)
+  %187 = extractvalue { i64, i1 } %186, 1
+  %188 = extractvalue { i64, i1 } %186, 0
+  %189 = zext i1 %187 to i64
+  %190 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %150, i64 %185)
+  %191 = extractvalue { i64, i1 } %190, 1
+  %192 = extractvalue { i64, i1 } %190, 0
+  %193 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %192, i64 %189)
+  %194 = extractvalue { i64, i1 } %193, 1
+  %195 = extractvalue { i64, i1 } %193, 0
+  %196 = or i1 %191, %194
+  %197 = zext i1 %196 to i64
+  %198 = icmp samesign ult i64 %152, %154
+  br i1 %198, label %199, label %238
+
+199:                                              ; preds = %156
+  %200 = getelementptr i64, ptr %11, i64 %149
+  %201 = getelementptr i8, ptr %200, i64 -8
+  %202 = load i64, ptr %201, align 8, !tbaa !105, !noalias !217
+  %203 = and i64 %202, 4294967295
+  %204 = mul nuw i64 %203, %146
+  %205 = lshr i64 %204, 32
+  %206 = lshr i64 %202, 32
+  %207 = mul nuw i64 %206, %146
+  %208 = add nuw i64 %205, %207
+  %209 = mul nuw i64 %206, %147
+  %210 = lshr i64 %209, 32
+  %211 = add nuw i64 %208, %210
+  %212 = mul nuw i64 %203, %147
+  %213 = shl i64 %204, 32
+  %214 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %212, i64 %213)
+  %215 = extractvalue { i64, i1 } %214, 1
+  %216 = zext i1 %215 to i64
+  %217 = add nuw i64 %211, %216
+  %218 = extractvalue { i64, i1 } %214, 0
+  %219 = shl i64 %209, 32
+  %220 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %218, i64 %219)
+  %221 = extractvalue { i64, i1 } %220, 1
+  %222 = zext i1 %221 to i64
+  %223 = add nuw i64 %217, %222
+  %224 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %195, i64 %223)
+  %225 = extractvalue { i64, i1 } %224, 1
+  %226 = extractvalue { i64, i1 } %224, 0
+  %227 = extractvalue { i64, i1 } %220, 0
+  %228 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %188, i64 %227)
+  %229 = extractvalue { i64, i1 } %228, 1
+  %230 = zext i1 %229 to i64
+  %231 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %226, i64 %230)
+  %232 = extractvalue { i64, i1 } %231, 1
+  %233 = or i1 %225, %232
+  %234 = zext i1 %233 to i64
+  %235 = add nuw nsw i64 %234, %197
+  %236 = extractvalue { i64, i1 } %231, 0
+  %237 = extractvalue { i64, i1 } %228, 0
+  br label %238
+
+238:                                              ; preds = %199, %156, %148
+  %239 = phi i64 [ %151, %148 ], [ %188, %156 ], [ %237, %199 ]
+  %240 = phi i64 [ %150, %148 ], [ %195, %156 ], [ %236, %199 ]
+  %241 = phi i64 [ 0, %148 ], [ %197, %156 ], [ %235, %199 ]
+  %242 = getelementptr inbounds nuw i64, ptr %5, i64 %149
+  store i64 %239, ptr %242, align 8, !tbaa !105, !noalias !217
+  %243 = add nuw nsw i64 %149, 1
+  %244 = icmp eq i64 %243, 4
+  br i1 %244, label %245, label %148, !llvm.loop !222
+
+245:                                              ; preds = %238
+  %246 = shl i64 %139, 55
+  %247 = add i64 %246, %133
+  %248 = load i64, ptr %5, align 8, !noalias !223
+  %249 = getelementptr inbounds nuw i8, ptr %5, i64 8
+  %250 = load i64, ptr %249, align 8, !noalias !223
+  call void @llvm.lifetime.end.p0(ptr nonnull %5) #40, !noalias !217
+  call void @llvm.lifetime.end.p0(ptr nonnull %11) #40, !noalias !214
+  call void @llvm.lifetime.end.p0(ptr nonnull %10) #40, !noalias !214
+  call void @llvm.lifetime.start.p0(ptr nonnull %12) #40, !noalias !214
+  %251 = ashr i64 %247, 63
+  %252 = tail call i64 @llvm.fshl.i64(i64 %251, i64 %247, i64 21)
+  %253 = shl i64 %133, 21
+  %254 = getelementptr inbounds nuw i8, ptr %12, i64 8
+  %255 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %253, i64 %248)
+  %256 = extractvalue { i64, i1 } %255, 1
+  %257 = extractvalue { i64, i1 } %255, 0
+  %258 = zext i1 %256 to i64
+  store i64 %257, ptr %12, align 8, !tbaa !105, !alias.scope !224, !noalias !214
+  %259 = add i64 %250, %252
+  %260 = add i64 %259, %258
+  store i64 %260, ptr %254, align 8, !tbaa !105, !alias.scope !224, !noalias !214
+  %261 = lshr i64 %260, 4
+  %262 = trunc i64 %261 to i32
+  %263 = add i32 %262, 131
+  %264 = ashr i32 %263, 1
+  %265 = sext i32 %264 to i64
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %13, ptr noundef nonnull align 8 dereferenceable(24) %17, i64 24, i1 false)
+  %266 = getelementptr inbounds nuw %"struct.bucle_libm_rt::fputil::DyadicFloat", ptr getelementptr inbounds nuw (i8, ptr @_ZN13bucle_libm_rt4math12log_internal9LOG_TABLEE, i64 11568), i64 %265
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %14, ptr noundef nonnull align 8 dereferenceable(24) %266, i64 24, i1 false), !tbaa.struct !90, !noalias !214
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %17, ptr dead_on_return noundef nonnull %13, ptr dead_on_return noundef nonnull %14)
+  call void @llvm.lifetime.start.p0(ptr nonnull %15) #40, !noalias !214
+  %267 = getelementptr inbounds nuw i32, ptr @_ZN13bucle_libm_rt25common_constants_internalL2S4E, i64 %265
+  %268 = load i32, ptr %267, align 4, !tbaa !31, !noalias !214
+  %269 = icmp eq i32 %264, 65
+  %270 = zext nneg i32 %268 to i64
+  %271 = sext i32 %268 to i64
+  %272 = ashr i32 %268, 31
+  %273 = sext i32 %272 to i64
+  %274 = select i1 %269, i64 %270, i64 %271
+  %275 = select i1 %269, i64 %270, i64 %273
+  store i64 %274, ptr %15, align 8, !tbaa !105, !noalias !214
+  %276 = getelementptr inbounds nuw i8, ptr %15, i64 8
+  store i64 %275, ptr %276, align 8, !tbaa !105, !noalias !214
+  call void @llvm.lifetime.start.p0(ptr nonnull %4) #40, !noalias !227
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(32) %4, i8 0, i64 32, i1 false), !noalias !227
+  %277 = lshr i64 %275, 32
+  %278 = and i64 %275, 4294967295
+  br label %279
+
+279:                                              ; preds = %369, %245
+  %280 = phi i64 [ 0, %245 ], [ %374, %369 ]
+  %281 = phi i64 [ 0, %245 ], [ %372, %369 ]
+  %282 = phi i64 [ 0, %245 ], [ %371, %369 ]
+  %283 = tail call i64 @llvm.usub.sat.i64(i64 %280, i64 1)
+  %284 = icmp ne i64 %280, 0
+  %285 = zext i1 %284 to i64
+  %286 = icmp samesign ugt i64 %283, %285
+  br i1 %286, label %369, label %287
+
+287:                                              ; preds = %279
+  %288 = getelementptr inbounds nuw i64, ptr %15, i64 %283
+  %289 = load i64, ptr %288, align 8, !tbaa !105, !noalias !227
+  %290 = sub nsw i64 %280, %283
+  %291 = getelementptr inbounds nuw i64, ptr %12, i64 %290
+  %292 = load i64, ptr %291, align 8, !tbaa !105, !noalias !227
+  %293 = and i64 %289, 4294967295
+  %294 = and i64 %292, 4294967295
+  %295 = lshr i64 %289, 32
+  %296 = lshr i64 %292, 32
+  %297 = mul nuw i64 %294, %293
+  %298 = mul nuw i64 %294, %295
+  %299 = mul nuw i64 %296, %293
+  %300 = mul nuw i64 %296, %295
+  %301 = shl i64 %298, 32
+  %302 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %297, i64 %301)
+  %303 = extractvalue { i64, i1 } %302, 1
+  %304 = extractvalue { i64, i1 } %302, 0
+  %305 = zext i1 %303 to i64
+  %306 = lshr i64 %298, 32
+  %307 = add nuw i64 %306, %300
+  %308 = shl i64 %299, 32
+  %309 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %304, i64 %308)
+  %310 = extractvalue { i64, i1 } %309, 1
+  %311 = extractvalue { i64, i1 } %309, 0
+  %312 = zext i1 %310 to i64
+  %313 = lshr i64 %299, 32
+  %314 = add nuw i64 %307, %313
+  %315 = add nuw i64 %314, %305
+  %316 = add nuw i64 %315, %312
+  %317 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %282, i64 %311)
+  %318 = extractvalue { i64, i1 } %317, 1
+  %319 = extractvalue { i64, i1 } %317, 0
+  %320 = zext i1 %318 to i64
+  %321 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %281, i64 %316)
+  %322 = extractvalue { i64, i1 } %321, 1
+  %323 = extractvalue { i64, i1 } %321, 0
+  %324 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %323, i64 %320)
+  %325 = extractvalue { i64, i1 } %324, 1
+  %326 = extractvalue { i64, i1 } %324, 0
+  %327 = or i1 %322, %325
+  %328 = zext i1 %327 to i64
+  %329 = icmp samesign ult i64 %283, %285
+  br i1 %329, label %330, label %369
+
+330:                                              ; preds = %287
+  %331 = getelementptr i64, ptr %12, i64 %280
+  %332 = getelementptr i8, ptr %331, i64 -8
+  %333 = load i64, ptr %332, align 8, !tbaa !105, !noalias !227
+  %334 = and i64 %333, 4294967295
+  %335 = mul nuw i64 %334, %277
+  %336 = lshr i64 %335, 32
+  %337 = lshr i64 %333, 32
+  %338 = mul nuw i64 %337, %277
+  %339 = add nuw i64 %336, %338
+  %340 = mul nuw i64 %337, %278
+  %341 = lshr i64 %340, 32
+  %342 = add nuw i64 %339, %341
+  %343 = mul nuw i64 %334, %278
+  %344 = shl i64 %335, 32
+  %345 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %343, i64 %344)
+  %346 = extractvalue { i64, i1 } %345, 1
+  %347 = zext i1 %346 to i64
+  %348 = add nuw i64 %342, %347
+  %349 = extractvalue { i64, i1 } %345, 0
+  %350 = shl i64 %340, 32
+  %351 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %349, i64 %350)
+  %352 = extractvalue { i64, i1 } %351, 1
+  %353 = zext i1 %352 to i64
+  %354 = add nuw i64 %348, %353
+  %355 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %326, i64 %354)
+  %356 = extractvalue { i64, i1 } %355, 1
+  %357 = extractvalue { i64, i1 } %355, 0
+  %358 = extractvalue { i64, i1 } %351, 0
+  %359 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %319, i64 %358)
+  %360 = extractvalue { i64, i1 } %359, 1
+  %361 = zext i1 %360 to i64
+  %362 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %357, i64 %361)
+  %363 = extractvalue { i64, i1 } %362, 1
+  %364 = or i1 %356, %363
+  %365 = zext i1 %364 to i64
+  %366 = add nuw nsw i64 %365, %328
+  %367 = extractvalue { i64, i1 } %362, 0
+  %368 = extractvalue { i64, i1 } %359, 0
+  br label %369
+
+369:                                              ; preds = %330, %287, %279
+  %370 = phi i64 [ %282, %279 ], [ %319, %287 ], [ %368, %330 ]
+  %371 = phi i64 [ %281, %279 ], [ %326, %287 ], [ %367, %330 ]
+  %372 = phi i64 [ 0, %279 ], [ %328, %287 ], [ %366, %330 ]
+  %373 = getelementptr inbounds nuw i64, ptr %4, i64 %280
+  store i64 %370, ptr %373, align 8, !tbaa !105, !noalias !227
+  %374 = add nuw nsw i64 %280, 1
+  %375 = icmp eq i64 %374, 4
+  br i1 %375, label %376, label %279, !llvm.loop !232
+
+376:                                              ; preds = %369
+  %377 = shl nsw i64 %274, 5
+  %378 = add i64 %377, %260
+  %379 = load i64, ptr %4, align 8, !noalias !233
+  %380 = getelementptr inbounds nuw i8, ptr %4, i64 8
+  %381 = load i64, ptr %380, align 8, !noalias !233
+  call void @llvm.lifetime.end.p0(ptr nonnull %4) #40, !noalias !227
+  %382 = tail call i64 @llvm.fshl.i64(i64 %378, i64 %257, i64 28)
+  %383 = shl i64 %257, 28
+  %384 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %383, i64 %379)
+  %385 = extractvalue { i64, i1 } %384, 1
+  %386 = extractvalue { i64, i1 } %384, 0
+  %387 = zext i1 %385 to i64
+  %388 = add i64 %381, %382
+  %389 = add i64 %388, %387
+  %390 = icmp slt i64 %389, 0
+  br i1 %390, label %397, label %391
+
+391:                                              ; preds = %376
+  store i8 0, ptr %20, align 8, !tbaa !88, !alias.scope !214
+  %392 = getelementptr inbounds nuw i8, ptr %20, i64 4
+  store i32 -125, ptr %392, align 4, !tbaa !98, !alias.scope !214
+  %393 = getelementptr inbounds nuw i8, ptr %20, i64 8
+  store i64 %386, ptr %393, align 8, !alias.scope !214
+  %394 = getelementptr inbounds nuw i8, ptr %20, i64 16
+  store i64 %389, ptr %394, align 8, !tbaa !91, !alias.scope !214
+  %395 = or i64 %389, %386
+  %396 = icmp eq i64 %395, 0
+  br i1 %396, label %_ZN13bucle_libm_rt4math28log_range_reduction_internal19log_range_reductionEdRKNS1_5LogRRERNS_6fputil11DyadicFloatILy128EEE.exit, label %446
+
+397:                                              ; preds = %376
+  %398 = xor i64 %386, -1
+  %399 = xor i64 %389, -1
+  %400 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %398, i64 1)
+  %401 = extractvalue { i64, i1 } %400, 1
+  %402 = extractvalue { i64, i1 } %400, 0
+  %403 = zext i1 %401 to i64
+  %404 = add nuw i64 %403, %399
+  store i8 1, ptr %20, align 8, !tbaa !88, !alias.scope !214
+  %405 = getelementptr inbounds nuw i8, ptr %20, i64 4
+  store i32 -125, ptr %405, align 4, !tbaa !98, !alias.scope !214
+  %406 = getelementptr inbounds nuw i8, ptr %20, i64 8
+  store i64 %402, ptr %406, align 8, !alias.scope !214
+  %407 = getelementptr inbounds nuw i8, ptr %20, i64 16
+  store i64 %404, ptr %407, align 8, !tbaa !91, !alias.scope !214
+  %408 = icmp eq i64 %404, 0
+  %409 = select i1 %401, i1 %408, i1 false
+  br i1 %409, label %_ZN13bucle_libm_rt4math28log_range_reduction_internal19log_range_reductionEdRKNS1_5LogRRERNS_6fputil11DyadicFloatILy128EEE.exit, label %410
+
+410:                                              ; preds = %397
+  %411 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %404, i1 false)
+  %412 = trunc nuw nsw i64 %411 to i32
+  %413 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %402, i1 false)
+  %414 = trunc nuw nsw i64 %413 to i32
+  %415 = select i1 %408, i32 %414, i32 0
+  %416 = add nuw nsw i32 %415, %412
+  %417 = sub nuw nsw i32 -125, %416
+  store i32 %417, ptr %405, align 4, !tbaa !98, !alias.scope !214
+  %418 = zext nneg i32 %416 to i64
+  call void @llvm.lifetime.start.p0(ptr nonnull %3), !noalias !214
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %3, ptr noundef nonnull align 8 dereferenceable(16) %406, i64 16, i1 false), !tbaa.struct !140
+  %419 = icmp eq i32 %416, 0
+  br i1 %419, label %420, label %424
+
+420:                                              ; preds = %410
+  %421 = load i64, ptr %3, align 8, !noalias !214
+  %422 = getelementptr inbounds nuw i8, ptr %3, i64 8
+  %423 = load i64, ptr %422, align 8, !tbaa !91, !noalias !214
+  br label %443
+
+424:                                              ; preds = %410
+  %425 = lshr i64 %418, 6
+  %426 = and i64 %418, 63
+  %427 = icmp samesign ult i32 %416, 128
+  tail call void @llvm.assume(i1 %427)
+  %428 = xor i64 %425, 1
+  %429 = getelementptr inbounds nuw i64, ptr %3, i64 %428
+  %430 = load i64, ptr %429, align 8, !tbaa !105, !noalias !234
+  %431 = icmp eq i64 %425, 0
+  br i1 %431, label %434, label %432
+
+432:                                              ; preds = %424
+  %433 = shl i64 %430, %426
+  br label %439
+
+434:                                              ; preds = %424
+  %435 = icmp eq i64 %426, 0
+  %436 = load i64, ptr %3, align 8, !tbaa !105, !noalias !234
+  %437 = tail call i64 @llvm.fshl.i64(i64 %430, i64 %436, i64 %418)
+  %438 = select i1 %435, i64 %430, i64 %437
+  br label %439
+
+439:                                              ; preds = %434, %432
+  %440 = phi i64 [ %438, %434 ], [ %433, %432 ]
+  %441 = phi i64 [ %436, %434 ], [ 0, %432 ]
+  %442 = shl i64 %441, %426
+  br label %443
+
+443:                                              ; preds = %439, %420
+  %444 = phi i64 [ %423, %420 ], [ %440, %439 ]
+  %445 = phi i64 [ %421, %420 ], [ %442, %439 ]
+  store i64 %445, ptr %406, align 8, !alias.scope !214
+  store i64 %444, ptr %407, align 8, !tbaa !91, !alias.scope !214
+  call void @llvm.lifetime.end.p0(ptr nonnull %3), !noalias !214
+  br label %_ZN13bucle_libm_rt4math28log_range_reduction_internal19log_range_reductionEdRKNS1_5LogRRERNS_6fputil11DyadicFloatILy128EEE.exit
+
+446:                                              ; preds = %391
+  %447 = icmp eq i64 %389, 0
+  %448 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %389, i1 false)
+  %449 = trunc nuw nsw i64 %448 to i32
+  %450 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %386, i1 false)
+  %451 = trunc nuw nsw i64 %450 to i32
+  %452 = select i1 %447, i32 %451, i32 0
+  %453 = add nuw nsw i32 %452, %449
+  %454 = sub nuw nsw i32 -125, %453
+  store i32 %454, ptr %392, align 4, !tbaa !98, !alias.scope !214
+  %455 = zext nneg i32 %453 to i64
+  call void @llvm.lifetime.start.p0(ptr nonnull %2), !noalias !214
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %2, ptr noundef nonnull align 8 dereferenceable(16) %393, i64 16, i1 false), !tbaa.struct !140
+  %456 = lshr i64 %455, 6
+  %457 = and i64 %455, 63
+  %458 = icmp samesign ult i32 %453, 128
+  tail call void @llvm.assume(i1 %458)
+  %459 = xor i64 %456, 1
+  %460 = getelementptr inbounds nuw i64, ptr %2, i64 %459
+  %461 = load i64, ptr %460, align 8, !tbaa !105, !noalias !237
+  %462 = icmp eq i64 %456, 0
+  br i1 %462, label %465, label %463
+
+463:                                              ; preds = %446
+  %464 = shl i64 %461, %457
+  br label %470
+
+465:                                              ; preds = %446
+  %466 = icmp eq i64 %457, 0
+  %467 = load i64, ptr %2, align 8, !tbaa !105, !noalias !237
+  %468 = tail call i64 @llvm.fshl.i64(i64 %461, i64 %467, i64 %455)
+  %469 = select i1 %466, i64 %461, i64 %468
+  br label %470
+
+470:                                              ; preds = %465, %463
+  %471 = phi i64 [ %469, %465 ], [ %464, %463 ]
+  %472 = phi i64 [ %467, %465 ], [ 0, %463 ]
+  %473 = shl i64 %472, %457
+  store i64 %473, ptr %393, align 8, !alias.scope !214
+  store i64 %471, ptr %394, align 8, !tbaa !91, !alias.scope !214
+  call void @llvm.lifetime.end.p0(ptr nonnull %2), !noalias !214
+  br label %_ZN13bucle_libm_rt4math28log_range_reduction_internal19log_range_reductionEdRKNS1_5LogRRERNS_6fputil11DyadicFloatILy128EEE.exit
+
+_ZN13bucle_libm_rt4math28log_range_reduction_internal19log_range_reductionEdRKNS1_5LogRRERNS_6fputil11DyadicFloatILy128EEE.exit: ; preds = %391, %397, %443, %470
+  call void @llvm.lifetime.end.p0(ptr nonnull %15) #40, !noalias !214
+  call void @llvm.lifetime.end.p0(ptr nonnull %12) #40, !noalias !214
+  call void @llvm.lifetime.end.p0(ptr nonnull %6)
+  call void @llvm.lifetime.end.p0(ptr nonnull %7)
+  call void @llvm.lifetime.end.p0(ptr nonnull %8)
+  call void @llvm.lifetime.end.p0(ptr nonnull %9)
+  call void @llvm.lifetime.end.p0(ptr nonnull %13)
+  call void @llvm.lifetime.end.p0(ptr nonnull %14)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %21, ptr noundef nonnull align 8 dereferenceable(24) %17, i64 24, i1 false)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %22, ptr noundef nonnull align 8 dereferenceable(24) %20, i64 24, i1 false), !tbaa.struct !90
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %17, ptr dead_on_return noundef nonnull %21, ptr dead_on_return noundef nonnull %22)
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %23, ptr noundef nonnull align 8 dereferenceable(24) %20, ptr noundef nonnull align 8 dereferenceable(24) @_ZN13bucle_libm_rt4math12log_internal10BIG_COEFFSE)
+  call void @llvm.lifetime.start.p0(ptr nonnull %24) #40
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %25, ptr noundef nonnull align 8 dereferenceable(24) %23, i64 24, i1 false)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %26, ptr noundef nonnull align 8 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @_ZN13bucle_libm_rt4math12log_internal10BIG_COEFFSE, i64 24), i64 24, i1 false), !tbaa.struct !90
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %24, ptr dead_on_return noundef nonnull %25, ptr dead_on_return noundef nonnull %26)
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %23, ptr noundef nonnull align 8 dereferenceable(24) %20, ptr noundef nonnull align 8 dereferenceable(24) %24)
+  call void @llvm.lifetime.end.p0(ptr nonnull %24) #40
+  call void @llvm.lifetime.start.p0(ptr nonnull %27) #40
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %28, ptr noundef nonnull align 8 dereferenceable(24) %23, i64 24, i1 false)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %29, ptr noundef nonnull align 16 dereferenceable(24) getelementptr inbounds nuw (i8, ptr @_ZN13bucle_libm_rt4math12log_internal10BIG_COEFFSE, i64 48), i64 24, i1 false), !tbaa.struct !90
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %27, ptr dead_on_return noundef nonnull %28, ptr dead_on_return noundef nonnull %29)
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %23, ptr noundef nonnull align 8 dereferenceable(24) %20, ptr noundef nonnull align 8 dereferenceable(24) %27)
+  call void @llvm.lifetime.end.p0(ptr nonnull %27) #40
+  call void @llvm.lifetime.start.p0(ptr nonnull %30) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_mulILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %30, ptr noundef nonnull align 8 dereferenceable(24) %20, ptr noundef nonnull align 8 dereferenceable(24) %23)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 8 dereferenceable(24) %23, ptr noundef nonnull align 8 dereferenceable(24) %30, i64 24, i1 false)
+  call void @llvm.lifetime.end.p0(ptr nonnull %30) #40
+  call void @llvm.lifetime.start.p0(ptr nonnull %31) #40
+  call fastcc void @_ZN13bucle_libm_rt6fputil9quick_addILy128EEENS0_11DyadicFloatIXT_EEES3_S3_(ptr dead_on_unwind nonnull writable sret(%"struct.bucle_libm_rt::fputil::DyadicFloat") align 8 %31, ptr dead_on_return noundef nonnull %17, ptr dead_on_return noundef nonnull %23)
+  %474 = call fastcc noundef double @_ZNK13bucle_libm_rt6fputil11DyadicFloatILy128EE7fast_asIdLb0EvEET_v(ptr noundef nonnull align 8 dereferenceable(24) %31)
+  call void @llvm.lifetime.end.p0(ptr nonnull %31) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %20) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %16) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %18)
+  call void @llvm.lifetime.end.p0(ptr nonnull %19)
+  call void @llvm.lifetime.end.p0(ptr nonnull %21)
+  call void @llvm.lifetime.end.p0(ptr nonnull %22)
+  call void @llvm.lifetime.end.p0(ptr nonnull %25)
+  call void @llvm.lifetime.end.p0(ptr nonnull %26)
+  call void @llvm.lifetime.end.p0(ptr nonnull %28)
+  call void @llvm.lifetime.end.p0(ptr nonnull %29)
+  br label %475
+
+475:                                              ; preds = %1, %37, %39, %45, %51, %_ZN13bucle_libm_rt4math28log_range_reduction_internal19log_range_reductionEdRKNS1_5LogRRERNS_6fputil11DyadicFloatILy128EEE.exit
+  %476 = phi double [ 0xFFF0000000000000, %37 ], [ %0, %45 ], [ 0.000000e+00, %1 ], [ 0x7FF8000000000000, %39 ], [ %474, %_ZN13bucle_libm_rt4math28log_range_reduction_internal19log_range_reductionEdRKNS1_5LogRRERNS_6fputil11DyadicFloatILy128EEE.exit ], [ %86, %51 ]
+  ret double %476
+}
+
+; Function Attrs: mustprogress nocallback nofree nosync nounwind speculatable willreturn memory(none)
+declare i32 @llvm.ctlz.i32(i32, i1 immarg) #32
+
+; Function Attrs: mustprogress nofree noinline norecurse nounwind memory(readwrite, argmem: none, target_mem0: none, target_mem1: none) uwtable
+define dso_local noundef double @bucle_libm_hypot(double noundef %0, double noundef %1) local_unnamed_addr #38 {
+  %3 = alloca %"struct.bucle_libm_rt::cpp::array", align 8
+  %4 = alloca %"struct.bucle_libm_rt::cpp::array", align 8
+  %5 = alloca %"struct.bucle_libm_rt::cpp::array", align 8
+  %6 = alloca %"struct.bucle_libm_rt::BigInt.20", align 8
+  %7 = alloca %"struct.bucle_libm_rt::BigInt.20", align 8
+  %8 = alloca %"struct.bucle_libm_rt::BigInt", align 8
+  %9 = alloca %"struct.bucle_libm_rt::BigInt", align 8
+  %10 = alloca %"struct.bucle_libm_rt::BigInt", align 8
+  %11 = alloca %"struct.bucle_libm_rt::BigInt", align 8
+  %12 = tail call double @llvm.fabs.f64(double %0)
+  %13 = bitcast double %12 to i64
+  %14 = tail call double @llvm.fabs.f64(double %1)
+  %15 = bitcast double %14 to i64
+  %16 = tail call i64 @llvm.umax.i64(i64 %13, i64 %15)
+  %17 = tail call i64 @llvm.umin.i64(i64 %13, i64 %15)
+  %18 = and i64 %16, 9218868437227405312
+  %19 = icmp eq i64 %18, 9218868437227405312
+  br i1 %19, label %20, label %36
+
+20:                                               ; preds = %2
+  %21 = icmp samesign ugt i64 %13, 9218868437227405312
+  %22 = and i64 %13, 9221120237041090560
+  %23 = icmp ne i64 %22, 9221120237041090560
+  %24 = and i1 %21, %23
+  br i1 %24, label %_ZN19bucle_libm_rt_hypot5hypotEdd.exit, label %25
+
+25:                                               ; preds = %20
+  %26 = icmp samesign ugt i64 %15, 9218868437227405312
+  %27 = and i64 %15, 9221120237041090560
+  %28 = icmp ne i64 %27, 9221120237041090560
+  %29 = and i1 %26, %28
+  br i1 %29, label %_ZN19bucle_libm_rt_hypot5hypotEdd.exit, label %30
+
+30:                                               ; preds = %25
+  %31 = icmp eq i64 %13, 9218868437227405312
+  %32 = icmp eq i64 %15, 9218868437227405312
+  %33 = or i1 %31, %32
+  %34 = select i1 %21, double %0, double %1
+  %35 = select i1 %33, double 0x7FF0000000000000, double %34
+  br label %_ZN19bucle_libm_rt_hypot5hypotEdd.exit
+
+36:                                               ; preds = %2
+  %37 = lshr i64 %16, 52
+  %38 = trunc nuw nsw i64 %37 to i16
+  %39 = lshr i64 %17, 52
+  %40 = trunc nuw nsw i64 %39 to i16
+  %41 = trunc nuw nsw i64 %37 to i32
+  %42 = trunc nuw nsw i64 %39 to i32
+  %43 = sub nsw i32 %41, %42
+  %44 = icmp sgt i32 %43, 53
+  %45 = fcmp oeq double %0, 0.000000e+00
+  %46 = or i1 %45, %44
+  %47 = fcmp oeq double %1, 0.000000e+00
+  %48 = or i1 %47, %46
+  br i1 %48, label %49, label %51
+
+49:                                               ; preds = %36
+  %50 = fadd double %12, %14
+  br label %_ZN19bucle_libm_rt_hypot5hypotEdd.exit
+
+51:                                               ; preds = %36
+  %52 = shl nuw i64 %16, 1
+  %53 = and i64 %52, 9007199254740990
+  %54 = shl nuw i64 %17, 1
+  %55 = and i64 %54, 9007199254740990
+  %56 = icmp eq i64 %37, 0
+  br i1 %56, label %63, label %57
+
+57:                                               ; preds = %51
+  %58 = or disjoint i64 %53, 9007199254740992
+  %59 = icmp eq i64 %39, 0
+  %60 = or disjoint i64 %55, 9007199254740992
+  %61 = select i1 %59, i64 %55, i64 %60
+  %62 = select i1 %59, i16 1, i16 %40
+  call void @llvm.lifetime.start.p0(ptr nonnull %8) #40
+  br label %74
+
+63:                                               ; preds = %51
+  %64 = icmp eq i64 %53, 0
+  %65 = tail call range(i64 0, 65) i64 @llvm.ctlz.i64(i64 %53, i1 true)
+  %66 = trunc nuw nsw i64 %65 to i32
+  %67 = xor i32 %66, 63
+  %68 = zext nneg i32 %67 to i64
+  %69 = shl nuw nsw i64 1, %68
+  %70 = icmp eq i64 %39, 0
+  %71 = or disjoint i64 %55, 9007199254740992
+  %72 = select i1 %70, i64 %55, i64 %71
+  %73 = select i1 %70, i16 1, i16 %40
+  call void @llvm.lifetime.start.p0(ptr nonnull %8) #40
+  br i1 %64, label %83, label %74
+
+74:                                               ; preds = %63, %57
+  %75 = phi i16 [ %62, %57 ], [ %73, %63 ]
+  %76 = phi i64 [ %61, %57 ], [ %72, %63 ]
+  %77 = phi i16 [ %38, %57 ], [ 1, %63 ]
+  %78 = phi i64 [ %58, %57 ], [ %53, %63 ]
+  %79 = phi i64 [ 9007199254740992, %57 ], [ %69, %63 ]
+  %80 = phi i32 [ 53, %57 ], [ %67, %63 ]
+  store i64 %78, ptr %8, align 8, !tbaa !105
+  %81 = getelementptr inbounds nuw i8, ptr %8, i64 8
+  store i64 0, ptr %81, align 8, !tbaa !105
+  call void @llvm.lifetime.start.p0(ptr nonnull %9) #40
+  store i64 %78, ptr %9, align 8, !tbaa !105
+  %82 = getelementptr inbounds nuw i8, ptr %9, i64 8
+  store i64 0, ptr %82, align 8, !tbaa !105
+  br label %84
+
+83:                                               ; preds = %63
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %8, i8 0, i64 16, i1 false)
+  call void @llvm.lifetime.start.p0(ptr nonnull %9) #40
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %9, i8 0, i64 16, i1 false)
+  br label %84
+
+84:                                               ; preds = %83, %74
+  %85 = phi i32 [ %80, %74 ], [ 0, %83 ]
+  %86 = phi i64 [ %79, %74 ], [ 1, %83 ]
+  %87 = phi i16 [ %77, %74 ], [ 1, %83 ]
+  %88 = phi i64 [ %76, %74 ], [ %72, %83 ]
+  %89 = phi i16 [ %75, %74 ], [ %73, %83 ]
+  call void @llvm.lifetime.start.p0(ptr nonnull %7) #40, !noalias !240
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(32) %7, i8 0, i64 32, i1 false), !noalias !240
+  br label %90
+
+90:                                               ; preds = %140, %84
+  %91 = phi i64 [ 0, %84 ], [ %145, %140 ]
+  %92 = phi i64 [ 0, %84 ], [ %143, %140 ]
+  %93 = phi i64 [ 0, %84 ], [ %142, %140 ]
+  %94 = tail call i64 @llvm.usub.sat.i64(i64 %91, i64 1)
+  %95 = icmp ne i64 %91, 0
+  %96 = zext i1 %95 to i64
+  %97 = icmp samesign ugt i64 %94, %96
+  br i1 %97, label %140, label %98
+
+98:                                               ; preds = %90
+  %99 = getelementptr inbounds nuw i64, ptr %8, i64 %94
+  %100 = load i64, ptr %99, align 8, !tbaa !105, !noalias !240
+  %101 = sub nsw i64 %91, %94
+  %102 = getelementptr inbounds nuw i64, ptr %9, i64 %101
+  %103 = load i64, ptr %102, align 8, !tbaa !105, !noalias !240
+  %104 = and i64 %100, 4294967295
+  %105 = and i64 %103, 4294967295
+  %106 = lshr i64 %100, 32
+  %107 = lshr i64 %103, 32
+  %108 = mul nuw i64 %105, %104
+  %109 = mul nuw i64 %105, %106
+  %110 = mul nuw i64 %107, %104
+  %111 = mul nuw i64 %107, %106
+  %112 = shl i64 %109, 32
+  %113 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %108, i64 %112)
+  %114 = extractvalue { i64, i1 } %113, 1
+  %115 = extractvalue { i64, i1 } %113, 0
+  %116 = zext i1 %114 to i64
+  %117 = lshr i64 %109, 32
+  %118 = add nuw i64 %117, %111
+  %119 = shl i64 %110, 32
+  %120 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %115, i64 %119)
+  %121 = extractvalue { i64, i1 } %120, 1
+  %122 = extractvalue { i64, i1 } %120, 0
+  %123 = zext i1 %121 to i64
+  %124 = lshr i64 %110, 32
+  %125 = add nuw i64 %118, %124
+  %126 = add nuw i64 %125, %116
+  %127 = add nuw i64 %126, %123
+  %128 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %93, i64 %122)
+  %129 = extractvalue { i64, i1 } %128, 1
+  %130 = extractvalue { i64, i1 } %128, 0
+  %131 = zext i1 %129 to i64
+  %132 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %92, i64 %127)
+  %133 = extractvalue { i64, i1 } %132, 1
+  %134 = extractvalue { i64, i1 } %132, 0
+  %135 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %134, i64 %131)
+  %136 = extractvalue { i64, i1 } %135, 1
+  %137 = extractvalue { i64, i1 } %135, 0
+  %138 = or i1 %133, %136
+  %139 = zext i1 %138 to i64
+  br label %140
+
+140:                                              ; preds = %98, %90
+  %141 = phi i64 [ %93, %90 ], [ %130, %98 ]
+  %142 = phi i64 [ %92, %90 ], [ %137, %98 ]
+  %143 = phi i64 [ 0, %90 ], [ %139, %98 ]
+  %144 = getelementptr inbounds nuw i64, ptr %7, i64 %91
+  store i64 %141, ptr %144, align 8, !tbaa !105, !noalias !240
+  %145 = add nuw nsw i64 %91, 1
+  %146 = icmp eq i64 %145, 4
+  br i1 %146, label %147, label %90, !llvm.loop !245
+
+147:                                              ; preds = %140
+  %148 = load i64, ptr %7, align 8, !noalias !246
+  %149 = getelementptr inbounds nuw i8, ptr %7, i64 8
+  %150 = load i64, ptr %149, align 8, !noalias !246
+  call void @llvm.lifetime.end.p0(ptr nonnull %7) #40, !noalias !240
+  call void @llvm.lifetime.end.p0(ptr nonnull %9) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %8) #40
+  call void @llvm.lifetime.start.p0(ptr nonnull %10) #40
+  %151 = icmp eq i64 %88, 0
+  br i1 %151, label %155, label %152
+
+152:                                              ; preds = %147
+  store i64 %88, ptr %10, align 8, !tbaa !105
+  %153 = getelementptr inbounds nuw i8, ptr %10, i64 8
+  store i64 0, ptr %153, align 8, !tbaa !105
+  call void @llvm.lifetime.start.p0(ptr nonnull %11) #40
+  store i64 %88, ptr %11, align 8, !tbaa !105
+  %154 = getelementptr inbounds nuw i8, ptr %11, i64 8
+  store i64 0, ptr %154, align 8, !tbaa !105
+  br label %156
+
+155:                                              ; preds = %147
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %10, i8 0, i64 16, i1 false)
+  call void @llvm.lifetime.start.p0(ptr nonnull %11) #40
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %11, i8 0, i64 16, i1 false)
+  br label %156
+
+156:                                              ; preds = %155, %152
+  call void @llvm.lifetime.start.p0(ptr nonnull %6) #40, !noalias !247
+  call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(32) %6, i8 0, i64 32, i1 false), !noalias !247
+  br label %157
+
+157:                                              ; preds = %207, %156
+  %158 = phi i64 [ 0, %156 ], [ %212, %207 ]
+  %159 = phi i64 [ 0, %156 ], [ %210, %207 ]
+  %160 = phi i64 [ 0, %156 ], [ %209, %207 ]
+  %161 = tail call i64 @llvm.usub.sat.i64(i64 %158, i64 1)
+  %162 = icmp ne i64 %158, 0
+  %163 = zext i1 %162 to i64
+  %164 = icmp samesign ugt i64 %161, %163
+  br i1 %164, label %207, label %165
+
+165:                                              ; preds = %157
+  %166 = getelementptr inbounds nuw i64, ptr %10, i64 %161
+  %167 = load i64, ptr %166, align 8, !tbaa !105, !noalias !247
+  %168 = sub nsw i64 %158, %161
+  %169 = getelementptr inbounds nuw i64, ptr %11, i64 %168
+  %170 = load i64, ptr %169, align 8, !tbaa !105, !noalias !247
+  %171 = and i64 %167, 4294967295
+  %172 = and i64 %170, 4294967295
+  %173 = lshr i64 %167, 32
+  %174 = lshr i64 %170, 32
+  %175 = mul nuw i64 %172, %171
+  %176 = mul nuw i64 %172, %173
+  %177 = mul nuw i64 %174, %171
+  %178 = mul nuw i64 %174, %173
+  %179 = shl i64 %176, 32
+  %180 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %175, i64 %179)
+  %181 = extractvalue { i64, i1 } %180, 1
+  %182 = extractvalue { i64, i1 } %180, 0
+  %183 = zext i1 %181 to i64
+  %184 = lshr i64 %176, 32
+  %185 = add nuw i64 %184, %178
+  %186 = shl i64 %177, 32
+  %187 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %182, i64 %186)
+  %188 = extractvalue { i64, i1 } %187, 1
+  %189 = extractvalue { i64, i1 } %187, 0
+  %190 = zext i1 %188 to i64
+  %191 = lshr i64 %177, 32
+  %192 = add nuw i64 %185, %191
+  %193 = add nuw i64 %192, %183
+  %194 = add nuw i64 %193, %190
+  %195 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %160, i64 %189)
+  %196 = extractvalue { i64, i1 } %195, 1
+  %197 = extractvalue { i64, i1 } %195, 0
+  %198 = zext i1 %196 to i64
+  %199 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %159, i64 %194)
+  %200 = extractvalue { i64, i1 } %199, 1
+  %201 = extractvalue { i64, i1 } %199, 0
+  %202 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %201, i64 %198)
+  %203 = extractvalue { i64, i1 } %202, 1
+  %204 = extractvalue { i64, i1 } %202, 0
+  %205 = or i1 %200, %203
+  %206 = zext i1 %205 to i64
+  br label %207
+
+207:                                              ; preds = %165, %157
+  %208 = phi i64 [ %160, %157 ], [ %197, %165 ]
+  %209 = phi i64 [ %159, %157 ], [ %204, %165 ]
+  %210 = phi i64 [ 0, %157 ], [ %206, %165 ]
+  %211 = getelementptr inbounds nuw i64, ptr %6, i64 %158
+  store i64 %208, ptr %211, align 8, !tbaa !105, !noalias !247
+  %212 = add nuw nsw i64 %158, 1
+  %213 = icmp eq i64 %212, 4
+  br i1 %213, label %214, label %157, !llvm.loop !252
+
+214:                                              ; preds = %207
+  %215 = load i64, ptr %6, align 8, !noalias !253
+  %216 = getelementptr inbounds nuw i8, ptr %6, i64 8
+  %217 = load i64, ptr %216, align 8, !noalias !253
+  call void @llvm.lifetime.end.p0(ptr nonnull %6) #40, !noalias !247
+  call void @llvm.lifetime.end.p0(ptr nonnull %11) #40
+  call void @llvm.lifetime.end.p0(ptr nonnull %10) #40
+  %218 = sub nsw i16 %87, %89
+  %219 = shl nsw i16 %218, 1
+  %220 = zext i16 %219 to i64
+  call void @llvm.lifetime.start.p0(ptr nonnull %5)
+  store i64 1, ptr %5, align 8, !noalias !254
+  %221 = getelementptr inbounds nuw i8, ptr %5, i64 8
+  store i64 0, ptr %221, align 8, !tbaa !91, !noalias !254
+  %222 = icmp eq i16 %87, %89
+  br i1 %222, label %242, label %223
+
+223:                                              ; preds = %214
+  %224 = lshr i64 %220, 6
+  %225 = and i64 %220, 62
+  %226 = icmp ult i16 %219, 128
+  tail call void @llvm.assume(i1 %226)
+  %227 = xor i64 %224, 1
+  %228 = getelementptr inbounds nuw i64, ptr %5, i64 %227
+  %229 = load i64, ptr %228, align 8, !tbaa !105, !noalias !257
+  %230 = icmp eq i64 %224, 0
+  br i1 %230, label %233, label %231
+
+231:                                              ; preds = %223
+  %232 = shl i64 %229, %225
+  br label %237
+
+233:                                              ; preds = %223
+  %234 = icmp eq i64 %225, 0
+  %235 = tail call i64 @llvm.fshl.i64(i64 %229, i64 1, i64 %220)
+  %236 = select i1 %234, i64 %229, i64 %235
+  br label %237
+
+237:                                              ; preds = %233, %231
+  %238 = phi i64 [ %236, %233 ], [ %232, %231 ]
+  %239 = phi i64 [ 1, %233 ], [ 0, %231 ]
+  %240 = shl nuw nsw i64 %239, %225
+  %241 = tail call { i64, i1 } @llvm.usub.with.overflow.i64(i64 %240, i64 1)
+  br label %242
+
+242:                                              ; preds = %237, %214
+  %243 = phi i64 [ %238, %237 ], [ 0, %214 ]
+  %244 = phi { i64, i1 } [ %241, %237 ], [ zeroinitializer, %214 ]
+  call void @llvm.lifetime.end.p0(ptr nonnull %5)
+  %245 = extractvalue { i64, i1 } %244, 1
+  %246 = extractvalue { i64, i1 } %244, 0
+  %247 = sext i1 %245 to i64
+  %248 = add i64 %243, %247
+  %249 = and i64 %246, %215
+  %250 = and i64 %248, %217
+  %251 = icmp ne i64 %249, 0
+  %252 = icmp ne i64 %250, 0
+  %253 = select i1 %251, i1 true, i1 %252
+  call void @llvm.lifetime.start.p0(ptr nonnull %4)
+  store i64 %215, ptr %4, align 8
+  %254 = getelementptr inbounds nuw i8, ptr %4, i64 8
+  store i64 %217, ptr %254, align 8, !tbaa !91
+  br i1 %222, label %267, label %255
+
+255:                                              ; preds = %242
+  %256 = lshr i64 %220, 6
+  %257 = and i64 %220, 62
+  %258 = icmp eq i64 %257, 0
+  %259 = getelementptr inbounds nuw i64, ptr %4, i64 %256
+  %260 = load i64, ptr %259, align 8, !tbaa !105, !noalias !260
+  %261 = icmp eq i64 %256, 0
+  %262 = select i1 %261, i64 %217, i64 0
+  %263 = tail call i64 @llvm.fshr.i64(i64 %262, i64 %260, i64 %220)
+  %264 = select i1 %258, i64 %260, i64 %263
+  %265 = tail call i64 @llvm.fshr.i64(i64 0, i64 %262, i64 %220)
+  %266 = select i1 %258, i64 %262, i64 %265
+  br label %267
+
+267:                                              ; preds = %255, %242
+  %268 = phi i64 [ %266, %255 ], [ %217, %242 ]
+  %269 = phi i64 [ %264, %255 ], [ %215, %242 ]
+  call void @llvm.lifetime.end.p0(ptr nonnull %4)
+  %270 = tail call { i64, i1 } @llvm.uadd.with.overflow.i64(i64 %148, i64 %269)
+  %271 = extractvalue { i64, i1 } %270, 1
+  %272 = extractvalue { i64, i1 } %270, 0
+  %273 = zext i1 %271 to i64
+  %274 = add i64 %268, %150
+  %275 = add i64 %274, %273
+  %276 = shl nuw nsw i32 %85, 1
+  %277 = add nuw nsw i32 %276, 2
+  %278 = zext nneg i32 %277 to i64
+  call void @llvm.lifetime.start.p0(ptr nonnull %3)
+  store i64 1, ptr %3, align 8, !noalias !263
+  %279 = getelementptr inbounds nuw i8, ptr %3, i64 8
+  store i64 0, ptr %279, align 8, !tbaa !91, !noalias !263
+  %280 = lshr i64 %278, 6
+  %281 = and i64 %278, 62
+  %282 = xor i64 %280, 1
+  %283 = getelementptr inbounds nuw i64, ptr %3, i64 %282
+  %284 = load i64, ptr %283, align 8, !tbaa !105, !noalias !266
+  %285 = icmp eq i64 %280, 0
+  br i1 %285, label %288, label %286
+
+286:                                              ; preds = %267
+  %287 = shl i64 %284, %281
+  br label %293
+
+288:                                              ; preds = %267
+  %289 = and i32 %277, 62
+  %290 = icmp eq i32 %289, 0
+  %291 = tail call i64 @llvm.fshl.i64(i64 %284, i64 1, i64 %278)
+  %292 = select i1 %290, i64 %284, i64 %291
+  br label %293
+
+293:                                              ; preds = %288, %286
+  %294 = phi i64 [ %292, %288 ], [ %287, %286 ]
+  %295 = phi i64 [ 1, %288 ], [ 0, %286 ]
+  call void @llvm.lifetime.end.p0(ptr nonnull %3)
+  %296 = icmp eq i64 %275, %294
+  br i1 %296, label %297, label %300, !llvm.loop !269
+
+297:                                              ; preds = %293
+  %298 = shl nuw nsw i64 %295, %281
+  %299 = icmp eq i64 %272, %298
+  br i1 %299, label %304, label %300, !llvm.loop !269
+
+300:                                              ; preds = %297, %293
+  %301 = phi i64 [ %275, %293 ], [ %272, %297 ]
+  %302 = phi i64 [ %294, %293 ], [ %298, %297 ]
+  %303 = icmp ult i64 %301, %302
+  br i1 %303, label %326, label %304
+
+304:                                              ; preds = %300, %297
+  %305 = icmp eq i64 %86, 9007199254740992
+  br i1 %305, label %306, label %323
+
+306:                                              ; preds = %304
+  %307 = and i64 %272, 3
+  %308 = icmp ne i64 %307, 0
+  %309 = select i1 %253, i1 true, i1 %308
+  %310 = tail call i64 @llvm.fshl.i64(i64 %275, i64 %272, i64 62)
+  %311 = lshr i64 %275, 2
+  %312 = add nuw nsw i64 %37, 1
+  %313 = icmp samesign ugt i64 %16, 9214364837600034815
+  br i1 %313, label %314, label %326
+
+314:                                              ; preds = %306
+  %315 = load volatile float, ptr @_ZZN19bucle_libm_rt_hypot6fputil7generic15quick_get_roundEvE1x, align 4, !tbaa !177
+  %316 = fadd float %315, 0x3FF0000020000000
+  %317 = fsub float -1.000000e+00, %315
+  %318 = fadd float %316, %317
+  %319 = fcmp oeq float %318, 0.000000e+00
+  %320 = fcmp oeq float %318, 0x3E80000000000000
+  %321 = or i1 %319, %320
+  %322 = select i1 %321, double 0x7FEFFFFFFFFFFFFF, double 0x7FF0000000000000
+  br label %_ZN19bucle_libm_rt_hypot5hypotEdd.exit
+
+323:                                              ; preds = %304
+  %324 = shl nuw nsw i64 %86, 1
+  %325 = add nuw nsw i32 %85, 1
+  br label %333
+
+326:                                              ; preds = %306, %300
+  %327 = phi i64 [ %310, %306 ], [ %272, %300 ]
+  %328 = phi i64 [ %311, %306 ], [ %275, %300 ]
+  %329 = phi i64 [ 9007199254740992, %306 ], [ %86, %300 ]
+  %330 = phi i1 [ %309, %306 ], [ %253, %300 ]
+  %331 = phi i64 [ %312, %306 ], [ %37, %300 ]
+  %332 = icmp eq i32 %85, 0
+  br i1 %332, label %342, label %333
+
+333:                                              ; preds = %326, %323
+  %334 = phi i64 [ %327, %326 ], [ %272, %323 ]
+  %335 = phi i64 [ %331, %326 ], [ %37, %323 ]
+  %336 = phi i1 [ %330, %326 ], [ %253, %323 ]
+  %337 = phi i64 [ %329, %326 ], [ %324, %323 ]
+  %338 = phi i32 [ %85, %326 ], [ %325, %323 ]
+  %339 = phi i64 [ %328, %326 ], [ %275, %323 ]
+  %340 = zext nneg i32 %338 to i64
+  %341 = tail call i64 @llvm.fshr.i64(i64 %339, i64 %334, i64 %340)
+  br label %342
+
+342:                                              ; preds = %333, %326
+  %343 = phi i64 [ %335, %333 ], [ %331, %326 ]
+  %344 = phi i1 [ %336, %333 ], [ %330, %326 ]
+  %345 = phi i64 [ %337, %333 ], [ %329, %326 ]
+  %346 = phi i64 [ %334, %333 ], [ %327, %326 ]
+  %347 = phi i64 [ %341, %333 ], [ %327, %326 ]
+  %348 = sub i64 %347, %345
+  %349 = add nuw i64 %345, 9223372036854775807
+  %350 = and i64 %349, %346
+  %351 = lshr i64 %345, 1
+  %352 = icmp eq i64 %351, 0
+  br i1 %352, label %.loopexit.i.i, label %.preheader.i.i
+
+.loopexit.i.i:                                    ; preds = %.preheader.i.i, %342
+  %353 = phi i64 [ %345, %342 ], [ %383, %.preheader.i.i ]
+  %354 = phi i64 [ %348, %342 ], [ %385, %.preheader.i.i ]
+  %355 = and i64 %353, 1
+  %356 = icmp eq i64 %355, 0
+  %357 = and i64 %353, 2
+  %358 = icmp ugt i64 %353, 9007199254740991
+  %359 = add i64 %353, -9007199254740992
+  %360 = tail call i64 @llvm.umax.i64(i64 %343, i64 1)
+  %361 = select i1 %358, i64 %359, i64 %353
+  %362 = select i1 %358, i64 %360, i64 %343
+  %363 = lshr i64 %361, 1
+  %364 = load volatile float, ptr @_ZZN19bucle_libm_rt_hypot6fputil7generic15quick_get_roundEvE1x, align 4, !tbaa !177
+  %365 = fadd float %364, 0x3FF0000020000000
+  %366 = fsub float -1.000000e+00, %364
+  %367 = fadd float %365, %366
+  %368 = fcmp oeq float %367, 0.000000e+00
+  %369 = fcmp oeq float %367, 0x3E80000000000000
+  %370 = or i1 %368, %369
+  br i1 %370, label %404, label %388
+
+.preheader.i.i:                                   ; preds = %342, %.preheader.i.i
+  %371 = phi i64 [ %386, %.preheader.i.i ], [ %351, %342 ]
+  %372 = phi i64 [ %385, %.preheader.i.i ], [ %348, %342 ]
+  %373 = phi i64 [ %383, %.preheader.i.i ], [ %345, %342 ]
+  %374 = shl i64 %372, 1
+  %375 = and i64 %350, %371
+  %376 = icmp ne i64 %375, 0
+  %377 = zext i1 %376 to i64
+  %378 = or disjoint i64 %374, %377
+  %379 = shl i64 %373, 1
+  %380 = add i64 %379, %371
+  %381 = icmp ult i64 %378, %380
+  %382 = select i1 %381, i64 0, i64 %371
+  %383 = add i64 %382, %373
+  %384 = select i1 %381, i64 0, i64 %380
+  %385 = sub nuw i64 %378, %384
+  %386 = lshr i64 %371, 1
+  %387 = icmp eq i64 %386, 0
+  br i1 %387, label %.loopexit.i.i, label %.preheader.i.i, !llvm.loop !270
+
+388:                                              ; preds = %.loopexit.i.i
+  %389 = fadd float %364, 2.000000e+00
+  %390 = fcmp oeq float %389, 2.000000e+00
+  br i1 %390, label %391, label %398
+
+391:                                              ; preds = %388
+  br i1 %356, label %404, label %392
+
+392:                                              ; preds = %391
+  %393 = or i64 %354, %357
+  %394 = icmp ne i64 %393, 0
+  %395 = select i1 %394, i1 true, i1 %344
+  %396 = zext i1 %395 to i64
+  %397 = add nuw nsw i64 %363, %396
+  br label %404
+
+398:                                              ; preds = %388
+  %399 = or i64 %354, %355
+  %400 = icmp ne i64 %399, 0
+  %401 = select i1 %400, i1 true, i1 %344
+  %402 = zext i1 %401 to i64
+  %403 = add nuw nsw i64 %363, %402
+  br label %404
+
+404:                                              ; preds = %398, %392, %391, %.loopexit.i.i
+  %405 = phi double [ 0x7FF0000000000000, %392 ], [ 0x7FF0000000000000, %391 ], [ 0x7FEFFFFFFFFFFFFF, %.loopexit.i.i ], [ 0x7FF0000000000000, %398 ]
+  %406 = phi i64 [ %397, %392 ], [ %363, %391 ], [ %363, %.loopexit.i.i ], [ %403, %398 ]
+  %407 = icmp samesign ugt i64 %406, 4503599627370495
+  br i1 %407, label %408, label %412
+
+408:                                              ; preds = %404
+  %409 = add nsw i64 %406, -4503599627370496
+  %410 = add nuw nsw i64 %362, 1
+  %411 = icmp ugt i64 %362, 2045
+  br i1 %411, label %_ZN19bucle_libm_rt_hypot5hypotEdd.exit, label %412
+
+412:                                              ; preds = %408, %404
+  %413 = phi i64 [ %409, %408 ], [ %406, %404 ]
+  %414 = phi i64 [ %410, %408 ], [ %362, %404 ]
+  %415 = shl i64 %414, 52
+  %416 = or i64 %415, %413
+  %417 = bitcast i64 %416 to double
+  br label %_ZN19bucle_libm_rt_hypot5hypotEdd.exit
+
+_ZN19bucle_libm_rt_hypot5hypotEdd.exit:           ; preds = %20, %25, %30, %49, %314, %408, %412
+  %418 = phi double [ %417, %412 ], [ 0x7FF8000000000000, %20 ], [ %35, %30 ], [ %50, %49 ], [ 0x7FF8000000000000, %25 ], [ %322, %314 ], [ %405, %408 ]
+  ret double %418
+}
+
+; Function Attrs: mustprogress nofree noinline norecurse nounwind memory(readwrite, target_mem0: none, target_mem1: none) uwtable
+define dso_local double @bucle_libm_sinh(double noundef %0) local_unnamed_addr #34 {
+  %2 = tail call double @llvm.fabs.f64(double %0)
+  %3 = fcmp olt double %2, 0x3E50000000000000
+  br i1 %3, label %20, label %4
+
+4:                                                ; preds = %1
+  %5 = fcmp olt double %2, 7.090000e+02
+  br i1 %5, label %6, label %12
+
+6:                                                ; preds = %4
+  %7 = tail call fastcc noundef double @_ZN13bucle_libm_rt4mathL5expm1Ed(double noundef %2)
+  %8 = fadd double %7, 1.000000e+00
+  %9 = fdiv double %7, %8
+  %10 = fadd double %7, %9
+  %11 = fmul double %10, 5.000000e-01
+  br label %17
+
+12:                                               ; preds = %4
+  %13 = fmul double %2, 5.000000e-01
+  %14 = tail call fastcc noundef double @_ZN13bucle_libm_rt4mathL3expEd(double noundef %13)
+  %15 = fmul double %14, 5.000000e-01
+  %16 = fmul double %14, %15
+  br label %17
+
+17:                                               ; preds = %12, %6
+  %18 = phi double [ %11, %6 ], [ %16, %12 ]
+  %19 = tail call double @llvm.copysign.f64(double %18, double %0)
+  br label %20
+
+20:                                               ; preds = %1, %17
+  %21 = phi double [ %19, %17 ], [ %0, %1 ]
+  ret double %21
+}
+
+; Function Attrs: mustprogress nofree noinline norecurse nounwind memory(readwrite, target_mem0: none, target_mem1: none) uwtable
+define dso_local noundef double @bucle_libm_cosh(double noundef %0) local_unnamed_addr #34 {
+  %2 = tail call double @llvm.fabs.f64(double %0)
+  %3 = fcmp olt double %2, 1.000000e+00
+  br i1 %3, label %4, label %11
+
+4:                                                ; preds = %1
+  %5 = tail call fastcc noundef double @_ZN13bucle_libm_rt4mathL5expm1Ed(double noundef %2)
+  %6 = fmul double %5, %5
+  %7 = fadd double %5, 1.000000e+00
+  %8 = fmul double %7, 2.000000e+00
+  %9 = fdiv double %6, %8
+  %10 = fadd double %9, 1.000000e+00
+  br label %23
+
+11:                                               ; preds = %1
+  %12 = fcmp olt double %2, 7.090000e+02
+  br i1 %12, label %13, label %18
+
+13:                                               ; preds = %11
+  %14 = tail call fastcc noundef double @_ZN13bucle_libm_rt4mathL3expEd(double noundef %2)
+  %15 = fmul double %14, 5.000000e-01
+  %16 = fdiv double 5.000000e-01, %14
+  %17 = fadd double %15, %16
+  br label %23
+
+18:                                               ; preds = %11
+  %19 = fmul double %2, 5.000000e-01
+  %20 = tail call fastcc noundef double @_ZN13bucle_libm_rt4mathL3expEd(double noundef %19)
+  %21 = fmul double %20, 5.000000e-01
+  %22 = fmul double %20, %21
+  br label %23
+
+23:                                               ; preds = %18, %13, %4
+  %24 = phi double [ %10, %4 ], [ %17, %13 ], [ %22, %18 ]
+  ret double %24
+}
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @puts(ptr noundef readonly captures(none)) local_unnamed_addr #26
+declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #39
 
-; Function Attrs: nocallback nofree nosync nounwind willreturn memory(argmem: readwrite)
-declare void @llvm.lifetime.start.p0(ptr captures(none)) #27
-
-; Function Attrs: nocallback nofree nosync nounwind willreturn memory(argmem: readwrite)
-declare void @llvm.lifetime.end.p0(ptr captures(none)) #27
+; Function Attrs: nofree nounwind
+declare noundef i32 @puts(ptr noundef readonly captures(none)) local_unnamed_addr #39
 
 attributes #0 = { uwtable }
 attributes #1 = { nofree nounwind uwtable }
@@ -2516,26 +7352,38 @@ attributes #14 = { mustprogress nofree norecurse nounwind willreturn memory(read
 attributes #15 = { mustprogress nocallback nofree nounwind willreturn memory(argmem: read) "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #16 = { mustprogress nocallback nofree nosync nounwind willreturn memory(inaccessiblemem: write) }
 attributes #17 = { mustprogress nounwind willreturn allockind("realloc") allocsize(1) memory(argmem: readwrite, inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #18 = { nounwind uwtable "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #19 = { mustprogress nofree nounwind willreturn memory(readwrite, argmem: none, target_mem0: none, target_mem1: none) uwtable "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #20 = { mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #21 = { cold nofree noreturn nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #22 = { mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #23 = { mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #24 = { cold noinline nounwind optsize uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #25 = { nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #26 = { nofree nounwind }
-attributes #27 = { nocallback nofree nosync nounwind willreturn memory(argmem: readwrite) }
-attributes #28 = { nounwind }
-attributes #29 = { cold }
-attributes #30 = { allocsize(0) }
-attributes #31 = { cold noreturn nounwind }
-attributes #32 = { allocsize(1) }
+attributes #18 = { mustprogress nocallback nofree nosync nounwind willreturn memory(argmem: readwrite) }
+attributes #19 = { nounwind uwtable "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #20 = { mustprogress nofree nounwind willreturn memory(readwrite, argmem: none, target_mem0: none, target_mem1: none) uwtable "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #21 = { mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #22 = { cold nofree noreturn nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #23 = { mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #24 = { mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #25 = { cold noinline nounwind optsize uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #26 = { nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #27 = { mustprogress nofree noinline norecurse nounwind memory(read, inaccessiblemem: readwrite, target_mem0: none, target_mem1: none) uwtable "min-legal-vector-width"="128" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #28 = { inlinehint mustprogress nofree norecurse nosync nounwind willreturn memory(read, argmem: readwrite, inaccessiblemem: write, target_mem0: none, target_mem1: none) uwtable "min-legal-vector-width"="128" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #29 = { inlinehint mustprogress nofree norecurse nosync nounwind willreturn memory(read, argmem: readwrite, inaccessiblemem: write, target_mem0: none, target_mem1: none) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #30 = { inlinehint mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: readwrite) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #31 = { inlinehint mustprogress nofree norecurse nounwind memory(argmem: readwrite, inaccessiblemem: readwrite) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #32 = { mustprogress nocallback nofree nosync nounwind speculatable willreturn memory(none) }
+attributes #33 = { mustprogress nofree noinline norecurse nosync nounwind willreturn memory(none) uwtable "min-legal-vector-width"="128" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #34 = { mustprogress nofree noinline norecurse nounwind memory(readwrite, target_mem0: none, target_mem1: none) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #35 = { inlinehint mustprogress nofree norecurse nounwind memory(readwrite, argmem: read, target_mem0: none, target_mem1: none) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #36 = { mustprogress nocallback nofree nosync nounwind willreturn memory(inaccessiblemem: readwrite) }
+attributes #37 = { mustprogress nofree noinline norecurse nounwind memory(read, inaccessiblemem: readwrite, target_mem0: none, target_mem1: none) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #38 = { mustprogress nofree noinline norecurse nounwind memory(readwrite, argmem: none, target_mem0: none, target_mem1: none) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #39 = { nofree nounwind }
+attributes #40 = { nounwind }
+attributes #41 = { cold }
+attributes #42 = { allocsize(0) }
+attributes #43 = { cold noreturn nounwind }
+attributes #44 = { allocsize(1) }
 
-!llvm.dbg.cu = !{!0, !2, !4, !6, !8, !10}
-!llvm.ident = !{!12}
-!llvm.errno.tbaa = !{!13}
-!llvm.module.flags = !{!17, !18, !19, !20, !21}
+!llvm.dbg.cu = !{!0, !2, !4, !6, !8, !10, !12, !14, !16, !18, !20, !22, !24}
+!llvm.ident = !{!26}
+!llvm.errno.tbaa = !{!27, !31}
+!llvm.module.flags = !{!35, !36, !37, !38, !39}
 
 !0 = distinct !DICompileUnit(language: DW_LANG_C11, file: !1, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
 !1 = !DIFile(filename: "languages/buchar/runtime\\buchar_rt.c", directory: ".")
@@ -2549,53 +7397,262 @@ attributes #32 = { allocsize(1) }
 !9 = !DIFile(filename: "languages/buchar/runtime\\buchar_variant_rt.c", directory: ".")
 !10 = distinct !DICompileUnit(language: DW_LANG_C11, file: !11, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
 !11 = !DIFile(filename: "languages/buchar/runtime\\buchar_complex_rt.c", directory: ".")
-!12 = !{!"clang version 22.1.8"}
-!13 = !{!14, !14, i64 0}
-!14 = !{!"int", !15, i64 0}
-!15 = !{!"omnipotent char", !16, i64 0}
-!16 = !{!"Simple C/C++ TBAA"}
-!17 = !{i32 2, !"Debug Info Version", i32 3}
-!18 = !{i32 1, !"wchar_size", i32 2}
-!19 = !{i32 8, !"PIC Level", i32 2}
-!20 = !{i32 7, !"uwtable", i32 2}
-!21 = !{i32 1, !"MaxTLSAlign", i32 65536}
-!22 = !{!23, !23, i64 0}
-!23 = !{!"any pointer", !15, i64 0}
-!24 = !{!25, !25, i64 0}
-!25 = !{!"_BitInt(64)", !15, i64 0}
-!26 = !{!27, !27, i64 0}
-!27 = !{!"double", !15, i64 0}
-!28 = !{!29, !25, i64 8}
-!29 = !{!"BucharList", !23, i64 0, !25, i64 8, !25, i64 16, !25, i64 24, !23, i64 32}
-!30 = !{!29, !25, i64 16}
-!31 = !{!29, !23, i64 0}
-!32 = !{!29, !25, i64 24}
-!33 = !{!34, !34, i64 0}
-!34 = !{!"long long", !15, i64 0}
-!35 = !{!36, !37, i64 16}
-!36 = !{!"BucleString", !34, i64 0, !34, i64 8, !37, i64 16}
-!37 = !{!"p1 omnipotent char", !23, i64 0}
-!38 = !{!36, !34, i64 8}
-!39 = !{!15, !15, i64 0}
-!40 = !{!36, !34, i64 0}
-!41 = distinct !{!41, !42, !43, !44, !45}
-!42 = !{!"llvm.loop.mustprogress"}
-!43 = !{!"llvm.loop.vectorize.width", i32 1}
-!44 = !{!"llvm.loop.interleave.count", i32 1}
-!45 = !{!"llvm.loop.unroll.runtime.disable"}
-!46 = distinct !{!46, !47, !43, !44}
-!47 = !{!"llvm.loop.unroll.disable"}
-!48 = !{!29, !23, i64 32}
-!49 = distinct !{!49, !42, !43, !44, !45}
-!50 = distinct !{!50, !42, !51, !43, !44, !45}
-!51 = !{!"llvm.loop.peeled.count", i32 1}
-!52 = distinct !{!52, !42, !53, !45}
-!53 = !{!"llvm.loop.isvectorized", i32 1}
-!54 = distinct !{!54, !42, !45, !53}
-!55 = distinct !{!55, !42, !43, !44, !45}
-!56 = distinct !{!56, !47, !43, !44}
-!57 = distinct !{!57, !42, !43, !44, !45}
-!58 = distinct !{!58, !47, !43, !44}
-!59 = distinct !{!59, !42, !43, !44, !45}
-!60 = !{!61, !34, i64 0}
-!61 = !{!"BucharVariant", !34, i64 0, !15, i64 8}
+!12 = distinct !DICompileUnit(language: DW_LANG_C_plus_plus_14, file: !13, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
+!13 = !DIFile(filename: "src/compiler/backend/runtime/fragments\\bucle_libm_rt.cpp", directory: ".")
+!14 = distinct !DICompileUnit(language: DW_LANG_C_plus_plus_14, file: !15, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
+!15 = !DIFile(filename: "third_party/llvm-libc/src/math/generic\\hypot.cpp", directory: ".")
+!16 = distinct !DICompileUnit(language: DW_LANG_C_plus_plus_14, file: !17, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
+!17 = !DIFile(filename: "third_party/llvm-libc/src/math/generic\\log10.cpp", directory: ".")
+!18 = distinct !DICompileUnit(language: DW_LANG_C_plus_plus_14, file: !19, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
+!19 = !DIFile(filename: "third_party/llvm-libc/src/math/generic\\log1p.cpp", directory: ".")
+!20 = distinct !DICompileUnit(language: DW_LANG_C_plus_plus_14, file: !21, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
+!21 = !DIFile(filename: "third_party/llvm-libc/src/math/generic\\log2.cpp", directory: ".")
+!22 = distinct !DICompileUnit(language: DW_LANG_C_plus_plus_14, file: !23, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
+!23 = !DIFile(filename: "third_party/llvm-libc/src/math/generic\\pow.cpp", directory: ".")
+!24 = distinct !DICompileUnit(language: DW_LANG_C_plus_plus_14, file: !25, producer: "clang version 22.1.8", isOptimized: true, runtimeVersion: 0, emissionKind: NoDebug, splitDebugInlining: false, nameTableKind: None)
+!25 = !DIFile(filename: "third_party/llvm-libc/src/math/generic\\tan.cpp", directory: ".")
+!26 = !{!"clang version 22.1.8"}
+!27 = !{!28, !28, i64 0}
+!28 = !{!"int", !29, i64 0}
+!29 = !{!"omnipotent char", !30, i64 0}
+!30 = !{!"Simple C/C++ TBAA"}
+!31 = !{!32, !32, i64 0}
+!32 = !{!"int", !33, i64 0}
+!33 = !{!"omnipotent char", !34, i64 0}
+!34 = !{!"Simple C++ TBAA"}
+!35 = !{i32 2, !"Debug Info Version", i32 3}
+!36 = !{i32 1, !"wchar_size", i32 2}
+!37 = !{i32 8, !"PIC Level", i32 2}
+!38 = !{i32 7, !"uwtable", i32 2}
+!39 = !{i32 1, !"MaxTLSAlign", i32 65536}
+!40 = !{!41, !41, i64 0}
+!41 = !{!"any pointer", !29, i64 0}
+!42 = !{!43, !43, i64 0}
+!43 = !{!"_BitInt(64)", !29, i64 0}
+!44 = !{!45, !45, i64 0}
+!45 = !{!"double", !29, i64 0}
+!46 = !{!47, !43, i64 8}
+!47 = !{!"BucharList", !41, i64 0, !43, i64 8, !43, i64 16, !43, i64 24, !41, i64 32}
+!48 = !{!47, !43, i64 16}
+!49 = !{!47, !41, i64 0}
+!50 = !{!47, !43, i64 24}
+!51 = !{!52, !52, i64 0}
+!52 = !{!"long long", !29, i64 0}
+!53 = !{!54, !55, i64 16}
+!54 = !{!"BucleString", !52, i64 0, !52, i64 8, !55, i64 16}
+!55 = !{!"p1 omnipotent char", !41, i64 0}
+!56 = !{!54, !52, i64 8}
+!57 = !{!29, !29, i64 0}
+!58 = !{!54, !52, i64 0}
+!59 = distinct !{!59, !60, !61, !62, !63}
+!60 = !{!"llvm.loop.mustprogress"}
+!61 = !{!"llvm.loop.vectorize.width", i32 1}
+!62 = !{!"llvm.loop.interleave.count", i32 1}
+!63 = !{!"llvm.loop.unroll.runtime.disable"}
+!64 = distinct !{!64, !65, !61, !62}
+!65 = !{!"llvm.loop.unroll.disable"}
+!66 = !{!47, !41, i64 32}
+!67 = distinct !{!67, !60, !61, !62, !63}
+!68 = distinct !{!68, !60, !69, !61, !62, !63}
+!69 = !{!"llvm.loop.peeled.count", i32 1}
+!70 = distinct !{!70, !60, !71, !63}
+!71 = !{!"llvm.loop.isvectorized", i32 1}
+!72 = distinct !{!72, !60, !63, !71}
+!73 = distinct !{!73, !60, !61, !62, !63}
+!74 = distinct !{!74, !65, !61, !62}
+!75 = distinct !{!75, !60, !61, !62, !63}
+!76 = distinct !{!76, !65, !61, !62}
+!77 = distinct !{!77, !60, !61, !62, !63}
+!78 = !{!79, !52, i64 0}
+!79 = !{!"BucharVariant", !52, i64 0, !29, i64 8}
+!80 = !{!81, !32, i64 0}
+!81 = !{!"_ZTSN13bucle_libm_rt4math31range_reduction_double_internal19LargeRangeReductionE", !32, i64 0, !82, i64 8, !82, i64 16, !82, i64 24, !83, i64 32}
+!82 = !{!"double", !33, i64 0}
+!83 = !{!"_ZTSN13bucle_libm_rt10NumberPairIdEE", !82, i64 0, !82, i64 8}
+!84 = !{!81, !82, i64 8}
+!85 = !{!82, !82, i64 0}
+!86 = !{!81, !82, i64 16}
+!87 = !{!81, !82, i64 24}
+!88 = !{!89, !89, i64 0}
+!89 = !{!"bool", !33, i64 0}
+!90 = !{i64 0, i64 1, !88, i64 4, i64 4, !31, i64 8, i64 16, !91}
+!91 = !{!33, !33, i64 0}
+!92 = !{!93}
+!93 = distinct !{!93, !94, !"_ZZN13bucle_libm_rt4mathL3sinEdENKUljE_clEj: argument 0"}
+!94 = distinct !{!94, !"_ZZN13bucle_libm_rt4mathL3sinEdENKUljE_clEj"}
+!95 = !{!96}
+!96 = distinct !{!96, !97, !"_ZZN13bucle_libm_rt4mathL3sinEdENKUljE_clEj: argument 0"}
+!97 = distinct !{!97, !"_ZZN13bucle_libm_rt4mathL3sinEdENKUljE_clEj"}
+!98 = !{!99, !32, i64 4}
+!99 = !{!"_ZTSN13bucle_libm_rt6fputil11DyadicFloatILy128EEE", !100, i64 0, !32, i64 4, !101, i64 8}
+!100 = !{!"_ZTSN13bucle_libm_rt4SignE", !89, i64 0}
+!101 = !{!"_ZTSN13bucle_libm_rt6BigIntILy128ELb0EyEE", !102, i64 0}
+!102 = !{!"_ZTSN13bucle_libm_rt3cpp5arrayIyLy2EEE", !33, i64 0}
+!103 = !{!81, !82, i64 32}
+!104 = !{!81, !82, i64 40}
+!105 = !{!106, !106, i64 0}
+!106 = !{!"long long", !33, i64 0}
+!107 = !{!108}
+!108 = distinct !{!108, !109, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_: argument 0"}
+!109 = distinct !{!109, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_"}
+!110 = !{!111, !108}
+!111 = distinct !{!111, !112, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_: argument 0"}
+!112 = distinct !{!112, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_"}
+!113 = !{!114, !111, !108}
+!114 = distinct !{!114, !115, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_: argument 0"}
+!115 = distinct !{!115, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_"}
+!116 = !{!117, !114, !111, !108}
+!117 = distinct !{!117, !118, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_: argument 0"}
+!118 = distinct !{!118, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_"}
+!119 = !{!120, !117, !114, !111, !108}
+!120 = distinct !{!120, !121, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_: argument 0"}
+!121 = distinct !{!121, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_"}
+!122 = !{!123, !120, !117, !114, !111, !108}
+!123 = distinct !{!123, !124, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_: argument 0"}
+!124 = distinct !{!124, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_"}
+!125 = !{!126, !117, !114, !111, !108}
+!126 = distinct !{!126, !127, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_: argument 0"}
+!127 = distinct !{!127, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_"}
+!128 = !{!129, !114, !111, !108}
+!129 = distinct !{!129, !130, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_: argument 0"}
+!130 = distinct !{!130, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_"}
+!131 = !{!132, !111, !108}
+!132 = distinct !{!132, !133, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_: argument 0"}
+!133 = distinct !{!133, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_"}
+!134 = !{!135, !108}
+!135 = distinct !{!135, !136, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_: argument 0"}
+!136 = distinct !{!136, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_"}
+!137 = !{!138}
+!138 = distinct !{!138, !139, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_: argument 0"}
+!139 = distinct !{!139, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_"}
+!140 = !{i64 0, i64 16, !91}
+!141 = !{!142}
+!142 = distinct !{!142, !143, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE1ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y: argument 0"}
+!143 = distinct !{!143, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE1ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y"}
+!144 = !{!145}
+!145 = distinct !{!145, !146, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE1ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y: argument 0"}
+!146 = distinct !{!146, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE1ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y"}
+!147 = !{!148}
+!148 = distinct !{!148, !149, !"_ZNK13bucle_libm_rt6BigIntILy128ELb0EyEmiERKS1_: argument 0"}
+!149 = distinct !{!149, !"_ZNK13bucle_libm_rt6BigIntILy128ELb0EyEmiERKS1_"}
+!150 = distinct !{!150, !60}
+!151 = !{!152}
+!152 = distinct !{!152, !153, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y: argument 0"}
+!153 = distinct !{!153, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y"}
+!154 = !{!155}
+!155 = distinct !{!155, !156, !"_ZNK13bucle_libm_rt6BigIntILy128ELb0EyErsEy: argument 0"}
+!156 = distinct !{!156, !"_ZNK13bucle_libm_rt6BigIntILy128ELb0EyErsEy"}
+!157 = !{!158, !155}
+!158 = distinct !{!158, !159, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE1ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y: argument 0"}
+!159 = distinct !{!159, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE1ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y"}
+!160 = !{!161}
+!161 = distinct !{!161, !162, !"_ZNK13bucle_libm_rt6BigIntILy128ELb0EyElsEy: argument 0"}
+!162 = distinct !{!162, !"_ZNK13bucle_libm_rt6BigIntILy128ELb0EyElsEy"}
+!163 = !{!164, !161}
+!164 = distinct !{!164, !165, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y: argument 0"}
+!165 = distinct !{!165, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y"}
+!166 = !{!167}
+!167 = distinct !{!167, !168, !"_ZZN13bucle_libm_rt4mathL3cosEdENKUljE_clEj: argument 0"}
+!168 = distinct !{!168, !"_ZZN13bucle_libm_rt4mathL3cosEdENKUljE_clEj"}
+!169 = !{!170}
+!170 = distinct !{!170, !171, !"_ZZN13bucle_libm_rt4mathL3cosEdENKUljE_clEj: argument 0"}
+!171 = distinct !{!171, !"_ZZN13bucle_libm_rt4mathL3cosEdENKUljE_clEj"}
+!172 = !{!83, !82, i64 8}
+!173 = !{!174}
+!174 = distinct !{!174, !175, !"_ZN13bucle_libm_rt6fputil3addIdEENS_10NumberPairIT_EERKS4_S6_: argument 0"}
+!175 = distinct !{!175, !"_ZN13bucle_libm_rt6fputil3addIdEENS_10NumberPairIT_EERKS4_S6_"}
+!176 = !{!83, !82, i64 0}
+!177 = !{!178, !178, i64 0}
+!178 = !{!"float", !33, i64 0}
+!179 = !{!180}
+!180 = distinct !{!180, !181, !"_ZN13bucle_libm_rt12_GLOBAL__N_18exp_f128Eddii: argument 0"}
+!181 = distinct !{!181, !"_ZN13bucle_libm_rt12_GLOBAL__N_18exp_f128Eddii"}
+!182 = !{!183, !82, i64 0}
+!183 = !{!"_ZTSN13bucle_libm_rt6fputil12TripleDoubleE", !82, i64 0, !82, i64 8, !82, i64 16}
+!184 = !{!185, !187, !180}
+!185 = distinct !{!185, !186, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_: argument 0"}
+!186 = distinct !{!186, !"_ZN13bucle_libm_rt6fputilL8polyevalINS0_11DyadicFloatILy128EEEJS3_S3_S3_S3_S3_S3_S3_EEENS_3cpp9enable_ifIXgtstT_Ly8EES6_E4typeERKS6_SA_DpRKT0_"}
+!187 = distinct !{!187, !188, !"_ZN13bucle_libm_rt12_GLOBAL__N_116poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE: argument 0"}
+!188 = distinct !{!188, !"_ZN13bucle_libm_rt12_GLOBAL__N_116poly_approx_f128ERKNS_6fputil11DyadicFloatILy128EEE"}
+!189 = !{!190, !185, !187, !180}
+!190 = distinct !{!190, !191, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_: argument 0"}
+!191 = distinct !{!191, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_"}
+!192 = !{!183, !82, i64 8}
+!193 = !{!183, !82, i64 16}
+!194 = !{!195}
+!195 = distinct !{!195, !196, !"_ZN13bucle_libm_rt4math14expm1_internalL10expm1_f128Eddii: argument 0"}
+!196 = distinct !{!196, !"_ZN13bucle_libm_rt4math14expm1_internalL10expm1_f128Eddii"}
+!197 = !{!198, !200, !195}
+!198 = distinct !{!198, !199, !"_ZN13bucle_libm_rt8internal6ParserINS_6BigIntILy128ELb0EyEEE5parseILi16EEES3_PKc: argument 0"}
+!199 = distinct !{!199, !"_ZN13bucle_libm_rt8internal6ParserINS_6BigIntILy128ELb0EyEEE5parseILi16EEES3_PKc"}
+!200 = distinct !{!200, !201, !"_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc: argument 0"}
+!201 = distinct !{!201, !"_ZN13bucle_libm_rt8internal17parse_with_prefixINS_6BigIntILy128ELb0EyEEEET_PKc"}
+!202 = !{!200, !195}
+!203 = distinct !{!203, !60, !61, !62, !63}
+!204 = distinct !{!204, !60, !61, !62, !63}
+!205 = distinct !{!205, !65, !61, !62}
+!206 = distinct !{!206, !60, !61, !62, !63}
+!207 = distinct !{!207, !65, !61, !62}
+!208 = !{!209, !195}
+!209 = distinct !{!209, !210, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y: argument 0"}
+!210 = distinct !{!210, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y"}
+!211 = !{!212, !195}
+!212 = distinct !{!212, !213, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_: argument 0"}
+!213 = distinct !{!213, !"_ZN13bucle_libm_rt6fputil12multiply_addILy128EEENS0_11DyadicFloatIXT_EEERKS3_S5_S5_"}
+!214 = !{!215}
+!215 = distinct !{!215, !216, !"_ZN13bucle_libm_rt4math28log_range_reduction_internal19log_range_reductionEdRKNS1_5LogRRERNS_6fputil11DyadicFloatILy128EEE: argument 0"}
+!216 = distinct !{!216, !"_ZN13bucle_libm_rt4math28log_range_reduction_internal19log_range_reductionEdRKNS1_5LogRRERNS_6fputil11DyadicFloatILy128EEE"}
+!217 = !{!218, !220, !215}
+!218 = distinct !{!218, !219, !"_ZNK13bucle_libm_rt6BigIntILy128ELb1EyE7ful_mulILy128EEEDaRKNS0_IXT_ELb1EyEE: argument 0"}
+!219 = distinct !{!219, !"_ZNK13bucle_libm_rt6BigIntILy128ELb1EyE7ful_mulILy128EEEDaRKNS0_IXT_ELb1EyEE"}
+!220 = distinct !{!220, !221, !"_ZNK13bucle_libm_rt6BigIntILy128ELb1EyEmlERKS1_: argument 0"}
+!221 = distinct !{!221, !"_ZNK13bucle_libm_rt6BigIntILy128ELb1EyEmlERKS1_"}
+!222 = distinct !{!222, !60, !61, !62, !63}
+!223 = !{!220, !215}
+!224 = !{!225}
+!225 = distinct !{!225, !226, !"_ZNK13bucle_libm_rt6BigIntILy128ELb1EyEplERKS1_: argument 0"}
+!226 = distinct !{!226, !"_ZNK13bucle_libm_rt6BigIntILy128ELb1EyEplERKS1_"}
+!227 = !{!228, !230, !215}
+!228 = distinct !{!228, !229, !"_ZNK13bucle_libm_rt6BigIntILy128ELb1EyE7ful_mulILy128EEEDaRKNS0_IXT_ELb1EyEE: argument 0"}
+!229 = distinct !{!229, !"_ZNK13bucle_libm_rt6BigIntILy128ELb1EyE7ful_mulILy128EEEDaRKNS0_IXT_ELb1EyEE"}
+!230 = distinct !{!230, !231, !"_ZNK13bucle_libm_rt6BigIntILy128ELb1EyEmlERKS1_: argument 0"}
+!231 = distinct !{!231, !"_ZNK13bucle_libm_rt6BigIntILy128ELb1EyEmlERKS1_"}
+!232 = distinct !{!232, !60, !61, !62, !63}
+!233 = !{!230, !215}
+!234 = !{!235, !215}
+!235 = distinct !{!235, !236, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y: argument 0"}
+!236 = distinct !{!236, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y"}
+!237 = !{!238, !215}
+!238 = distinct !{!238, !239, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y: argument 0"}
+!239 = distinct !{!239, !"_ZN13bucle_libm_rt9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y"}
+!240 = !{!241, !243}
+!241 = distinct !{!241, !242, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyE7ful_mulILy128EEEDaRKNS0_IXT_ELb0EyEE: argument 0"}
+!242 = distinct !{!242, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyE7ful_mulILy128EEEDaRKNS0_IXT_ELb0EyEE"}
+!243 = distinct !{!243, !244, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyEmlERKS1_: argument 0"}
+!244 = distinct !{!244, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyEmlERKS1_"}
+!245 = distinct !{!245, !60, !61, !62, !63}
+!246 = !{!243}
+!247 = !{!248, !250}
+!248 = distinct !{!248, !249, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyE7ful_mulILy128EEEDaRKNS0_IXT_ELb0EyEE: argument 0"}
+!249 = distinct !{!249, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyE7ful_mulILy128EEEDaRKNS0_IXT_ELb0EyEE"}
+!250 = distinct !{!250, !251, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyEmlERKS1_: argument 0"}
+!251 = distinct !{!251, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyEmlERKS1_"}
+!252 = distinct !{!252, !60, !61, !62, !63}
+!253 = !{!250}
+!254 = !{!255}
+!255 = distinct !{!255, !256, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyElsEy: argument 0"}
+!256 = distinct !{!256, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyElsEy"}
+!257 = !{!258, !255}
+!258 = distinct !{!258, !259, !"_ZN19bucle_libm_rt_hypot9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y: argument 0"}
+!259 = distinct !{!259, !"_ZN19bucle_libm_rt_hypot9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y"}
+!260 = !{!261}
+!261 = distinct !{!261, !262, !"_ZN19bucle_libm_rt_hypot9multiword5shiftILNS0_9DirectionE1ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y: argument 0"}
+!262 = distinct !{!262, !"_ZN19bucle_libm_rt_hypot9multiword5shiftILNS0_9DirectionE1ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y"}
+!263 = !{!264}
+!264 = distinct !{!264, !265, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyElsEy: argument 0"}
+!265 = distinct !{!265, !"_ZNK19bucle_libm_rt_hypot6BigIntILy128ELb0EyElsEy"}
+!266 = !{!267, !264}
+!267 = distinct !{!267, !268, !"_ZN19bucle_libm_rt_hypot9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y: argument 0"}
+!268 = distinct !{!268, !"_ZN19bucle_libm_rt_hypot9multiword5shiftILNS0_9DirectionE0ELb0EyLy2EEENS_3cpp5arrayIT1_XT2_EEES6_y"}
+!269 = distinct !{!269, !60}
+!270 = distinct !{!270, !60, !61, !62, !63}

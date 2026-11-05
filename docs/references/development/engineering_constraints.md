@@ -115,6 +115,21 @@ transcendental constant. A `bucle_libm` translation unit includes no C++
 library header: an inline function it shared with the generic-x86-64 rest of the
 compiler would be one ODR definition the linker could take from the v3 copy.
 
+**The backend folds a libm call on constants itself, and only by name.**
+`LibmFoldPass` (`src/compiler/backend/llvm/libm_fold.cpp`, `BUCLE/LIBM-FOLD`)
+replaces a `bucle_libm_*` call whose arguments are all constants with
+`bucle::runtime::libm`'s value, at every pipeline above `-O 0`: emission, JIT
+and LTO pre-link. It sees only what reaches it as such a call, which takes two
+rules. The entry-point declarations in `bucle_rt_platform.h` are `const`, which
+is what lets LLVM merge repeated calls; it cannot infer that itself, because
+LLVM libc reads the rounding mode through a volatile. The entry-point
+definitions in `bucle_libm_rt.cpp` are `noinline`, because an inlined wrapper
+(`exp`, `sinh`) leaves calls to LLVM libc's internals, which carry neither the
+claim nor a name the pass knows. A new entry point therefore takes both
+attributes and a row in the pass's table. The pass folds nothing on a host
+without AVX2 and FMA, leaving the call to the program; the language-level fold
+sites that call `bucle::runtime::libm` have no such guard.
+
 **A slice that adds a runtime symbol must touch three hand-maintained places.**
 The fragment's `provides` vector in the owning `*_runtime.cpp` - an omission
 builds and links cleanly and fails only when a program calls the builtin, as a

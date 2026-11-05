@@ -18,8 +18,11 @@
 #
 # The .ll golden is the observation that matters here; the printed value is
 # only there to show the folded program still computes the same answer.
+#
+# BUCLE/LIBM-FOLD: x is read from stdin. On a literal the backend folds every
+# call to a constant (t1382), and a golden with no call left shows no merge.
 def trig(x: float) -> float:
   return sin(x)*cos(x) + sin(x)*cos(x)*sin(x)*cos(x);
 ::
 
-print(trig(0.7));
+print(trig(float(input())));
