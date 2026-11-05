@@ -105,7 +105,7 @@ facts:
     n27 pascalli::IdentifierASTNode -> t3
     n29 pascalli::ProcedureCallStatementASTNode -> t1
     n30 pascalli::IdentifierASTNode -> t0
-    n32 pascalli::IdentifierASTNode -> t13
+    n32 pascalli::IdentifierASTNode -> t3
   valueCategory:
     n1 pascalli::IdentifierASTNode -> Invalid
     n3 pascalli::FunctionDeclarationASTNode -> RValue

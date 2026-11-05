@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\func_value_var_argument_error\main.pas:28:8: error: argument 1 must be a variable ('var' parameter)
+  Grow(g)
+-------^

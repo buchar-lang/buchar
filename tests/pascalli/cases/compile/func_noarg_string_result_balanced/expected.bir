@@ -78,19 +78,40 @@ module bucle-module {
       call void @write_newline()
       arc.release(%69)
       arc.release(%67)
+      %70 = load.ptr(%2)
+      %71 = op.fn() -> ptr(%70)
+      %72 = const.cstr "?"
+      %73 = const.i64 1
+      %74 = call ptr @pascal_string_from_literal(%72, %73)
+      %75 = call ptr @pascal_string_concat(%71, %74)
+      call void @write_cstr(%75)
+      %76 = const.cstr " "
+      %77 = const.i64 1
+      %78 = call ptr @pascal_string_from_literal(%76, %77)
+      call void @write_cstr(%78)
+      %79 = load.ptr(%2)
+      %80 = op.fn() -> ptr(%79)
+      %81 = call i64 @pascal_string_length(%80)
+      call void @write_i64(%81)
+      call void @write_newline()
+      arc.release(%80)
+      arc.release(%78)
+      arc.release(%75)
+      arc.release(%74)
+      arc.release(%71)
       br for.step2
     for.step2:
-      %70 = load.i64(%3)
-      %71 = const.i64 1
-      %72 = add.i64 %70, %71
-      store.i64(%3, %72)
+      %82 = load.i64(%3)
+      %83 = const.i64 1
+      %84 = add.i64 %82, %83
+      store.i64(%3, %84)
       br for.header0
     for.exit3:
-      %73 = op.ptr()
-      %74 = load.ptr(%73)
-      arc.release(%74)
-      %75 = const.i64 0
-      ret.i32 %75
+      %85 = op.ptr()
+      %86 = load.ptr(%85)
+      arc.release(%86)
+      %87 = const.i64 0
+      ret.i32 %87
   }
   func pascal_strings_init(): void {
   }

@@ -1,0 +1,18 @@
+right left
+20 40
+y x
+3 4
+left right z 15
+left 30 z 8
+right left
+20 50
+y y
+3 2
+left right z 15
+left 30 z 8
+right left
+20 60
+y z
+3 4
+left right z 15
+left 30 z 8

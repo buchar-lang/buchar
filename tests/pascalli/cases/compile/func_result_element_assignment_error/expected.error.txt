@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\func_result_element_assignment_error\main.pas:23:3: error: cannot assign to an element of the result of 'Pair'
+  Pair[1] := 'z'
+--^

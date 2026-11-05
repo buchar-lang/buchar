@@ -223,6 +223,23 @@ facts:
     n149 pascalli::StringASTNode -> s8
     n150 pascalli::SequenceItemASTNode -> s8
     n151 pascalli::IdentifierASTNode -> s8
+    n152 pascalli::SequenceItemASTNode -> s8
+    n153 pascalli::ProcedureCallStatementASTNode -> s8
+    n154 pascalli::IdentifierASTNode -> s8
+    n155 pascalli::SequenceItemASTNode -> s8
+    n156 pascalli::FunctionCallASTNode -> s8
+    n157 pascalli::IdentifierASTNode -> s8
+    n158 pascalli::SequenceItemASTNode -> s8
+    n159 pascalli::IdentifierASTNode -> s8
+    n160 pascalli::SequenceItemASTNode -> s8
+    n161 pascalli::StringASTNode -> s8
+    n162 pascalli::SequenceItemASTNode -> s8
+    n163 pascalli::StringASTNode -> s8
+    n164 pascalli::SequenceItemASTNode -> s8
+    n165 pascalli::FunctionCallASTNode -> s8
+    n166 pascalli::IdentifierASTNode -> s8
+    n167 pascalli::SequenceItemASTNode -> s8
+    n168 pascalli::IdentifierASTNode -> s8
   resolvedSymbol:
     n7 pascalli::IdentifierASTNode -> y10
     n12 pascalli::IdentifierASTNode -> y11
@@ -267,6 +284,11 @@ facts:
     n145 pascalli::IdentifierASTNode -> y19
     n147 pascalli::IdentifierASTNode -> y10
     n151 pascalli::IdentifierASTNode -> y11
+    n154 pascalli::IdentifierASTNode -> y19
+    n157 pascalli::IdentifierASTNode -> y18
+    n159 pascalli::IdentifierASTNode -> y11
+    n166 pascalli::IdentifierASTNode -> y20
+    n168 pascalli::IdentifierASTNode -> y11
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t0
     n5 pascalli::VarDeclarationItemASTNode -> t5
@@ -340,12 +362,22 @@ facts:
     n137 pascalli::ProcedureCallStatementASTNode -> t1
     n138 pascalli::IdentifierASTNode -> t14
     n141 pascalli::IdentifierASTNode -> t5
-    n142 pascalli::IdentifierASTNode -> t13
+    n142 pascalli::IdentifierASTNode -> t5
     n144 pascalli::ProcedureCallStatementASTNode -> t1
     n145 pascalli::IdentifierASTNode -> t0
     n147 pascalli::IdentifierASTNode -> t5
     n149 pascalli::StringASTNode -> t5
-    n151 pascalli::IdentifierASTNode -> t13
+    n151 pascalli::IdentifierASTNode -> t5
+    n153 pascalli::ProcedureCallStatementASTNode -> t1
+    n154 pascalli::IdentifierASTNode -> t0
+    n156 pascalli::FunctionCallASTNode -> t5
+    n157 pascalli::IdentifierASTNode -> t0
+    n159 pascalli::IdentifierASTNode -> t5
+    n161 pascalli::StringASTNode -> t5
+    n163 pascalli::StringASTNode -> t5
+    n165 pascalli::FunctionCallASTNode -> t2
+    n166 pascalli::IdentifierASTNode -> t0
+    n168 pascalli::IdentifierASTNode -> t5
   valueCategory:
     n1 pascalli::IdentifierASTNode -> Invalid
     n5 pascalli::VarDeclarationItemASTNode -> RValue
@@ -424,6 +456,16 @@ facts:
     n147 pascalli::IdentifierASTNode -> LValue
     n149 pascalli::StringASTNode -> RValue
     n151 pascalli::IdentifierASTNode -> LValue
+    n153 pascalli::ProcedureCallStatementASTNode -> RValue
+    n154 pascalli::IdentifierASTNode -> RValue
+    n156 pascalli::FunctionCallASTNode -> RValue
+    n157 pascalli::IdentifierASTNode -> RValue
+    n159 pascalli::IdentifierASTNode -> LValue
+    n161 pascalli::StringASTNode -> RValue
+    n163 pascalli::StringASTNode -> RValue
+    n165 pascalli::FunctionCallASTNode -> RValue
+    n166 pascalli::IdentifierASTNode -> RValue
+    n168 pascalli::IdentifierASTNode -> LValue
   constValue:
     n37 pascalli::StringASTNode -> String("hel")
     n39 pascalli::StringASTNode -> String("lo")
@@ -434,6 +476,8 @@ facts:
     n126 pascalli::StringASTNode -> String("!")
     n128 pascalli::StringASTNode -> String(" ")
     n149 pascalli::StringASTNode -> String(" ")
+    n161 pascalli::StringASTNode -> String("?")
+    n163 pascalli::StringASTNode -> String(" ")
   resolvedCall:
     n34 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y18 runtimeIntrinsic=false
     n51 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y18 runtimeIntrinsic=false
@@ -445,3 +489,6 @@ facts:
     n121 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y18 runtimeIntrinsic=false
     n132 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y19 runtimeIntrinsic=false
     n144 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y19 runtimeIntrinsic=false
+    n153 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y19 runtimeIntrinsic=false
+    n156 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y18 runtimeIntrinsic=false
+    n165 pascalli::FunctionCallASTNode -> builtin=Unknown callee=y20 runtimeIntrinsic=false

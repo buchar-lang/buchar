@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\func_result_index_with_arguments_error\main.pas:26:8: error: 'Nums' takes arguments, so it can be indexed only inside its own body
+  n := Nums[2];
+-------^

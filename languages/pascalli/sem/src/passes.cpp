@@ -410,11 +410,11 @@ static bool pascalli_resolve_types_process(
   }
   // rule: identifier_type_from_symbol
   if (nmatch(node, "IdentifierASTNode") && !(sem.resolvedCall.count(&node) > 0)) {
-      ::bucle::sem::ops::impl_sem_set_type_and_category_from_symbol(_s);
+      ::bucle::sem::ops::impl_sem_set_type_and_category_from_symbol(_s, "role", "variable_operand_rhs");
   }
   // rule: array_access_type
   if (nmatch(node, "ArrayAccessASTNode")) {
-      ::bucle::sem::ops::impl_sem_resolve_array_access_type(_s, "ARRAY_VAR", "role", "INDEX");
+      ::bucle::sem::ops::impl_sem_resolve_array_access_type(_s, "ARRAY_VAR", "role", "INDEX", true);
   }
   // rule: parameter_decl_type
   if (nmatch(node, "ParamDeclarationItemASTNode")) {

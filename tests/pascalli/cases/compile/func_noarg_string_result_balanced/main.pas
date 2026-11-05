@@ -9,6 +9,8 @@
 // BUCLE/ARC-FIX-1: a parameterless function's string result is a +1 the caller
 // owns, called by its name or through a function variable. Each use below -
 // bound, passed, nested, inside a routine, in a loop - releases it.
+// PASCALLI/SEM-FIX-2: the function variable is a string argument to a string
+// builtin, as the function's own name is.
 program FuncNoargStringResultBalanced;
 var
   t: string;
@@ -44,6 +46,7 @@ begin
     writeln(Twice);
     Local;
     t := g;
-    writeln(t, ' ', g)
+    writeln(t, ' ', g);
+    writeln(Concat(g, '?'), ' ', Length(g))
   end
 end.

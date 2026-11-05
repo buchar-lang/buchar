@@ -95,7 +95,12 @@ void impl_sem_set_const_literal(SemOpState& s,
 // valueField: AST field name holding the numeric value (double).
 void impl_sem_infer_number_type_and_const(SemOpState& s, const std::string& valueField);
 
-void impl_sem_set_type_and_category_from_symbol(SemOpState& s);
+// callRole: when non-empty, a variable or parameter of a parameterless function
+// type whose node's roleField reads callRole is typed as its result - a
+// language whose bare name of such a value calls it opts in here.
+void impl_sem_set_type_and_category_from_symbol(SemOpState& s,
+                                                const std::string& roleField = {},
+                                                const std::string& callRole = {});
 
 // ---- Propagation opcodes ----
 
@@ -211,10 +216,14 @@ void impl_sem_resolve_array_type_spec(SemOpState& s,
 // indexField: when non-empty, the subscript is checked - an integer index and
 // an indexable base (an array, or a string of either kind, whose element is
 // `char`) - with a located diagnostic for each violation.
+// callFunctionBase: a parameterless function, or a variable or parameter of a
+// parameterless function type, named as the base outside the function's own
+// body is called and its result indexed; the base is bound in resolvedCall.
 void impl_sem_resolve_array_access_type(SemOpState& s,
                                          const std::string& varField,
                                          const std::string& roleField,
-                                         const std::string& indexField = {});
+                                         const std::string& indexField = {},
+                                         bool callFunctionBase = false);
 
 // ---- Record type opcodes ----
 

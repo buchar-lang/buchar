@@ -1945,7 +1945,10 @@
           "steps": [
             {
               "op": "set_type_and_category_from_symbol",
-              "args": {}
+              "args": {
+                "roleField": "role",
+                "callRole": "variable_operand_rhs"
+              }
             }
           ],
           "control": "continue"
@@ -1968,7 +1971,8 @@
               "args": {
                 "arrayVarField": "ARRAY_VAR",
                 "roleField": "role",
-                "indexField": "INDEX"
+                "indexField": "INDEX",
+                "callFunctionBase": true
               }
             }
           ],

@@ -484,17 +484,22 @@ facts:
     n378 pascalli::SequenceItemASTNode -> s16
     n379 pascalli::IdentifierASTNode -> s16
     n380 pascalli::SequenceItemASTNode -> s16
-    n381 pascalli::AssignmentStatementASTNode -> s16
+    n381 pascalli::ProcedureCallStatementASTNode -> s16
     n382 pascalli::IdentifierASTNode -> s16
-    n383 pascalli::IdentifierASTNode -> s16
-    n384 pascalli::SequenceItemASTNode -> s16
-    n385 pascalli::ProcedureCallStatementASTNode -> s16
-    n386 pascalli::IdentifierASTNode -> s16
-    n387 pascalli::SequenceItemASTNode -> s16
+    n383 pascalli::SequenceItemASTNode -> s16
+    n384 pascalli::IdentifierASTNode -> s16
+    n385 pascalli::SequenceItemASTNode -> s16
+    n386 pascalli::AssignmentStatementASTNode -> s16
+    n387 pascalli::IdentifierASTNode -> s16
     n388 pascalli::IdentifierASTNode -> s16
     n389 pascalli::SequenceItemASTNode -> s16
     n390 pascalli::ProcedureCallStatementASTNode -> s16
     n391 pascalli::IdentifierASTNode -> s16
+    n392 pascalli::SequenceItemASTNode -> s16
+    n393 pascalli::IdentifierASTNode -> s16
+    n394 pascalli::SequenceItemASTNode -> s16
+    n395 pascalli::ProcedureCallStatementASTNode -> s16
+    n396 pascalli::IdentifierASTNode -> s16
   resolvedSymbol:
     n6 pascalli::IdentifierASTNode -> y10
     n16 pascalli::IdentifierASTNode -> y11
@@ -586,11 +591,13 @@ facts:
     n374 pascalli::IdentifierASTNode -> y13
     n377 pascalli::IdentifierASTNode -> y24
     n379 pascalli::IdentifierASTNode -> y11
-    n382 pascalli::IdentifierASTNode -> y11
-    n383 pascalli::IdentifierASTNode -> y23
-    n386 pascalli::IdentifierASTNode -> y24
-    n388 pascalli::IdentifierASTNode -> y11
-    n391 pascalli::IdentifierASTNode -> y26
+    n382 pascalli::IdentifierASTNode -> y24
+    n384 pascalli::IdentifierASTNode -> y13
+    n387 pascalli::IdentifierASTNode -> y11
+    n388 pascalli::IdentifierASTNode -> y23
+    n391 pascalli::IdentifierASTNode -> y24
+    n393 pascalli::IdentifierASTNode -> y11
+    n396 pascalli::IdentifierASTNode -> y26
   resolvedType:
     n1 pascalli::IdentifierASTNode -> t0
     n6 pascalli::IdentifierASTNode -> t13
@@ -801,17 +808,20 @@ facts:
     n368 pascalli::IdentifierASTNode -> t17
     n370 pascalli::IdentifierASTNode -> t13
     n373 pascalli::IdentifierASTNode -> t13
-    n374 pascalli::IdentifierASTNode -> t15
+    n374 pascalli::IdentifierASTNode -> t13
     n376 pascalli::ProcedureCallStatementASTNode -> t1
     n377 pascalli::IdentifierASTNode -> t17
     n379 pascalli::IdentifierASTNode -> t13
-    n382 pascalli::IdentifierASTNode -> t13
-    n383 pascalli::IdentifierASTNode -> t13
-    n385 pascalli::ProcedureCallStatementASTNode -> t1
-    n386 pascalli::IdentifierASTNode -> t17
+    n381 pascalli::ProcedureCallStatementASTNode -> t1
+    n382 pascalli::IdentifierASTNode -> t17
+    n384 pascalli::IdentifierASTNode -> t13
+    n387 pascalli::IdentifierASTNode -> t13
     n388 pascalli::IdentifierASTNode -> t13
     n390 pascalli::ProcedureCallStatementASTNode -> t1
-    n391 pascalli::IdentifierASTNode -> t18
+    n391 pascalli::IdentifierASTNode -> t17
+    n393 pascalli::IdentifierASTNode -> t13
+    n395 pascalli::ProcedureCallStatementASTNode -> t1
+    n396 pascalli::IdentifierASTNode -> t18
   valueCategory:
     n1 pascalli::IdentifierASTNode -> Invalid
     n6 pascalli::IdentifierASTNode -> RValue
@@ -1024,13 +1034,16 @@ facts:
     n376 pascalli::ProcedureCallStatementASTNode -> RValue
     n377 pascalli::IdentifierASTNode -> RValue
     n379 pascalli::IdentifierASTNode -> LValue
-    n382 pascalli::IdentifierASTNode -> LValue
-    n383 pascalli::IdentifierASTNode -> RValue
-    n385 pascalli::ProcedureCallStatementASTNode -> RValue
-    n386 pascalli::IdentifierASTNode -> RValue
-    n388 pascalli::IdentifierASTNode -> LValue
+    n381 pascalli::ProcedureCallStatementASTNode -> RValue
+    n382 pascalli::IdentifierASTNode -> RValue
+    n384 pascalli::IdentifierASTNode -> LValue
+    n387 pascalli::IdentifierASTNode -> LValue
+    n388 pascalli::IdentifierASTNode -> RValue
     n390 pascalli::ProcedureCallStatementASTNode -> RValue
     n391 pascalli::IdentifierASTNode -> RValue
+    n393 pascalli::IdentifierASTNode -> LValue
+    n395 pascalli::ProcedureCallStatementASTNode -> RValue
+    n396 pascalli::IdentifierASTNode -> RValue
   constValue:
     n8 pascalli::NumberASTNode -> Int(1)
     n9 pascalli::NumberASTNode -> Int(2)

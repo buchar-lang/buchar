@@ -124,6 +124,15 @@ resolved_symbol(const LoweringContext& C, const ::bucle::ast::BaseASTNode* n) {
   return it != C.S->resolvedSymbol.end() ? it->second : nullptr;
 }
 
+// The routine semantics bound a name to call where it is named rather than
+// called - a subscript base, `Pair[2]` - or null.
+static const ::bucle::sem::Symbol*
+bound_call_callee(const LoweringContext& C, const ::bucle::ast::BaseASTNode* n) {
+  if (!C.S || !n) return nullptr;
+  auto it = C.S->resolvedCall.find(n);
+  return it != C.S->resolvedCall.end() ? it->second.calleeSymbol : nullptr;
+}
+
 static ValueId slot_for(const LoweringContext& C, const ::bucle::sem::Symbol* sym) {
   if (!sym) return kNoValue;
   auto it = C.slots.find(sym);
@@ -2387,8 +2396,10 @@ void impl_load_symbol_value(LoweringContext& C,
       sym->declaredType->kind == ::bucle::sem::TypeKind::Function) {
     std::string role;
     node.getFieldStr(roleField, role);
+    // PASCALLI/SEM-FIX-2: a subscript base semantics bound as a call is called.
     if (role != addrRole && role != "func_callee" && role != "procedure_callee"
-        && role != "array_base" && role != "record_base") {
+        && (role != "array_base" || bound_call_callee(C, &node))
+        && role != "record_base") {
       ensure_slot(C, sym);
       ValueId slot = slot_for(C, sym);
       if (slot == kNoValue) return;
@@ -4594,7 +4605,13 @@ void impl_lower_array_access(LoweringContext& C,
                              const std::string& roleField,
                              long long stringIndexBase) {
   const auto* varNode = child_field(node, varField);
-  const auto* sym = varNode ? resolved_symbol(C, varNode) : nullptr;
+  // PASCALLI/SEM-FIX-2 (DG-SEM-FIX-2-A): a base semantics bound as a call -
+  // `Pair[2]` outside Pair's body, `h[2]` of a function value - was called where
+  // it was lowered, and published its result as a nested access publishes its
+  // address; the result is what is indexed. Before, the function's own slot was
+  // looked for, and a constant 0 stood for the element.
+  const auto* callee = bound_call_callee(C, varNode);
+  const auto* sym = varNode && !callee ? resolved_symbol(C, varNode) : nullptr;
 
   // PASCALLI/SEM-FIX-1B: `F[i] := v` inside F's own body subscripts the function
   // result, exactly as `F := v` assigns it whole. impl_lower_assign already knows
@@ -4612,7 +4629,10 @@ void impl_lower_array_access(LoweringContext& C,
 
   // For nested access, varNode is an inner ArrayAccessASTNode with no symbol.
   // Fall back to its semantic type.
+  const auto* calleeTy = callee ? callee->declaredType : nullptr;
   const auto* arrTy = resultVar ? C.resultType
+                    : callee    ? (calleeTy && !calleeTy->params.empty()
+                                       ? calleeTy->params.front() : nullptr)
                     : sym       ? sym->declaredType
                                 : resolved_type(C, varNode);
 
@@ -4630,7 +4650,16 @@ void impl_lower_array_access(LoweringContext& C,
       strAddr = slot_for(C, sym);
     } else if (varNode) {
       auto addrIt = C.addr.find(varNode);
-      if (addrIt != C.addr.end()) strAddr = addrIt->second;
+      if (addrIt != C.addr.end()) {
+        strAddr = addrIt->second;
+      } else if (callee && C.val.count(varNode) && C.currentFn) {
+        // A called base's string result is a handle, not a place one lives
+        // in; the kernel reads it through a slot, as it reads a variable.
+        Type* handleTy = C.B.typePtr(C.B.typeI8());
+        strAddr = C.B.alloca_ty_hoisted(
+            handleTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+        C.B.store_ty(handleTy, strAddr, C.val[varNode]);
+      }
     }
     const auto* indexNode = child_field(node, indexField);
     if (indexNode && !C.val.count(indexNode) && C.lowerExprCallback)
