@@ -1,0 +1,6 @@
+<repo>\tests\pascalli\cases\compile\array_bound_declaration_error\main.pas:12:12: error: empty array range: 5 is greater than 1
+  a: array[5..1] of integer;
+-----------^
+<repo>\tests\pascalli\cases\compile\array_bound_declaration_error\main.pas:13:12: error: array bound must be an integer constant
+  b: array[1.5..3] of integer;
+-----------^

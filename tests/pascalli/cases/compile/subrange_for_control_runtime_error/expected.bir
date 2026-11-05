@@ -1,0 +1,75 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = const.i64 12
+      store.i64(%2, %3)
+      %4 = const.i64 12
+      store.i64(%1, %4)
+      br for.header0
+    for.header0:
+      %5 = const.i64 3
+      %6 = load.i64(%1)
+      %7 = icmp.sle.i1 %6, %5
+      condbr %7, for.body1, for.exit3
+    for.body1:
+      %8 = load.i64(%1)
+      %9 = const.i64 0
+      %10 = const.i64 9
+      %11 = call i64 @bucle_range_check(%8, %9, %10)
+      %12 = const.cstr "never"
+      %13 = const.i64 5
+      %14 = call ptr @pascal_string_from_literal(%12, %13)
+      call void @write_cstr(%14)
+      call void @write_newline()
+      arc.release(%14)
+      br for.step2
+    for.step2:
+      %15 = load.i64(%1)
+      %16 = const.i64 1
+      %17 = add.i64 %15, %16
+      store.i64(%1, %17)
+      br for.header0
+    for.exit3:
+      %18 = const.i64 7
+      store.i64(%1, %18)
+      br for.header4
+    for.header4:
+      %19 = load.i64(%2)
+      %20 = load.i64(%1)
+      %21 = icmp.sle.i1 %20, %19
+      condbr %21, for.body5, for.exit7
+    for.body5:
+      %22 = load.i64(%1)
+      %23 = const.i64 0
+      %24 = const.i64 9
+      %25 = call i64 @bucle_range_check(%22, %23, %24)
+      %26 = load.i64(%1)
+      call void @write_i64(%26)
+      call void @write_newline()
+      br for.step6
+    for.step6:
+      %27 = load.i64(%1)
+      %28 = const.i64 1
+      %29 = add.i64 %27, %28
+      store.i64(%1, %29)
+      br for.header4
+    for.exit7:
+      %30 = const.i64 0
+      ret.i32 %30
+  }
+  func pascal_strings_init(): void {
+  }
+  func bucle_range_check(): i64 {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+  func write_i64(): void {
+  }
+}

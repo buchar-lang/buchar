@@ -14,8 +14,8 @@ module bucle-module {
       %8 = alloca.ptr()
       %46 = const.i64 5
       %47 = alloca.ptr(%46)
-      %100 = alloca.ptr()
       %105 = alloca.ptr()
+      %110 = alloca.ptr()
       br sm_dispatch
     sm_dispatch:
       %9 = load.i64(%1)
@@ -91,178 +91,187 @@ module bucle-module {
       %52 = const.i64 0
       %53 = cast.i64(%51)
       %54 = const.i64 1
-      %55 = sub.i64 %53, %54
-      %56 = add.i64 %52, %55
-      %57 = gep.ptr(%47, %56)
-      store.f64(%57, %49)
-      %58 = const.i64 30
-      store.i64(%1, %58)
+      %55 = const.i64 5
+      %56 = call i64 @bucle_array_index(%53, %54, %55)
+      %57 = add.i64 %52, %56
+      %58 = gep.ptr(%47, %57)
+      store.f64(%58, %49)
+      %59 = const.i64 30
+      store.i64(%1, %59)
       br sm_dispatch
     sm_line30:
-      %59 = const.f64 20
-      %60 = const.f64 2
+      %60 = const.f64 20
       %61 = const.f64 2
-      %62 = const.i64 0
-      %63 = cast.i64(%61)
-      %64 = const.i64 1
-      %65 = sub.i64 %63, %64
-      %66 = add.i64 %62, %65
-      %67 = gep.ptr(%47, %66)
-      store.f64(%67, %59)
-      %68 = const.i64 40
-      store.i64(%1, %68)
+      %62 = const.f64 2
+      %63 = const.i64 0
+      %64 = cast.i64(%62)
+      %65 = const.i64 1
+      %66 = const.i64 5
+      %67 = call i64 @bucle_array_index(%64, %65, %66)
+      %68 = add.i64 %63, %67
+      %69 = gep.ptr(%47, %68)
+      store.f64(%69, %60)
+      %70 = const.i64 40
+      store.i64(%1, %70)
       br sm_dispatch
     sm_line40:
-      %69 = const.f64 30
-      %70 = const.f64 3
-      %71 = const.f64 3
-      %72 = const.i64 0
-      %73 = cast.i64(%71)
-      %74 = const.i64 1
-      %75 = sub.i64 %73, %74
-      %76 = add.i64 %72, %75
-      %77 = gep.ptr(%47, %76)
-      store.f64(%77, %69)
-      %78 = const.i64 50
-      store.i64(%1, %78)
+      %71 = const.f64 30
+      %72 = const.f64 3
+      %73 = const.f64 3
+      %74 = const.i64 0
+      %75 = cast.i64(%73)
+      %76 = const.i64 1
+      %77 = const.i64 5
+      %78 = call i64 @bucle_array_index(%75, %76, %77)
+      %79 = add.i64 %74, %78
+      %80 = gep.ptr(%47, %79)
+      store.f64(%80, %71)
+      %81 = const.i64 50
+      store.i64(%1, %81)
       br sm_dispatch
     sm_line50:
-      %79 = const.f64 40
-      %80 = const.f64 4
-      %81 = const.f64 4
-      %82 = const.i64 0
-      %83 = cast.i64(%81)
-      %84 = const.i64 1
-      %85 = sub.i64 %83, %84
-      %86 = add.i64 %82, %85
-      %87 = gep.ptr(%47, %86)
-      store.f64(%87, %79)
-      %88 = const.i64 60
-      store.i64(%1, %88)
+      %82 = const.f64 40
+      %83 = const.f64 4
+      %84 = const.f64 4
+      %85 = const.i64 0
+      %86 = cast.i64(%84)
+      %87 = const.i64 1
+      %88 = const.i64 5
+      %89 = call i64 @bucle_array_index(%86, %87, %88)
+      %90 = add.i64 %85, %89
+      %91 = gep.ptr(%47, %90)
+      store.f64(%91, %82)
+      %92 = const.i64 60
+      store.i64(%1, %92)
       br sm_dispatch
     sm_line60:
-      %89 = const.f64 50
-      %90 = const.f64 5
-      %91 = const.f64 5
-      %92 = const.i64 0
-      %93 = cast.i64(%91)
-      %94 = const.i64 1
-      %95 = sub.i64 %93, %94
-      %96 = add.i64 %92, %95
-      %97 = gep.ptr(%47, %96)
-      store.f64(%97, %89)
-      %98 = const.i64 70
-      store.i64(%1, %98)
+      %93 = const.f64 50
+      %94 = const.f64 5
+      %95 = const.f64 5
+      %96 = const.i64 0
+      %97 = cast.i64(%95)
+      %98 = const.i64 1
+      %99 = const.i64 5
+      %100 = call i64 @bucle_array_index(%97, %98, %99)
+      %101 = add.i64 %96, %100
+      %102 = gep.ptr(%47, %101)
+      store.f64(%102, %93)
+      %103 = const.i64 70
+      store.i64(%1, %103)
       br sm_dispatch
     sm_line70:
-      %99 = const.f64 0
-      store.f64(%100, %99)
-      %101 = const.i64 80
-      store.i64(%1, %101)
+      %104 = const.f64 0
+      store.f64(%105, %104)
+      %106 = const.i64 80
+      store.i64(%1, %106)
       br sm_dispatch
     sm_line80:
-      %102 = const.f64 0
-      %103 = const.f64 3
-      %104 = const.f64 1
-      store.f64(%105, %102)
-      store.f64(%7, %103)
-      store.f64(%8, %104)
-      %106 = const.f64 0
-      %107 = fcmp.i1(%104, %106)
-      %108 = fcmp.i1(%102, %103)
-      %109 = const.f64 0
-      %110 = fcmp.i1(%104, %109)
-      %111 = fcmp.i1(%102, %103)
-      %112 = and.i64 %107, %108
-      %113 = and.i64 %110, %111
-      %114 = or.i64 %112, %113
-      condbr %114, for.skip0, for.body1
+      %107 = const.f64 0
+      %108 = const.f64 3
+      %109 = const.f64 1
+      store.f64(%110, %107)
+      store.f64(%7, %108)
+      store.f64(%8, %109)
+      %111 = const.f64 0
+      %112 = fcmp.i1(%109, %111)
+      %113 = fcmp.i1(%107, %108)
+      %114 = const.f64 0
+      %115 = fcmp.i1(%109, %114)
+      %116 = fcmp.i1(%107, %108)
+      %117 = and.i64 %112, %113
+      %118 = and.i64 %115, %116
+      %119 = or.i64 %117, %118
+      condbr %119, for.skip0, for.body1
     sm_line90:
-      %117 = load.f64(%100)
-      %118 = load.f64(%105)
-      %119 = const.f64 1
-      %120 = load.f64(%105)
-      %121 = const.f64 1
-      %122 = add.f64 %120, %121
-      %123 = load.f64(%105)
+      %122 = load.f64(%105)
+      %123 = load.f64(%110)
       %124 = const.f64 1
-      %125 = load.f64(%105)
+      %125 = load.f64(%110)
       %126 = const.f64 1
       %127 = add.f64 %125, %126
-      %128 = const.i64 0
-      %129 = cast.i64(%127)
-      %130 = const.i64 1
-      %131 = sub.i64 %129, %130
-      %132 = add.i64 %128, %131
-      %133 = gep.ptr(%47, %132)
-      %134 = load.f64(%133)
-      %135 = load.f64(%100)
-      %136 = load.f64(%105)
-      %137 = const.f64 1
-      %138 = load.f64(%105)
-      %139 = const.f64 1
-      %140 = add.f64 %138, %139
+      %128 = load.f64(%110)
+      %129 = const.f64 1
+      %130 = load.f64(%110)
+      %131 = const.f64 1
+      %132 = add.f64 %130, %131
+      %133 = const.i64 0
+      %134 = cast.i64(%132)
+      %135 = const.i64 1
+      %136 = const.i64 5
+      %137 = call i64 @bucle_array_index(%134, %135, %136)
+      %138 = add.i64 %133, %137
+      %139 = gep.ptr(%47, %138)
+      %140 = load.f64(%139)
       %141 = load.f64(%105)
-      %142 = const.f64 1
-      %143 = load.f64(%105)
-      %144 = const.f64 1
-      %145 = add.f64 %143, %144
-      %146 = const.i64 0
-      %147 = cast.i64(%145)
-      %148 = const.i64 1
-      %149 = sub.i64 %147, %148
-      %150 = add.i64 %146, %149
-      %151 = gep.ptr(%47, %150)
-      %152 = load.f64(%151)
-      %153 = add.f64 %135, %152
-      store.f64(%100, %153)
-      %154 = const.i64 100
-      store.i64(%1, %154)
+      %142 = load.f64(%110)
+      %143 = const.f64 1
+      %144 = load.f64(%110)
+      %145 = const.f64 1
+      %146 = add.f64 %144, %145
+      %147 = load.f64(%110)
+      %148 = const.f64 1
+      %149 = load.f64(%110)
+      %150 = const.f64 1
+      %151 = add.f64 %149, %150
+      %152 = const.i64 0
+      %153 = cast.i64(%151)
+      %154 = const.i64 1
+      %155 = const.i64 5
+      %156 = call i64 @bucle_array_index(%153, %154, %155)
+      %157 = add.i64 %152, %156
+      %158 = gep.ptr(%47, %157)
+      %159 = load.f64(%158)
+      %160 = add.f64 %141, %159
+      store.f64(%105, %160)
+      %161 = const.i64 100
+      store.i64(%1, %161)
       br sm_dispatch
     sm_line100:
-      %155 = load.f64(%105)
-      %156 = load.f64(%8)
-      %157 = add.f64 %155, %156
-      store.f64(%105, %157)
-      %158 = load.f64(%7)
-      %159 = const.f64 0
-      %160 = fcmp.i1(%156, %159)
-      %161 = fcmp.i1(%157, %158)
-      %162 = const.f64 0
-      %163 = fcmp.i1(%156, %162)
-      %164 = fcmp.i1(%157, %158)
-      %165 = and.i64 %160, %161
-      %166 = and.i64 %163, %164
-      %167 = or.i64 %165, %166
-      condbr %167, next.loop2, next.exit3
+      %162 = load.f64(%110)
+      %163 = load.f64(%8)
+      %164 = add.f64 %162, %163
+      store.f64(%110, %164)
+      %165 = load.f64(%7)
+      %166 = const.f64 0
+      %167 = fcmp.i1(%163, %166)
+      %168 = fcmp.i1(%164, %165)
+      %169 = const.f64 0
+      %170 = fcmp.i1(%163, %169)
+      %171 = fcmp.i1(%164, %165)
+      %172 = and.i64 %167, %168
+      %173 = and.i64 %170, %171
+      %174 = or.i64 %172, %173
+      condbr %174, next.loop2, next.exit3
     sm_line110:
-      %170 = load.f64(%100)
-      call void @bubas_print_number(%170)
+      %177 = load.f64(%105)
+      call void @bubas_print_number(%177)
       call void @bubas_print_newline()
-      %171 = const.i64 120
-      store.i64(%1, %171)
+      %178 = const.i64 120
+      store.i64(%1, %178)
       br sm_dispatch
     sm_line120:
-      %172 = const.i64 0
-      ret.i32 %172
+      %179 = const.i64 0
+      ret.i32 %179
     for.skip0:
-      %115 = const.i64 110
-      store.i64(%1, %115)
+      %120 = const.i64 110
+      store.i64(%1, %120)
       br sm_dispatch
     for.body1:
-      %116 = const.i64 90
-      store.i64(%1, %116)
+      %121 = const.i64 90
+      store.i64(%1, %121)
       br sm_dispatch
     next.loop2:
-      %168 = const.i64 90
-      store.i64(%1, %168)
+      %175 = const.i64 90
+      store.i64(%1, %175)
       br sm_dispatch
     next.exit3:
-      %169 = const.i64 110
-      store.i64(%1, %169)
+      %176 = const.i64 110
+      store.i64(%1, %176)
       br sm_dispatch
   }
   func bubas_rng_init(): void {
+  }
+  func bucle_array_index(): i64 {
   }
   func bubas_print_number(): void {
   }

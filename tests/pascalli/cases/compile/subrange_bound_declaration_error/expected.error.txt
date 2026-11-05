@@ -1,0 +1,6 @@
+<repo>\tests\pascalli\cases\compile\subrange_bound_declaration_error\main.pas:11:6: error: empty subrange: 9 is greater than 0
+  d: 9..0;
+-----^
+<repo>\tests\pascalli\cases\compile\subrange_bound_declaration_error\main.pas:12:9: error: subrange bound must be an integer constant
+  e: 0..2.5;
+--------^

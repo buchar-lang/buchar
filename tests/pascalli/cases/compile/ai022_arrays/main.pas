@@ -10,10 +10,12 @@ program Guide;
 var
   a: array[1..3] of integer;
   matrix: array[1..2] of array[0..2] of integer;
+  offsets: array[-2..2] of integer;
 // snippet-doc:end declarations
 begin
 // snippet-doc:begin statements
 a[1] := 10;
-matrix[2][1] := 7
+matrix[2][1] := 7;
+offsets[-2] := 4
 // snippet-doc:end statements
 end.

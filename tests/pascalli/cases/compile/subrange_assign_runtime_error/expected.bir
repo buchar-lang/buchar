@@ -1,0 +1,45 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = const.i64 9
+      store.i64(%2, %3)
+      %4 = load.i64(%2)
+      %5 = const.i64 0
+      %6 = const.i64 9
+      %7 = call i64 @bucle_range_check(%4, %5, %6)
+      store.i64(%1, %7)
+      %8 = load.i64(%1)
+      call void @write_i64(%8)
+      call void @write_newline()
+      %9 = load.i64(%1)
+      %10 = const.i64 1
+      %11 = add.i64 %9, %10
+      %12 = const.i64 0
+      %13 = const.i64 9
+      %14 = call i64 @bucle_range_check(%11, %12, %13)
+      store.i64(%1, %14)
+      %15 = const.cstr "unreachable"
+      %16 = const.i64 11
+      %17 = call ptr @pascal_string_from_literal(%15, %16)
+      call void @write_cstr(%17)
+      call void @write_newline()
+      arc.release(%17)
+      %18 = const.i64 0
+      ret.i32 %18
+  }
+  func pascal_strings_init(): void {
+  }
+  func bucle_range_check(): i64 {
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+}

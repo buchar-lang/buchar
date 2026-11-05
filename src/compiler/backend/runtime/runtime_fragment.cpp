@@ -439,7 +439,10 @@ void registerCoreRuntimeFragments() {
         {"bucle_arith_divide_by_zero", "bucle_arith_negative_shift",
          // BUCHAR/1-67 - an integer power by an exponent lowering could not
          // prove, signed and unsigned.
-         "bucle_arith_ipow", "bucle_arith_upow"}});
+         "bucle_arith_ipow", "bucle_arith_upow",
+         // PASCALLI/ARRAY-BOUNDS - an array index and a subrange value that
+         // semantics could not prove inside their range.
+         "bucle_array_index", "bucle_range_check"}});
 
     // BUCHAR/1-18B. The `.bud` container, and the fifth fragment BUCLE owns
     // outright. DG-1-18-I put the format here for the reason it put the handle

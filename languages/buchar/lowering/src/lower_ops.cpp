@@ -14275,7 +14275,7 @@ static ValueId buchar_string_index_i64(Context& C,
 
 // BUCHAR/5-36: an `array` element offset is
 //   ((i0 * d1 + i1) * d2 + i2) * ... * dN + iN
-// with each index first passed through buchar_array_index against its own
+// with each index first passed through bucle_array_index against its own
 // axis's extent - per axis rather than the flat offset against the product,
 // because `a[0, 5]` of an `array[int, 2, 3]` lands inside the buffer and is
 // still out of range, exactly as dynarray addressing checks it. Before this
@@ -14293,8 +14293,10 @@ static ValueId buchar_static_array_offset(
     ValueId index = buchar_string_index_i64(C, indexItems[k]);
     if (index == kNoValue) return kNoValue;
     ValueId extent = C.B.const_i64(dims[k]);
-    ValueId checked = dynarray_rt_call(C, "buchar_array_index", i64Ty,
-                                       {i64Ty, i64Ty}, {index, extent});
+    // BUCLE's since PASCALLI/ARRAY-BOUNDS; BUCHAR's first index is 0.
+    ValueId checked = dynarray_rt_call(C, "bucle_array_index", i64Ty,
+                                       {i64Ty, i64Ty, i64Ty},
+                                       {index, C.B.const_i64(0), extent});
     offset = k == 0 ? checked
                     : C.B.add_i64(C.B.mul_i64(offset, extent), checked);
   }

@@ -1,0 +1,124 @@
+-- SEM --
+language: pascalli
+types:
+  t0: kind=Error name=error
+  t1: kind=Void name=void
+  t2: kind=Integer name=integer
+  t3: kind=Real name=real
+  t4: kind=Boolean name=boolean
+  t5: kind=String name=string
+  t6: kind=Char name=char
+  t7: kind=Byte name=byte
+  t8: kind=Shortint name=shortint
+  t9: kind=Word name=word
+  t10: kind=Longword name=longword
+  t11: kind=Enum name=TProcStatus
+  t12: kind=Record name=TProcessResult
+  t13: kind=Subrange name=subrange
+  t14: kind=Error name=digit
+scopes:
+  s0: kind=Global parent=- owner=n0
+    name d -> y11
+    name digit -> y10
+    name n -> y12
+    name proccapture -> y8
+    name procdenied -> y6
+    name procinvalid -> y3
+    name procnotexecutable -> y5
+    name procnotfound -> y4
+    name procok -> y2
+    name procplatform -> y9
+    name procunavailable -> y7
+    name tprocessresult -> y1
+    name tprocstatus -> y0
+  s1: kind=Block parent=s0 owner=n22
+symbols:
+  y0: kind=TypeName name=TProcStatus scope=s0 decl=- type=t11 mutable=false external=false
+  y1: kind=TypeName name=TProcessResult scope=s0 decl=- type=t12 mutable=false external=false
+  y2: kind=Constant name=ProcOk scope=s0 decl=- type=t11 mutable=false external=false
+  y3: kind=Constant name=ProcInvalid scope=s0 decl=- type=t11 mutable=false external=false
+  y4: kind=Constant name=ProcNotFound scope=s0 decl=- type=t11 mutable=false external=false
+  y5: kind=Constant name=ProcNotExecutable scope=s0 decl=- type=t11 mutable=false external=false
+  y6: kind=Constant name=ProcDenied scope=s0 decl=- type=t11 mutable=false external=false
+  y7: kind=Constant name=ProcUnavailable scope=s0 decl=- type=t11 mutable=false external=false
+  y8: kind=Constant name=ProcCapture scope=s0 decl=- type=t11 mutable=false external=false
+  y9: kind=Constant name=ProcPlatform scope=s0 decl=- type=t11 mutable=false external=false
+  y10: kind=TypeName name=Digit scope=s0 decl=n6 type=t13 mutable=false external=false
+  y11: kind=Variable name=d scope=s0 decl=n15 type=t13 mutable=true external=false
+  y12: kind=Variable name=n scope=s0 decl=n20 type=t2 mutable=true external=false
+facts:
+  owningScope:
+    n0 pascalli::ProgramDeclarationASTNode -> s0
+    n1 pascalli::IdentifierASTNode -> s0
+    n2 pascalli::SequenceItemASTNode -> s0
+    n3 pascalli::TypeAliasDeclarationBlockASTNode -> s0
+    n4 pascalli::SequenceItemASTNode -> s0
+    n5 pascalli::TypeAliasDeclarationItemASTNode -> s0
+    n6 pascalli::IdentifierASTNode -> s0
+    n7 pascalli::SubrangeTypeASTNode -> s0
+    n8 pascalli::NumberASTNode -> s0
+    n9 pascalli::NumberASTNode -> s0
+    n10 pascalli::SequenceItemASTNode -> s0
+    n11 pascalli::VarDeclarationBlockASTNode -> s0
+    n12 pascalli::SequenceItemASTNode -> s0
+    n13 pascalli::VarDeclarationItemASTNode -> s0
+    n14 pascalli::SequenceItemASTNode -> s0
+    n15 pascalli::IdentifierASTNode -> s0
+    n16 pascalli::TypeSpecificationItemASTNode -> s0
+    n17 pascalli::SequenceItemASTNode -> s0
+    n18 pascalli::VarDeclarationItemASTNode -> s0
+    n19 pascalli::SequenceItemASTNode -> s0
+    n20 pascalli::IdentifierASTNode -> s0
+    n21 pascalli::TypeSpecificationItemASTNode -> s0
+    n22 pascalli::CompoundStatementASTNode -> s1
+    n23 pascalli::SequenceItemASTNode -> s1
+    n24 pascalli::AssignmentStatementASTNode -> s1
+    n25 pascalli::IdentifierASTNode -> s1
+    n26 pascalli::NumberASTNode -> s1
+    n27 pascalli::SequenceItemASTNode -> s1
+    n28 pascalli::AssignmentStatementASTNode -> s1
+    n29 pascalli::IdentifierASTNode -> s1
+    n30 pascalli::IdentifierASTNode -> s1
+  resolvedSymbol:
+    n6 pascalli::IdentifierASTNode -> y10
+    n15 pascalli::IdentifierASTNode -> y11
+    n20 pascalli::IdentifierASTNode -> y12
+    n25 pascalli::IdentifierASTNode -> y12
+    n29 pascalli::IdentifierASTNode -> y11
+    n30 pascalli::IdentifierASTNode -> y12
+  resolvedType:
+    n1 pascalli::IdentifierASTNode -> t0
+    n6 pascalli::IdentifierASTNode -> t13
+    n7 pascalli::SubrangeTypeASTNode -> t13
+    n8 pascalli::NumberASTNode -> t2
+    n9 pascalli::NumberASTNode -> t2
+    n13 pascalli::VarDeclarationItemASTNode -> t13
+    n15 pascalli::IdentifierASTNode -> t13
+    n16 pascalli::TypeSpecificationItemASTNode -> t13
+    n18 pascalli::VarDeclarationItemASTNode -> t2
+    n20 pascalli::IdentifierASTNode -> t2
+    n21 pascalli::TypeSpecificationItemASTNode -> t2
+    n25 pascalli::IdentifierASTNode -> t2
+    n26 pascalli::NumberASTNode -> t2
+    n29 pascalli::IdentifierASTNode -> t13
+    n30 pascalli::IdentifierASTNode -> t2
+  valueCategory:
+    n1 pascalli::IdentifierASTNode -> Invalid
+    n6 pascalli::IdentifierASTNode -> RValue
+    n8 pascalli::NumberASTNode -> RValue
+    n9 pascalli::NumberASTNode -> RValue
+    n13 pascalli::VarDeclarationItemASTNode -> RValue
+    n15 pascalli::IdentifierASTNode -> LValue
+    n16 pascalli::TypeSpecificationItemASTNode -> RValue
+    n18 pascalli::VarDeclarationItemASTNode -> RValue
+    n20 pascalli::IdentifierASTNode -> LValue
+    n21 pascalli::TypeSpecificationItemASTNode -> RValue
+    n25 pascalli::IdentifierASTNode -> LValue
+    n26 pascalli::NumberASTNode -> RValue
+    n29 pascalli::IdentifierASTNode -> LValue
+    n30 pascalli::IdentifierASTNode -> LValue
+  constValue:
+    n8 pascalli::NumberASTNode -> Int(0)
+    n9 pascalli::NumberASTNode -> Int(9)
+    n26 pascalli::NumberASTNode -> Int(12)
+  resolvedCall:

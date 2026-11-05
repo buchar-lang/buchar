@@ -681,7 +681,14 @@ void impl_lower_bubas_array_access(Context& C,
 
     ValueId idx_f64 = (k < idxVals.size()) ? idxVals[k] : C.B.const_f64(1.0);
     ValueId idx_i64 = C.B.fptosi(idx_f64);
-    ValueId adj     = C.B.sub_i64(idx_i64, C.B.const_i64(1));
+    // PASCALLI/ARRAY-BOUNDS: each axis through BUCLE's bounds check, whose
+    // first index is BUBAS's 1. Before, `A(9)` of a `DIM A(5)` was a bare
+    // offset that read and wrote past the array.
+    auto* i64Ty     = C.B.typeI64();
+    Function* check = ensure_fn(C, "bucle_array_index", i64Ty,
+                                {i64Ty, i64Ty, i64Ty});
+    ValueId adj     = C.B.call(*check,
+        {idx_i64, C.B.const_i64(1), C.B.const_i64(dims[k])}, i64Ty);
     ValueId contrib = (stride == 1) ? adj : C.B.mul_i64(adj, C.B.const_i64(stride));
     flat = C.B.add_i64(flat, contrib);
   }

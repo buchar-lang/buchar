@@ -8,10 +8,12 @@
 program Guide;
 // snippet-doc:begin declarations
 type Digit = 0..9;
-var d: Digit;
+     Temperature = -5..5;
+var d: Digit; t: Temperature;
 // snippet-doc:end declarations
 begin
 // snippet-doc:begin statements
-d := 5
+d := 5;
+t := -3
 // snippet-doc:end statements
 end.

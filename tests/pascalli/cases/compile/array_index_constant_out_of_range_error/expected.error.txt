@@ -1,0 +1,9 @@
+<repo>\tests\pascalli\cases\compile\array_index_constant_out_of_range_error\main.pas:16:5: error: array index 4 out of range [1, 4)
+  a[4] := 1;
+----^
+<repo>\tests\pascalli\cases\compile\array_index_constant_out_of_range_error\main.pas:17:13: error: array index 0 out of range [1, 4)
+  writeln(a[Z]);
+------------^
+<repo>\tests\pascalli\cases\compile\array_index_constant_out_of_range_error\main.pas:18:15: error: array index 4 out of range [1, 4)
+  writeln(a[2 + 2])
+--------------^

@@ -19,7 +19,8 @@ are distilled from semantic, lowering, LLVM, and executable harness cases.
 - Strings/chars use quoted literals; both `'text'` and `"text"` occur in
   accepted programs.
 - Array, subrange, and string operations use Pascal-style one-based positions
-  where shown; declared array bounds are preserved.
+  where shown; declared array bounds are preserved, and every index is checked
+  against them.
 
 ## Control flow
 
@@ -103,8 +104,19 @@ Constant expressions accept earlier constants, unary `+` and `-`, and numeric
 ### Subrange
 <!-- snippet {"source":"tests/pascalli/cases/compile/ai021_subrange/main.pas","outcome":"compile-pass","regions":"declarations statements"} -->
 
+A value stored into a subrange outside its range is an error: at compile time
+for a constant, otherwise at runtime.
+
+<!-- snippet {"source":"tests/pascalli/cases/compile/ai058_subrange_value_out_of_range/main.pas","outcome":"runtime-error","region":"example"} -->
+
 ### Arrays
 <!-- snippet {"source":"tests/pascalli/cases/compile/ai022_arrays/main.pas","outcome":"compile-pass","regions":"declarations statements"} -->
+
+An index outside the declared bounds is an error: at compile time for a
+constant, otherwise at runtime.
+
+<!-- snippet {"source":"tests/pascalli/cases/compile/ai057_array_index_constant_error/main.pas","outcome":"compile-error","region":"example"} -->
+<!-- snippet {"source":"tests/pascalli/cases/compile/ai056_array_index_out_of_range/main.pas","outcome":"runtime-error","region":"example"} -->
 
 ### Array alias and nested array
 <!-- snippet {"source":"tests/pascalli/cases/compile/ai023_array_alias_and_nested_array/main.pas","outcome":"compile-pass","regions":"declarations statements"} -->

@@ -48,25 +48,30 @@ module bucle-module {
       %33 = load.i64(%2)
       %34 = const.i64 1
       %35 = add.i64 %33, %34
-      %36 = gep.ptr(%1, %35)
-      %37 = load.i64(%36)
-      %38 = add.i64 %29, %37
-      store.i64(%3, %38)
+      %36 = const.i64 0
+      %37 = const.i64 5
+      %38 = call i64 @bucle_array_index(%35, %36, %37)
+      %39 = gep.ptr(%1, %38)
+      %40 = load.i64(%39)
+      %41 = add.i64 %29, %40
+      store.i64(%3, %41)
       br for.step2
     for.step2:
-      %39 = load.i64(%2)
-      %40 = const.i64 1
-      %41 = add.i64 %39, %40
-      store.i64(%2, %41)
+      %42 = load.i64(%2)
+      %43 = const.i64 1
+      %44 = add.i64 %42, %43
+      store.i64(%2, %44)
       br for.header0
     for.exit3:
-      %42 = load.i64(%3)
-      call void @write_i64(%42)
+      %45 = load.i64(%3)
+      call void @write_i64(%45)
       call void @write_newline()
-      %43 = const.i64 0
-      ret.i32 %43
+      %46 = const.i64 0
+      ret.i32 %46
   }
   func pascal_strings_init(): void {
+  }
+  func bucle_array_index(): i64 {
   }
   func write_i64(): void {
   }

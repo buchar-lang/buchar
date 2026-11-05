@@ -19,7 +19,8 @@ are distilled from semantic, lowering, LLVM, and executable harness cases.
 - Strings/chars use quoted literals; both `'text'` and `"text"` occur in
   accepted programs.
 - Array, subrange, and string operations use Pascal-style one-based positions
-  where shown; declared array bounds are preserved.
+  where shown; declared array bounds are preserved, and every index is checked
+  against them.
 
 ## Control flow
 
@@ -219,8 +220,17 @@ d := South
 ### Subrange
 ```pascal
 type Digit = 0..9;
-var d: Digit;
-d := 5
+     Temperature = -5..5;
+var d: Digit; t: Temperature;
+d := 5;
+t := -3
+```
+
+A value stored into a subrange outside its range is an error: at compile time
+for a constant, otherwise at runtime.
+
+```pascal
+d := n;   (* runtime error: subrange value 12 out of range [0, 9] *)
 ```
 
 ### Arrays
@@ -228,8 +238,20 @@ d := 5
 var
   a: array[1..3] of integer;
   matrix: array[1..2] of array[0..2] of integer;
+  offsets: array[-2..2] of integer;
 a[1] := 10;
-matrix[2][1] := 7
+matrix[2][1] := 7;
+offsets[-2] := 4
+```
+
+An index outside the declared bounds is an error: at compile time for a
+constant, otherwise at runtime.
+
+```pascal
+a[0] := 1   (* error: array index 0 out of range [1, 4) *)
+```
+```pascal
+a[i] := 0;   (* runtime error: array index 4 out of range [1, 4) *)
 ```
 
 ### Array alias and nested array
@@ -348,7 +370,9 @@ if 3 in unionSet then writeln(1)
 p := @x;
 p^ := 7;
 a[1] := p^;
-recordValue.field := a[1]
+recordValue.field := a[1];
+q := @a;
+q^[2] := q^[1]
 ```
 
 ## Keywords

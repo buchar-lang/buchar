@@ -18,14 +18,14 @@ module bucle-module {
       store.i64(%3, %8)
       br for.header4
     for.step2:
-      %28 = load.i64(%2)
-      %29 = const.i64 1
-      %30 = add.i64 %28, %29
-      store.i64(%2, %30)
+      %34 = load.i64(%2)
+      %35 = const.i64 1
+      %36 = add.i64 %34, %35
+      store.i64(%2, %36)
       br for.header0
     for.exit3:
-      %31 = const.i64 0
-      store.i64(%2, %31)
+      %37 = const.i64 0
+      store.i64(%2, %37)
       br for.header8
     for.header4:
       %9 = const.i64 1
@@ -40,68 +40,82 @@ module bucle-module {
       %16 = add.i64 %14, %15
       %17 = load.i64(%2)
       %18 = load.i64(%2)
-      %19 = const.i64 2
-      %20 = mul.i64 %18, %19
-      %21 = gep.ptr(%1, %20)
-      %22 = load.i64(%3)
-      %23 = load.i64(%3)
-      %24 = gep.ptr(%21, %23)
-      store.i64(%24, %16)
+      %19 = const.i64 0
+      %20 = const.i64 3
+      %21 = call i64 @bucle_array_index(%18, %19, %20)
+      %22 = const.i64 2
+      %23 = mul.i64 %21, %22
+      %24 = gep.ptr(%1, %23)
+      %25 = load.i64(%3)
+      %26 = load.i64(%3)
+      %27 = const.i64 0
+      %28 = const.i64 2
+      %29 = call i64 @bucle_array_index(%26, %27, %28)
+      %30 = gep.ptr(%24, %29)
+      store.i64(%30, %16)
       br for.step6
     for.step6:
-      %25 = load.i64(%3)
-      %26 = const.i64 1
-      %27 = add.i64 %25, %26
-      store.i64(%3, %27)
+      %31 = load.i64(%3)
+      %32 = const.i64 1
+      %33 = add.i64 %31, %32
+      store.i64(%3, %33)
       br for.header4
     for.exit7:
       br for.step2
     for.header8:
-      %32 = const.i64 2
-      %33 = load.i64(%2)
-      %34 = icmp.sle.i1 %33, %32
-      condbr %34, for.body9, for.exit11
+      %38 = const.i64 2
+      %39 = load.i64(%2)
+      %40 = icmp.sle.i1 %39, %38
+      condbr %40, for.body9, for.exit11
     for.body9:
-      %35 = const.i64 0
-      store.i64(%3, %35)
+      %41 = const.i64 0
+      store.i64(%3, %41)
       br for.header12
     for.step10:
-      %51 = load.i64(%2)
-      %52 = const.i64 1
-      %53 = add.i64 %51, %52
-      store.i64(%2, %53)
+      %63 = load.i64(%2)
+      %64 = const.i64 1
+      %65 = add.i64 %63, %64
+      store.i64(%2, %65)
       br for.header8
     for.exit11:
-      %54 = const.i64 0
-      ret.i32 %54
+      %66 = const.i64 0
+      ret.i32 %66
     for.header12:
-      %36 = const.i64 1
-      %37 = load.i64(%3)
-      %38 = icmp.sle.i1 %37, %36
-      condbr %38, for.body13, for.exit15
+      %42 = const.i64 1
+      %43 = load.i64(%3)
+      %44 = icmp.sle.i1 %43, %42
+      condbr %44, for.body13, for.exit15
     for.body13:
-      %39 = load.i64(%2)
-      %40 = load.i64(%2)
-      %41 = const.i64 2
-      %42 = mul.i64 %40, %41
-      %43 = gep.ptr(%1, %42)
-      %44 = load.i64(%3)
-      %45 = load.i64(%3)
-      %46 = gep.ptr(%43, %45)
-      %47 = load.i64(%46)
-      call void @write_i64(%47)
+      %45 = load.i64(%2)
+      %46 = load.i64(%2)
+      %47 = const.i64 0
+      %48 = const.i64 3
+      %49 = call i64 @bucle_array_index(%46, %47, %48)
+      %50 = const.i64 2
+      %51 = mul.i64 %49, %50
+      %52 = gep.ptr(%1, %51)
+      %53 = load.i64(%3)
+      %54 = load.i64(%3)
+      %55 = const.i64 0
+      %56 = const.i64 2
+      %57 = call i64 @bucle_array_index(%54, %55, %56)
+      %58 = gep.ptr(%52, %57)
+      %59 = load.i64(%58)
+      call void @write_i64(%59)
       call void @write_newline()
       br for.step14
     for.step14:
-      %48 = load.i64(%3)
-      %49 = const.i64 1
-      %50 = add.i64 %48, %49
-      store.i64(%3, %50)
+      %60 = load.i64(%3)
+      %61 = const.i64 1
+      %62 = add.i64 %60, %61
+      store.i64(%3, %62)
       br for.header12
     for.exit15:
       br for.step10
   }
   func pascal_strings_init(): void {
+  }
+  func bucle_array_index(): i64 {
   }
   func write_i64(): void {
   }

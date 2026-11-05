@@ -143,6 +143,7 @@ private:
   int parse_subscript_continuation();
   int parse_identifier();
   int parse_field_access_continuation();
+  int parse_deref_subscript_continuation();
   int parse_set_element();
   int parse_set_element_list();
   int parse_set_literal();
@@ -204,12 +205,14 @@ private:
   int parse_goto_statement();
   int parse_new_statement();
   int parse_dispose_statement();
+  int parse_after_deref_statement_forking();
   int parse_compound_statement_end_forking();
   int parse_compound_stmt_continuation();
   int parse_string_capacity_opt();
   int parse_record_type_spec();
   int parse_enum_type_spec();
   int parse_subrange_type_spec();
+  int parse_bound();
   int parse_field_declaration_item();
   int parse_type_alias_item();
   int parse_lvalue();
