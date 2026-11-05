@@ -96,32 +96,44 @@ double halfExp(double a) {
 
 } // namespace
 
+// BUCLE/LIBM-FOLD. Every entry point stays a call wherever a program calls it.
+// The program's optimizer reads two things off that call and nothing else:
+// the `const` claim bucle_rt_platform.h puts on it, which lets it merge
+// repeated calls, and the callee's name, which is how the backend's libm fold
+// (libm_fold.cpp) finds a call on constant arguments and replaces it with the
+// value bucle::runtime::libm computes from these same sources. A wrapper small
+// enough to inline - exp, expm1, sinh, cosh - loses both: its body lands in the
+// caller as calls to LLVM libc's internal functions, which carry no claim and
+// no name the fold knows. One call per evaluation is the price, and next to the
+// evaluation it is small.
+#define BUCLE_LIBM_ENTRY __attribute__((noinline))
+
 extern "C" {
 
 // ── the header-only functions ────────────────────────────────────────────────
 
-double bucle_libm_sin(double x) { return libc_math::sin(x); }
-double bucle_libm_cos(double x) { return libc_math::cos(x); }
-double bucle_libm_asin(double x) { return libc_math::asin(x); }
-double bucle_libm_acos(double x) { return libc_math::acos(x); }
-double bucle_libm_atan(double x) { return libc_math::atan(x); }
-double bucle_libm_atan2(double y, double x) { return libc_math::atan2(y, x); }
-double bucle_libm_exp(double x) { return libc_math::exp(x); }
-double bucle_libm_expm1(double x) { return libc_math::expm1(x); }
-double bucle_libm_log(double x) { return libc_math::log(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_sin(double x) { return libc_math::sin(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_cos(double x) { return libc_math::cos(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_asin(double x) { return libc_math::asin(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_acos(double x) { return libc_math::acos(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_atan(double x) { return libc_math::atan(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_atan2(double y, double x) { return libc_math::atan2(y, x); }
+BUCLE_LIBM_ENTRY double bucle_libm_exp(double x) { return libc_math::exp(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_expm1(double x) { return libc_math::expm1(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_log(double x) { return libc_math::log(x); }
 
 // ── the src/math/generic/ functions ─────────────────────────────────────────
 
-double bucle_libm_tan(double x) { return bucle_libm_rt_tan::tan(x); }
-double bucle_libm_hypot(double x, double y) {
+BUCLE_LIBM_ENTRY double bucle_libm_tan(double x) { return bucle_libm_rt_tan::tan(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_hypot(double x, double y) {
   return bucle_libm_rt_hypot::hypot(x, y);
 }
-double bucle_libm_pow(double base, double exponent) {
+BUCLE_LIBM_ENTRY double bucle_libm_pow(double base, double exponent) {
   return bucle_libm_rt_pow::pow(base, exponent);
 }
-double bucle_libm_log2(double x) { return bucle_libm_rt_log2::log2(x); }
-double bucle_libm_log10(double x) { return bucle_libm_rt_log10::log10(x); }
-double bucle_libm_log1p(double x) { return bucle_libm_rt_log1p::log1p(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_log2(double x) { return bucle_libm_rt_log2::log2(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_log10(double x) { return bucle_libm_rt_log10::log10(x); }
+BUCLE_LIBM_ENTRY double bucle_libm_log1p(double x) { return bucle_libm_rt_log1p::log1p(x); }
 
 // ── the two this repository writes ──────────────────────────────────────────
 //
@@ -138,7 +150,7 @@ double bucle_libm_log1p(double x) { return bucle_libm_rt_log1p::log1p(x); }
 // t*t is small beside 1, and the plain sum of exponentials after that. A NaN
 // fails every comparison and reaches the last branch, which returns it.
 
-double bucle_libm_sinh(double x) {
+BUCLE_LIBM_ENTRY double bucle_libm_sinh(double x) {
   const double a = __builtin_fabs(x);
   // Below 2^-26, sinh(a) = a + a^3/6 and a^3/6 is under half an ulp of a.
   // Returning x itself also keeps the sign of a negative zero.
@@ -153,7 +165,7 @@ double bucle_libm_sinh(double x) {
   return __builtin_copysign(r, x);
 }
 
-double bucle_libm_cosh(double x) {
+BUCLE_LIBM_ENTRY double bucle_libm_cosh(double x) {
   const double a = __builtin_fabs(x);
   if (a < 1.0) {
     const double t = libc_math::expm1(a);

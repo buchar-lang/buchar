@@ -1,0 +1,139 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1382_libm_fold_equals_run\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCLE/LIBM-FOLD: a libm call the compiler folds gives the value the program
+# computes. Each line evaluates one of the seventeen libm entry points twice
+# through the same function: on a literal, which reaches the call only once the
+# function is inlined and is then folded by the backend, and on the same number
+# read from stdin, which no compiler can see and which the program computes.
+# The two must be equal, bit for bit; a NaN must be a NaN on both sides.
+#
+# Every input is one where the C runtime's own function rounds differently from
+# the program's library (ucrtbase 10.0.26100), so a fold made with the host's
+# library - LLVM's own, or std:: - prints DIFFERS on that line. sinh, cosh and
+# hypot have no real surface; they are reached through sin, cos and abs of a
+# complex value, whose parts here are exactly those functions.
+#
+# The .ll golden is the other half: main calls no bucle_libm_* entry point on a
+# constant, and calls each one on the value it read.
+
+def same(folded: float, run: float) -> bool:
+    return folded == run or (folded != folded and run != run);
+::
+
+def check(name: string, folded: float, run: float) -> void:
+    if same(folded, run):
+        print(name, "same");
+    else:
+        print(name, "DIFFERS", folded, run);
+    ::
+::
+
+def sin_of(x: float) -> float:
+    return sin(x);
+::
+
+def cos_of(x: float) -> float:
+    return cos(x);
+::
+
+def tan_of(x: float) -> float:
+    return tan(x);
+::
+
+def asin_of(x: float) -> float:
+    return asin(x);
+::
+
+def acos_of(x: float) -> float:
+    return acos(x);
+::
+
+def atan_of(x: float) -> float:
+    return atan(x);
+::
+
+def atan2_of(y: float, x: float) -> float:
+    return atan2(y, x);
+::
+
+def hypot_of(x: float, y: float) -> float:
+    return abs(complex(x, y));
+::
+
+def sinh_of(x: float) -> float:
+    return imag(sin(complex(0., x)));
+::
+
+def cosh_of(x: float) -> float:
+    return real(cos(complex(0., x)));
+::
+
+def exp_of(x: float) -> float:
+    return exp(x);
+::
+
+def expm1_of(x: float) -> float:
+    return expm1(x);
+::
+
+def ln_of(x: float) -> float:
+    return ln(x);
+::
+
+def log2_of(x: float) -> float:
+    return log2(x);
+::
+
+def log10_of(x: float) -> float:
+    return log10(x);
+::
+
+def log1p_of(x: float) -> float:
+    return log1p(x);
+::
+
+def pow_of(x: float, y: float) -> float:
+    return x ^ y;
+::
+
+check("sin", sin_of(2.5), sin_of(float(input())));
+check("cos", cos_of(7.07), cos_of(float(input())));
+check("tan", tan_of(0.61), tan_of(float(input())));
+check("asin", asin_of(0.853), asin_of(float(input())));
+check("acos", acos_of(-0.7), acos_of(float(input())));
+check("atan", atan_of(4.3), atan_of(float(input())));
+
+let y: float = float(input());
+let x: float = float(input());
+check("atan2", atan2_of(7.232, 0.341), atan2_of(y, x));
+
+let p: float = float(input());
+let q: float = float(input());
+check("hypot", hypot_of(5.69, 3.664), hypot_of(p, q));
+
+check("sinh", sinh_of(3.5), sinh_of(float(input())));
+check("cosh", cosh_of(2.283), cosh_of(float(input())));
+check("exp", exp_of(19.71), exp_of(float(input())));
+check("expm1", expm1_of(1.), expm1_of(float(input())));
+check("ln", ln_of(0.77440884719087), ln_of(float(input())));
+check("log2", log2_of(1.3), log2_of(float(input())));
+check("log10", log10_of(1.21650809862513), log10_of(float(input())));
+check("log1p", log1p_of(3.81), log1p_of(float(input())));
+
+let base: float = float(input());
+let power: float = float(input());
+check("pow", pow_of(8.05, 3.753), pow_of(base, power));
+
+# Outside the domain, and at a pole: a NaN and two infinities.
+check("ln(-1)", ln_of(-1.), ln_of(float(input())));
+check("ln(0)", ln_of(0.), ln_of(float(input())));
+
+let zero: float = float(input());
+let minus_one: float = float(input());
+check("pow(0, -1)", pow_of(0., -1.), pow_of(zero, minus_one));

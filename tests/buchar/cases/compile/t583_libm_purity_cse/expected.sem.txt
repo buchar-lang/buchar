@@ -53,6 +53,8 @@ scopes:
     name direct_factor_class -> y38
     name direct_provider_policy -> y39
     name file -> y0
+    name float -> y53
+    name input -> y54
     name io_closed -> y10
     name io_device -> y13
     name io_exists -> y9
@@ -144,6 +146,8 @@ symbols:
   y50: kind=Builtin name=sin scope=s0 decl=- type=- mutable=false external=false
   y51: kind=Builtin name=cos scope=s0 decl=- type=- mutable=false external=false
   y52: kind=Builtin name=print scope=s0 decl=- type=- mutable=false external=false
+  y53: kind=Builtin name=float scope=s0 decl=- type=- mutable=false external=false
+  y54: kind=Builtin name=input scope=s0 decl=- type=- mutable=false external=false
 facts:
   owningScope:
     n0 buchar::ProgramASTNode -> s0
@@ -192,7 +196,11 @@ facts:
     n43 buchar::CallASTNode -> s0
     n44 buchar::IdentifierASTNode -> s0
     n45 buchar::ArgItemASTNode -> s0
-    n46 buchar::NumberLiteralASTNode -> s0
+    n46 buchar::CallASTNode -> s0
+    n47 buchar::IdentifierASTNode -> s0
+    n48 buchar::ArgItemASTNode -> s0
+    n49 buchar::CallASTNode -> s0
+    n50 buchar::IdentifierASTNode -> s0
   resolvedSymbol:
     n3 buchar::IdentifierASTNode -> y48
     n5 buchar::IdentifierASTNode -> y49
@@ -210,6 +218,8 @@ facts:
     n38 buchar::IdentifierASTNode -> y49
     n41 buchar::IdentifierASTNode -> y52
     n44 buchar::IdentifierASTNode -> y48
+    n47 buchar::IdentifierASTNode -> y53
+    n50 buchar::IdentifierASTNode -> y54
   resolvedType:
     n2 buchar::DefFunctionDeclASTNode -> t32
     n3 buchar::IdentifierASTNode -> t32
@@ -244,7 +254,10 @@ facts:
     n41 buchar::IdentifierASTNode -> t0
     n43 buchar::CallASTNode -> t13
     n44 buchar::IdentifierASTNode -> t13
-    n46 buchar::NumberLiteralASTNode -> t13
+    n46 buchar::CallASTNode -> t13
+    n47 buchar::IdentifierASTNode -> t0
+    n49 buchar::CallASTNode -> t15
+    n50 buchar::IdentifierASTNode -> t0
   valueCategory:
     n3 buchar::IdentifierASTNode -> RValue
     n5 buchar::IdentifierASTNode -> LValue
@@ -277,9 +290,11 @@ facts:
     n41 buchar::IdentifierASTNode -> RValue
     n43 buchar::CallASTNode -> RValue
     n44 buchar::IdentifierASTNode -> RValue
-    n46 buchar::NumberLiteralASTNode -> RValue
+    n46 buchar::CallASTNode -> RValue
+    n47 buchar::IdentifierASTNode -> RValue
+    n49 buchar::CallASTNode -> RValue
+    n50 buchar::IdentifierASTNode -> RValue
   constValue:
-    n46 buchar::NumberLiteralASTNode -> Real(0.700000)
   resolvedCall:
     n12 buchar::CallASTNode -> builtin=Unknown callee=y50 runtimeIntrinsic=false
     n16 buchar::CallASTNode -> builtin=Unknown callee=y51 runtimeIntrinsic=false
@@ -288,3 +303,5 @@ facts:
     n31 buchar::CallASTNode -> builtin=Unknown callee=y50 runtimeIntrinsic=false
     n35 buchar::CallASTNode -> builtin=Unknown callee=y51 runtimeIntrinsic=false
     n40 buchar::CallASTNode -> builtin=Unknown callee=y52 runtimeIntrinsic=false
+    n46 buchar::CallASTNode -> builtin=CastFloat callee=y53 runtimeIntrinsic=false
+    n49 buchar::CallASTNode -> builtin=Unknown callee=y54 runtimeIntrinsic=false

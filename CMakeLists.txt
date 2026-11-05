@@ -1604,9 +1604,11 @@ target_link_libraries(bucle_lowering
 # target so the JIT does not have to link the LLD driver that pipeline.cpp uses.
 add_library(bucle_llvmopt STATIC
   ${BUCLE_SRC_DIR}/compiler/backend/llvm/opt_pipeline.cpp
+  ${BUCLE_SRC_DIR}/compiler/backend/llvm/libm_fold.cpp
 )
 target_include_directories(bucle_llvmopt PUBLIC ${BUCLE_INCLUDE_DIR} ${LLVM_INCLUDE_DIRS})
-target_link_libraries(bucle_llvmopt PUBLIC ${llvm_libs_bucle})
+# BUCLE/LIBM-FOLD: libm_fold.cpp folds with bucle::runtime::libm.
+target_link_libraries(bucle_llvmopt PUBLIC ${llvm_libs_bucle} bucle_libm)
 
 # ---- LLVM pipeline / emit ----
 add_library(bucle_llvmutil STATIC

@@ -212,24 +212,51 @@ BUCLE_RT_INLINE double bucle_rt_infinity(void) { return __builtin_inf(); }
  * Spelled as the CRT and LLVM spell them rather than as the languages do -
  * BUCHAR writes `ln`, BASIC writes `LN` - so the door, the entry point and the
  * shared symbol carry one vocabulary and nothing translates between them.
+ *
+ * BUCLE/LIBM-FOLD. Every entry point is declared `const`: its result depends
+ * on its arguments alone, it writes nothing, and it returns. That is what lets
+ * the program's optimizer merge sin(x) spelled three times into one call, and
+ * drop a call whose result is unused - which it did for the CRT names before
+ * this fragment, because LLVM knows `sin` and does not know `bucle_libm_sin`.
+ * Nor can it infer the property from the body: LLVM libc asks the rounding
+ * mode through a `static volatile` read (FPUtil/rounding_mode.h), and a
+ * volatile access defeats every inference. So the property is stated, here,
+ * where each caller's declaration comes from - the bodies are linked as they
+ * are, and clang copies the claim onto every call site in the calling
+ * fragments, which is where the optimizer reads it once those bodies inline.
+ *
+ * The claim is true under the floating-point environment the program has.
+ * bucle_libm_config.h compiles LLVM libc with no errno and no exception flags,
+ * so nothing is written; and the one thing read, the rounding mode, is the
+ * default round-to-nearest that every fragment and every generated body is
+ * compiled under and that no door can change. It is the assumption LLVM itself
+ * makes of the CRT's `sin`, minus the errno write this library does not make.
+ *
+ * It buys merging, not folding. LLVM folds a call on a constant only for names
+ * it knows, with the host's own library, and a host fold is exactly what
+ * bucle::runtime::libm exists to replace. The backend's own pass folds these
+ * names with that library instead (libm_fold.hpp), and finds them because
+ * bucle_libm_rt.cpp keeps every entry point out of line.
  */
-extern double bucle_libm_sin(double x);
-extern double bucle_libm_cos(double x);
-extern double bucle_libm_tan(double x);
-extern double bucle_libm_asin(double x);
-extern double bucle_libm_acos(double x);
-extern double bucle_libm_atan(double x);
-extern double bucle_libm_atan2(double y, double x);
-extern double bucle_libm_hypot(double x, double y);
-extern double bucle_libm_sinh(double x);
-extern double bucle_libm_cosh(double x);
-extern double bucle_libm_exp(double x);
-extern double bucle_libm_expm1(double x);
-extern double bucle_libm_log(double x);
-extern double bucle_libm_log2(double x);
-extern double bucle_libm_log10(double x);
-extern double bucle_libm_log1p(double x);
-extern double bucle_libm_pow(double base, double exponent);
+#define BUCLE_RT_LIBM extern __attribute__((const))
+
+BUCLE_RT_LIBM double bucle_libm_sin(double x);
+BUCLE_RT_LIBM double bucle_libm_cos(double x);
+BUCLE_RT_LIBM double bucle_libm_tan(double x);
+BUCLE_RT_LIBM double bucle_libm_asin(double x);
+BUCLE_RT_LIBM double bucle_libm_acos(double x);
+BUCLE_RT_LIBM double bucle_libm_atan(double x);
+BUCLE_RT_LIBM double bucle_libm_atan2(double y, double x);
+BUCLE_RT_LIBM double bucle_libm_hypot(double x, double y);
+BUCLE_RT_LIBM double bucle_libm_sinh(double x);
+BUCLE_RT_LIBM double bucle_libm_cosh(double x);
+BUCLE_RT_LIBM double bucle_libm_exp(double x);
+BUCLE_RT_LIBM double bucle_libm_expm1(double x);
+BUCLE_RT_LIBM double bucle_libm_log(double x);
+BUCLE_RT_LIBM double bucle_libm_log2(double x);
+BUCLE_RT_LIBM double bucle_libm_log10(double x);
+BUCLE_RT_LIBM double bucle_libm_log1p(double x);
+BUCLE_RT_LIBM double bucle_libm_pow(double base, double exponent);
 
 BUCLE_RT_INLINE double bucle_rt_pow(double base, double exponent) {
   return bucle_libm_pow(base, exponent);

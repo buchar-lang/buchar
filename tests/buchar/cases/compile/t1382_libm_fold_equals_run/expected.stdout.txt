@@ -1,0 +1,20 @@
+sin same
+cos same
+tan same
+asin same
+acos same
+atan same
+atan2 same
+hypot same
+sinh same
+cosh same
+exp same
+expm1 same
+ln same
+log2 same
+log10 same
+log1p same
+pow same
+ln(-1) same
+ln(0) same
+pow(0, -1) same
