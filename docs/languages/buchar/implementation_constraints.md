@@ -72,6 +72,25 @@ symbol treats this node as the symbol-less element target `name[i]` is, through
 augmented assignment or `ref` of such a node writes the element over the
 collection's handle; `t1237` covers all three.
 
+**A function's name has the function's type; only a callee has its
+result's** (DG-1-90-A). Core `set_type_and_category_from_symbol` types a
+Function symbol as its result, which is what PASCALLI's bare-name call needs;
+`hook_buchar_type_function_name_as_value` retypes every other BUCHAR
+identifier bound to a function, and the qualified export path does the same
+for an uncalled `alias.f`. A new site that types a name through that core op,
+or reads a function symbol's type for a value, keeps the rule, or each value
+consumer again takes the function for its result and the program reaches LLVM
+verification. A call is typed through its callee's symbol, never through the
+callee node's type.
+
+**A qualified call `alias.f(x)` carries the callee's symbol, not its
+result's type** (`1-90`). Semantics stamps the selected export on the call's
+MemberExpr as on any qualified name, so a site that types an object through
+its symbol reads the function's type and matches no value arm: subscript
+lowering did, and `m.f()[i]` lowered to nothing. Such a site tests
+`bracket_kind == "()"` first and reads the node's resolved type, as
+`buchar_is_member_call` does for the semantic sites.
+
 **Analysing a retained module in the importer's Context needs brackets.**
 `Context::createScope` claims `globalScope` for the first Global scope it ever
 makes and never re-points it, and `ensureBuiltinSymbol` parks the program's

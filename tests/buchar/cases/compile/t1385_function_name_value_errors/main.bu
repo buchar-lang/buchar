@@ -1,0 +1,35 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1385_function_name_value_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-90 (DG-1-90-A): a bare function name has the function's type, not
+# its result's, so every value consumer refuses it by its own rule. Until this
+# phase each took `count` for the `int` it returns: an operator, a comparison
+# and `print` failed LLVM verification, and `word + "!"` concatenated the
+# function's code as a string at run time.
+import fnv as m;
+
+def count() -> int:
+    return 41;
+::
+
+def word() -> string:
+    return "hey";
+::
+
+# Operators and comparisons, on a bare name and on a qualified one.
+print(count + 1);
+print(count == 41);
+print(word + "!");
+print(m.count + 1);
+
+# Printing a function, and binding one where a value is declared.
+print(count);
+let total: int = count;
+
+# A qualified export is indexed no more than a bare name is.
+print(m.pair[1]);

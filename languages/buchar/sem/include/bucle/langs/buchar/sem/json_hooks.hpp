@@ -219,6 +219,7 @@ void hook_buchar_resolve_char_literal(::bucle::sem::SemOpState& s);
 void hook_buchar_validate_chr_builtin(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_ref_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_ref_expr(::bucle::sem::SemOpState& s);
+void hook_buchar_type_function_name_as_value(::bucle::sem::SemOpState& s);
 void hook_buchar_ref_transparent_deref(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_list_type(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s);

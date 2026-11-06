@@ -4417,6 +4417,38 @@ options were:
   saw only the sites a golden reaches, so the sweep would first have to find
   the rest; a campaign of its own.
 
+## What a bare function name is - DG-1-90-A
+
+BUCHAR names a call `f()`, so a bare `f` is the function itself. Core
+`set_type_and_category_from_symbol` nevertheless typed a function's name as
+its result, the rule PASCALLI needs because its bare name is a call. A few
+BUCHAR sites corrected for it - a `:=` initializer (B0013), a typed
+initializer and an assignment - and every other value consumer took `k` for
+the `int` it returns: `k + 1`, `k == 41`, `print(k)` and `if ready:` failed
+LLVM verification, `word + "!"` concatenated the function's code as a string
+at run time, and `pair[1]` lowered to nothing.
+
+**DG-1-90-A - how far the fix for `pair[1]` reaches. Resolved (BUCHAR/1-90):
+the name's type, everywhere.** A BUCHAR identifier bound to a function, other
+than a callee, has the function's type, and so does an uncalled qualified
+export; a call is still typed through its callee's symbol. Each value consumer
+then refuses a function by the rule it already applies to any type it does not
+take - B0015 for an operator, B0057 for `print`, B0002 for an initializer - and
+a subscript is B0067. The options were:
+
+- **(A) The subscript alone, as a separate phase for the rest.** The phase as
+  written; it leaves every other consumer accepting a function, each to be
+  found by its own crash.
+- **(B) Retype the name, chosen.** One rule at the one place the wrong type
+  enters, so a consumer added later inherits the refusal. It moved one golden
+  line in the existing corpus: the initializer of `let sink: Sink = describe`
+  now has the type of the binding it initialises.
+- **(C) A refusal at each consumer.** The half-applied rule: the next consumer
+  repeats the defect.
+
+An `if` condition was the one consumer with no rule to refuse by, because no
+BUCHAR rule types a condition at all; that is its own open phase.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

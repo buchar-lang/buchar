@@ -14460,10 +14460,17 @@ static void buchar_lower_subscript_impl(
   const ::bucle::sem::Type* objSemTy = nullptr;
   {
     // Resolve via the symbol's declared type (covers identifier references).
+    // BUCHAR/1-90: except for a qualified call `m.f()`, which carries its
+    // callee's symbol on itself (BUCHAR/3-10): that symbol's type is the
+    // function's, so no arm below matched and `m.f()[i]` lowered to nothing.
+    // Its result's type is read instead, as for `f()`, which has no symbol.
     const ::bucle::sem::Symbol* sym = nullptr;
     auto sit = C.S->resolvedSymbol.find(objNode);
     if (sit != C.S->resolvedSymbol.end()) sym = sit->second;
-    if (sym) objSemTy = sym->declaredType;
+    std::string objBracket;
+    if (node_type_is(*objNode, "MemberExprASTNode"))
+      objNode->getFieldStr("bracket_kind", objBracket);
+    if (sym && objBracket != "()") objSemTy = sym->declaredType;
     if (!objSemTy) {
         auto tit = C.S->resolvedType.find(objNode);
         if (tit != C.S->resolvedType.end()) objSemTy = tit->second;
