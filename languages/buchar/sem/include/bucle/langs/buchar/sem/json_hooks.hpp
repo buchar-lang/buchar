@@ -188,6 +188,10 @@ void hook_buchar_validate_for_indices(::bucle::sem::SemOpState& s);
 // pass (BUCHAR/5-17C).
 void hook_buchar_check_where_bool(::bucle::sem::SemOpState& s);
 
+// Require the condition of an `if` or `while` to type as bool, in the same
+// post-resolve pass (BUCHAR/1-92).
+void hook_buchar_check_condition_bool(::bucle::sem::SemOpState& s);
+
 // Report a use of an undeclared identifier (unresolved in value position).
 void hook_buchar_check_unknown_identifier(::bucle::sem::SemOpState& s);
 

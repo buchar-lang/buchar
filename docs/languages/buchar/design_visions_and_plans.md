@@ -4447,7 +4447,30 @@ a subscript is B0067. The options were:
   repeats the defect.
 
 An `if` condition was the one consumer with no rule to refuse by, because no
-BUCHAR rule types a condition at all; that is its own open phase.
+BUCHAR rule types a condition at all. BUCHAR/1-92 gave it one, below.
+
+## What a condition is - DG-1-92-A
+
+No BUCHAR rule typed the condition of an `if` or a `while`; only a foreach
+`where` had one, B0002 for anything but `bool`. The backend compares a
+non-`i1` branch condition against an integer zero, so an integer of any width
+was tested for truth by accident, and a float, a string or a function name
+failed LLVM verification.
+
+**DG-1-92-A - which types a condition takes. Resolved (BUCHAR/1-92): `bool`
+only.** The condition of an `if` or a `while` is refused by B0002 unless it is
+`bool`, the rule `where` already applied; `n != 0` and `bool(n)` say what an
+integer test meant. The options were:
+
+- **(A) `bool` only, chosen.** One rule for all three condition positions,
+  and DG-1-60-A's stance that an integer and a `bool` never combine. With
+  `and` bitwise on integers, `if flags and mask:` is a type error rather than a
+  silent truth test. No accepted source changed: every compile case, example,
+  benchmark and standard-library module already wrote a `bool`.
+- **(B) `bool` and every integer width.** Keeps the C reading the backend gave
+  by accident, and leaves `where` stricter than `if`.
+- **(C) B, with `where` widened too.** Consistent, but it reverses DG-1-60-A
+  for the one place a truth test would be read.
 
 ## Withdrawn directions
 

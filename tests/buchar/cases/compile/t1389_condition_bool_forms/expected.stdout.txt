@@ -1,0 +1,8 @@
+n != 0
+bool(n)
+not flag
+ready() and n > 1
+len(word) > 0
+flag or bool(0) is false
+3
+once

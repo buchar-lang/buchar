@@ -10781,6 +10781,36 @@ void hook_buchar_check_where_bool(::bucle::sem::SemOpState& s) {
             + buchar_type_spelling(whereTy) + "'");
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_check_condition_bool  (BUCHAR/1-92)
+//
+// Require the COND of an `if` or `while` to type as `bool`, the rule `where`
+// already applies. Without it any other kind reached cond_br, and the backend's
+// compare against an integer zero failed LLVM verification. Runs in the same
+// post-resolve pass as the `where` check.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_check_condition_bool(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* condNode = nullptr;
+    s.currentNode->getField("COND", condNode);
+    if (!condNode) return;
+    auto it = s.sem.resolvedType.find(condNode);
+    const ::bucle::sem::Type* condTy =
+        it != s.sem.resolvedType.end() ? it->second : nullptr;
+    // An unresolved or already-errored condition has been reported elsewhere.
+    if (!condTy || condTy->kind == ::bucle::sem::TypeKind::Error) return;
+    if (condTy->kind == ::bucle::sem::TypeKind::Boolean) return;
+    std::string tn;
+    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(
+        s.currentNode->nodeTypeId(), tn);
+    const char* keyword =
+        tn.find("WhileASTNode") != std::string::npos ? "while" : "if";
+    ::bucle::sem::helpers::addDiagnostic(s.sem, condNode,
+        "B0002",
+        std::string("'") + keyword + "' condition must be a bool expression, "
+        "got '" + buchar_type_spelling(condTy) + "'");
+}
+
 // BUCHAR/5-29: why a kind is not indexable is a property of the kind, never of
 // how the object was reached. A bare variable and a record field ask the same
 // question, so they must get the same sentence — a field-reached refusal that
@@ -17644,6 +17674,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_where_bool",
         &hook_buchar_check_where_bool);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_condition_bool",
+        &hook_buchar_check_condition_bool);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_unknown_identifier",
         &hook_buchar_check_unknown_identifier);

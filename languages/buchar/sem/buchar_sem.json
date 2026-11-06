@@ -4375,6 +4375,34 @@
           ]
         },
         {
+          "name": "condition_bool_check",
+          "control": "continue",
+          "match": {
+            "any": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IfASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "WhileASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_condition_bool"
+              }
+            }
+          ]
+        },
+        {
           "name": "unknown_identifier_check",
           "control": "continue",
           "match": {
