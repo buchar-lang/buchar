@@ -96,8 +96,8 @@ rejected: Pascal refuses it, and SG1 puts a provable error before lowering.
 A bound is an integer literal, optionally negative: `array[-2..2]` and `-5..5`
 are declared as Pascal writes them. A real bound is refused where it used to be
 truncated, and so is an empty range such as `5..1`. A subscript may follow a
-dereference, `p^[i]`, read or assigned; a subscript after a field is still open
-work (`PASCALLI/FIELD-INDEX`).
+dereference, `p^[i]`, read or assigned, and a field or another subscript; see
+*Selector chains*.
 
 ## Subrange values - DG-ARRAY-BOUNDS-D
 
@@ -138,6 +138,30 @@ hook was rejected because the subscript base is typed by a shared operation
 that a hook could not reach without an unconditional core change; and checking
 each consumer of a value separately was rejected because it never closes the
 set of value positions, which is how the defect arose.
+
+## Selector chains - DG-FIELD-INDEX-A, -B
+
+A field and a subscript chain in either order, `r.name[1]`, `a[1].x`,
+`p^[i].x`, read or assigned; in an assignment target only the outermost link is
+the place assigned. A function's name as a field base follows DG-SEM-FIX-2-A:
+inside its own body `F.x` names a field of its result, outside it F is called,
+and neither a field nor an element of that call's result is an assignment
+target, however the chain mixes them.
+
+An array or a set held inside a record, an array or a pointee occupies its full
+size (DG-FIELD-INDEX-A). Each used to take one 8-byte slot, which nothing
+reached while an array field could not be subscripted. Both kinds were fixed
+together because one rule decides them: a set element, a set field and a set
+pointee publish their words' address as their value, as a set variable does.
+Fixing arrays alone was rejected as a half-applied rule.
+
+An aggregate read out of an element, a field or a pointee is borrowed, so its
+strings are copied in rather than moved (DG-FIELD-INDEX-B). The shared
+classifier knew only BUCHAR's member and subscript nodes. The access operations
+that publish such an address now record it in the lowering context, which
+names no language. Naming PASCALLI's nodes in core was rejected (LA1), and
+passing them from the lowering JSON was rejected as plumbing every caller of
+the classifier for a fact the access operation already knows.
 
 ## Reading input
 

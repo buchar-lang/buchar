@@ -64,6 +64,12 @@ struct LoweringContext {
   std::unordered_map<const ::bucle::ast::BaseASTNode*, ::bucle::bir::ValueId> addr;
   std::unordered_map<const ::bucle::ast::BaseASTNode*, StringIndexTarget> stringIndexTargets;
 
+  // PASCALLI/FIELD-INDEX: nodes whose `addr` names storage another owner keeps
+  // - a field, an element, a dereferenced pointee - recorded by the access op
+  // that published it. An aggregate read out of one is borrowed, so its ARC
+  // leaves are copied in rather than moved.
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> borrowedStorage;
+
   // Storage slots for resolved symbols (alloca'd on declaration).
   std::unordered_map<const ::bucle::sem::Symbol*, ::bucle::bir::ValueId> slots;
 

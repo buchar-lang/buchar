@@ -448,7 +448,8 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
         args.value("arrayVarField", ""),
         args.value("roleField",     "role"),
         args.value("indexField",    ""),
-        args.value("callFunctionBase", false));
+        args.value("callFunctionBase", false),
+        args.value("recordVarField", ""));
     return true;
   }
 
@@ -462,7 +463,9 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
     semops::impl_sem_resolve_field_access_type(s,
         args.value("recordVarField", "RECORD_VAR"),
         args.value("fieldNameField", "FIELD_NAME"),
-        args.value("roleField",      "role"));
+        args.value("roleField",      "role"),
+        args.value("callFunctionBase", false),
+        args.value("arrayVarField",  ""));
     return true;
   }
 

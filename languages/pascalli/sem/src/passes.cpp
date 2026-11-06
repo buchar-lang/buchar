@@ -334,7 +334,7 @@ static bool pascalli_resolve_types_process(
   }
   // rule: field_access_type
   if (nmatch(node, "FieldAccessASTNode")) {
-      ::bucle::sem::ops::impl_sem_resolve_field_access_type(_s, "RECORD_VAR", "FIELD_NAME", "role");
+      ::bucle::sem::ops::impl_sem_resolve_field_access_type(_s, "RECORD_VAR", "FIELD_NAME", "role", true, "ARRAY_VAR");
   }
   // rule: pointer_type_specification
   if (nmatch(node, "PointerTypeASTNode")) {
@@ -414,7 +414,7 @@ static bool pascalli_resolve_types_process(
   }
   // rule: array_access_type
   if (nmatch(node, "ArrayAccessASTNode")) {
-      ::bucle::sem::ops::impl_sem_resolve_array_access_type(_s, "ARRAY_VAR", "role", "INDEX", true);
+      ::bucle::sem::ops::impl_sem_resolve_array_access_type(_s, "ARRAY_VAR", "role", "INDEX", true, "RECORD_VAR");
   }
   // rule: parameter_decl_type
   if (nmatch(node, "ParamDeclarationItemASTNode")) {

@@ -113,6 +113,27 @@ static bool inside_own_routine(const Context& sem,
   return false;
 }
 
+// PASCALLI/FIELD-INDEX: the routine whose called result a selector chain is
+// rooted in, or null. Each link's base is under `baseField`, or under
+// `otherBaseField` when the link is of the other kind, so the walk crosses
+// `F[i].x` and `F.x[i]` alike; it stops at the first named variable.
+static const Symbol* chain_call_callee(const Context& sem,
+                                       const ::bucle::ast::BaseASTNode* base,
+                                       const std::string& baseField,
+                                       const std::string& otherBaseField) {
+  while (base) {
+    auto callIt = sem.resolvedCall.find(base);
+    if (callIt != sem.resolvedCall.end() && callIt->second.calleeSymbol)
+      return callIt->second.calleeSymbol;
+    if (sem.resolvedSymbol.count(base)) break;
+    const auto* next = child_field_node(*base, baseField);
+    if (!next && !otherBaseField.empty())
+      next = child_field_node(*base, otherBaseField);
+    base = next;
+  }
+  return nullptr;
+}
+
 } // namespace
 
 // ============================================================
@@ -958,7 +979,8 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
                                          const std::string& varField,
                                          const std::string& roleField,
                                          const std::string& indexField,
-                                         bool callFunctionBase) {
+                                         bool callFunctionBase,
+                                         const std::string& recordVarField) {
   if (!s.currentNode) return;
   const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
   const auto* varNode = child_field_node(*s.currentNode, varField);
@@ -1011,16 +1033,11 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
   // An element of a call's result is no variable: the store would reach a
   // temporary and be lost.
   if (callFunctionBase && !refused && role == "array_assignment_lhs") {
-    for (const auto* base = varNode; base; base = child_field_node(*base, varField)) {
-      auto callIt = s.sem.resolvedCall.find(base);
-      if (callIt != s.sem.resolvedCall.end() && callIt->second.calleeSymbol) {
-        helpers::addDiagnostic(s.sem, varNode,
-            "cannot assign to an element of the result of '" +
-                callIt->second.calleeSymbol->name + "'");
-        refused = true;
-        break;
-      }
-      if (s.sem.resolvedSymbol.count(base)) break;
+    if (const Symbol* callee =
+            chain_call_callee(s.sem, varNode, varField, recordVarField)) {
+      helpers::addDiagnostic(s.sem, varNode,
+          "cannot assign to an element of the result of '" + callee->name + "'");
+      refused = true;
     }
   }
   if (refused) {
@@ -1108,24 +1125,71 @@ void impl_sem_resolve_record_type_spec(SemOpState& s, const std::string& fieldsF
 void impl_sem_resolve_field_access_type(SemOpState& s,
                                          const std::string& varField,
                                          const std::string& fieldNameField,
-                                         const std::string& roleField) {
+                                         const std::string& roleField,
+                                         bool callFunctionBase,
+                                         const std::string& arrayVarField) {
   if (!s.currentNode) return;
   const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
 
   const auto* varNode = child_field_node(*s.currentNode, varField);
   const Type* recordType = nullptr;
+  std::string role;
+  s.currentNode->getFieldStr(roleField, role);
+  bool refused = false;
 
   if (varNode) {
     // Primary: variable symbol (e.g. p in p.x)
     auto symIt = s.sem.resolvedSymbol.find(varNode);
-    if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
-      recordType = symIt->second->declaredType;
+    if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
+      // PASCALLI/FIELD-INDEX: a function base is handled as the subscript's is
+      // in impl_sem_resolve_array_access_type - its result inside its own body,
+      // where `F.x := v` was typed `error` and stored nothing, and outside it a
+      // call semantics binds and lowering makes.
+      const Symbol* sym = symIt->second;
+      recordType = sym->declaredType;
+      if (sym->kind == SymbolKind::Function && recordType
+          && recordType->kind == TypeKind::Function && !recordType->params.empty())
+        recordType = recordType->params.front();
+      const bool function = sym->kind == SymbolKind::Function && sym->declaredType &&
+                            sym->declaredType->kind == TypeKind::Function;
+      const bool functionValue =
+          (sym->kind == SymbolKind::Variable || sym->kind == SymbolKind::Parameter) &&
+          parameterless_result(sym->declaredType);
+      if (callFunctionBase &&
+          ((function && !inside_own_routine(s.sem, s.currentNode, sym)) ||
+           functionValue)) {
+        if (!parameterless_result(sym->declaredType)) {
+          helpers::addDiagnostic(s.sem, varNode,
+              "'" + sym->name + "' takes arguments, so a field of its result can"
+              " be selected only inside its own body");
+          refused = true;
+        } else {
+          s.sem.resolvedCall[varNode].calleeSymbol = sym;
+          recordType = parameterless_result(sym->declaredType);
+        }
+      }
+    }
     // Fallback: inner FieldAccessASTNode (chained access p.inner.x)
     if (!recordType || recordType->kind == TypeKind::Error) {
       auto typeIt = s.sem.resolvedType.find(varNode);
       if (typeIt != s.sem.resolvedType.end() && typeIt->second)
         recordType = typeIt->second;
     }
+  }
+  // A field of a call's result is no variable: the store would reach a
+  // temporary and be lost.
+  if (callFunctionBase && !refused && role == "field_assignment_lhs") {
+    if (const Symbol* callee =
+            chain_call_callee(s.sem, varNode, varField, arrayVarField)) {
+      helpers::addDiagnostic(s.sem, varNode,
+          "cannot assign to a field of the result of '" + callee->name + "'");
+      refused = true;
+    }
+  }
+  if (refused) {
+    s.sem.resolvedType[s.currentNode] = errorType;
+    helpers::setValueCategory(s.sem, s.currentNode, ValueCategory::Invalid);
+    return;
   }
 
   const Type* fieldType = errorType;
@@ -1142,8 +1206,6 @@ void impl_sem_resolve_field_access_type(SemOpState& s,
 
   s.sem.resolvedType[s.currentNode] = fieldType;
 
-  std::string role;
-  s.currentNode->getFieldStr(roleField, role);
   helpers::setValueCategory(s.sem, s.currentNode,
       (role == "field_assignment_lhs") ? ValueCategory::LValue : ValueCategory::RValue);
 }

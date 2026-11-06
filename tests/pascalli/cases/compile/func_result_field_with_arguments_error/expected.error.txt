@@ -1,0 +1,3 @@
+<repo>\tests\pascalli\cases\compile\func_result_field_with_arguments_error\main.pas:26:8: error: 'MakeN' takes arguments, so a field of its result can be selected only inside its own body
+  n := MakeN.k;
+-------^

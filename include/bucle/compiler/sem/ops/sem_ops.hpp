@@ -219,11 +219,14 @@ void impl_sem_resolve_array_type_spec(SemOpState& s,
 // callFunctionBase: a parameterless function, or a variable or parameter of a
 // parameterless function type, named as the base outside the function's own
 // body is called and its result indexed; the base is bound in resolvedCall.
+// recordVarField: the base field of a field-access link, so the check that
+// refuses a store into a call's result crosses a chain mixing both kinds.
 void impl_sem_resolve_array_access_type(SemOpState& s,
                                          const std::string& varField,
                                          const std::string& roleField,
                                          const std::string& indexField = {},
-                                         bool callFunctionBase = false);
+                                         bool callFunctionBase = false,
+                                         const std::string& recordVarField = {});
 
 // ---- Record type opcodes ----
 
@@ -234,10 +237,15 @@ void impl_sem_resolve_record_type_spec(SemOpState& s, const std::string& fieldsF
 // varField: AST field of the record-typed sub-expression (symbol or inner FieldAccessASTNode).
 // fieldNameField: AST field of the identifier naming the field being accessed.
 // roleField: scalar AST field whose value distinguishes LHS / RHS contexts.
+// A function base names its result inside its own body. callFunctionBase and
+// arrayVarField mirror impl_sem_resolve_array_access_type's callFunctionBase
+// and recordVarField.
 void impl_sem_resolve_field_access_type(SemOpState& s,
                                          const std::string& varField,
                                          const std::string& fieldNameField,
-                                         const std::string& roleField);
+                                         const std::string& roleField,
+                                         bool callFunctionBase = false,
+                                         const std::string& arrayVarField = {});
 
 // ---- Enum type opcodes ----
 
