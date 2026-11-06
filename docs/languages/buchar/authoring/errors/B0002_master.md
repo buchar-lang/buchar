@@ -22,7 +22,8 @@ Dividing the `float` `total` by the `int` `count` gives a `float`, and
 `share` is declared `int`. Numbers convert one way only: an `int` fills a
 `float` slot, but a `float` never becomes an `int` on its own, because that
 would silently drop the fraction. The same code reports a mismatched value
-in an assignment, a `return`, a function argument and a record field.
+in an assignment, a `return`, a function argument and a record field, and a
+condition of an `if`, a `while` or a `where` that is not a `bool`.
 
 ## The repair
 

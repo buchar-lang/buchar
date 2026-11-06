@@ -1,0 +1,18 @@
+<repo>\tests\buchar\cases\compile\t1388_condition_not_bool_errors\main.bu:23:4: error[B0002]: 'if' condition must be a bool expression, got 'int'
+if n:
+---^
+<repo>\tests\buchar\cases\compile\t1388_condition_not_bool_errors\main.bu:26:7: error[B0002]: 'while' condition must be a bool expression, got 'uint8'
+while small:
+------^
+<repo>\tests\buchar\cases\compile\t1388_condition_not_bool_errors\main.bu:31:4: error[B0002]: 'if' condition must be a bool expression, got 'float'
+if x:
+---^
+<repo>\tests\buchar\cases\compile\t1388_condition_not_bool_errors\main.bu:34:7: error[B0002]: 'while' condition must be a bool expression, got 'string'
+while word:
+------^
+<repo>\tests\buchar\cases\compile\t1388_condition_not_bool_errors\main.bu:39:4: error[B0002]: 'if' condition must be a bool expression, got 'def() -> bool'
+if ready:
+---^
+<repo>\tests\buchar\cases\compile\t1388_condition_not_bool_errors\main.bu:42:7: error[B0002]: 'while' condition must be a bool expression, got 'def() -> bool'
+while ready:
+------^

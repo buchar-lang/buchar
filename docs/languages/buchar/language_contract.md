@@ -77,6 +77,10 @@ The accepted control constructs are:
 - `match` with one or more `case` arms and an optional `else` arm;
 - `break`, `continue`, and `return`.
 
+The condition of an `if` or a `while` and a `where` filter are `bool`. No other
+type, an integer included, is tested for truth; write the comparison, as
+`n != 0`, or the conversion `bool(n)`.
+
 Numeric iteration uses `range`. The `..` token denotes a closed bound in view
 slices and symbolic bounds; it is not the numeric-loop spelling.
 

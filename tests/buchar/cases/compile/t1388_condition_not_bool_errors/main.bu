@@ -1,0 +1,44 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1388_condition_not_bool_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-92 (DG-1-92-A): an `if` or `while` condition is a `bool`, as a
+# foreach `where` already was. Until this phase an integer condition was
+# compared against zero, and a float, a string or a function name failed LLVM
+# verification. Write the test out: `n != 0`, `bool(n)`, `ready()`.
+def ready() -> bool:
+    return true;
+::
+
+var n: int = 3;
+var small: uint8 = 2;
+var x: float = 0.5;
+var word: string = "abc";
+
+# Integers of any width.
+if n:
+    print("int");
+::
+while small:
+    small -= 1;
+::
+
+# A float and a string.
+if x:
+    print("float");
+::
+while word:
+    word = "";
+::
+
+# A function named but not called.
+if ready:
+    print("function");
+::
+while ready:
+    break;
+::

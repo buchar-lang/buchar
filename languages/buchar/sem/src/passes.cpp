@@ -912,6 +912,10 @@ static bool buchar_fixup_recursive_call_types_process(
   if (nmatch(node, "ForASTNode")) {
       hook_buchar_check_where_bool(_s);
   }
+  // rule: condition_bool_check
+  if ((nmatch(node, "IfASTNode") || nmatch(node, "WhileASTNode"))) {
+      hook_buchar_check_condition_bool(_s);
+  }
   // rule: unknown_identifier_check
   if (nmatch(node, "IdentifierASTNode")) {
       hook_buchar_check_unknown_identifier(_s);

@@ -1,0 +1,57 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1389_condition_bool_forms\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-92 (DG-1-92-A): an `if` or `while` condition is a `bool`. These are
+# the accepted forms, including the repairs for an integer, a string and a
+# function that t1388 refuses.
+def ready() -> bool:
+    return true;
+::
+
+def positive(v: int) -> bool:
+    return v > 0;
+::
+
+var n: int = 3;
+var flag: bool = false;
+let word: string = "abc";
+
+if n != 0:
+    print("n != 0");
+::
+if bool(n):
+    print("bool(n)");
+::
+if not flag:
+    print("not flag");
+::
+if ready() and n > 1:
+    print("ready() and n > 1");
+::
+if len(word) > 0:
+    print("len(word) > 0");
+::
+if flag or bool(0):
+    print("unreachable");
+else:
+    print("flag or bool(0) is false");
+::
+
+# A call and a bool variable as a loop test.
+var steps: int = 0;
+while positive(n):
+    n -= 1;
+    steps += 1;
+::
+print(steps);
+
+flag = true;
+while flag:
+    flag = false;
+    print("once");
+::
