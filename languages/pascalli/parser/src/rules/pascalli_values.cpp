@@ -1091,9 +1091,9 @@ struct _Node_cvalue {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_cvalue g_nodes_cvalue[] = {
-  { 2, 0, -1, 1, nullptr, 0, 44, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 2, nullptr, 0, 66, "<string>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 71, "<true>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 1, nullptr, 0, 46, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 2, nullptr, 0, 69, "<string>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 3, nullptr, 0, 74, "<true>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 22, "<false>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -1183,9 +1183,9 @@ int PascalliParser::parse_cvalue() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 44: mr = this->parse_number(); break;
-          case 66: mr = this->parse_string(); break;
-          case 71: mr = this->parse_true(); break;
+          case 46: mr = this->parse_number(); break;
+          case 69: mr = this->parse_string(); break;
+          case 74: mr = this->parse_true(); break;
           case 22: mr = this->parse_false(); break;
           default: mr = 1; break;
         }

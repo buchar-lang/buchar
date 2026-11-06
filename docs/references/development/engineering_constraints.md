@@ -274,6 +274,13 @@ inline aggregate" must name both. `PASCALLI/SEM-FIX-1B` found three that named
 only BUCHAR's - whole-aggregate assignment, the hidden-destination return, and
 by-address parameter passing - and each failed in silence rather than loudly.
 
+**An inline footprint is asked of `bir_type_inline`, never of `bir_type`.**
+`bir_type` decays an `Array` and a `Set` to one scalar; `bir_type_inline`
+answers both at full size (`PASCALLI/FIELD-INDEX`), so a record field, an array
+element, a copy length and a pointee all agree. A `Set` is the value bitset,
+not an ARC collection - that is `HashSet` - and wherever it lives, as a
+variable, an element, a field or a pointee, its value is its words' address.
+
 **A narrow integer is 64-bit in flight and its declared width at rest.** Any
 site that reads or writes a narrow integer through an address goes through
 `impl_load_scalar` / `impl_store_scalar`, never a `load_ty` / `store_ty` of

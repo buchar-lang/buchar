@@ -144,7 +144,10 @@ static ValueId slot_for(const LoweringContext& C, const ::bucle::sem::Symbol* sy
 // except a StaticArray — whose value representation decays to a pointer — is
 // laid out inline as its [total x elem] buffer. This keeps a record's struct
 // size and field offsets consistent with how its inline array field is stored.
+// PASCALLI/FIELD-INDEX: an Array and a Set, which bir_type decays to a scalar
+// too, are laid out by inline_storage_type.
 static Type* bir_type_inline(LoweringContext& C, const ::bucle::sem::Type* ty);
+static Type* inline_storage_type(LoweringContext& C, const ::bucle::sem::Type* ty);
 
 // PASCALLI/SEM-FIX-1B: the return types the callee hands back through a hidden
 // caller-provided destination pointer instead of a register. `FixedString` has
@@ -361,6 +364,12 @@ static Type* bir_type_inline(LoweringContext& C, const ::bucle::sem::Type* ty) {
     return C.B.typeArray(bir_type_inline(C, ty->params[0]),
                          static_cast<unsigned>(total));
   }
+  // PASCALLI/FIELD-INDEX: an array or a set field took one 8-byte slot, so
+  // `tags[2]` of `record x: integer; tags: array[1..2] of string end` was the
+  // next element's `x`, and every memcpy of such a record stopped short.
+  if (ty && (ty->kind == ::bucle::sem::TypeKind::Array ||
+             ty->kind == ::bucle::sem::TypeKind::Set))
+    return inline_storage_type(C, ty);
   return bir_storage_type(C, ty);
 }
 
@@ -388,7 +397,8 @@ static Type* inline_storage_type(LoweringContext& C, const ::bucle::sem::Type* t
       totalCount *= cursor->highBound - cursor->lowBound + 1;
       cursor = cursor->elementType;
     }
-    return C.B.typeArray(bir_storage_type(C, cursor),
+    // The element at its inline footprint: a set element is its word array.
+    return C.B.typeArray(bir_type_inline(C, cursor),
                          static_cast<unsigned>(totalCount));
   }
   if (ty && ty->kind == ::bucle::sem::TypeKind::Set) {
@@ -503,7 +513,7 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
       totalCount *= cursor->highBound - cursor->lowBound + 1;
       cursor = cursor->elementType;
     }
-    Type* elemTy = bir_storage_type(C, cursor);
+    Type* elemTy = bir_type_inline(C, cursor);
     C.slots[sym] = C.B.alloca_array(elemTy, C.B.const_i64(totalCount));
   } else if (ty && ty->kind == ::bucle::sem::TypeKind::Set) {
     // A set is a [W x i64] word array; W = ceil((high-low+1)/64).
@@ -1505,6 +1515,13 @@ static void lower_subroutine_body(
     // Null-init string result slots so copy-on-assign free(old) is null-safe.
     if (retType->kind == ::bucle::sem::TypeKind::String)
       C.B.store_ty(rty, C.resultSlot, C.B.ptr_null(rty));
+    // PASCALLI/FIELD-INDEX: a record result returned by value starts with null
+    // ARC leaves for the same reason ARC-FIX-2 gave the hidden destination
+    // above: `F := r` released whatever the stack held where its strings live.
+    else if (!::bucle::sem::helpers::isArcOwning(retType) &&
+             ::bucle::sem::helpers::transitivelyOwnsArc(retType))
+      C.B.memset(C.resultSlot, C.B.const_i64(0),
+                 C.B.size_of_ty(inline_storage_type(C, retType)));
   }
 
   for (const auto* stmt : collect_sequence_items(impl))
@@ -2396,10 +2413,11 @@ void impl_load_symbol_value(LoweringContext& C,
       sym->declaredType->kind == ::bucle::sem::TypeKind::Function) {
     std::string role;
     node.getFieldStr(roleField, role);
-    // PASCALLI/SEM-FIX-2: a subscript base semantics bound as a call is called.
+    // PASCALLI/SEM-FIX-2: a subscript base semantics bound as a call is called,
+    // and so is a field base (PASCALLI/FIELD-INDEX).
     if (role != addrRole && role != "func_callee" && role != "procedure_callee"
-        && (role != "array_base" || bound_call_callee(C, &node))
-        && role != "record_base") {
+        && ((role != "array_base" && role != "record_base")
+            || bound_call_callee(C, &node))) {
       ensure_slot(C, sym);
       ValueId slot = slot_for(C, sym);
       if (slot == kNoValue) return;
@@ -4752,11 +4770,14 @@ void impl_lower_array_access(LoweringContext& C,
   ValueId offset = (stride == 1) ? adjustedIdx
                                   : C.B.mul_i64(adjustedIdx, C.B.const_i64(stride));
 
+  // PASCALLI/FIELD-INDEX: the step is the element's inline footprint, as the
+  // storage was reserved; a set element's value type is a pointer, not its words.
   Type* elemBirTy = bir_type(C, innerTy);
-  ValueId elemPtr = C.B.gep(elemBirTy, basePtr, offset);
+  ValueId elemPtr = C.B.gep(bir_type_inline(C, innerTy), basePtr, offset);
 
   // Always record the element address so outer subscripts can use it as base.
   C.addr[&node] = elemPtr;
+  C.borrowedStorage.insert(&node);
 
   std::string role;
   node.getFieldStr(roleField, role);
@@ -4764,8 +4785,10 @@ void impl_lower_array_access(LoweringContext& C,
     // Load scalar value only; intermediate array-typed subscripts carry no value.
     if (!arrTy->elementType ||
         arrTy->elementType->kind != ::bucle::sem::TypeKind::Array) {
+      // A set's value is its word array's address, as a set variable's is.
       C.val[&node] = innerTy &&
-          innerTy->kind == ::bucle::sem::TypeKind::FixedString
+          (innerTy->kind == ::bucle::sem::TypeKind::FixedString ||
+           innerTy->kind == ::bucle::sem::TypeKind::Set)
               ? elemPtr : C.B.load_ty(elemBirTy, elemPtr);
     }
   }
@@ -4777,9 +4800,24 @@ void impl_lower_field_access(LoweringContext& C,
                              const std::string& fieldNameField,
                              const std::string& roleField) {
   const auto* varNode = child_field(node, varField);
-  const auto* sym     = varNode ? resolved_symbol(C, varNode) : nullptr;
+  // PASCALLI/FIELD-INDEX: a function named as the base, as `F[i]` is in
+  // impl_lower_array_access - its own result inside its body, where `F.x := v`
+  // stored nothing before, and outside it a call semantics bound, whose result
+  // the field is read from.
+  const auto* callee = bound_call_callee(C, varNode);
+  const auto* sym     = varNode && !callee ? resolved_symbol(C, varNode) : nullptr;
+  const auto fnIt = sym ? C.symToFn.find(sym) : C.symToFn.end();
+  const bool resultVar =
+      sym && sym->kind == ::bucle::sem::SymbolKind::Function &&
+      C.resultSlot != kNoValue && fnIt != C.symToFn.end() &&
+      fnIt->second == C.currentFn;
   // For chained access (p.inner.x), varNode is an inner FieldAccessASTNode — no symbol.
-  const auto* recTy   = sym ? sym->declaredType : resolved_type(C, varNode);
+  const auto* calleeTy = callee ? callee->declaredType : nullptr;
+  const auto* recTy = resultVar ? C.resultType
+                    : callee    ? (calleeTy && !calleeTy->params.empty()
+                                       ? calleeTy->params.front() : nullptr)
+                    : sym       ? sym->declaredType
+                                : resolved_type(C, varNode);
 
   if (!recTy || recTy->kind != ::bucle::sem::TypeKind::Record) {
     C.val[&node] = C.B.const_i64(0);
@@ -4788,12 +4826,28 @@ void impl_lower_field_access(LoweringContext& C,
 
   // Base pointer: symbol slot for a plain variable, or address from inner field access.
   ValueId basePtr = kNoValue;
-  if (sym) {
+  if (resultVar) {
+    basePtr = C.resultSlot;
+  } else if (sym) {
     ensure_slot(C, sym);
     basePtr = slot_for(C, sym);
   } else if (varNode) {
     auto addrIt = C.addr.find(varNode);
     if (addrIt != C.addr.end()) basePtr = addrIt->second;
+    // A called record result comes back as a value, not a place; the field is
+    // read from a copy of it, as a called string base is indexed through a slot.
+    if (basePtr == kNoValue && callee && C.val.count(varNode)) {
+      Type* recBirTy = bir_type(C, recTy);
+      basePtr = C.currentFn
+          ? C.B.alloca_ty_hoisted(recBirTy, &C.currentFn->blocks.front(),
+                                  C.allocaInsertIdx)
+          : C.B.alloca_ty(recBirTy);
+      C.B.store_ty(recBirTy, basePtr, C.val[varNode]);
+      // The copy now holds the result's references and nothing names it, so
+      // it is drained with the statement, as a hidden destination is.
+      if (::bucle::sem::helpers::transitivelyOwnsArc(recTy))
+        C.noteArcAggregateTemp(basePtr, recTy);
+    }
   }
   if (basePtr == kNoValue) { C.val[&node] = C.B.const_i64(0); return; }
 
@@ -4817,6 +4871,7 @@ void impl_lower_field_access(LoweringContext& C,
   ValueId fieldPtr  = C.B.gep_struct(structBirTy, basePtr,
                                       static_cast<unsigned>(fieldIdx));
   C.addr[&node] = fieldPtr;
+  C.borrowedStorage.insert(&node);
 
   // Load scalar field value for RHS; record-typed fields expose only the address.
   std::string role;
@@ -4826,8 +4881,10 @@ void impl_lower_field_access(LoweringContext& C,
         (fieldIdx < static_cast<int>(recTy->fieldTypes.size()))
         ? recTy->fieldTypes[static_cast<std::size_t>(fieldIdx)] : nullptr;
     if (fieldSemTy && fieldSemTy->kind != ::bucle::sem::TypeKind::Record) {
+      // A set's value is its word array's address, as a set variable's is.
       Type* fieldBirTy = bir_type(C, fieldSemTy);
-      C.val[&node] = fieldSemTy->kind == ::bucle::sem::TypeKind::FixedString
+      C.val[&node] = fieldSemTy->kind == ::bucle::sem::TypeKind::FixedString ||
+                     fieldSemTy->kind == ::bucle::sem::TypeKind::Set
           ? fieldPtr : C.B.load_ty(fieldBirTy, fieldPtr);
     }
   }
@@ -4882,6 +4939,10 @@ bool impl_source_is_borrowed_lvalue(LoweringContext& C,
   if (node_type_is(*sourceNode, "MemberExprASTNode")
       || node_type_is(*sourceNode, "SubscriptASTNode"))
     return true;
+  // PASCALLI/FIELD-INDEX: so does every address a core access op published.
+  // Without this `e := a[2]` and `w := r.tags` were moves, and the strings they
+  // copied were released by both owners.
+  if (C.borrowedStorage.count(sourceNode)) return true;
   // A variable or parameter likewise: the caller still owns a parameter's
   // storage, exactly as a local's declaration owns its own.
   const auto* sym = resolved_symbol(C, sourceNode);
@@ -7272,6 +7333,20 @@ void impl_assign_value_at(LoweringContext& C,
     if (srcAddr == kNoValue && C.val.count(rhsNode) &&
         storeSemTy->kind == ::bucle::sem::TypeKind::StaticArray)
       srcAddr = C.val[rhsNode];
+    // PASCALLI/FIELD-INDEX: a record returned by value has no address. Its ARC
+    // leaves are the callee's references, moved into the target once the
+    // target's old leaves are released; the plain store below leaked those.
+    if (srcAddr == kNoValue && C.val.count(rhsNode) &&
+        storeSemTy->kind == ::bucle::sem::TypeKind::Record &&
+        ::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy)) {
+      Function* w =
+          ensure_aggregate_witness_from_table(C, storeSemTy, collectionCloneFns);
+      if (w) call_aggregate_witness(C, w, kWitnessDestroy, addrV);
+      else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
+        emit_aggregate_arc_walk(C, storeSemTy, addrV, AggArcOp::Destroy);
+      C.B.store_ty(bir_type(C, storeSemTy), addrV, C.val[rhsNode]);
+      return;
+    }
     // 1-22: `a = a` is a no-op on its own storage. Returning here rather than
     // falling through is the whole fix: every path below either copies the
     // aggregate onto itself or retains its leaves a second time.
@@ -9098,6 +9173,7 @@ void impl_lower_deref(LoweringContext& C,
   // PASCALLI/STR-PLUS: published in every role, as an element's or a field's
   // is, because `Read(p^)` stores through an argument in value position.
   C.addr[&node] = ptrVal;
+  C.borrowedStorage.insert(&node);
   if (role != "deref_lhs") {
     // Load the pointee value through the pointer.
     const auto* semPtrTy = resolved_type(C, ptrNode);
@@ -9108,6 +9184,12 @@ void impl_lower_deref(LoweringContext& C,
     const ::bucle::sem::Type* pointeeSemTy = nullptr;
     if (semPtrTy && semPtrTy->kind == ::bucle::sem::TypeKind::Pointer)
       pointeeSemTy = semPtrTy->pointeeType;
+    // PASCALLI/FIELD-INDEX: a set pointee's value is its words' address, as an
+    // element's or a field's is; loading one read a pointer out of word zero.
+    if (pointeeSemTy && pointeeSemTy->kind == ::bucle::sem::TypeKind::Set) {
+      C.val[&node] = ptrVal;
+      return;
+    }
     Type* pointeeBirTy = bir_type(C, pointeeSemTy);
     C.val[&node] = C.B.load_ty(pointeeBirTy, ptrVal);
   }

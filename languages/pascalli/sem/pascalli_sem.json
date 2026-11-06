@@ -1444,7 +1444,9 @@
               "args": {
                 "recordVarField": "RECORD_VAR",
                 "fieldNameField": "FIELD_NAME",
-                "roleField": "role"
+                "roleField": "role",
+                "callFunctionBase": true,
+                "arrayVarField": "ARRAY_VAR"
               }
             }
           ],
@@ -1972,7 +1974,8 @@
                 "arrayVarField": "ARRAY_VAR",
                 "roleField": "role",
                 "indexField": "INDEX",
-                "callFunctionBase": true
+                "callFunctionBase": true,
+                "recordVarField": "RECORD_VAR"
               }
             }
           ],

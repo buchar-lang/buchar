@@ -78,11 +78,8 @@
             SETNODEB INDEX RA;
             PUSH RB                              // [array_access with index]
         }
-    [ <subscript_continuation> ]               // optional chained [index] for multi-dim
+    <lhs_after_subscript>                      // chained [index] / .field; outermost becomes the lhs
     ':=' : {
-            POP RB;                              // RB = outermost array_access
-            SETB role 'array_assignment_lhs';
-            PUSH RB;                             // [array_access with lhs role]
             PUSHTOKEN                            // save ':=' for source location
         }
     cut                                          // SYNERR-5: commit to assignment after ':='
@@ -99,8 +96,9 @@
 
 // After seeing an identifier, the next terminal distinguishes:
 // ':=' → assignment; '(' → procedure-call statement with args;
-// ':' → label entry point; '[' → array-element assignment;
-// empty → bare procedure call (no parentheses, standard Pascal style).
+// ':' → label entry point; '[' / '.' → element or field assignment, through
+// any chain of both; empty → bare procedure call (no parentheses, standard
+// Pascal style).
 <after_ident_statement_forking> =
     ':=' : {
             PUSHTOKEN;
@@ -152,7 +150,7 @@
         }
     ,
     '[' : {
-            // array element assignment: a[i] := v  or  a[i][j] := v
+            // array element assignment: a[i] := v, a[i][j] := v or a[i].x := v
             POP RA;                              // RA = array var identifier
             SETA role 'array_base';
             CREATE RB ArrayAccessASTNode;
@@ -166,11 +164,8 @@
             SETNODEB INDEX RA;
             PUSH RB                              // [array_access with index]
         }
-    [ <subscript_continuation> ]               // optional chained [index] for multi-dim
+    <lhs_after_subscript>                      // chained [index] / .field; outermost becomes the lhs
     ':=' : {
-            POP RB;                              // RB = outermost array_access
-            SETB role 'array_assignment_lhs';
-            PUSH RB;                             // [array_access with lhs role]
             PUSHTOKEN                            // save ':=' for source location
         }
     cut                                          // SYNERR-5: commit to assignment after ':='
@@ -185,7 +180,7 @@
         }
     ,
     '.' : {
-            // field assignment: p.x := v  or  p.inner.x := v
+            // field assignment: p.x := v, p.inner.x := v or r.name[i] := v
             POP RA;                              // RA = record var identifier
             SETA role 'record_base';
             CREATE RB FieldAccessASTNode;
@@ -200,11 +195,8 @@
             SETNODEB FIELD_NAME RA;
             PUSH RB                              // [field_access with field name]
         }
-    [ <field_access_continuation> ]             // optional chained .field for nested records
+    <lhs_after_field>                          // chained .field / [index]; outermost becomes the lhs
     ':=' : {
-            POP RB;                              // RB = outermost field_access
-            SETB role 'field_assignment_lhs';
-            PUSH RB;                             // [field_access with lhs role]
             PUSHTOKEN                            // save ':=' for source location
         }
     cut                                          // SYNERR-5: commit to assignment after ':='
@@ -238,6 +230,36 @@
             PUSH RB                              // [procedure_call_stmt, no args]
         }
   ;
+
+// PASCALLI/FIELD-INDEX: the rest of an assignment target after a subscript
+// (<lhs_after_subscript>) or a field (<lhs_after_field>). Each selector wraps
+// the node below it, and only the link that ends the chain is assigned, so it
+// alone is promoted to the lvalue role of its own kind. The assembler cannot
+// test a node's kind, so the rule that is active records the kind of the last
+// link. ':=' and its cut stay with the caller.
+<lhs_after_subscript> =
+    <subscript_continuation> <lhs_after_subscript>
+    ,
+    <field_access_continuation> <lhs_after_field>
+    ,
+    empty : {
+            POP RB;                              // RB = outermost array_access
+            SETB role 'array_assignment_lhs';
+            PUSH RB                              // [array_access with lhs role]
+        }
+    ;
+
+<lhs_after_field> =
+    <field_access_continuation> <lhs_after_field>
+    ,
+    <subscript_continuation> <lhs_after_subscript>
+    ,
+    empty : {
+            POP RB;                              // RB = outermost field_access
+            SETB role 'field_assignment_lhs';
+            PUSH RB                              // [field_access with lhs role]
+        }
+    ;
 
 // Compound statement with semicolon-separated <statement>s.
 // Allows empty block and optional trailing ';' before 'end' (standard Pascal semantics).

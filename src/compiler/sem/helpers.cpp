@@ -504,8 +504,11 @@ bool arcLeavesAllString(const Type* type) {
     case TypeKind::DynArray:
     case TypeKind::List:
     case TypeKind::HashSet:
-    case TypeKind::HashMap:
-    case TypeKind::Set:      return false;   // a collection ARC leaf
+    case TypeKind::HashMap:  return false;   // a collection ARC leaf
+    // PASCALLI/FIELD-INDEX: `Set` is the value bitset, which isArcOwning does
+    // not count, not BUCHAR's `HashSet`. Listed here, it made a record holding a
+    // set field and a string skip the string copy-in, so both copies released it.
+    case TypeKind::Set:      return true;
     // BUCHAR/1-18A: a resource is an ARC leaf that is not a string, so an
     // aggregate containing one takes the general witness path rather than the
     // all-strings fast path. Whether such an aggregate is USEFUL is a language

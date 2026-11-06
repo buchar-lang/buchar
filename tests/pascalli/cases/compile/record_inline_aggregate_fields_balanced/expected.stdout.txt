@@ -1,0 +1,8 @@
+4 456 true made/fresh
+4 45106 true made/bumped
+4 456 true made/fresh
+true false 77
+60 106 77
+made made bumped changed
+true false 77
+true true false

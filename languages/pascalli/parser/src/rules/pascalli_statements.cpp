@@ -44,11 +44,11 @@ static const _Node_statement g_nodes_statement[] = {
   { 2, 0, -1, 5, nullptr, 0, 29, "<goto_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 6, nullptr, 0, 31, "<if_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 7, nullptr, 0, 8, "<case_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 8, nullptr, 0, 81, "<while_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 9, nullptr, 0, 55, "<repeat_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 10, nullptr, 0, 41, "<loop_control_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 8, nullptr, 0, 84, "<while_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 9, nullptr, 0, 57, "<repeat_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 10, nullptr, 0, 43, "<loop_control_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 11, nullptr, 0, 26, "<for_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 12, nullptr, 0, 43, "<new_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 12, nullptr, 0, 45, "<new_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 18, "<dispose_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -144,11 +144,11 @@ int PascalliParser::parse_statement() {
           case 29: mr = this->parse_goto_statement(); break;
           case 31: mr = this->parse_if_statement(); break;
           case 8: mr = this->parse_case_statement(); break;
-          case 81: mr = this->parse_while_statement(); break;
-          case 55: mr = this->parse_repeat_statement(); break;
-          case 41: mr = this->parse_loop_control_statement(); break;
+          case 84: mr = this->parse_while_statement(); break;
+          case 57: mr = this->parse_repeat_statement(); break;
+          case 43: mr = this->parse_loop_control_statement(); break;
           case 26: mr = this->parse_for_statement(); break;
-          case 43: mr = this->parse_new_statement(); break;
+          case 45: mr = this->parse_new_statement(); break;
           case 18: mr = this->parse_dispose_statement(); break;
           default: mr = 1; break;
         }
@@ -210,7 +210,7 @@ static const ::bucle::ast::assembler::Instr g_code_compound_statement_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_compound_statement_0 = { "compound_statement", "pascalli_statements.bg", 245u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_statement_0 = { "compound_statement", "pascalli_statements.bg", 267u, 5u };
 struct _Node_compound_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -677,31 +677,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_14[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Set,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "role",
-  { ::bucle::ast::assembler::ValueKind::Literal, "array_assignment_lhs", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
+static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_13[] = {
 {
   ::bucle::ast::assembler::Op::PushToken,
   ::bucle::ast::assembler::Reg::RA,
@@ -711,7 +687,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_16[] = {
+static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_15[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
@@ -769,7 +745,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_17[] = {
+static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_16[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -819,7 +795,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_18[] = {
+static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_17[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -861,31 +837,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_21[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Set,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "role",
-  { ::bucle::ast::assembler::ValueKind::Literal, "field_assignment_lhs", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
+static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_19[] = {
 {
   ::bucle::ast::assembler::Op::PushToken,
   ::bucle::ast::assembler::Reg::RA,
@@ -895,7 +847,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_23[] = {
+static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_21[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
@@ -953,7 +905,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_24[] = {
+static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_22[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -1003,7 +955,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_26[] = {
+static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking_24[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RA,
@@ -1045,23 +997,23 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_0 = { "after_ident_statement_forking", "pascalli_statements.bg", 105u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_2 = { "after_ident_statement_forking", "pascalli_statements.bg", 109u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_3 = { "after_ident_statement_forking", "pascalli_statements.bg", 120u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_4 = { "after_ident_statement_forking", "pascalli_statements.bg", 128u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_6 = { "after_ident_statement_forking", "pascalli_statements.bg", 134u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_7 = { "after_ident_statement_forking", "pascalli_statements.bg", 138u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_8 = { "after_ident_statement_forking", "pascalli_statements.bg", 146u, 9u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_9 = { "after_ident_statement_forking", "pascalli_statements.bg", 154u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_11 = { "after_ident_statement_forking", "pascalli_statements.bg", 163u, 18u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_14 = { "after_ident_statement_forking", "pascalli_statements.bg", 170u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_16 = { "after_ident_statement_forking", "pascalli_statements.bg", 177u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_17 = { "after_ident_statement_forking", "pascalli_statements.bg", 187u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_18 = { "after_ident_statement_forking", "pascalli_statements.bg", 196u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_21 = { "after_ident_statement_forking", "pascalli_statements.bg", 204u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_23 = { "after_ident_statement_forking", "pascalli_statements.bg", 211u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_24 = { "after_ident_statement_forking", "pascalli_statements.bg", 221u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_26 = { "after_ident_statement_forking", "pascalli_statements.bg", 232u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_0 = { "after_ident_statement_forking", "pascalli_statements.bg", 103u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_2 = { "after_ident_statement_forking", "pascalli_statements.bg", 107u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_3 = { "after_ident_statement_forking", "pascalli_statements.bg", 118u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_4 = { "after_ident_statement_forking", "pascalli_statements.bg", 126u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_6 = { "after_ident_statement_forking", "pascalli_statements.bg", 132u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_7 = { "after_ident_statement_forking", "pascalli_statements.bg", 136u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_8 = { "after_ident_statement_forking", "pascalli_statements.bg", 144u, 9u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_9 = { "after_ident_statement_forking", "pascalli_statements.bg", 152u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_11 = { "after_ident_statement_forking", "pascalli_statements.bg", 161u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_13 = { "after_ident_statement_forking", "pascalli_statements.bg", 168u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_15 = { "after_ident_statement_forking", "pascalli_statements.bg", 172u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_16 = { "after_ident_statement_forking", "pascalli_statements.bg", 182u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_17 = { "after_ident_statement_forking", "pascalli_statements.bg", 191u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_19 = { "after_ident_statement_forking", "pascalli_statements.bg", 199u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_21 = { "after_ident_statement_forking", "pascalli_statements.bg", 203u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_22 = { "after_ident_statement_forking", "pascalli_statements.bg", 213u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_statement_forking_24 = { "after_ident_statement_forking", "pascalli_statements.bg", 224u, 5u };
 struct _Node_after_ident_statement_forking {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -1085,31 +1037,29 @@ struct _Node_after_ident_statement_forking {
 static const _Node_after_ident_statement_forking g_nodes_after_ident_statement_forking[] = {
   { 1, 2058, 1, 3, g_code_after_ident_statement_forking_0, (int)(sizeof(g_code_after_ident_statement_forking_0)/sizeof(g_code_after_ident_statement_forking_0[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_0 },
   { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_2, (int)(sizeof(g_code_after_ident_statement_forking_2)/sizeof(g_code_after_ident_statement_forking_2[0])), 57, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_2 },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_2, (int)(sizeof(g_code_after_ident_statement_forking_2)/sizeof(g_code_after_ident_statement_forking_2[0])), 59, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_2 },
   { 1, 2000, 4, 7, g_code_after_ident_statement_forking_3, (int)(sizeof(g_code_after_ident_statement_forking_3)/sizeof(g_code_after_ident_statement_forking_3[0])), -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_3 },
   { 2, 0, 5, 5, g_code_after_ident_statement_forking_4, (int)(sizeof(g_code_after_ident_statement_forking_4)/sizeof(g_code_after_ident_statement_forking_4[0])), 3, "<argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_4 },
   { 0, 0, 6, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_6 },
   { 1, 2034, 8, 9, g_code_after_ident_statement_forking_7, (int)(sizeof(g_code_after_ident_statement_forking_7)/sizeof(g_code_after_ident_statement_forking_7[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_7 },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_8, (int)(sizeof(g_code_after_ident_statement_forking_8)/sizeof(g_code_after_ident_statement_forking_8[0])), 64, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_8 },
-  { 1, 2002, 10, 17, g_code_after_ident_statement_forking_9, (int)(sizeof(g_code_after_ident_statement_forking_9)/sizeof(g_code_after_ident_statement_forking_9[0])), -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_9 },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_8, (int)(sizeof(g_code_after_ident_statement_forking_8)/sizeof(g_code_after_ident_statement_forking_8[0])), 67, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_8 },
+  { 1, 2002, 10, 16, g_code_after_ident_statement_forking_9, (int)(sizeof(g_code_after_ident_statement_forking_9)/sizeof(g_code_after_ident_statement_forking_9[0])), -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_9 },
   { 2, 0, 11, -1, nullptr, 0, 20, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2003, 12, -1, g_code_after_ident_statement_forking_11, (int)(sizeof(g_code_after_ident_statement_forking_11)/sizeof(g_code_after_ident_statement_forking_11[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_11 },
-  { 2, 0, 12, 13, nullptr, 0, 69, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 0, 0, 14, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2058, 15, -1, g_code_after_ident_statement_forking_14, (int)(sizeof(g_code_after_ident_statement_forking_14)/sizeof(g_code_after_ident_statement_forking_14[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_14 },
-  { 3, 0, 16, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_16, (int)(sizeof(g_code_after_ident_statement_forking_16)/sizeof(g_code_after_ident_statement_forking_16[0])), 57, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_16 },
-  { 1, 2004, 18, 24, g_code_after_ident_statement_forking_17, (int)(sizeof(g_code_after_ident_statement_forking_17)/sizeof(g_code_after_ident_statement_forking_17[0])), -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_after_ident_statement_forking_17 },
-  { 2, 0, 19, -1, g_code_after_ident_statement_forking_18, (int)(sizeof(g_code_after_ident_statement_forking_18)/sizeof(g_code_after_ident_statement_forking_18[0])), 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_18 },
-  { 2, 0, 19, 20, nullptr, 0, 23, "<field_access_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 0, 0, 21, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2058, 22, -1, g_code_after_ident_statement_forking_21, (int)(sizeof(g_code_after_ident_statement_forking_21)/sizeof(g_code_after_ident_statement_forking_21[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_21 },
-  { 3, 0, 23, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_23, (int)(sizeof(g_code_after_ident_statement_forking_23)/sizeof(g_code_after_ident_statement_forking_23[0])), 57, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_23 },
-  { 1, 2005, 25, 26, g_code_after_ident_statement_forking_24, (int)(sizeof(g_code_after_ident_statement_forking_24)/sizeof(g_code_after_ident_statement_forking_24[0])), -1, "'^'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_24 },
+  { 2, 0, 13, -1, nullptr, 0, 42, "<lhs_after_subscript>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2058, 14, -1, g_code_after_ident_statement_forking_13, (int)(sizeof(g_code_after_ident_statement_forking_13)/sizeof(g_code_after_ident_statement_forking_13[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_13 },
+  { 3, 0, 15, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_15, (int)(sizeof(g_code_after_ident_statement_forking_15)/sizeof(g_code_after_ident_statement_forking_15[0])), 59, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_15 },
+  { 1, 2004, 17, 22, g_code_after_ident_statement_forking_16, (int)(sizeof(g_code_after_ident_statement_forking_16)/sizeof(g_code_after_ident_statement_forking_16[0])), -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_after_ident_statement_forking_16 },
+  { 2, 0, 18, -1, g_code_after_ident_statement_forking_17, (int)(sizeof(g_code_after_ident_statement_forking_17)/sizeof(g_code_after_ident_statement_forking_17[0])), 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_17 },
+  { 2, 0, 19, -1, nullptr, 0, 41, "<lhs_after_field>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2058, 20, -1, g_code_after_ident_statement_forking_19, (int)(sizeof(g_code_after_ident_statement_forking_19)/sizeof(g_code_after_ident_statement_forking_19[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_19 },
+  { 3, 0, 21, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_21, (int)(sizeof(g_code_after_ident_statement_forking_21)/sizeof(g_code_after_ident_statement_forking_21[0])), 59, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_21 },
+  { 1, 2005, 23, 24, g_code_after_ident_statement_forking_22, (int)(sizeof(g_code_after_ident_statement_forking_22)/sizeof(g_code_after_ident_statement_forking_22[0])), -1, "'^'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_22 },
   { 2, 0, -1, -1, nullptr, 0, 0, "<after_deref_statement_forking>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 0, 0, -1, -1, g_code_after_ident_statement_forking_26, (int)(sizeof(g_code_after_ident_statement_forking_26)/sizeof(g_code_after_ident_statement_forking_26[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_26 },
+  { 0, 0, -1, -1, g_code_after_ident_statement_forking_24, (int)(sizeof(g_code_after_ident_statement_forking_24)/sizeof(g_code_after_ident_statement_forking_24[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_24 },
 };
 
 int PascalliParser::parse_after_ident_statement_forking() {
@@ -1198,13 +1148,13 @@ int PascalliParser::parse_after_ident_statement_forking() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 57: mr = this->parse_rvalue(); break;
+          case 59: mr = this->parse_rvalue(); break;
           case 3: mr = this->parse_argument_list(); break;
-          case 64: mr = this->parse_statement(); break;
+          case 67: mr = this->parse_statement(); break;
           case 20: mr = this->parse_expression(); break;
-          case 69: mr = this->parse_subscript_continuation(); break;
+          case 42: mr = this->parse_lhs_after_subscript(); break;
           case 30: mr = this->parse_identifier(); break;
-          case 23: mr = this->parse_field_access_continuation(); break;
+          case 41: mr = this->parse_lhs_after_field(); break;
           case 0: mr = this->parse_after_deref_statement_forking(); break;
           default: mr = 1; break;
         }
@@ -1308,8 +1258,8 @@ static const ::bucle::ast::assembler::Instr g_code_goto_statement_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_goto_statement_0 = { "goto_statement", "pascalli_statements.bg", 305u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_goto_statement_1 = { "goto_statement", "pascalli_statements.bg", 308u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_goto_statement_0 = { "goto_statement", "pascalli_statements.bg", 327u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_goto_statement_1 = { "goto_statement", "pascalli_statements.bg", 330u, 5u };
 struct _Node_goto_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -1498,7 +1448,7 @@ static const ::bucle::ast::assembler::Instr g_code_new_statement_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_new_statement_3 = { "new_statement", "pascalli_statements.bg", 319u, 28u };
+static const ::bucle::syntax::SnippetSite g_site_new_statement_3 = { "new_statement", "pascalli_statements.bg", 341u, 28u };
 struct _Node_new_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -1689,7 +1639,7 @@ static const ::bucle::ast::assembler::Instr g_code_dispose_statement_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_dispose_statement_3 = { "dispose_statement", "pascalli_statements.bg", 328u, 32u };
+static const ::bucle::syntax::SnippetSite g_site_dispose_statement_3 = { "dispose_statement", "pascalli_statements.bg", 350u, 32u };
 struct _Node_dispose_statement {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -2014,31 +1964,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_deref_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_after_deref_statement_forking_8[] = {
-{
-  ::bucle::ast::assembler::Op::Pop,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
-{
-  ::bucle::ast::assembler::Op::Set,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "role",
-  { ::bucle::ast::assembler::ValueKind::Literal, "array_assignment_lhs", true }
-},
-{
-  ::bucle::ast::assembler::Op::Push,
-  ::bucle::ast::assembler::Reg::RB,
-  ::bucle::ast::assembler::Reg::RA,
-  "",
-  "",
-  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
-},
+static const ::bucle::ast::assembler::Instr g_code_after_deref_statement_forking_7[] = {
 {
   ::bucle::ast::assembler::Op::PushToken,
   ::bucle::ast::assembler::Reg::RA,
@@ -2048,7 +1974,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_deref_statement_forking
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::ast::assembler::Instr g_code_after_deref_statement_forking_10[] = {
+static const ::bucle::ast::assembler::Instr g_code_after_deref_statement_forking_9[] = {
 {
   ::bucle::ast::assembler::Op::Pop,
   ::bucle::ast::assembler::Reg::RB,
@@ -2110,8 +2036,8 @@ static const ::bucle::syntax::SnippetSite g_site_after_deref_statement_forking_0
 static const ::bucle::syntax::SnippetSite g_site_after_deref_statement_forking_2 = { "after_deref_statement_forking", "pascalli_statements.bg", 58u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_after_deref_statement_forking_3 = { "after_deref_statement_forking", "pascalli_statements.bg", 68u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_after_deref_statement_forking_5 = { "after_deref_statement_forking", "pascalli_statements.bg", 75u, 18u };
-static const ::bucle::syntax::SnippetSite g_site_after_deref_statement_forking_8 = { "after_deref_statement_forking", "pascalli_statements.bg", 82u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_after_deref_statement_forking_10 = { "after_deref_statement_forking", "pascalli_statements.bg", 89u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_deref_statement_forking_7 = { "after_deref_statement_forking", "pascalli_statements.bg", 82u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_deref_statement_forking_9 = { "after_deref_statement_forking", "pascalli_statements.bg", 86u, 5u };
 struct _Node_after_deref_statement_forking {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -2135,15 +2061,14 @@ struct _Node_after_deref_statement_forking {
 static const _Node_after_deref_statement_forking g_nodes_after_deref_statement_forking[] = {
   { 1, 2058, 1, 3, g_code_after_deref_statement_forking_0, (int)(sizeof(g_code_after_deref_statement_forking_0)/sizeof(g_code_after_deref_statement_forking_0[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_0 },
   { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_after_deref_statement_forking_2, (int)(sizeof(g_code_after_deref_statement_forking_2)/sizeof(g_code_after_deref_statement_forking_2[0])), 57, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_2 },
+  { 2, 0, -1, -1, g_code_after_deref_statement_forking_2, (int)(sizeof(g_code_after_deref_statement_forking_2)/sizeof(g_code_after_deref_statement_forking_2[0])), 59, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_2 },
   { 1, 2002, 4, -1, g_code_after_deref_statement_forking_3, (int)(sizeof(g_code_after_deref_statement_forking_3)/sizeof(g_code_after_deref_statement_forking_3[0])), -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_3 },
   { 2, 0, 5, -1, nullptr, 0, 20, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2003, 6, -1, g_code_after_deref_statement_forking_5, (int)(sizeof(g_code_after_deref_statement_forking_5)/sizeof(g_code_after_deref_statement_forking_5[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_5 },
-  { 2, 0, 6, 7, nullptr, 0, 69, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 0, 0, 8, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2058, 9, -1, g_code_after_deref_statement_forking_8, (int)(sizeof(g_code_after_deref_statement_forking_8)/sizeof(g_code_after_deref_statement_forking_8[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_8 },
-  { 3, 0, 10, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_after_deref_statement_forking_10, (int)(sizeof(g_code_after_deref_statement_forking_10)/sizeof(g_code_after_deref_statement_forking_10[0])), 57, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_10 },
+  { 2, 0, 7, -1, nullptr, 0, 42, "<lhs_after_subscript>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2058, 8, -1, g_code_after_deref_statement_forking_7, (int)(sizeof(g_code_after_deref_statement_forking_7)/sizeof(g_code_after_deref_statement_forking_7[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_7 },
+  { 3, 0, 9, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_after_deref_statement_forking_9, (int)(sizeof(g_code_after_deref_statement_forking_9)/sizeof(g_code_after_deref_statement_forking_9[0])), 59, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_9 },
 };
 
 int PascalliParser::parse_after_deref_statement_forking() {
@@ -2232,9 +2157,9 @@ int PascalliParser::parse_after_deref_statement_forking() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 57: mr = this->parse_rvalue(); break;
+          case 59: mr = this->parse_rvalue(); break;
           case 20: mr = this->parse_expression(); break;
-          case 69: mr = this->parse_subscript_continuation(); break;
+          case 42: mr = this->parse_lhs_after_subscript(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -2258,6 +2183,380 @@ int PascalliParser::parse_after_deref_statement_forking() {
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "after_deref_statement_forking"); return -1; }
           this->rememberMismatch(-1, N.expected, "after_deref_statement_forking", false);
+          return 0;
+        } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_lhs_after_subscript_4[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "array_assignment_lhs", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::syntax::SnippetSite g_site_lhs_after_subscript_4 = { "lhs_after_subscript", "pascalli_statements.bg", 245u, 5u };
+struct _Node_lhs_after_subscript {
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
+};
+static const _Node_lhs_after_subscript g_nodes_lhs_after_subscript[] = {
+  { 2, 0, 1, 2, nullptr, 0, 72, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 42, "<lhs_after_subscript>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, 4, nullptr, 0, 23, "<field_access_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 41, "<lhs_after_field>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 0, 0, -1, -1, g_code_lhs_after_subscript_4, (int)(sizeof(g_code_lhs_after_subscript_4)/sizeof(g_code_lhs_after_subscript_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_lhs_after_subscript_4 },
+};
+
+int PascalliParser::parse_lhs_after_subscript() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("lhs_after_subscript");
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "lhs_after_subscript");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
+  for (;;) {
+    const auto& N = g_nodes_lhs_after_subscript[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "lhs_after_subscript", hard);
+          return hard ? -1 : 0;
+        }
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
+        s = tgt; if (s < 0) return 1; continue;
+      }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "lhs_after_subscript", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "lhs_after_subscript", true); return -1; }
+        return 0;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "lhs_after_subscript", N.leadsName != 0);
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "lhs_after_subscript"); return -1; }
+          return 0;
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
+        switch (N.calleeTag) {
+          case 72: mr = this->parse_subscript_continuation(); break;
+          case 42: mr = this->parse_lhs_after_subscript(); break;
+          case 23: mr = this->parse_field_access_continuation(); break;
+          case 41: mr = this->parse_lhs_after_field(); break;
+          default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "lhs_after_subscript"); return -1; }
+          mr = -1;
+        }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
+        if (mr == 1) {
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "lhs_after_subscript"); return -1; }
+          this->rememberMismatch(-1, N.expected, "lhs_after_subscript", false);
+          return 0;
+        } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_lhs_after_field_4[] = {
+{
+  ::bucle::ast::assembler::Op::Pop,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "role",
+  { ::bucle::ast::assembler::ValueKind::Literal, "field_assignment_lhs", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RB,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::syntax::SnippetSite g_site_lhs_after_field_4 = { "lhs_after_field", "pascalli_statements.bg", 257u, 5u };
+struct _Node_lhs_after_field {
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
+};
+static const _Node_lhs_after_field g_nodes_lhs_after_field[] = {
+  { 2, 0, 1, 2, nullptr, 0, 23, "<field_access_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 41, "<lhs_after_field>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, 4, nullptr, 0, 72, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 42, "<lhs_after_subscript>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 0, 0, -1, -1, g_code_lhs_after_field_4, (int)(sizeof(g_code_lhs_after_field_4)/sizeof(g_code_lhs_after_field_4[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_lhs_after_field_4 },
+};
+
+int PascalliParser::parse_lhs_after_field() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("lhs_after_field");
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "lhs_after_field");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
+  for (;;) {
+    const auto& N = g_nodes_lhs_after_field[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "lhs_after_field", hard);
+          return hard ? -1 : 0;
+        }
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
+        s = tgt; if (s < 0) return 1; continue;
+      }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "lhs_after_field", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "lhs_after_field", true); return -1; }
+        return 0;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "lhs_after_field", N.leadsName != 0);
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "lhs_after_field"); return -1; }
+          return 0;
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
+        switch (N.calleeTag) {
+          case 23: mr = this->parse_field_access_continuation(); break;
+          case 41: mr = this->parse_lhs_after_field(); break;
+          case 72: mr = this->parse_subscript_continuation(); break;
+          case 42: mr = this->parse_lhs_after_subscript(); break;
+          default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "lhs_after_field"); return -1; }
+          mr = -1;
+        }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
+        if (mr == 1) {
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "lhs_after_field"); return -1; }
+          this->rememberMismatch(-1, N.expected, "lhs_after_field", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -2395,9 +2694,9 @@ static const ::bucle::ast::assembler::Instr g_code_compound_statement_end_forkin
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_0 = { "compound_statement_end_forking", "pascalli_statements.bg", 255u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_1 = { "compound_statement_end_forking", "pascalli_statements.bg", 265u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_5 = { "compound_statement_end_forking", "pascalli_statements.bg", 274u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_0 = { "compound_statement_end_forking", "pascalli_statements.bg", 277u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_1 = { "compound_statement_end_forking", "pascalli_statements.bg", 287u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_statement_end_forking_5 = { "compound_statement_end_forking", "pascalli_statements.bg", 296u, 5u };
 struct _Node_compound_statement_end_forking {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -2420,7 +2719,7 @@ struct _Node_compound_statement_end_forking {
 };
 static const _Node_compound_statement_end_forking g_nodes_compound_statement_end_forking[] = {
   { 1, 2039, -1, 1, g_code_compound_statement_end_forking_0, (int)(sizeof(g_code_compound_statement_end_forking_0)/sizeof(g_code_compound_statement_end_forking_0[0])), -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_statement_end_forking_0 },
-  { 2, 0, 2, -1, g_code_compound_statement_end_forking_1, (int)(sizeof(g_code_compound_statement_end_forking_1)/sizeof(g_code_compound_statement_end_forking_1[0])), 64, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_statement_end_forking_1 },
+  { 2, 0, 2, -1, g_code_compound_statement_end_forking_1, (int)(sizeof(g_code_compound_statement_end_forking_1)/sizeof(g_code_compound_statement_end_forking_1[0])), 67, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_statement_end_forking_1 },
   { 1, 2035, 3, 4, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 2, -1, nullptr, 0, 12, "<compound_stmt_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
@@ -2513,7 +2812,7 @@ int PascalliParser::parse_compound_statement_end_forking() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 64: mr = this->parse_statement(); break;
+          case 67: mr = this->parse_statement(); break;
           case 12: mr = this->parse_compound_stmt_continuation(); break;
           default: mr = 1; break;
         }
@@ -2607,7 +2906,7 @@ static const ::bucle::ast::assembler::Instr g_code_compound_stmt_continuation_0[
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_compound_stmt_continuation_0 = { "compound_stmt_continuation", "pascalli_statements.bg", 291u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_compound_stmt_continuation_0 = { "compound_stmt_continuation", "pascalli_statements.bg", 313u, 5u };
 struct _Node_compound_stmt_continuation {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -2629,7 +2928,7 @@ struct _Node_compound_stmt_continuation {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_compound_stmt_continuation g_nodes_compound_stmt_continuation[] = {
-  { 2, 0, -1, 1, g_code_compound_stmt_continuation_0, (int)(sizeof(g_code_compound_stmt_continuation_0)/sizeof(g_code_compound_stmt_continuation_0[0])), 64, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_stmt_continuation_0 },
+  { 2, 0, -1, 1, g_code_compound_stmt_continuation_0, (int)(sizeof(g_code_compound_stmt_continuation_0)/sizeof(g_code_compound_stmt_continuation_0[0])), 67, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_stmt_continuation_0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -2719,7 +3018,7 @@ int PascalliParser::parse_compound_stmt_continuation() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 64: mr = this->parse_statement(); break;
+          case 67: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input

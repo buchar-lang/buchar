@@ -1,0 +1,9 @@
+<repo>\tests\pascalli\cases\compile\func_result_field_assignment_error\main.pas:31:3: error: cannot assign to a field of the result of 'Make'
+  Make.k := 5;
+--^
+<repo>\tests\pascalli\cases\compile\func_result_field_assignment_error\main.pas:32:7: error: cannot assign to an element of the result of 'Make'
+  Make.v[1] := 5;
+------^
+<repo>\tests\pascalli\cases\compile\func_result_field_assignment_error\main.pas:33:7: error: cannot assign to a field of the result of 'Pair'
+  Pair[1].k := 5
+------^

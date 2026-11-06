@@ -48,7 +48,7 @@
                 SETNODEB INDEX RA;
                 PUSH RB                                // [array_access complete]
             }
-        [ <subscript_continuation> ]                   // optional chained [index] subscripts
+        [ <selector_continuation> ]                    // optional chained [index] / .field
     ,
     '.' : {
                 POP RA;                                // RA = record var identifier
@@ -65,7 +65,7 @@
                 SETNODEB FIELD_NAME RA;
                 PUSH RB                                // [field_access complete]
             }
-        [ <field_access_continuation> ]                // optional chained .field accesses
+        [ <selector_continuation> ]                    // optional chained .field / [index]
     ,
     '^' : {
                 POP RA;                                // RA = pointer var identifier
@@ -84,12 +84,23 @@
             }
     ;
 
-// Zero-or-more chained field accesses: each '.' wraps the current FieldAccessASTNode
-// in a new outer node. Used for nested record access (p.inner.x).
+// PASCALLI/FIELD-INDEX: one selector after a field, an element or a
+// dereference - `.f` or `[i]` - each wrapping the node below it in a new outer
+// node, so a chain mixes them in any order: `r.name[1]`, `a[1].x`, `p.inner.x`,
+// `a[i][j]`. The base keeps the role it was given where it was created, since
+// only the outermost link of an assignment target is promoted to an lvalue
+// (<lhs_after_subscript> / <lhs_after_field> in the statement grammar).
+<selector_continuation> =
+    <subscript_continuation>
+    ,
+    <field_access_continuation>
+    ;
+
+// One field selector: '.' wraps the current node in a FieldAccessASTNode
+// (nested record access p.inner.x, or a field of an element a[1].x).
 <field_access_continuation> =
     '.' : {
-                POP RA;                                // RA = inner field_access (base)
-                SETA role 'field_element_rhs';
+                POP RA;                                // RA = inner field/element/deref (base)
                 CREATE RB FieldAccessASTNode;
                 SETNODEB RECORD_VAR RA;
                 SETB role 'field_element_rhs';
@@ -122,15 +133,14 @@
                 SETNODEB INDEX RA;
                 PUSH RB                                // [array_access complete]
             }
-        [ <subscript_continuation> ]                   // optional chained [index] subscripts
+        [ <selector_continuation> ]                    // optional chained [index] / .field
     ;
 
-// Zero-or-more chained subscripts: each '[' wraps the current ArrayAccessASTNode
-// in a new outer node. Used for multi-dimensional array access (a[i][j]).
+// One subscript: '[' wraps the current node in an ArrayAccessASTNode
+// (multi-dimensional access a[i][j], or an element of a field r.vals[i]).
 <subscript_continuation> =
     '[' : {
-                POP RA;                                // RA = inner array_access (base)
-                SETA role 'array_element_rhs';        // confirm inner role
+                POP RA;                                // RA = inner element/field/deref (base)
                 CREATE RB ArrayAccessASTNode;
                 SETNODEB ARRAY_VAR RA;
                 SETB role 'array_element_rhs';        // initial role; overridden by assignment ctx
