@@ -13181,6 +13181,17 @@ void impl_buchar_lower_list_construct(
     if (::bucle::sem::helpers::transitivelyOwnsArc(semTy->params[0]))
       C.B.memset(buf, C.B.const_i64(0), C.B.size_of_ty(sem_to_bir_inline(C, semTy)));
     store_static_array_literal(C, buf, semTy, &node);
+    // BUCHAR/1-91: the element stores MOVED every owned ARC element into this
+    // buffer, so it owns them and is an owned aggregate rvalue exactly as the
+    // `array[T, n](…)` constructor's buffer is. Unregistered, nothing released
+    // them: `return ["abc", "defg"];` copies its leaves out to the caller and an
+    // argument is only borrowed, so each left the literal's own references
+    // behind, once per evaluation. A consumer that moves the buffer (a tuple
+    // element) withdraws it with consumeArcAggregateTemp.
+    if (::bucle::sem::helpers::transitivelyOwnsArc(semTy)) {
+      (void)ensure_buchar_aggregate_elem_witness(C, semTy);
+      C.noteArcAggregateTemp(buf, semTy);
+    }
     C.addr[&node] = buf;
     C.val[&node] = buf;   // a static array's value IS its base address
     return;
