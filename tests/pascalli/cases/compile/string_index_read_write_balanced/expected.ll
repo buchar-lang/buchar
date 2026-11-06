@@ -614,8 +614,8 @@ bucle_string_arc_length.exit138.thread:           ; preds = %bucle_arc_release.e
 
 bucle_string_view_index.exit139:                  ; preds = %bucle_string_arc_length.exit138
   %163 = load i32, ptr @__bucle.src.1.f, align 8, !tbaa !7
-  %.not569 = icmp eq i32 %163, 0
-  br i1 %.not569, label %164, label %bucle_string_view_set_index.exit140
+  %.not571 = icmp eq i32 %163, 0
+  br i1 %.not571, label %164, label %bucle_string_view_set_index.exit140
 
 164:                                              ; preds = %bucle_string_view_index.exit139
   tail call fastcc void @string_index_error(i64 noundef 1, i64 noundef 0)
@@ -635,7 +635,7 @@ bucle_string_view_set_index.exit140:              ; preds = %bucle_string_view_i
 pascal_string_length.exit.i:                      ; preds = %bucle_string_view_set_index.exit140
   %171 = load i64, ptr %169, align 8, !tbaa !22
   %.not13.i = icmp slt i64 %171, 1
-  br i1 %.not13.i, label %__bucle.src.2.up.exit.thread567, label %for.body1.i
+  br i1 %.not13.i, label %__bucle.src.2.up.exit.thread569, label %for.body1.i
 
 for.body1.i:                                      ; preds = %pascal_string_length.exit.i, %bucle_string_view_set_index.exit.i
   %.014.i = phi i64 [ %200, %bucle_string_view_set_index.exit.i ], [ 1, %pascal_string_length.exit.i ]
@@ -731,16 +731,16 @@ bucle_string_view_set_index.exit.i:               ; preds = %bucle_string_arc_le
 __bucle.src.2.up.exit:                            ; preds = %bucle_string_view_set_index.exit.i
   %.pr = load ptr, ptr @__bucle.src.1.t, align 8
   %201 = icmp eq ptr %.pr, null
-  br i1 %201, label %write_cstr.exit142, label %__bucle.src.2.up.exit.thread567
+  br i1 %201, label %write_cstr.exit142, label %__bucle.src.2.up.exit.thread569
 
-__bucle.src.2.up.exit.thread567:                  ; preds = %pascal_string_length.exit.i, %__bucle.src.2.up.exit
+__bucle.src.2.up.exit.thread569:                  ; preds = %pascal_string_length.exit.i, %__bucle.src.2.up.exit
   %202 = phi ptr [ %.pr, %__bucle.src.2.up.exit ], [ %169, %pascal_string_length.exit.i ]
   %203 = getelementptr inbounds nuw i8, ptr %202, i64 16
   %204 = load ptr, ptr %203, align 8, !tbaa !16
   br label %write_cstr.exit142
 
-write_cstr.exit142:                               ; preds = %bucle_string_view_set_index.exit140, %__bucle.src.2.up.exit, %__bucle.src.2.up.exit.thread567
-  %205 = phi ptr [ %204, %__bucle.src.2.up.exit.thread567 ], [ @kPascalEmptyStringData, %__bucle.src.2.up.exit ], [ @kPascalEmptyStringData, %bucle_string_view_set_index.exit140 ]
+write_cstr.exit142:                               ; preds = %bucle_string_view_set_index.exit140, %__bucle.src.2.up.exit, %__bucle.src.2.up.exit.thread569
+  %205 = phi ptr [ %204, %__bucle.src.2.up.exit.thread569 ], [ @kPascalEmptyStringData, %__bucle.src.2.up.exit ], [ @kPascalEmptyStringData, %bucle_string_view_set_index.exit140 ]
   %206 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.39, ptr noundef %205) #21
   %207 = tail call fastcc ptr @pascal_string_alloc(i64 noundef 1)
   %208 = getelementptr inbounds nuw i8, ptr %207, i64 16
@@ -1309,9 +1309,9 @@ bucle_string_arc_length.exit344.thread:           ; preds = %bucle_arc_release.e
   br label %351
 
 bucle_string_arc_length.exit344:                  ; preds = %skip_dtor.i.i333, %do_release.i.i327, %bucle_arc_refcount.exit.i325
-  %.ph568 = phi ptr [ %339, %skip_dtor.i.i333 ], [ %339, %do_release.i.i327 ], [ %324, %bucle_arc_refcount.exit.i325 ]
-  store ptr %.ph568, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.5.names, i64 8), align 8
-  %349 = load i64, ptr %.ph568, align 8, !tbaa !22
+  %.ph570 = phi ptr [ %339, %skip_dtor.i.i333 ], [ %339, %do_release.i.i327 ], [ %324, %bucle_arc_refcount.exit.i325 ]
+  store ptr %.ph570, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.5.names, i64 8), align 8
+  %349 = load i64, ptr %.ph570, align 8, !tbaa !22
   %350 = icmp sgt i64 %349, 0
   br i1 %350, label %bucle_string_view_set_index.exit345, label %351
 
@@ -1321,7 +1321,7 @@ bucle_string_arc_length.exit344:                  ; preds = %skip_dtor.i.i333, %
   unreachable
 
 bucle_string_view_set_index.exit345:              ; preds = %bucle_string_arc_length.exit344
-  %353 = getelementptr inbounds nuw i8, ptr %.ph568, i64 16
+  %353 = getelementptr inbounds nuw i8, ptr %.ph570, i64 16
   %354 = load ptr, ptr %353, align 8, !tbaa !16
   store i8 79, ptr %354, align 1, !tbaa !21
   %355 = load ptr, ptr @__bucle.src.5.names, align 8
@@ -1496,42 +1496,42 @@ pascal_string_length.exit392.thread:              ; preds = %bucle_string_view_i
 pascal_string_length.exit392:                     ; preds = %bucle_string_view_index.exit389
   %415 = load i64, ptr %413, align 8, !tbaa !22
   store i64 1, ptr @__bucle.src.1.i, align 8
-  %.not583 = icmp slt i64 %415, 1
-  br i1 %.not583, label %for.exit3, label %for.body1
+  %.not585 = icmp slt i64 %415, 1
+  br i1 %.not585, label %for.exit3, label %for.body1
 
 for.body1:                                        ; preds = %pascal_string_length.exit392, %bucle_arc_release.exit449
-  %storemerge584 = phi i64 [ %472, %bucle_arc_release.exit449 ], [ 1, %pascal_string_length.exit392 ]
+  %storemerge586 = phi i64 [ %472, %bucle_arc_release.exit449 ], [ 1, %pascal_string_length.exit392 ]
   %416 = load ptr, ptr @__bucle.src.1.s, align 8
-  %.not596.not.not = icmp eq ptr %416, null
-  br i1 %.not596.not.not, label %bucle_string_arc_length.exit394, label %bucle_string_arc_length.exit394.thread
+  %.not598.not.not = icmp eq ptr %416, null
+  br i1 %.not598.not.not, label %bucle_string_arc_length.exit394, label %bucle_string_arc_length.exit394.thread
 
 bucle_string_arc_length.exit394.thread:           ; preds = %for.body1
   %417 = load i64, ptr %416, align 8, !tbaa !22
-  %418 = add i64 %storemerge584, -1
+  %418 = add i64 %storemerge586, -1
   %419 = icmp sgt i64 %418, -1
   %420 = icmp slt i64 %418, %417
   %421 = and i1 %419, %420
-  br i1 %421, label %bucle_string_view_index.exit398, label %bucle_string_arc_length.exit394
+  br i1 %421, label %bucle_string_arc_length.exit397, label %bucle_string_arc_length.exit394
 
 bucle_string_arc_length.exit394:                  ; preds = %bucle_string_arc_length.exit394.thread, %for.body1
   %422 = phi i64 [ 0, %for.body1 ], [ %417, %bucle_string_arc_length.exit394.thread ]
-  tail call fastcc void @string_index_error(i64 noundef %storemerge584, i64 noundef %422)
+  tail call fastcc void @string_index_error(i64 noundef %storemerge586, i64 noundef %422)
   unreachable
 
-bucle_string_view_index.exit398:                  ; preds = %bucle_string_arc_length.exit394.thread
+bucle_string_arc_length.exit397:                  ; preds = %bucle_string_arc_length.exit394.thread
   %423 = getelementptr inbounds nuw i8, ptr %416, i64 16
   %424 = load ptr, ptr %423, align 8, !tbaa !16
   %425 = getelementptr inbounds nuw i8, ptr %424, i64 %418
   %426 = load i8, ptr %425, align 1, !tbaa !21
   %427 = tail call dereferenceable_or_null(3) ptr @malloc(i64 noundef 3) #22
-  %.not597.not.not = icmp eq ptr %427, null
-  br i1 %.not597.not.not, label %428, label %bucle_string_view_concat.exit
+  %.not599.not.not = icmp eq ptr %427, null
+  br i1 %.not599.not.not, label %428, label %bucle_string_view_concat.exit
 
-428:                                              ; preds = %bucle_string_view_index.exit398
+428:                                              ; preds = %bucle_string_arc_length.exit397
   tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.15) #21
   unreachable
 
-bucle_string_view_concat.exit:                    ; preds = %bucle_string_view_index.exit398
+bucle_string_view_concat.exit:                    ; preds = %bucle_string_arc_length.exit397
   store i8 %426, ptr %427, align 1
   %429 = getelementptr inbounds nuw i8, ptr %427, i64 1
   store i8 %426, ptr %429, align 1

@@ -434,8 +434,19 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
       return it == VMap.end() ? nullptr : it->second;
     };
 
+    // BUCLE/LOWER-4 (DG-LOWER-4-A): a BIR alloca is a slot in the function's
+    // frame. One of constant size that a later block emits is created in the
+    // entry block, as clang places every local: emitted where it stands inside
+    // a loop, it took new stack on each iteration until the stack ran out.
+    // Hoisted slots keep their BIR order ahead of the entry block's own code;
+    // a counted alloca whose size is a run-time value stays in place.
+    llvm::BasicBlock* entryLBB = F.blocks.empty() ? nullptr
+                                                  : BBMap[&F.blocks.front()];
+    llvm::AllocaInst* lastHoistedAlloca = nullptr;
+
     for (auto& BB : F.blocks) {
       llvm::IRBuilder<> B(BBMap[&BB]);
+      const bool inEntryBlock = BBMap[&BB] == entryLBB;
 
       for (auto& I : BB.insts) {
         using Op = bucle::bir::Op;
@@ -798,6 +809,17 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
               // Count from embedded literal (alloca_array_const path — avoids forward refs)
               if (!countV && I.ops.empty() && I.immI64 > 1)
                 countV = llvm::ConstantInt::getSigned(llvm::Type::getInt64Ty(C), I.immI64);
+              if (!inEntryBlock && entryLBB && I.ops.empty()) {
+                llvm::IRBuilder<> EB(C);
+                if (lastHoistedAlloca)
+                  EB.SetInsertPoint(lastHoistedAlloca->getNextNode());
+                else
+                  EB.SetInsertPoint(entryLBB, entryLBB->getFirstInsertionPt());
+                lastHoistedAlloca = countV ? EB.CreateAlloca(elemTy, countV)
+                                           : EB.CreateAlloca(elemTy);
+                putIfHasResult(I, lastHoistedAlloca);
+                break;
+              }
               llvm::Value* V = countV ? B.CreateAlloca(elemTy, countV)
                                       : B.CreateAlloca(elemTy);
               putIfHasResult(I, V);

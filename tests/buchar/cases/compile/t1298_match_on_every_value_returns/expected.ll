@@ -171,19 +171,19 @@ buchar_list_append_slot.exit8:                    ; preds = %buchar_list_append_
   br i1 %36, label %foreach.element38, label %foreach.exit41
 
 foreach.element38:                                ; preds = %buchar_list_append_slot.exit8, %bucle_arc_release.exit
-  %.04191 = phi i64 [ %71, %bucle_arc_release.exit ], [ 0, %buchar_list_append_slot.exit8 ]
+  %.06191 = phi i64 [ %71, %bucle_arc_release.exit ], [ 0, %buchar_list_append_slot.exit8 ]
   %37 = load i64, ptr %8, align 8, !tbaa !42
-  %38 = icmp slt i64 %.04191, %37
+  %38 = icmp slt i64 %.06191, %37
   br i1 %38, label %buchar_list_addr.exit, label %39
 
 39:                                               ; preds = %foreach.element38
-  tail call fastcc void @buchar_list_oob(i64 noundef %.04191, i64 noundef %37)
+  tail call fastcc void @buchar_list_oob(i64 noundef %.06191, i64 noundef %37)
   unreachable
 
 buchar_list_addr.exit:                            ; preds = %foreach.element38
   %40 = load ptr, ptr %7, align 8, !tbaa !47
   %41 = load i64, ptr %17, align 8, !tbaa !48
-  %42 = mul i64 %41, %.04191
+  %42 = mul i64 %41, %.06191
   %43 = getelementptr inbounds i8, ptr %40, i64 %42
   %44 = load i64, ptr %43, align 4
   switch i64 %44, label %do_release.i [
@@ -272,7 +272,7 @@ skip_dtor.i:                                      ; preds = %call_dtor.i, %read_
   br label %bucle_arc_release.exit
 
 bucle_arc_release.exit:                           ; preds = %do_release.i, %skip_dtor.i
-  %71 = add nuw nsw i64 %.04191, 1
+  %71 = add nuw nsw i64 %.06191, 1
   %exitcond.not = icmp eq i64 %71, %29
   br i1 %exitcond.not, label %foreach.exit41, label %foreach.element38
 
