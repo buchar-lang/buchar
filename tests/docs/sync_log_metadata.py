@@ -73,9 +73,18 @@ def code_keys(part: str, code: str) -> set:
     return keys
 
 
+# Hash width written onto a `**Commit:**` line. Git's default `%h` width grows
+# with the object count, so it is pinned here; Git still lengthens one that
+# would be ambiguous.
+ABBREV = 8
+LOG_HASH_RE = re.compile(r"^\*\*Commit:\*\* `(?P<hash>[0-9a-f]{7,40})` "
+                         r"\((?P<date>[0-9-]+)\)$")
+
+
 def build_git_lookup() -> tuple[dict, set]:
-    """code spelling -> (part, code, hash, date); plus ambiguous spellings."""
-    log = run_git("log", "--no-merges", "--date=short", "--format=%h%x1f%ad%x1f%s")
+    """code spelling -> (part, code, hash, date, full hash); plus ambiguous."""
+    log = run_git("log", "--no-merges", "--date=short", f"--abbrev={ABBREV}",
+                  "--format=%h%x1f%ad%x1f%s%x1f%H")
     subject_re = re.compile(
         rf"^(?P<part>{PART_ALTS})(?:-\w+)?"
         r"(?:[/-](?P<code>[^:\s][^:]*?))?"
@@ -86,13 +95,14 @@ def build_git_lookup() -> tuple[dict, set]:
     for line in log.splitlines():
         if not line.strip():
             continue
-        commit, date, subject = line.split("\x1f", 2)
+        commit, date, rest = line.split("\x1f", 2)
+        subject, _, full = rest.rpartition("\x1f")
         match = subject_re.match(subject)
         if not match or not match.group("code"):
             continue
         part = match.group("part")
         code = match.group("code").strip()
-        record = (part, code, commit, date)
+        record = (part, code, commit, date, full)
         for key in code_keys(part, code):
             if key in lookup and lookup[key][2] != commit:
                 # Two different commits answer to one spelling; refuse both.
@@ -160,7 +170,7 @@ def plan() -> dict:
             unmatched.append((title, reason))
             continue
 
-        part, code, commit, date = record
+        part, code, commit, date, full = record
 
         # A heading code must be one token, or the heading stops parsing as
         # `<PART>/<CODE> - <summary>`. Where the commit subject carries a
@@ -187,7 +197,13 @@ def plan() -> dict:
         commit_line = f"**Commit:** `{commit}` ({date})"
         existing = COMMIT_RE.search(body)
         if existing:
-            if existing.group(0) != commit_line:
+            # Any unambiguous abbreviation of the right commit is correct; only
+            # a wrong commit or date is repaired, never the hash width alone.
+            logged = LOG_HASH_RE.match(existing.group(0))
+            current = (logged is not None
+                       and full.startswith(logged.group("hash"))
+                       and logged.group("date") == date)
+            if not current and existing.group(0) != commit_line:
                 note.append(f"{existing.group(0)} -> {commit_line}")
                 edits.append((body_start + existing.start(),
                               body_start + existing.end(), commit_line))

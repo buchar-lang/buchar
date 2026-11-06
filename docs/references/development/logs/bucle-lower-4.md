@@ -3,7 +3,7 @@
 
 # BUCLE/LOWER-4 - a function assigned to a parameter, and a loop temporary's stack
 
-**Commit:** pending (2026-11-06)
+**Commit:** `344e6f33` (2026-11-06)
 
 Two queue entries closed under one phase at the maintainer's request:
 `PASCALLI/CODE-UNASSIGNED-A` and `BUCLE/CODE-UNASSIGNED-B`, both found by
