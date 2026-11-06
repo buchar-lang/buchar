@@ -33,10 +33,12 @@
 #include <llvm/Analysis/LoopInfo.h>
 #include <llvm/Bitcode/BitcodeReader.h>
 #include <llvm/IR/Attributes.h>
+#include <llvm/IR/Comdat.h>
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/DerivedTypes.h>
 #include <llvm/IR/Dominators.h>
 #include <llvm/IR/Function.h>
+#include <llvm/IR/GlobalObject.h>
 #include <llvm/IR/GlobalValue.h>
 #include <llvm/IR/GlobalVariable.h>
 #include <llvm/IR/InstrTypes.h>
@@ -54,6 +56,7 @@
 #include <mutex>
 #include <set>
 #include <utility>
+#include <vector>
 
 namespace bucle::runtime {
 
@@ -287,10 +290,45 @@ const std::set<std::string>& interFragmentSymbols() {
   return symbols;
 }
 
+// BUCLE/OPT-7. Internalize definitions under the COMDAT rule of LLVM's own
+// InternalizePass, which a hand internalization has to restate: a local
+// definition belongs to no COMDAT, and a member of a COMDAT that keeps an
+// externally visible member is not internalized at all.
+//
+// A C++ fragment is where this matters. Clang gives an inline function or an
+// inline variable linkonce_odr linkage and a COMDAT keyed on its own name;
+// bucle_libm_rt's entry translation unit carries a dozen. Internalized with the
+// COMDAT left on, the definition is a local symbol that still names a
+// program-wide group. Above -O 0 the program module's inlinable runtime copy and
+// program_runtime both hold it, so a full-LTO link merges two local definitions
+// of one group: the IR mover renames the second, and the COFF writer then finds
+// a section associative to a key symbol that no longer exists.
+void internalizeDefinitions(llvm::Module& module,
+                            const std::vector<llvm::GlobalValue*>& chosen) {
+  const std::set<const llvm::GlobalValue*> internalized(chosen.begin(),
+                                                        chosen.end());
+  std::set<const llvm::Comdat*> keptVisible;
+  for (const llvm::GlobalObject& object : module.global_objects()) {
+    const llvm::Comdat* comdat = object.getComdat();
+    if (!comdat || object.hasLocalLinkage()) continue;
+    if (internalized.count(&object)) continue;
+    keptVisible.insert(comdat);
+  }
+  for (llvm::GlobalValue* value : chosen) {
+    auto* object = llvm::dyn_cast<llvm::GlobalObject>(value);
+    if (object && object->hasComdat()) {
+      if (keptVisible.count(object->getComdat())) continue;
+      object->setComdat(nullptr);
+    }
+    value->setLinkage(llvm::GlobalValue::InternalLinkage);
+  }
+}
+
 void internalizeUnrequested(llvm::Module& module,
                             const std::set<std::string>& before,
                             const std::set<std::string>& required) {
   const std::set<std::string>& shared = interFragmentSymbols();
+  std::vector<llvm::GlobalValue*> chosen;
   for (llvm::GlobalValue& value : module.global_values()) {
     if (value.isDeclaration()) continue;          // never touch a CRT import
     if (!value.hasName()) continue;
@@ -299,8 +337,9 @@ void internalizeUnrequested(llvm::Module& module,
     if (before.count(name)) continue;             // the module's own definition
     if (shared.count(name)) continue;             // another fragment calls it
     if (value.hasLocalLinkage()) continue;
-    value.setLinkage(llvm::GlobalValue::InternalLinkage);
+    chosen.push_back(&value);
   }
+  internalizeDefinitions(module, chosen);
 }
 
 } // namespace
@@ -870,14 +909,16 @@ std::vector<std::string> runtimeModuleRequiredLibraries(const llvm::Module& modu
 
 void releaseRuntimeFragmentLinkageExemption(
     llvm::Module& module, const std::set<std::string>& preDeclared) {
+  std::vector<llvm::GlobalValue*> chosen;
   for (const std::string& name : interFragmentSymbols()) {
     if (preDeclared.count(name)) continue;      // the program asked for it
     llvm::Function* fn = module.getFunction(name);
     if (!fn || fn->isDeclaration()) continue;
     if (fn->hasLocalLinkage()) continue;
     if (!fn->use_empty()) continue;             // another body still calls it
-    fn->setLinkage(llvm::GlobalValue::InternalLinkage);
+    chosen.push_back(fn);
   }
+  internalizeDefinitions(module, chosen);
 }
 
 bool collectRuntimeFragmentSurface(RuntimeFragmentSurface& out,
