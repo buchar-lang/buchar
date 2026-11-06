@@ -1,0 +1,75 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-90: a bare function name is the function, not its result, and a
+# function has no element. Every subscript of one - named, held in a variable
+# or a parameter, or reached as an element - is refused at the name. Until
+# this phase `pair[1]` compiled and printed nothing.
+
+def pair() -> array[int, 2]:
+    var values: array[int, 2];
+    values[0] = 4;
+    values[1] = 9;
+    return values;
+::
+
+def word() -> string:
+    return "hey";
+::
+
+def items() -> list[int]:
+    return [5, 6];
+::
+
+def table() -> assoc[string, int]:
+    var entries: assoc[string, int];
+    entries.insert("a", 1);
+    return entries;
+::
+
+def scaled(k: int) -> array[int, 2]:
+    var values: array[int, 2];
+    values[0] = k;
+    values[1] = 2 * k;
+    return values;
+::
+
+def note():
+    print("note");
+::
+
+# Inside its own body a function's name is still the function.
+def recount() -> array[int, 2]:
+    var values: array[int, 2];
+    values[0] = recount[0];
+    return values;
+::
+
+# A parameter holding a function.
+def pick(chosen: def() -> array[int, 2]) -> int:
+    return chosen[1];
+::
+
+# A bare name, whatever its function returns.
+print(pair[1]);
+print(word[1]);
+print(items[0]);
+print(table["a"]);
+
+# A function that takes arguments, and one with no result.
+print(scaled[1]);
+print(note[0]);
+
+# A variable holding a function, and an element of a list of them.
+let held: def() -> array[int, 2] = pair;
+print(held[1]);
+var many: list[def() -> array[int, 2]];
+print(many[0][1]);
+
+# A write through the name is refused as the read is, and only once.
+pair[1] = 3;

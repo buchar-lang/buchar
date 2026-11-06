@@ -499,7 +499,7 @@ facts:
     n157 buchar::LetValueDeclASTNode -> t34
     n158 buchar::IdentifierASTNode -> t34
     n159 buchar::DimNameASTNode -> t34
-    n160 buchar::IdentifierASTNode -> t1
+    n160 buchar::IdentifierASTNode -> t34
     n162 buchar::CallASTNode -> t1
     n163 buchar::IdentifierASTNode -> t34
     n165 buchar::NumberLiteralASTNode -> t4

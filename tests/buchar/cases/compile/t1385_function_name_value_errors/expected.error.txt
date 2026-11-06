@@ -1,0 +1,21 @@
+<repo>\tests\buchar\cases\compile\t1385_function_name_value_errors\main.bu:25:13: error[B0015]: no operator '+' between 'def() -> int' and 'int'
+print(count + 1);
+------------^
+<repo>\tests\buchar\cases\compile\t1385_function_name_value_errors\main.bu:26:13: error[B0015]: no operator '==' between 'def() -> int' and 'int'
+print(count == 41);
+------------^
+<repo>\tests\buchar\cases\compile\t1385_function_name_value_errors\main.bu:27:12: error[B0015]: no operator '+' between 'def() -> string' and 'string'
+print(word + "!");
+-----------^
+<repo>\tests\buchar\cases\compile\t1385_function_name_value_errors\main.bu:28:15: error[B0015]: no operator '+' between 'def() -> int' and 'int'
+print(m.count + 1);
+--------------^
+<repo>\tests\buchar\cases\compile\t1385_function_name_value_errors\main.bu:32:18: error[B0002]: type mismatch: cannot initialize 'int' from 'def() -> int'
+let total: int = count;
+-----------------^
+<repo>\tests\buchar\cases\compile\t1385_function_name_value_errors\main.bu:35:9: error[B0067]: 'm.pair' is a function and cannot be indexed - call it to index its result
+print(m.pair[1]);
+--------^
+<repo>\tests\buchar\cases\compile\t1385_function_name_value_errors\main.bu:31:7: error[B0057]: 'print' cannot print a value of type 'def() -> int'
+print(count);
+------^

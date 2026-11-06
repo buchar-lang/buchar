@@ -9877,6 +9877,31 @@ void hook_buchar_resolve_ref_expr(::bucle::sem::SemOpState& s) {
     s.sem.resolvedType[s.currentNode] = ensureReferenceType(s.sem, referent);
 }
 
+// BUCHAR/1-90 (DG-1-90-A): BUCHAR names a call `f()`, so a bare `f` is the
+// function itself and has the function's type. Core
+// set_type_and_category_from_symbol types a Function symbol as its result -
+// what a callee needs, and what PASCALLI, whose bare name is a call, needs
+// everywhere - so every value consumer took `k` for the `int` it returns:
+// `k + 1`, `k == 41`, `print(k)` and `if ready:` reached LLVM verification,
+// `word + "!"` concatenated the function's code as a string, and `pair[1]`
+// lowered to nothing. Run right after that step, this retypes the name, so
+// each consumer refuses a function by its own rule. The callee keeps its result
+// type; a call is typed through the callee's symbol either way.
+void hook_buchar_type_function_name_as_value(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    auto sit = s.sem.resolvedSymbol.find(s.currentNode);
+    if (sit == s.sem.resolvedSymbol.end() || !sit->second) return;
+    const ::bucle::sem::Symbol* sym = sit->second;
+    if (sym->kind != ::bucle::sem::SymbolKind::Function
+        && sym->kind != ::bucle::sem::SymbolKind::Procedure)
+        return;
+    if (!sym->declaredType) return;
+    std::string role;
+    s.currentNode->getFieldStr("role", role);
+    if (role == "func_callee") return;
+    s.sem.resolvedType[s.currentNode] = sym->declaredType;
+}
+
 // Transparent dereference (§1-1.4): an identifier bound to a `ref[T]` reads and
 // writes as its referent `T` in ordinary value/assignment contexts. Runs right
 // after the generic symbol-typing step so the parent node sees the referent
@@ -10857,6 +10882,82 @@ static bool buchar_member_string_byte_read(
     return true;
 }
 
+// BUCHAR/1-90: BUCHAR names a call `f()`, so a bare `f` is the function
+// itself, and a function has no element. Core
+// set_type_and_category_from_symbol types a function name as its result, so
+// the kind arms of hook_buchar_resolve_subscript_type read `pair[1]` as an
+// element of `pair()`, and lowering, finding nothing to index, emitted nothing:
+// `print(pair[1])` printed an empty field, and inside `pair`'s own body read
+// the stack. A function with no result, and a variable or parameter holding a
+// function, fell through every arm untyped; the second reached LLVM
+// verification. All are refused at the name (SG1).
+//
+// Whether a subscript's OBJECT names or holds a function. `objTy` is the type
+// the subscript hook reads for it. Sets `hasResult` when a call of it yields a
+// value to index.
+static bool buchar_subscript_object_is_function(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* objNode,
+    const ::bucle::sem::Type* objTy,
+    bool& hasResult) {
+    hasResult = false;
+    const ::bucle::sem::Symbol* sym = nullptr;
+    auto sit = sem.resolvedSymbol.find(objNode);
+    if (sit != sem.resolvedSymbol.end()) sym = sit->second;
+    // A call `pair()` may carry its callee's symbol too, so only a bare name
+    // is read through the symbol; any other object is judged by its type.
+    const bool routineName = sym && fwd_nmatch(*objNode, "IdentifierASTNode")
+        && (sym->kind == ::bucle::sem::SymbolKind::Function
+            || sym->kind == ::bucle::sem::SymbolKind::Procedure);
+    const ::bucle::sem::Type* routine = routineName ? sym->declaredType : objTy;
+    const bool routineValue = routine
+        && (routine->kind == ::bucle::sem::TypeKind::Function
+            || routine->kind == ::bucle::sem::TypeKind::Procedure);
+    if (!routineName && !routineValue) return false;
+    // A Function type reserves params[0] for its result, `void` when it has
+    // none; a Procedure type has no result at all.
+    hasResult = routineName && sym->kind == ::bucle::sem::SymbolKind::Function;
+    if (routineValue)
+        hasResult = routine->kind == ::bucle::sem::TypeKind::Function
+            && !routine->params.empty() && routine->params.front()
+            && routine->params.front()->kind != ::bucle::sem::TypeKind::Void;
+    return true;
+}
+
+// The refusal of a named function's subscript, `name` as the program wrote it.
+static std::string buchar_function_subscript_message(const std::string& name,
+                                                     bool hasResult) {
+    return "'" + name + "' is a function"
+        + (hasResult ? " and cannot be indexed - call it to index its result"
+                     : " with no result and cannot be indexed");
+}
+
+// Reports a function's subscript and marks the site errored; returns false
+// for any object that is not a function.
+static bool buchar_reject_function_subscript(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* objNode,
+    const ::bucle::sem::Type* objTy) {
+    bool hasResult = false;
+    if (!buchar_subscript_object_is_function(s.sem, objNode, objTy, hasResult))
+        return false;
+
+    std::string name;
+    if (fwd_nmatch(*objNode, "IdentifierASTNode"))
+        objNode->getFieldStr("name", name);
+    // An unnamed object - an element of a list of functions - is a function
+    // value, so its own type is the function type.
+    const std::string why = !name.empty()
+        ? buchar_function_subscript_message(name, hasResult)
+        : "a value of type '" + buchar_type_spelling(objTy)
+              + "' cannot be indexed"
+              + (hasResult ? " - call it to index its result" : "");
+    ::bucle::sem::helpers::addDiagnostic(s.sem, objNode, "B0067", why);
+    s.sem.resolvedType[s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    return true;
+}
+
 // Resolve the result type of a SubscriptASTNode whose OBJECT is a StaticArray.
 // Sets resolvedType[node] = element_type and valueCategory = LValue.
 // Runs postorder after the OBJECT identifier has already been typed.
@@ -10881,6 +10982,8 @@ void hook_buchar_resolve_subscript_type(::bucle::sem::SemOpState& s) {
         if (sit != s.sem.resolvedSymbol.end() && sit->second)
             objTy = sit->second->declaredType;
     }
+
+    if (buchar_reject_function_subscript(s, objNode, objTy)) return;
 
     // Subscript is defined for StaticArray, DynArray, and View. Each supplies
     // the element type (params[0]) and the expected index count (rank).
@@ -11198,6 +11301,23 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
 
             std::string bracketKind;
             s.currentNode->getFieldStr("bracket_kind", bracketKind);
+            // BUCHAR/1-90 (DG-1-90-A): an uncalled export names the function,
+            // as a bare name does - see hook_buchar_type_function_name_as_value.
+            const bool routine =
+                symbol->kind == ::bucle::sem::SymbolKind::Function
+                || symbol->kind == ::bucle::sem::SymbolKind::Procedure;
+            if (routine && bracketKind != "()" && symbol->declaredType)
+                s.sem.resolvedType[s.currentNode] = symbol->declaredType;
+            if (routine && bracketKind == "[]") {
+                ::bucle::sem::helpers::addDiagnostic(
+                    s.sem, s.currentNode, "B0067",
+                    buchar_function_subscript_message(
+                        import->alias + "." + memberName,
+                        symbol->kind == ::bucle::sem::SymbolKind::Function));
+                s.sem.resolvedType[s.currentNode] =
+                    ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+                return;
+            }
             if (bracketKind == "()") {
                 if (symbol->kind != ::bucle::sem::SymbolKind::Function
                     && symbol->kind != ::bucle::sem::SymbolKind::Procedure) {
@@ -12476,6 +12596,12 @@ void hook_buchar_validate_assignment_target(::bucle::sem::SemOpState& s) {
                 buchar_reject_string_byte_assignment(s, targetNode);
                 return;
             }
+            // BUCHAR/1-90: a function's subscript was refused where it was
+            // typed, and a function is no storage whose mutability to judge.
+            bool hasResult = false;
+            if (buchar_subscript_object_is_function(s.sem, objNode, objTy,
+                                                    hasResult))
+                return;
         }
 
         const ::bucle::sem::Symbol* objectSym =
@@ -17573,6 +17699,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_ref_expr",
         &hook_buchar_resolve_ref_expr);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_type_function_name_as_value",
+        &hook_buchar_type_function_name_as_value);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_ref_transparent_deref",
         &hook_buchar_ref_transparent_deref);

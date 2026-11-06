@@ -681,6 +681,7 @@ static bool buchar_resolve_types_process(
   // rule: identifier_type_from_symbol
   if (nmatch(node, "IdentifierASTNode") && !(sem.resolvedCall.count(&node) > 0)) {
       ::bucle::sem::ops::impl_sem_set_type_and_category_from_symbol(_s);
+      hook_buchar_type_function_name_as_value(_s);
       hook_buchar_ref_transparent_deref(_s);
   }
   // rule: unary_operator_type

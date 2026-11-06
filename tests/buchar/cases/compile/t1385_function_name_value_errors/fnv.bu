@@ -1,0 +1,20 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1385_function_name_value_errors\fnv.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module fnv;
+
+def count() -> int:
+    return 7;
+::
+
+def pair() -> array[int, 2]:
+    var values: array[int, 2];
+    values[0] = 4;
+    values[1] = 9;
+    return values;
+::

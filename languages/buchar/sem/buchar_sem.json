@@ -3330,6 +3330,12 @@
             {
               "op": "hook_call",
               "args": {
+                "fn": "hook_buchar_type_function_name_as_value"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
                 "fn": "hook_buchar_ref_transparent_deref"
               }
             }

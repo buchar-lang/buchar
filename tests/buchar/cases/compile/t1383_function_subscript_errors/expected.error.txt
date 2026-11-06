@@ -1,0 +1,33 @@
+<repo>\tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu:59:7: error[B0067]: 'pair' is a function and cannot be indexed - call it to index its result
+print(pair[1]);
+------^
+<repo>\tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu:60:7: error[B0067]: 'word' is a function and cannot be indexed - call it to index its result
+print(word[1]);
+------^
+<repo>\tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu:61:7: error[B0067]: 'items' is a function and cannot be indexed - call it to index its result
+print(items[0]);
+------^
+<repo>\tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu:62:7: error[B0067]: 'table' is a function and cannot be indexed - call it to index its result
+print(table["a"]);
+------^
+<repo>\tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu:65:7: error[B0067]: 'scaled' is a function and cannot be indexed - call it to index its result
+print(scaled[1]);
+------^
+<repo>\tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu:66:7: error[B0067]: 'note' is a function with no result and cannot be indexed
+print(note[0]);
+------^
+<repo>\tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu:70:7: error[B0067]: 'held' is a function and cannot be indexed - call it to index its result
+print(held[1]);
+------^
+<repo>\tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu:72:13: error[B0067]: a value of type 'def() -> array[int, 2]' cannot be indexed - call it to index its result
+print(many[0][1]);
+------------^
+<repo>\tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu:75:1: error[B0067]: 'pair' is a function and cannot be indexed - call it to index its result
+pair[1] = 3;
+^
+<repo>\tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu:49:17: error[B0067]: 'recount' is a function and cannot be indexed - call it to index its result
+    values[0] = recount[0];
+----------------^
+<repo>\tests\buchar\cases\compile\t1383_function_subscript_errors\main.bu:55:12: error[B0067]: 'chosen' is a function and cannot be indexed - call it to index its result
+    return chosen[1];
+-----------^
