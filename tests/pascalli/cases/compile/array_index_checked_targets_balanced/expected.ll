@@ -305,51 +305,46 @@ skip_dtor.i58:                                    ; preds = %call_dtor.i66, %rea
 bucle_arc_release.exit67:                         ; preds = %bucle_array_index.exit50, %skip_dtor.i58
   %73 = load ptr, ptr @__bucle.src.1.p, align 8
   tail call void @free(ptr %73)
-  %74 = alloca [3 x i64], align 8
-  store i64 7, ptr %74, align 8
-  %75 = getelementptr inbounds nuw i8, ptr %74, i64 8
-  store i64 14, ptr %75, align 8
-  %76 = getelementptr inbounds nuw i8, ptr %74, i64 16
-  store i64 21, ptr %76, align 8
-  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 16 dereferenceable(24) @__bucle.src.1.a, ptr noundef nonnull align 8 dereferenceable(24) %74, i64 24, i1 false)
-  %77 = load i64, ptr @__bucle.src.1.a, align 16
-  %78 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %77)
-  %79 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.279, i64 1)
-  %80 = getelementptr inbounds nuw i8, ptr %79, i64 16
-  %81 = load ptr, ptr %80, align 8, !tbaa !16
-  %82 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.18, ptr noundef %81) #16
-  %83 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.a, i64 16), align 16
-  %84 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %83)
+  store i64 7, ptr @__bucle.src.1.a, align 16
+  store i64 14, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.a, i64 8), align 8
+  store i64 21, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.a, i64 16), align 16
+  %74 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 7)
+  %75 = tail call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.279, i64 1)
+  %76 = getelementptr inbounds nuw i8, ptr %75, i64 16
+  %77 = load ptr, ptr %76, align 8, !tbaa !16
+  %78 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.18, ptr noundef %77) #16
+  %79 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.a, i64 16), align 16
+  %80 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %79)
   %putchar.i68 = tail call i32 @putchar(i32 10)
-  %hdr.i69 = getelementptr i8, ptr %79, i64 -16
+  %hdr.i69 = getelementptr i8, ptr %75, i64 -16
   %rc.i70 = load i64, ptr %hdr.i69, align 8
   %rc1.i71 = add i64 %rc.i70, -1
   store i64 %rc1.i71, ptr %hdr.i69, align 8
-  %85 = icmp eq i64 %rc1.i71, 0
-  br i1 %85, label %do_free.i72, label %bucle_arc_release.exit84
+  %81 = icmp eq i64 %rc1.i71, 0
+  br i1 %81, label %do_free.i72, label %bucle_arc_release.exit84
 
 do_free.i72:                                      ; preds = %bucle_arc_release.exit67
-  %tidp.i73 = getelementptr i8, ptr %79, i64 -8
+  %tidp.i73 = getelementptr i8, ptr %75, i64 -8
   %tid.i74 = load i32, ptr %tidp.i73, align 4
-  %86 = add i32 %tid.i74, -1
-  %87 = icmp ult i32 %86, 63
-  br i1 %87, label %lookup_desc.i76, label %skip_dtor.i75
+  %82 = add i32 %tid.i74, -1
+  %83 = icmp ult i32 %82, 63
+  br i1 %83, label %lookup_desc.i76, label %skip_dtor.i75
 
 lookup_desc.i76:                                  ; preds = %do_free.i72
   %idx.i77 = zext nneg i32 %tid.i74 to i64
   %slot.i78 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i77
   %desc.i79 = load ptr, ptr %slot.i78, align 8
-  %88 = icmp eq ptr %desc.i79, null
-  br i1 %88, label %skip_dtor.i75, label %read_dtor.i80
+  %84 = icmp eq ptr %desc.i79, null
+  br i1 %84, label %skip_dtor.i75, label %read_dtor.i80
 
 read_dtor.i80:                                    ; preds = %lookup_desc.i76
   %dtorp.i81 = getelementptr inbounds nuw i8, ptr %desc.i79, i64 16
   %dtor.i82 = load ptr, ptr %dtorp.i81, align 8
-  %89 = icmp eq ptr %dtor.i82, null
-  br i1 %89, label %skip_dtor.i75, label %call_dtor.i83
+  %85 = icmp eq ptr %dtor.i82, null
+  br i1 %85, label %skip_dtor.i75, label %call_dtor.i83
 
 call_dtor.i83:                                    ; preds = %read_dtor.i80
-  tail call void %dtor.i82(ptr nonnull %79)
+  tail call void %dtor.i82(ptr nonnull %75)
   br label %skip_dtor.i75
 
 skip_dtor.i75:                                    ; preds = %call_dtor.i83, %read_dtor.i80, %lookup_desc.i76, %do_free.i72
@@ -359,58 +354,58 @@ skip_dtor.i75:                                    ; preds = %call_dtor.i83, %rea
 bucle_arc_release.exit84:                         ; preds = %bucle_arc_release.exit67, %skip_dtor.i75
   store i64 2, ptr @__bucle.src.1.i, align 8
   call void @llvm.lifetime.start.p0(ptr nonnull %val.i)
-  %90 = call i32 (ptr, ...) @scanf(ptr nonnull @.fmt.rd.i64, ptr nonnull %val.i)
-  %91 = load i64, ptr %val.i, align 8
+  %86 = call i32 (ptr, ...) @scanf(ptr nonnull @.fmt.rd.i64, ptr nonnull %val.i)
+  %87 = load i64, ptr %val.i, align 8
   call void @llvm.lifetime.end.p0(ptr nonnull %val.i)
-  store i64 %91, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.a, i64 8), align 8
-  %92 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %91)
+  store i64 %87, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.a, i64 8), align 8
+  %88 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %87)
   %putchar.i85 = call i32 @putchar(i32 10)
   store <4 x i64> <i64 4, i64 1, i64 0, i64 1>, ptr @__bucle.src.1.z, align 32
   store i64 4, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 32), align 32
   store i64 3, ptr @__bucle.src.1.i, align 8
-  %93 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 4)
-  %94 = call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.279, i64 1)
-  %95 = getelementptr inbounds nuw i8, ptr %94, i64 16
-  %96 = load ptr, ptr %95, align 8, !tbaa !16
-  %97 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.18, ptr noundef %96) #16
-  %98 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 16), align 16
-  %99 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %98)
-  %100 = call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.279, i64 1)
-  %101 = getelementptr inbounds nuw i8, ptr %100, i64 16
-  %102 = load ptr, ptr %101, align 8, !tbaa !16
-  %103 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.18, ptr noundef %102) #16
-  %104 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 32), align 32
-  %105 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %104)
+  %89 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 4)
+  %90 = call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.279, i64 1)
+  %91 = getelementptr inbounds nuw i8, ptr %90, i64 16
+  %92 = load ptr, ptr %91, align 8, !tbaa !16
+  %93 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.18, ptr noundef %92) #16
+  %94 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 16), align 16
+  %95 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %94)
+  %96 = call ptr @pascal_string_from_literal(ptr nonnull @.str.lit.279, i64 1)
+  %97 = getelementptr inbounds nuw i8, ptr %96, i64 16
+  %98 = load ptr, ptr %97, align 8, !tbaa !16
+  %99 = call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.18, ptr noundef %98) #16
+  %100 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.z, i64 32), align 32
+  %101 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %100)
   %putchar.i87 = call i32 @putchar(i32 10)
-  %hdr.i88 = getelementptr i8, ptr %100, i64 -16
+  %hdr.i88 = getelementptr i8, ptr %96, i64 -16
   %rc.i89 = load i64, ptr %hdr.i88, align 8
   %rc1.i90 = add i64 %rc.i89, -1
   store i64 %rc1.i90, ptr %hdr.i88, align 8
-  %106 = icmp eq i64 %rc1.i90, 0
-  br i1 %106, label %do_free.i91, label %bucle_arc_release.exit103
+  %102 = icmp eq i64 %rc1.i90, 0
+  br i1 %102, label %do_free.i91, label %bucle_arc_release.exit103
 
 do_free.i91:                                      ; preds = %bucle_arc_release.exit84
-  %tidp.i92 = getelementptr i8, ptr %100, i64 -8
+  %tidp.i92 = getelementptr i8, ptr %96, i64 -8
   %tid.i93 = load i32, ptr %tidp.i92, align 4
-  %107 = add i32 %tid.i93, -1
-  %108 = icmp ult i32 %107, 63
-  br i1 %108, label %lookup_desc.i95, label %skip_dtor.i94
+  %103 = add i32 %tid.i93, -1
+  %104 = icmp ult i32 %103, 63
+  br i1 %104, label %lookup_desc.i95, label %skip_dtor.i94
 
 lookup_desc.i95:                                  ; preds = %do_free.i91
   %idx.i96 = zext nneg i32 %tid.i93 to i64
   %slot.i97 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i96
   %desc.i98 = load ptr, ptr %slot.i97, align 8
-  %109 = icmp eq ptr %desc.i98, null
-  br i1 %109, label %skip_dtor.i94, label %read_dtor.i99
+  %105 = icmp eq ptr %desc.i98, null
+  br i1 %105, label %skip_dtor.i94, label %read_dtor.i99
 
 read_dtor.i99:                                    ; preds = %lookup_desc.i95
   %dtorp.i100 = getelementptr inbounds nuw i8, ptr %desc.i98, i64 16
   %dtor.i101 = load ptr, ptr %dtorp.i100, align 8
-  %110 = icmp eq ptr %dtor.i101, null
-  br i1 %110, label %skip_dtor.i94, label %call_dtor.i102
+  %106 = icmp eq ptr %dtor.i101, null
+  br i1 %106, label %skip_dtor.i94, label %call_dtor.i102
 
 call_dtor.i102:                                   ; preds = %read_dtor.i99
-  call void %dtor.i101(ptr nonnull %100)
+  call void %dtor.i101(ptr nonnull %96)
   br label %skip_dtor.i94
 
 skip_dtor.i94:                                    ; preds = %call_dtor.i102, %read_dtor.i99, %lookup_desc.i95, %do_free.i91
@@ -418,35 +413,35 @@ skip_dtor.i94:                                    ; preds = %call_dtor.i102, %re
   br label %bucle_arc_release.exit103
 
 bucle_arc_release.exit103:                        ; preds = %bucle_arc_release.exit84, %skip_dtor.i94
-  %hdr.i104 = getelementptr i8, ptr %94, i64 -16
+  %hdr.i104 = getelementptr i8, ptr %90, i64 -16
   %rc.i105 = load i64, ptr %hdr.i104, align 4
   %rc1.i106 = add i64 %rc.i105, -1
   store i64 %rc1.i106, ptr %hdr.i104, align 4
-  %111 = icmp eq i64 %rc1.i106, 0
-  br i1 %111, label %do_free.i107, label %bucle_array_index.exit120
+  %107 = icmp eq i64 %rc1.i106, 0
+  br i1 %107, label %do_free.i107, label %bucle_array_index.exit120
 
 do_free.i107:                                     ; preds = %bucle_arc_release.exit103
-  %tidp.i108 = getelementptr i8, ptr %94, i64 -8
+  %tidp.i108 = getelementptr i8, ptr %90, i64 -8
   %tid.i109 = load i32, ptr %tidp.i108, align 4
-  %112 = add i32 %tid.i109, -1
-  %113 = icmp ult i32 %112, 63
-  br i1 %113, label %lookup_desc.i111, label %skip_dtor.i110
+  %108 = add i32 %tid.i109, -1
+  %109 = icmp ult i32 %108, 63
+  br i1 %109, label %lookup_desc.i111, label %skip_dtor.i110
 
 lookup_desc.i111:                                 ; preds = %do_free.i107
   %idx.i112 = zext nneg i32 %tid.i109 to i64
   %slot.i113 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i112
   %desc.i114 = load ptr, ptr %slot.i113, align 8
-  %114 = icmp eq ptr %desc.i114, null
-  br i1 %114, label %skip_dtor.i110, label %read_dtor.i115
+  %110 = icmp eq ptr %desc.i114, null
+  br i1 %110, label %skip_dtor.i110, label %read_dtor.i115
 
 read_dtor.i115:                                   ; preds = %lookup_desc.i111
   %dtorp.i116 = getelementptr inbounds nuw i8, ptr %desc.i114, i64 16
   %dtor.i117 = load ptr, ptr %dtorp.i116, align 8
-  %115 = icmp eq ptr %dtor.i117, null
-  br i1 %115, label %skip_dtor.i110, label %call_dtor.i118
+  %111 = icmp eq ptr %dtor.i117, null
+  br i1 %111, label %skip_dtor.i110, label %call_dtor.i118
 
 call_dtor.i118:                                   ; preds = %read_dtor.i115
-  call void %dtor.i117(ptr nonnull %94)
+  call void %dtor.i117(ptr nonnull %90)
   br label %skip_dtor.i110
 
 skip_dtor.i110:                                   ; preds = %call_dtor.i118, %read_dtor.i115, %lookup_desc.i111, %do_free.i107
@@ -456,11 +451,11 @@ skip_dtor.i110:                                   ; preds = %call_dtor.i118, %re
 bucle_array_index.exit120:                        ; preds = %skip_dtor.i110, %bucle_arc_release.exit103
   store i64 250, ptr @__bucle.src.1.b, align 8
   store i64 5, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.3.big, i64 1992), align 8
-  %116 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 5)
+  %112 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 5)
   %putchar.i121 = call i32 @putchar(i32 10)
   store i64 3, ptr @__bucle.src.1.k, align 8
-  %117 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.a, i64 16), align 16
-  %118 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %117)
+  %113 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.a, i64 16), align 16
+  %114 = call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.rd.i64, i64 %113)
   %putchar.i122 = call i32 @putchar(i32 10)
   ret i32 0
 }

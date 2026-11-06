@@ -407,6 +407,41 @@ alone reproduces it, so it is in the optimised IR; it is not attributed further.
 Program globals stay external: the gate concerned functions, and nothing
 measured asked for more.
 
+### A BIR alloca is a slot in the frame - DG-LOWER-4-A
+
+**DG-LOWER-4-A - where an expression temporary's `alloca` is placed. Resolved
+(BUCLE/LOWER-4): in `bir_to_llvm`.** The backend emitted each BIR `alloca`
+where it stood, and about 27 lowering sites across the core and all three
+language lowerers allocate a temporary where an expression needs it: a hidden
+result destination, the slot behind a short-circuit `and`, a complex
+intermediate, a record result's field. Inside a loop each iteration took new
+stack: three million iterations crashed the JIT at `-O 0` for each of those
+four kinds, and at `-O 2` for PASCALLI `p := Pair`.
+
+- **(a) The backend places every constant-size `alloca` in the entry block,
+  chosen.** One site serves every language, every generated lowerer, every
+  site yet to be written and both compilation modes. It is what clang does,
+  and what LLVM's promotion of a stack slot to a register requires. BIR does
+  not change.
+- **(b) The BIR builder hoists every `alloca` emitted outside the entry block.**
+  BIR would show where each slot lives, at the cost of changing a builder call
+  every lowerer uses and moving the entry-block insertion index out of the
+  lowering context into the builder.
+- **(c) Each in-place site hoists its own temporary.** About 27 edits in four
+  files, BUCHAR's lowerer among them, and nothing stops the next site from
+  allocating in place again.
+- **(d) Only the four hidden-destination sites the defect was found at.** It
+  would leave the `and`, complex and record crashes to another phase.
+
+A BIR `alloca` therefore names a slot in the function's frame, not memory that
+is fresh each time control passes it: a temporary created in a loop body is
+the same slot in every iteration. Nothing depended on the difference - each
+temporary is consumed or released within its statement, so a slot reused by
+the next iteration holds nothing still live - and the complete `--deep` parity
+of all three languages moved only the LLVM goldens whose allocas were hoisted.
+An `alloca` whose element count is a run-time value stays where it stands,
+because its size is not known at the function's entry.
+
 ### A rule that consumed input cannot hand over - DG-SYNERR-6-A
 
 **DG-SYNERR-6-A - what a parser does when a nonterminal fails after consuming

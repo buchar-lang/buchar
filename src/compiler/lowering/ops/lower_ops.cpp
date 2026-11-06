@@ -7887,9 +7887,13 @@ void impl_lower_assign(LoweringContext& C,
     if (impl_lower_string_append(C, targetAddr, operand, stringAppend)) return;
   }
 
-  // Determine whether the LHS is a proc-var (Variable with Procedure/Function type).
+  // Determine whether the LHS is a proc-var (Variable or Parameter with
+  // Procedure/Function type). BUCLE/LOWER-4: a `var` parameter's slot is the
+  // caller's variable, so `f := Other` must store Other's address there, not
+  // call Other and store its result.
   const bool isProcVarLhs =
-      (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Variable &&
+      (lhsSym && (lhsSym->kind == ::bucle::sem::SymbolKind::Variable ||
+                  lhsSym->kind == ::bucle::sem::SymbolKind::Parameter) &&
        lhsSym->declaredType &&
        (lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Procedure ||
         lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Function));

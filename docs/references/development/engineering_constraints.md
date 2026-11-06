@@ -305,6 +305,13 @@ module - a runtime callback by name, a JIT lookup, an object linked against it
 making every function external again. That one condition is what lets LLVM
 inline a function called once without `--lto`.
 
+**A BIR `alloca` is a slot in the function's frame** (DG-LOWER-4-A).
+`bir_to_llvm` creates every constant-size `alloca` in the entry block,
+wherever the lowering emitted it, so a temporary created in a loop body is one
+slot that every iteration reuses. A lowering that needs fresh memory each
+iteration, or a slot that outlives the next iteration's write, cannot get it
+from `alloca`. An `alloca` counted by a run-time value stays in place.
+
 **A typed BIR access is tagged by clang's names, and the names are a soundness
 contract** (DG-6-5-A). `bir_to_llvm`'s `cTypeAliasName` gives a typed load or
 store the alias tag clang gives the matching C type, under clang's root, so

@@ -1,0 +1,44 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1386_loop_temporary_stack\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCLE/LOWER-4 (DG-LOWER-4-A): a temporary created inside a loop body reuses
+# one slot of the function's frame. Before, each was allocated where it stood,
+# so every iteration took new stack, and three million iterations of an array
+# result indexed, a record result's field, or a complex product ran the stack
+# out at -O 0.
+type point = record:
+    x: int = 0;
+    y: int = 0;
+::
+
+def pair() -> array[int, 2]:
+    return [4, 9];
+::
+
+def mk() -> point:
+    return point(x=3, y=4);
+::
+
+var t: int = 0;
+for i in range(3000000):
+    t += pair()[1];
+::
+print(t);
+
+var u: int = 0;
+for i in range(3000000):
+    u += mk().y;
+::
+print(u);
+
+var z: complex = complex(1.0, 0.0);
+let w: complex = complex(0.0, 1.0);
+for i in range(3000000):
+    z = z * w;
+::
+print(z);

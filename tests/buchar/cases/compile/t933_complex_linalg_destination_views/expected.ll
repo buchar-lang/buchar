@@ -125,322 +125,323 @@ $bucle_arc_count = comdat any
 ; Function Attrs: uwtable
 define noundef i64 @main() local_unnamed_addr #0 {
 entry:
+  %0 = alloca double, align 8
   store ptr null, ptr @__bucle.src.8.integers, align 8
-  %0 = alloca i64, align 8
-  store ptr null, ptr @__bucle.src.5.reals, align 8
   %1 = alloca i64, align 8
-  store ptr null, ptr @__bucle.src.6.values, align 8
+  store ptr null, ptr @__bucle.src.5.reals, align 8
   %2 = alloca i64, align 8
-  store ptr null, ptr @__bucle.src.11.elementwise, align 8
+  store ptr null, ptr @__bucle.src.6.values, align 8
   %3 = alloca i64, align 8
-  store ptr null, ptr @__bucle.src.6.scaled, align 8
+  store ptr null, ptr @__bucle.src.11.elementwise, align 8
   %4 = alloca i64, align 8
-  store ptr null, ptr @__bucle.src.7.divided, align 8
+  store ptr null, ptr @__bucle.src.6.scaled, align 8
   %5 = alloca i64, align 8
-  store ptr null, ptr @__bucle.src.11.destination, align 8
+  store ptr null, ptr @__bucle.src.7.divided, align 8
   %6 = alloca i64, align 8
+  store ptr null, ptr @__bucle.src.11.destination, align 8
+  %7 = alloca i64, align 8
   store ptr null, ptr @__bucle.src.7.backing, align 8
-  %7 = alloca [2 x i64], align 8
+  %8 = alloca [2 x i64], align 8
   store ptr null, ptr @__bucle.src.4.twos, align 8
-  %8 = alloca i64, align 8
-  store i64 3, ptr %0, align 8
-  %9 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 8, ptr nonnull %0)
-  %10 = load ptr, ptr %9, align 8, !tbaa !42
-  %11 = getelementptr inbounds nuw i8, ptr %9, i64 24
-  store i64 1, ptr %10, align 4
-  %12 = load ptr, ptr %9, align 8, !tbaa !42
-  %13 = load i64, ptr %11, align 8, !tbaa !44
-  %14 = getelementptr inbounds i8, ptr %12, i64 %13
-  store i64 2, ptr %14, align 4
-  %15 = load ptr, ptr %9, align 8, !tbaa !42
-  %16 = load i64, ptr %11, align 8, !tbaa !44
-  %17 = shl i64 %16, 1
-  %18 = getelementptr inbounds i8, ptr %15, i64 %17
-  store i64 3, ptr %18, align 4
-  store ptr %9, ptr @__bucle.src.8.integers, align 8
+  %9 = alloca i64, align 8
   store i64 3, ptr %1, align 8
-  %19 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 8, ptr nonnull %1)
-  %20 = load ptr, ptr %19, align 8, !tbaa !42
-  %21 = getelementptr inbounds nuw i8, ptr %19, i64 24
-  store double 5.000000e-01, ptr %20, align 8
-  %22 = load ptr, ptr %19, align 8, !tbaa !42
-  %23 = load i64, ptr %21, align 8, !tbaa !44
-  %24 = getelementptr inbounds i8, ptr %22, i64 %23
-  store double 1.500000e+00, ptr %24, align 8
-  %25 = load ptr, ptr %19, align 8, !tbaa !42
-  %26 = load i64, ptr %21, align 8, !tbaa !44
-  %27 = shl i64 %26, 1
-  %28 = getelementptr inbounds i8, ptr %25, i64 %27
-  store double 2.500000e+00, ptr %28, align 8
-  store ptr %19, ptr @__bucle.src.5.reals, align 8
+  %10 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 8, ptr nonnull %1)
+  %11 = load ptr, ptr %10, align 8, !tbaa !42
+  %12 = getelementptr inbounds nuw i8, ptr %10, i64 24
+  store i64 1, ptr %11, align 4
+  %13 = load ptr, ptr %10, align 8, !tbaa !42
+  %14 = load i64, ptr %12, align 8, !tbaa !44
+  %15 = getelementptr inbounds i8, ptr %13, i64 %14
+  store i64 2, ptr %15, align 4
+  %16 = load ptr, ptr %10, align 8, !tbaa !42
+  %17 = load i64, ptr %12, align 8, !tbaa !44
+  %18 = shl i64 %17, 1
+  %19 = getelementptr inbounds i8, ptr %16, i64 %18
+  store i64 3, ptr %19, align 4
+  store ptr %10, ptr @__bucle.src.8.integers, align 8
   store i64 3, ptr %2, align 8
-  %29 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 16, ptr nonnull %2)
-  %30 = load ptr, ptr %29, align 8, !tbaa !42
-  %31 = getelementptr inbounds nuw i8, ptr %29, i64 24
-  store <2 x double> splat (double 1.000000e+00), ptr %30, align 8
-  %32 = load ptr, ptr %29, align 8, !tbaa !42
-  %33 = load i64, ptr %31, align 8, !tbaa !44
-  %34 = getelementptr inbounds i8, ptr %32, i64 %33
-  store <2 x double> <double 2.000000e+00, double -1.000000e+00>, ptr %34, align 8
-  %35 = load ptr, ptr %29, align 8, !tbaa !42
-  %36 = load i64, ptr %31, align 8, !tbaa !44
-  %37 = shl i64 %36, 1
-  %38 = getelementptr inbounds i8, ptr %35, i64 %37
-  store <2 x double> <double 0.000000e+00, double 1.000000e+00>, ptr %38, align 8
-  store ptr %29, ptr @__bucle.src.6.values, align 8
-  %39 = load ptr, ptr @__bucle.src.5.reals, align 8
-  %40 = getelementptr inbounds nuw i8, ptr %39, i64 40
-  %41 = load i64, ptr %40, align 8, !tbaa !44
-  %42 = getelementptr inbounds nuw i8, ptr %29, i64 40
-  %43 = load i64, ptr %42, align 8, !tbaa !44
-  %.not = icmp eq i64 %43, %41
+  %20 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 8, ptr nonnull %2)
+  %21 = load ptr, ptr %20, align 8, !tbaa !42
+  %22 = getelementptr inbounds nuw i8, ptr %20, i64 24
+  store double 5.000000e-01, ptr %21, align 8
+  %23 = load ptr, ptr %20, align 8, !tbaa !42
+  %24 = load i64, ptr %22, align 8, !tbaa !44
+  %25 = getelementptr inbounds i8, ptr %23, i64 %24
+  store double 1.500000e+00, ptr %25, align 8
+  %26 = load ptr, ptr %20, align 8, !tbaa !42
+  %27 = load i64, ptr %22, align 8, !tbaa !44
+  %28 = shl i64 %27, 1
+  %29 = getelementptr inbounds i8, ptr %26, i64 %28
+  store double 2.500000e+00, ptr %29, align 8
+  store ptr %20, ptr @__bucle.src.5.reals, align 8
+  store i64 3, ptr %3, align 8
+  %30 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 16, ptr nonnull %3)
+  %31 = load ptr, ptr %30, align 8, !tbaa !42
+  %32 = getelementptr inbounds nuw i8, ptr %30, i64 24
+  store <2 x double> splat (double 1.000000e+00), ptr %31, align 8
+  %33 = load ptr, ptr %30, align 8, !tbaa !42
+  %34 = load i64, ptr %32, align 8, !tbaa !44
+  %35 = getelementptr inbounds i8, ptr %33, i64 %34
+  store <2 x double> <double 2.000000e+00, double -1.000000e+00>, ptr %35, align 8
+  %36 = load ptr, ptr %30, align 8, !tbaa !42
+  %37 = load i64, ptr %32, align 8, !tbaa !44
+  %38 = shl i64 %37, 1
+  %39 = getelementptr inbounds i8, ptr %36, i64 %38
+  store <2 x double> <double 0.000000e+00, double 1.000000e+00>, ptr %39, align 8
+  store ptr %30, ptr @__bucle.src.6.values, align 8
+  %40 = load ptr, ptr @__bucle.src.5.reals, align 8
+  %41 = getelementptr inbounds nuw i8, ptr %40, i64 40
+  %42 = load i64, ptr %41, align 8, !tbaa !44
+  %43 = getelementptr inbounds nuw i8, ptr %30, i64 40
+  %44 = load i64, ptr %43, align 8, !tbaa !44
+  %.not = icmp eq i64 %44, %42
   br i1 %.not, label %linalg.extent.ok1, label %linalg.extent.err0
 
 linalg.extent.err0:                               ; preds = %entry
-  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.81, ptr nonnull @.str.lit.606, i64 %41, i64 %43)
+  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.81, ptr nonnull @.str.lit.606, i64 %42, i64 %44)
   unreachable
 
 linalg.extent.ok1:                                ; preds = %entry
-  store i64 %41, ptr %3, align 8
-  %44 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 16, ptr nonnull %3)
-  %45 = load ptr, ptr %44, align 8, !tbaa !42
-  %46 = load ptr, ptr %39, align 8, !tbaa !42
-  %47 = load ptr, ptr %29, align 8, !tbaa !42
-  %48 = icmp sgt i64 %41, 0
-  br i1 %48, label %.preheader.i, label %buchar_linalg_hadamard_c128.exit
+  store i64 %42, ptr %4, align 8
+  %45 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 16, ptr nonnull %4)
+  %46 = load ptr, ptr %45, align 8, !tbaa !42
+  %47 = load ptr, ptr %40, align 8, !tbaa !42
+  %48 = load ptr, ptr %30, align 8, !tbaa !42
+  %49 = icmp sgt i64 %42, 0
+  br i1 %49, label %.preheader.i, label %buchar_linalg_hadamard_c128.exit
 
 .preheader.i:                                     ; preds = %linalg.extent.ok1, %.preheader.i
-  %49 = phi i64 [ %63, %.preheader.i ], [ 0, %linalg.extent.ok1 ]
-  %50 = getelementptr inbounds nuw { double, double }, ptr %45, i64 %49
-  %51 = getelementptr inbounds nuw double, ptr %46, i64 %49
-  %52 = load double, ptr %51, align 8, !tbaa !46, !noalias !48
-  %53 = getelementptr inbounds nuw { double, double }, ptr %47, i64 %49
-  %54 = load <2 x double>, ptr %53, align 8, !tbaa !46
-  %55 = insertelement <2 x double> poison, double %52, i64 0
-  %56 = shufflevector <2 x double> %55, <2 x double> poison, <2 x i32> zeroinitializer
-  %57 = fmul <2 x double> %56, %54
-  %58 = fmul <2 x double> %54, zeroinitializer
-  %59 = shufflevector <2 x double> %58, <2 x double> poison, <2 x i32> <i32 1, i32 0>
-  %60 = fsub <2 x double> %57, %59
-  %61 = fadd <2 x double> %57, %59
-  %62 = shufflevector <2 x double> %60, <2 x double> %61, <2 x i32> <i32 0, i32 3>
-  store <2 x double> %62, ptr %50, align 8, !tbaa !46
-  %63 = add nuw nsw i64 %49, 1
-  %64 = icmp eq i64 %63, %41
-  br i1 %64, label %buchar_linalg_hadamard_c128.exit, label %.preheader.i, !llvm.loop !51
+  %50 = phi i64 [ %64, %.preheader.i ], [ 0, %linalg.extent.ok1 ]
+  %51 = getelementptr inbounds nuw { double, double }, ptr %46, i64 %50
+  %52 = getelementptr inbounds nuw double, ptr %47, i64 %50
+  %53 = load double, ptr %52, align 8, !tbaa !46, !noalias !48
+  %54 = getelementptr inbounds nuw { double, double }, ptr %48, i64 %50
+  %55 = load <2 x double>, ptr %54, align 8, !tbaa !46
+  %56 = insertelement <2 x double> poison, double %53, i64 0
+  %57 = shufflevector <2 x double> %56, <2 x double> poison, <2 x i32> zeroinitializer
+  %58 = fmul <2 x double> %57, %55
+  %59 = fmul <2 x double> %55, zeroinitializer
+  %60 = shufflevector <2 x double> %59, <2 x double> poison, <2 x i32> <i32 1, i32 0>
+  %61 = fsub <2 x double> %58, %60
+  %62 = fadd <2 x double> %58, %60
+  %63 = shufflevector <2 x double> %61, <2 x double> %62, <2 x i32> <i32 0, i32 3>
+  store <2 x double> %63, ptr %51, align 8, !tbaa !46
+  %64 = add nuw nsw i64 %50, 1
+  %65 = icmp eq i64 %64, %42
+  br i1 %65, label %buchar_linalg_hadamard_c128.exit, label %.preheader.i, !llvm.loop !51
 
 buchar_linalg_hadamard_c128.exit:                 ; preds = %.preheader.i, %linalg.extent.ok1
-  store ptr %44, ptr @__bucle.src.11.elementwise, align 8
-  %65 = load ptr, ptr @__bucle.src.8.integers, align 8
-  %66 = getelementptr inbounds nuw i8, ptr %65, i64 40
-  %67 = load i64, ptr %66, align 8, !tbaa !44
-  store i64 %67, ptr %4, align 8
-  %68 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 16, ptr nonnull %4)
-  %69 = load ptr, ptr %68, align 8, !tbaa !42
-  %70 = load ptr, ptr %65, align 8, !tbaa !42
-  %71 = icmp sgt i64 %67, 0
-  br i1 %71, label %72, label %buchar_linalg_scale_c128.exit
+  store ptr %45, ptr @__bucle.src.11.elementwise, align 8
+  %66 = load ptr, ptr @__bucle.src.8.integers, align 8
+  %67 = getelementptr inbounds nuw i8, ptr %66, i64 40
+  %68 = load i64, ptr %67, align 8, !tbaa !44
+  store i64 %68, ptr %5, align 8
+  %69 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 16, ptr nonnull %5)
+  %70 = load ptr, ptr %69, align 8, !tbaa !42
+  %71 = load ptr, ptr %66, align 8, !tbaa !42
+  %72 = icmp sgt i64 %68, 0
+  br i1 %72, label %73, label %buchar_linalg_scale_c128.exit
 
-72:                                               ; preds = %buchar_linalg_hadamard_c128.exit
-  %73 = and i64 %67, 1
-  %74 = icmp eq i64 %67, 1
-  br i1 %74, label %79, label %75
+73:                                               ; preds = %buchar_linalg_hadamard_c128.exit
+  %74 = and i64 %68, 1
+  %75 = icmp eq i64 %68, 1
+  br i1 %75, label %80, label %76
 
-75:                                               ; preds = %72
-  %76 = and i64 %67, 9223372036854775806
-  br label %87
+76:                                               ; preds = %73
+  %77 = and i64 %68, 9223372036854775806
+  br label %88
 
-77:                                               ; preds = %87
-  %78 = icmp eq i64 %73, 0
-  br i1 %78, label %buchar_linalg_scale_c128.exit, label %79
+78:                                               ; preds = %88
+  %79 = icmp eq i64 %74, 0
+  br i1 %79, label %buchar_linalg_scale_c128.exit, label %80
 
-79:                                               ; preds = %77, %72
-  %80 = phi i64 [ 0, %72 ], [ %76, %77 ]
-  %81 = getelementptr inbounds nuw { double, double }, ptr %69, i64 %80
-  %82 = getelementptr inbounds nuw i64, ptr %70, i64 %80
-  %83 = load i64, ptr %82, align 8, !tbaa !56, !noalias !58
-  %84 = sitofp i64 %83 to double
-  %85 = tail call double @llvm.copysign.f64(double 0.000000e+00, double %84)
-  store double %85, ptr %81, align 8, !tbaa !46
-  %86 = getelementptr inbounds nuw i8, ptr %81, i64 8
-  store double %84, ptr %86, align 8, !tbaa !46
+80:                                               ; preds = %78, %73
+  %81 = phi i64 [ 0, %73 ], [ %77, %78 ]
+  %82 = getelementptr inbounds nuw { double, double }, ptr %70, i64 %81
+  %83 = getelementptr inbounds nuw i64, ptr %71, i64 %81
+  %84 = load i64, ptr %83, align 8, !tbaa !56, !noalias !58
+  %85 = sitofp i64 %84 to double
+  %86 = tail call double @llvm.copysign.f64(double 0.000000e+00, double %85)
+  store double %86, ptr %82, align 8, !tbaa !46
+  %87 = getelementptr inbounds nuw i8, ptr %82, i64 8
+  store double %85, ptr %87, align 8, !tbaa !46
   br label %buchar_linalg_scale_c128.exit
 
-87:                                               ; preds = %87, %75
-  %88 = phi i64 [ 0, %75 ], [ %102, %87 ]
-  %89 = getelementptr inbounds { double, double }, ptr %69, i64 %88
-  %90 = getelementptr inbounds i64, ptr %70, i64 %88
-  %91 = load i64, ptr %90, align 8, !tbaa !56, !noalias !58
-  %92 = sitofp i64 %91 to double
-  %93 = tail call double @llvm.copysign.f64(double 0.000000e+00, double %92)
-  store double %93, ptr %89, align 8, !tbaa !46
-  %94 = getelementptr inbounds nuw i8, ptr %89, i64 8
-  store double %92, ptr %94, align 8, !tbaa !46
-  %95 = or disjoint i64 %88, 1
-  %96 = getelementptr inbounds { double, double }, ptr %69, i64 %95
-  %97 = getelementptr inbounds i64, ptr %70, i64 %95
-  %98 = load i64, ptr %97, align 8, !tbaa !56, !noalias !58
-  %99 = sitofp i64 %98 to double
-  %100 = tail call double @llvm.copysign.f64(double 0.000000e+00, double %99)
-  store double %100, ptr %96, align 8, !tbaa !46
-  %101 = getelementptr inbounds nuw i8, ptr %96, i64 8
-  store double %99, ptr %101, align 8, !tbaa !46
-  %102 = add nuw i64 %88, 2
-  %103 = icmp eq i64 %102, %76
-  br i1 %103, label %77, label %87, !llvm.loop !61
+88:                                               ; preds = %88, %76
+  %89 = phi i64 [ 0, %76 ], [ %103, %88 ]
+  %90 = getelementptr inbounds { double, double }, ptr %70, i64 %89
+  %91 = getelementptr inbounds i64, ptr %71, i64 %89
+  %92 = load i64, ptr %91, align 8, !tbaa !56, !noalias !58
+  %93 = sitofp i64 %92 to double
+  %94 = tail call double @llvm.copysign.f64(double 0.000000e+00, double %93)
+  store double %94, ptr %90, align 8, !tbaa !46
+  %95 = getelementptr inbounds nuw i8, ptr %90, i64 8
+  store double %93, ptr %95, align 8, !tbaa !46
+  %96 = or disjoint i64 %89, 1
+  %97 = getelementptr inbounds { double, double }, ptr %70, i64 %96
+  %98 = getelementptr inbounds i64, ptr %71, i64 %96
+  %99 = load i64, ptr %98, align 8, !tbaa !56, !noalias !58
+  %100 = sitofp i64 %99 to double
+  %101 = tail call double @llvm.copysign.f64(double 0.000000e+00, double %100)
+  store double %101, ptr %97, align 8, !tbaa !46
+  %102 = getelementptr inbounds nuw i8, ptr %97, i64 8
+  store double %100, ptr %102, align 8, !tbaa !46
+  %103 = add nuw i64 %89, 2
+  %104 = icmp eq i64 %103, %77
+  br i1 %104, label %78, label %88, !llvm.loop !61
 
-buchar_linalg_scale_c128.exit:                    ; preds = %buchar_linalg_hadamard_c128.exit, %77, %79
-  store ptr %68, ptr @__bucle.src.6.scaled, align 8
-  %104 = load ptr, ptr @__bucle.src.6.values, align 8
-  %105 = getelementptr inbounds nuw i8, ptr %104, i64 40
-  %106 = load i64, ptr %105, align 8, !tbaa !44
-  store i64 %106, ptr %5, align 8
-  %107 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 16, ptr nonnull %5)
-  %108 = load ptr, ptr %107, align 8, !tbaa !42
-  %109 = load ptr, ptr %104, align 8, !tbaa !42
-  %110 = icmp sgt i64 %106, 0
-  br i1 %110, label %.preheader397, label %buchar_linalg_divide_c128.exit
+buchar_linalg_scale_c128.exit:                    ; preds = %buchar_linalg_hadamard_c128.exit, %78, %80
+  store ptr %69, ptr @__bucle.src.6.scaled, align 8
+  %105 = load ptr, ptr @__bucle.src.6.values, align 8
+  %106 = getelementptr inbounds nuw i8, ptr %105, i64 40
+  %107 = load i64, ptr %106, align 8, !tbaa !44
+  store i64 %107, ptr %6, align 8
+  %108 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 16, ptr nonnull %6)
+  %109 = load ptr, ptr %108, align 8, !tbaa !42
+  %110 = load ptr, ptr %105, align 8, !tbaa !42
+  %111 = icmp sgt i64 %107, 0
+  br i1 %111, label %.preheader549, label %buchar_linalg_divide_c128.exit
 
-.preheader397:                                    ; preds = %buchar_linalg_scale_c128.exit, %.preheader397
-  %111 = phi i64 [ %122, %.preheader397 ], [ 0, %buchar_linalg_scale_c128.exit ]
-  %112 = getelementptr inbounds nuw { double, double }, ptr %108, i64 %111
-  %113 = getelementptr inbounds nuw { double, double }, ptr %109, i64 %111
-  %114 = getelementptr inbounds nuw i8, ptr %113, i64 8
-  %115 = load double, ptr %114, align 8, !tbaa !46
-  %116 = load double, ptr %113, align 8, !tbaa !46
-  %117 = fsub double %115, %116
-  %118 = fadd double %115, %116
-  %119 = insertelement <2 x double> poison, double %118, i64 0
-  %120 = insertelement <2 x double> %119, double %117, i64 1
-  %121 = fmul <2 x double> %120, splat (double 5.000000e-01)
-  store <2 x double> %121, ptr %112, align 8, !tbaa !46
-  %122 = add nuw nsw i64 %111, 1
-  %123 = icmp eq i64 %122, %106
-  br i1 %123, label %buchar_linalg_divide_c128.exit, label %.preheader397, !llvm.loop !62
+.preheader549:                                    ; preds = %buchar_linalg_scale_c128.exit, %.preheader549
+  %112 = phi i64 [ %123, %.preheader549 ], [ 0, %buchar_linalg_scale_c128.exit ]
+  %113 = getelementptr inbounds nuw { double, double }, ptr %109, i64 %112
+  %114 = getelementptr inbounds nuw { double, double }, ptr %110, i64 %112
+  %115 = getelementptr inbounds nuw i8, ptr %114, i64 8
+  %116 = load double, ptr %115, align 8, !tbaa !46
+  %117 = load double, ptr %114, align 8, !tbaa !46
+  %118 = fsub double %116, %117
+  %119 = fadd double %116, %117
+  %120 = insertelement <2 x double> poison, double %119, i64 0
+  %121 = insertelement <2 x double> %120, double %118, i64 1
+  %122 = fmul <2 x double> %121, splat (double 5.000000e-01)
+  store <2 x double> %122, ptr %113, align 8, !tbaa !46
+  %123 = add nuw nsw i64 %112, 1
+  %124 = icmp eq i64 %123, %107
+  br i1 %124, label %buchar_linalg_divide_c128.exit, label %.preheader549, !llvm.loop !62
 
-buchar_linalg_divide_c128.exit:                   ; preds = %.preheader397, %buchar_linalg_scale_c128.exit
-  store ptr %107, ptr @__bucle.src.7.divided, align 8
-  %124 = load ptr, ptr @__bucle.src.11.elementwise, align 8, !tbaa !42, !nonnull !63, !dereferenceable !64, !align !65, !noundef !63
-  %125 = getelementptr inbounds nuw i8, ptr %124, i64 40
-  %126 = load i64, ptr %125, align 8, !tbaa !44
-  %127 = icmp sgt i64 %126, 0
-  br i1 %127, label %buchar_dynarray_addr1.exit, label %128
+buchar_linalg_divide_c128.exit:                   ; preds = %.preheader549, %buchar_linalg_scale_c128.exit
+  store ptr %108, ptr @__bucle.src.7.divided, align 8
+  %125 = load ptr, ptr @__bucle.src.11.elementwise, align 8, !tbaa !42, !nonnull !63, !dereferenceable !64, !align !65, !noundef !63
+  %126 = getelementptr inbounds nuw i8, ptr %125, i64 40
+  %127 = load i64, ptr %126, align 8, !tbaa !44
+  %128 = icmp sgt i64 %127, 0
+  br i1 %128, label %buchar_dynarray_addr1.exit, label %129
 
-128:                                              ; preds = %buchar_linalg_divide_c128.exit
-  tail call fastcc void @buchar_dynarray_oob(i64 noundef 0, i64 noundef %126)
+129:                                              ; preds = %buchar_linalg_divide_c128.exit
+  tail call fastcc void @buchar_dynarray_oob(i64 noundef 0, i64 noundef %127)
   unreachable
 
 buchar_dynarray_addr1.exit:                       ; preds = %buchar_linalg_divide_c128.exit
-  %129 = load ptr, ptr %124, align 8, !tbaa !42
-  %.unpack = load double, ptr %129, align 8
-  %.elt69 = getelementptr inbounds nuw i8, ptr %129, i64 8
-  %.unpack70 = load double, ptr %.elt69, align 8
-  %130 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack) #39
-  %131 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack70) #39
+  %130 = load ptr, ptr %125, align 8, !tbaa !42
+  %.unpack = load double, ptr %130, align 8
+  %.elt285 = getelementptr inbounds nuw i8, ptr %130, i64 8
+  %.unpack286 = load double, ptr %.elt285, align 8
+  %131 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack) #39
+  %132 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack286) #39
   %putchar.i = tail call i32 @putchar(i32 105)
-  %putchar.i204 = tail call i32 @putchar(i32 10)
-  %132 = load ptr, ptr @__bucle.src.11.elementwise, align 8, !tbaa !42, !nonnull !63, !dereferenceable !64, !align !65, !noundef !63
-  %133 = getelementptr inbounds nuw i8, ptr %132, i64 40
-  %134 = load i64, ptr %133, align 8, !tbaa !44
-  %135 = icmp sgt i64 %134, 2
-  br i1 %135, label %buchar_dynarray_addr1.exit205, label %136
+  %putchar.i343 = tail call i32 @putchar(i32 10)
+  %133 = load ptr, ptr @__bucle.src.11.elementwise, align 8, !tbaa !42, !nonnull !63, !dereferenceable !64, !align !65, !noundef !63
+  %134 = getelementptr inbounds nuw i8, ptr %133, i64 40
+  %135 = load i64, ptr %134, align 8, !tbaa !44
+  %136 = icmp sgt i64 %135, 2
+  br i1 %136, label %buchar_dynarray_addr1.exit344, label %137
 
-136:                                              ; preds = %buchar_dynarray_addr1.exit
-  tail call fastcc void @buchar_dynarray_oob(i64 noundef 2, i64 noundef %134)
+137:                                              ; preds = %buchar_dynarray_addr1.exit
+  tail call fastcc void @buchar_dynarray_oob(i64 noundef 2, i64 noundef %135)
   unreachable
 
-buchar_dynarray_addr1.exit205:                    ; preds = %buchar_dynarray_addr1.exit
-  %137 = load ptr, ptr %132, align 8, !tbaa !42
-  %138 = getelementptr inbounds nuw i8, ptr %132, i64 24
-  %139 = load i64, ptr %138, align 8, !tbaa !44
-  %140 = shl i64 %139, 1
-  %141 = getelementptr inbounds i8, ptr %137, i64 %140
-  %.unpack73 = load double, ptr %141, align 8
-  %.elt74 = getelementptr inbounds nuw i8, ptr %141, i64 8
-  %.unpack75 = load double, ptr %.elt74, align 8
-  %142 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack73) #39
-  %143 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack75) #39
-  %putchar.i206 = tail call i32 @putchar(i32 105)
-  %putchar.i207 = tail call i32 @putchar(i32 10)
-  %144 = load ptr, ptr @__bucle.src.6.scaled, align 8, !tbaa !42, !nonnull !63, !dereferenceable !64, !align !65, !noundef !63
-  %145 = getelementptr inbounds nuw i8, ptr %144, i64 40
-  %146 = load i64, ptr %145, align 8, !tbaa !44
-  %147 = icmp sgt i64 %146, 2
-  br i1 %147, label %buchar_dynarray_addr1.exit208, label %148
+buchar_dynarray_addr1.exit344:                    ; preds = %buchar_dynarray_addr1.exit
+  %138 = load ptr, ptr %133, align 8, !tbaa !42
+  %139 = getelementptr inbounds nuw i8, ptr %133, i64 24
+  %140 = load i64, ptr %139, align 8, !tbaa !44
+  %141 = shl i64 %140, 1
+  %142 = getelementptr inbounds i8, ptr %138, i64 %141
+  %.unpack287 = load double, ptr %142, align 8
+  %.elt288 = getelementptr inbounds nuw i8, ptr %142, i64 8
+  %.unpack289 = load double, ptr %.elt288, align 8
+  %143 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack287) #39
+  %144 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack289) #39
+  %putchar.i345 = tail call i32 @putchar(i32 105)
+  %putchar.i346 = tail call i32 @putchar(i32 10)
+  %145 = load ptr, ptr @__bucle.src.6.scaled, align 8, !tbaa !42, !nonnull !63, !dereferenceable !64, !align !65, !noundef !63
+  %146 = getelementptr inbounds nuw i8, ptr %145, i64 40
+  %147 = load i64, ptr %146, align 8, !tbaa !44
+  %148 = icmp sgt i64 %147, 2
+  br i1 %148, label %buchar_dynarray_addr1.exit347, label %149
 
-148:                                              ; preds = %buchar_dynarray_addr1.exit205
-  tail call fastcc void @buchar_dynarray_oob(i64 noundef 2, i64 noundef %146)
+149:                                              ; preds = %buchar_dynarray_addr1.exit344
+  tail call fastcc void @buchar_dynarray_oob(i64 noundef 2, i64 noundef %147)
   unreachable
 
-buchar_dynarray_addr1.exit208:                    ; preds = %buchar_dynarray_addr1.exit205
-  %149 = load ptr, ptr %144, align 8, !tbaa !42
-  %150 = getelementptr inbounds nuw i8, ptr %144, i64 24
-  %151 = load i64, ptr %150, align 8, !tbaa !44
-  %152 = shl i64 %151, 1
-  %153 = getelementptr inbounds i8, ptr %149, i64 %152
-  %.unpack78 = load double, ptr %153, align 8
-  %.elt79 = getelementptr inbounds nuw i8, ptr %153, i64 8
-  %.unpack80 = load double, ptr %.elt79, align 8
-  %154 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack78) #39
-  %155 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack80) #39
-  %putchar.i209 = tail call i32 @putchar(i32 105)
-  %putchar.i210 = tail call i32 @putchar(i32 10)
-  %156 = load ptr, ptr @__bucle.src.7.divided, align 8, !tbaa !42, !nonnull !63, !dereferenceable !64, !align !65, !noundef !63
-  %157 = getelementptr inbounds nuw i8, ptr %156, i64 40
-  %158 = load i64, ptr %157, align 8, !tbaa !44
-  %159 = icmp sgt i64 %158, 0
-  br i1 %159, label %buchar_dynarray_addr1.exit211, label %160
+buchar_dynarray_addr1.exit347:                    ; preds = %buchar_dynarray_addr1.exit344
+  %150 = load ptr, ptr %145, align 8, !tbaa !42
+  %151 = getelementptr inbounds nuw i8, ptr %145, i64 24
+  %152 = load i64, ptr %151, align 8, !tbaa !44
+  %153 = shl i64 %152, 1
+  %154 = getelementptr inbounds i8, ptr %150, i64 %153
+  %.unpack290 = load double, ptr %154, align 8
+  %.elt291 = getelementptr inbounds nuw i8, ptr %154, i64 8
+  %.unpack292 = load double, ptr %.elt291, align 8
+  %155 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack290) #39
+  %156 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack292) #39
+  %putchar.i348 = tail call i32 @putchar(i32 105)
+  %putchar.i349 = tail call i32 @putchar(i32 10)
+  %157 = load ptr, ptr @__bucle.src.7.divided, align 8, !tbaa !42, !nonnull !63, !dereferenceable !64, !align !65, !noundef !63
+  %158 = getelementptr inbounds nuw i8, ptr %157, i64 40
+  %159 = load i64, ptr %158, align 8, !tbaa !44
+  %160 = icmp sgt i64 %159, 0
+  br i1 %160, label %buchar_dynarray_addr1.exit350, label %161
 
-160:                                              ; preds = %buchar_dynarray_addr1.exit208
-  tail call fastcc void @buchar_dynarray_oob(i64 noundef 0, i64 noundef %158)
+161:                                              ; preds = %buchar_dynarray_addr1.exit347
+  tail call fastcc void @buchar_dynarray_oob(i64 noundef 0, i64 noundef %159)
   unreachable
 
-buchar_dynarray_addr1.exit211:                    ; preds = %buchar_dynarray_addr1.exit208
-  %161 = load ptr, ptr %156, align 8, !tbaa !42
-  %.unpack83 = load double, ptr %161, align 8
-  %.elt84 = getelementptr inbounds nuw i8, ptr %161, i64 8
-  %.unpack85 = load double, ptr %.elt84, align 8
-  %162 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack83) #39
-  %163 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack85) #39
-  %putchar.i212 = tail call i32 @putchar(i32 105)
-  %putchar.i213 = tail call i32 @putchar(i32 10)
-  store i64 3, ptr %6, align 8
-  %164 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 16, ptr nonnull %6)
-  %165 = load ptr, ptr %164, align 8, !tbaa !42
-  %166 = getelementptr inbounds nuw i8, ptr %164, i64 24
-  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %165, i8 0, i64 16, i1 false)
-  %167 = load ptr, ptr %164, align 8, !tbaa !42
-  %168 = load i64, ptr %166, align 8, !tbaa !44
-  %169 = getelementptr inbounds i8, ptr %167, i64 %168
-  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %169, i8 0, i64 16, i1 false)
-  %170 = load ptr, ptr %164, align 8, !tbaa !42
-  %171 = load i64, ptr %166, align 8, !tbaa !44
-  %172 = shl i64 %171, 1
-  %173 = getelementptr inbounds i8, ptr %170, i64 %172
-  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %173, i8 0, i64 16, i1 false)
-  store ptr %164, ptr @__bucle.src.11.destination, align 8
-  %174 = load ptr, ptr @__bucle.src.8.integers, align 8
-  %175 = getelementptr inbounds nuw i8, ptr %174, i64 40
-  %176 = load i64, ptr %175, align 8, !tbaa !44
-  %177 = getelementptr inbounds nuw i8, ptr %164, i64 40
-  %178 = load i64, ptr %177, align 8, !tbaa !44
-  %.not103 = icmp eq i64 %178, %176
-  br i1 %.not103, label %linalg.extent.ok3, label %linalg.extent.err2
+buchar_dynarray_addr1.exit350:                    ; preds = %buchar_dynarray_addr1.exit347
+  %162 = load ptr, ptr %157, align 8, !tbaa !42
+  %.unpack293 = load double, ptr %162, align 8
+  %.elt294 = getelementptr inbounds nuw i8, ptr %162, i64 8
+  %.unpack295 = load double, ptr %.elt294, align 8
+  %163 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack293) #39
+  %164 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack295) #39
+  %putchar.i351 = tail call i32 @putchar(i32 105)
+  %putchar.i352 = tail call i32 @putchar(i32 10)
+  store i64 3, ptr %7, align 8
+  %165 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 16, ptr nonnull %7)
+  %166 = load ptr, ptr %165, align 8, !tbaa !42
+  %167 = getelementptr inbounds nuw i8, ptr %165, i64 24
+  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %166, i8 0, i64 16, i1 false)
+  %168 = load ptr, ptr %165, align 8, !tbaa !42
+  %169 = load i64, ptr %167, align 8, !tbaa !44
+  %170 = getelementptr inbounds i8, ptr %168, i64 %169
+  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %170, i8 0, i64 16, i1 false)
+  %171 = load ptr, ptr %165, align 8, !tbaa !42
+  %172 = load i64, ptr %167, align 8, !tbaa !44
+  %173 = shl i64 %172, 1
+  %174 = getelementptr inbounds i8, ptr %171, i64 %173
+  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %174, i8 0, i64 16, i1 false)
+  store ptr %165, ptr @__bucle.src.11.destination, align 8
+  %175 = load ptr, ptr @__bucle.src.8.integers, align 8
+  %176 = getelementptr inbounds nuw i8, ptr %175, i64 40
+  %177 = load i64, ptr %176, align 8, !tbaa !44
+  %178 = getelementptr inbounds nuw i8, ptr %165, i64 40
+  %179 = load i64, ptr %178, align 8, !tbaa !44
+  %.not299 = icmp eq i64 %179, %177
+  br i1 %.not299, label %linalg.extent.ok3, label %linalg.extent.err2
 
-linalg.extent.err2:                               ; preds = %buchar_dynarray_addr1.exit211
-  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.656, ptr nonnull @.str.lit.657, i64 %176, i64 %178)
+linalg.extent.err2:                               ; preds = %buchar_dynarray_addr1.exit350
+  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.656, ptr nonnull @.str.lit.657, i64 %177, i64 %179)
   unreachable
 
-linalg.extent.ok3:                                ; preds = %buchar_dynarray_addr1.exit211
-  %179 = load ptr, ptr %164, align 8, !tbaa !42
-  %180 = load ptr, ptr %174, align 8, !tbaa !42
-  %181 = icmp sgt i64 %176, 0
-  br i1 %181, label %182, label %buchar_linalg_axpy_c128.exit.thread
+linalg.extent.ok3:                                ; preds = %buchar_dynarray_addr1.exit350
+  %180 = load ptr, ptr %165, align 8, !tbaa !42
+  %181 = load ptr, ptr %175, align 8, !tbaa !42
+  %182 = icmp sgt i64 %177, 0
+  br i1 %182, label %.preheader548, label %buchar_linalg_axpy_c128.exit.thread
 
-182:                                              ; preds = %linalg.extent.ok3, %182
-  %183 = phi i64 [ %194, %182 ], [ 0, %linalg.extent.ok3 ]
-  %184 = getelementptr inbounds nuw { double, double }, ptr %179, i64 %183
-  %185 = getelementptr inbounds nuw i64, ptr %180, i64 %183
+.preheader548:                                    ; preds = %linalg.extent.ok3, %.preheader548
+  %183 = phi i64 [ %194, %.preheader548 ], [ 0, %linalg.extent.ok3 ]
+  %184 = getelementptr inbounds nuw { double, double }, ptr %180, i64 %183
+  %185 = getelementptr inbounds nuw i64, ptr %181, i64 %183
   %186 = load i64, ptr %185, align 8, !tbaa !56, !noalias !66
   %187 = sitofp i64 %186 to double
   %188 = insertelement <2 x double> poison, double %187, i64 0
@@ -451,52 +452,52 @@ linalg.extent.ok3:                                ; preds = %buchar_dynarray_add
   %193 = fadd <2 x double> %192, %191
   store <2 x double> %193, ptr %184, align 8, !tbaa !46
   %194 = add nuw nsw i64 %183, 1
-  %195 = icmp eq i64 %194, %176
-  br i1 %195, label %buchar_linalg_axpy_c128.exit, label %182, !llvm.loop !69
+  %195 = icmp eq i64 %194, %177
+  br i1 %195, label %buchar_linalg_axpy_c128.exit, label %.preheader548, !llvm.loop !69
 
-buchar_linalg_axpy_c128.exit:                     ; preds = %182
-  %196 = icmp samesign ugt i64 %176, 2
-  br i1 %196, label %buchar_dynarray_addr1.exit215, label %buchar_linalg_axpy_c128.exit.thread
+buchar_linalg_axpy_c128.exit:                     ; preds = %.preheader548
+  %196 = icmp samesign ugt i64 %177, 2
+  br i1 %196, label %buchar_dynarray_addr1.exit354, label %buchar_linalg_axpy_c128.exit.thread
 
 buchar_linalg_axpy_c128.exit.thread:              ; preds = %linalg.extent.ok3, %buchar_linalg_axpy_c128.exit
-  tail call fastcc void @buchar_dynarray_oob(i64 noundef 2, i64 noundef %176)
+  tail call fastcc void @buchar_dynarray_oob(i64 noundef 2, i64 noundef %177)
   unreachable
 
-buchar_dynarray_addr1.exit215:                    ; preds = %buchar_linalg_axpy_c128.exit
-  %197 = load i64, ptr %166, align 8, !tbaa !44
+buchar_dynarray_addr1.exit354:                    ; preds = %buchar_linalg_axpy_c128.exit
+  %197 = load i64, ptr %167, align 8, !tbaa !44
   %198 = shl i64 %197, 1
-  %199 = getelementptr inbounds i8, ptr %179, i64 %198
-  %.unpack106 = load double, ptr %199, align 8
-  %.elt107 = getelementptr inbounds nuw i8, ptr %199, i64 8
-  %.unpack108 = load double, ptr %.elt107, align 8
-  %200 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack106) #39
-  %201 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack108) #39
-  %putchar.i216 = tail call i32 @putchar(i32 105)
-  %putchar.i217 = tail call i32 @putchar(i32 10)
+  %199 = getelementptr inbounds i8, ptr %180, i64 %198
+  %.unpack300 = load double, ptr %199, align 8
+  %.elt301 = getelementptr inbounds nuw i8, ptr %199, i64 8
+  %.unpack302 = load double, ptr %.elt301, align 8
+  %200 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack300) #39
+  %201 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack302) #39
+  %putchar.i355 = tail call i32 @putchar(i32 105)
+  %putchar.i356 = tail call i32 @putchar(i32 10)
   %202 = load ptr, ptr @__bucle.src.5.reals, align 8
   %203 = load ptr, ptr @__bucle.src.11.destination, align 8, !tbaa !42
   %204 = getelementptr inbounds nuw i8, ptr %202, i64 40
   %205 = load i64, ptr %204, align 8, !tbaa !44
   %206 = getelementptr inbounds nuw i8, ptr %203, i64 40
   %207 = load i64, ptr %206, align 8, !tbaa !44
-  %.not114 = icmp eq i64 %207, %205
-  br i1 %.not114, label %linalg.extent.ok5, label %linalg.extent.err4
+  %.not303 = icmp eq i64 %207, %205
+  br i1 %.not303, label %linalg.extent.ok5, label %linalg.extent.err4
 
-linalg.extent.err4:                               ; preds = %buchar_dynarray_addr1.exit215
+linalg.extent.err4:                               ; preds = %buchar_dynarray_addr1.exit354
   tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.276, ptr nonnull @.str.lit.657, i64 %205, i64 %207)
   unreachable
 
-linalg.extent.ok5:                                ; preds = %buchar_dynarray_addr1.exit215
+linalg.extent.ok5:                                ; preds = %buchar_dynarray_addr1.exit354
   %208 = load ptr, ptr %203, align 8, !tbaa !42
   %209 = getelementptr inbounds nuw i8, ptr %203, i64 24
   %210 = load ptr, ptr %202, align 8, !tbaa !42
   %211 = icmp sgt i64 %205, 0
-  br i1 %211, label %212, label %buchar_linalg_scale_c128.exit218.thread449
+  br i1 %211, label %212, label %buchar_linalg_scale_c128.exit357.thread597
 
 212:                                              ; preds = %linalg.extent.ok5
   %213 = and i64 %205, 1
   %214 = icmp eq i64 %205, 1
-  br i1 %214, label %buchar_linalg_scale_c128.exit218.thread449.critedge, label %215
+  br i1 %214, label %buchar_linalg_scale_c128.exit357.thread597.critedge, label %215
 
 215:                                              ; preds = %212
   %216 = and i64 %205, 9223372036854775806
@@ -504,7 +505,7 @@ linalg.extent.ok5:                                ; preds = %buchar_dynarray_add
 
 217:                                              ; preds = %219
   %218 = icmp eq i64 %213, 0
-  br i1 %218, label %buchar_dynarray_addr1.exit219, label %buchar_linalg_scale_c128.exit218
+  br i1 %218, label %buchar_dynarray_addr1.exit358, label %buchar_linalg_scale_c128.exit357
 
 219:                                              ; preds = %219, %215
   %220 = phi i64 [ 0, %215 ], [ %234, %219 ]
@@ -529,7 +530,7 @@ linalg.extent.ok5:                                ; preds = %buchar_dynarray_add
   %235 = icmp eq i64 %234, %216
   br i1 %235, label %217, label %219, !llvm.loop !61
 
-buchar_linalg_scale_c128.exit218:                 ; preds = %217
+buchar_linalg_scale_c128.exit357:                 ; preds = %217
   %236 = getelementptr inbounds nuw { double, double }, ptr %208, i64 %216
   %237 = getelementptr inbounds nuw double, ptr %210, i64 %216
   %238 = load double, ptr %237, align 8, !tbaa !46, !noalias !70
@@ -538,53 +539,53 @@ buchar_linalg_scale_c128.exit218:                 ; preds = %217
   store double %239, ptr %236, align 8, !tbaa !46
   %241 = getelementptr inbounds nuw i8, ptr %236, i64 8
   store double %240, ptr %241, align 8, !tbaa !46
-  br label %buchar_dynarray_addr1.exit219
+  br label %buchar_dynarray_addr1.exit358
 
-buchar_linalg_scale_c128.exit218.thread449.critedge: ; preds = %212
+buchar_linalg_scale_c128.exit357.thread597.critedge: ; preds = %212
   %242 = load double, ptr %210, align 8, !tbaa !46, !noalias !70
   %243 = fmul double %242, 0.000000e+00
   %244 = fadd double %242, 0.000000e+00
   store double %243, ptr %208, align 8, !tbaa !46
   %245 = getelementptr inbounds nuw i8, ptr %208, i64 8
   store double %244, ptr %245, align 8, !tbaa !46
-  br label %buchar_linalg_scale_c128.exit218.thread449
+  br label %buchar_linalg_scale_c128.exit357.thread597
 
-buchar_linalg_scale_c128.exit218.thread449:       ; preds = %buchar_linalg_scale_c128.exit218.thread449.critedge, %linalg.extent.ok5
+buchar_linalg_scale_c128.exit357.thread597:       ; preds = %buchar_linalg_scale_c128.exit357.thread597.critedge, %linalg.extent.ok5
   tail call fastcc void @buchar_dynarray_oob(i64 noundef 1, i64 noundef %205)
   unreachable
 
-buchar_dynarray_addr1.exit219:                    ; preds = %buchar_linalg_scale_c128.exit218, %217
+buchar_dynarray_addr1.exit358:                    ; preds = %buchar_linalg_scale_c128.exit357, %217
   %246 = load i64, ptr %209, align 8, !tbaa !44
   %247 = getelementptr inbounds i8, ptr %208, i64 %246
-  %.unpack117 = load double, ptr %247, align 8
-  %.elt118 = getelementptr inbounds nuw i8, ptr %247, i64 8
-  %.unpack119 = load double, ptr %.elt118, align 8
-  %248 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack117) #39
-  %249 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack119) #39
-  %putchar.i220 = tail call i32 @putchar(i32 105)
-  %putchar.i221 = tail call i32 @putchar(i32 10)
+  %.unpack304 = load double, ptr %247, align 8
+  %.elt305 = getelementptr inbounds nuw i8, ptr %247, i64 8
+  %.unpack306 = load double, ptr %.elt305, align 8
+  %248 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack304) #39
+  %249 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack306) #39
+  %putchar.i359 = tail call i32 @putchar(i32 105)
+  %putchar.i360 = tail call i32 @putchar(i32 10)
   %250 = load ptr, ptr @__bucle.src.6.values, align 8
   %251 = load ptr, ptr @__bucle.src.11.destination, align 8, !tbaa !42
   %252 = getelementptr inbounds nuw i8, ptr %250, i64 40
   %253 = load i64, ptr %252, align 8, !tbaa !44
   %254 = getelementptr inbounds nuw i8, ptr %251, i64 40
   %255 = load i64, ptr %254, align 8, !tbaa !44
-  %.not122 = icmp eq i64 %255, %253
-  br i1 %.not122, label %linalg.extent.ok7, label %linalg.extent.err6
+  %.not307 = icmp eq i64 %255, %253
+  br i1 %.not307, label %linalg.extent.ok7, label %linalg.extent.err6
 
-linalg.extent.err6:                               ; preds = %buchar_dynarray_addr1.exit219
+linalg.extent.err6:                               ; preds = %buchar_dynarray_addr1.exit358
   tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.307, ptr nonnull @.str.lit.657, i64 %253, i64 %255)
   unreachable
 
-linalg.extent.ok7:                                ; preds = %buchar_dynarray_addr1.exit219
+linalg.extent.ok7:                                ; preds = %buchar_dynarray_addr1.exit358
   %256 = load ptr, ptr %251, align 8, !tbaa !42
   %257 = getelementptr inbounds nuw i8, ptr %251, i64 24
   %258 = load ptr, ptr %250, align 8, !tbaa !42
   %259 = icmp sgt i64 %253, 0
-  br i1 %259, label %.preheader, label %buchar_linalg_divide_c128.exit226.thread
+  br i1 %259, label %.preheader547, label %buchar_linalg_divide_c128.exit365.thread
 
-.preheader:                                       ; preds = %linalg.extent.ok7, %.preheader
-  %260 = phi i64 [ %270, %.preheader ], [ 0, %linalg.extent.ok7 ]
+.preheader547:                                    ; preds = %linalg.extent.ok7, %.preheader547
+  %260 = phi i64 [ %270, %.preheader547 ], [ 0, %linalg.extent.ok7 ]
   %261 = getelementptr inbounds nuw { double, double }, ptr %256, i64 %260
   %262 = getelementptr inbounds nuw { double, double }, ptr %258, i64 %260
   %263 = load <2 x double>, ptr %262, align 8, !tbaa !46
@@ -597,26 +598,26 @@ linalg.extent.ok7:                                ; preds = %buchar_dynarray_add
   store <2 x double> %269, ptr %261, align 8, !tbaa !46
   %270 = add nuw nsw i64 %260, 1
   %271 = icmp eq i64 %270, %253
-  br i1 %271, label %buchar_linalg_divide_c128.exit226, label %.preheader, !llvm.loop !62
+  br i1 %271, label %buchar_linalg_divide_c128.exit365, label %.preheader547, !llvm.loop !62
 
-buchar_linalg_divide_c128.exit226:                ; preds = %.preheader
-  %.not453 = icmp eq i64 %253, 1
-  br i1 %.not453, label %buchar_linalg_divide_c128.exit226.thread, label %buchar_dynarray_addr1.exit227
+buchar_linalg_divide_c128.exit365:                ; preds = %.preheader547
+  %.not601 = icmp eq i64 %253, 1
+  br i1 %.not601, label %buchar_linalg_divide_c128.exit365.thread, label %buchar_dynarray_addr1.exit366
 
-buchar_linalg_divide_c128.exit226.thread:         ; preds = %linalg.extent.ok7, %buchar_linalg_divide_c128.exit226
+buchar_linalg_divide_c128.exit365.thread:         ; preds = %linalg.extent.ok7, %buchar_linalg_divide_c128.exit365
   tail call fastcc void @buchar_dynarray_oob(i64 noundef 1, i64 noundef %253)
   unreachable
 
-buchar_dynarray_addr1.exit227:                    ; preds = %buchar_linalg_divide_c128.exit226
+buchar_dynarray_addr1.exit366:                    ; preds = %buchar_linalg_divide_c128.exit365
   %272 = load i64, ptr %257, align 8, !tbaa !44
   %273 = getelementptr inbounds i8, ptr %256, i64 %272
-  %.unpack123 = load double, ptr %273, align 8
-  %.elt124 = getelementptr inbounds nuw i8, ptr %273, i64 8
-  %.unpack125 = load double, ptr %.elt124, align 8
-  %274 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack123) #39
-  %275 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack125) #39
-  %putchar.i228 = tail call i32 @putchar(i32 105)
-  %putchar.i229 = tail call i32 @putchar(i32 10)
+  %.unpack308 = load double, ptr %273, align 8
+  %.elt309 = getelementptr inbounds nuw i8, ptr %273, i64 8
+  %.unpack310 = load double, ptr %.elt309, align 8
+  %274 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack308) #39
+  %275 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack310) #39
+  %putchar.i367 = tail call i32 @putchar(i32 105)
+  %putchar.i368 = tail call i32 @putchar(i32 10)
   %276 = load ptr, ptr @__bucle.src.8.integers, align 8
   %277 = load ptr, ptr @__bucle.src.6.values, align 8
   %278 = load ptr, ptr @__bucle.src.11.destination, align 8, !tbaa !42
@@ -624,18 +625,18 @@ buchar_dynarray_addr1.exit227:                    ; preds = %buchar_linalg_divid
   %280 = load i64, ptr %279, align 8, !tbaa !44
   %281 = getelementptr inbounds nuw i8, ptr %277, i64 40
   %282 = load i64, ptr %281, align 8, !tbaa !44
-  %.not128 = icmp eq i64 %282, %280
-  br i1 %.not128, label %linalg.extent.ok9, label %linalg.extent.err8
+  %.not311 = icmp eq i64 %282, %280
+  br i1 %.not311, label %linalg.extent.ok9, label %linalg.extent.err8
 
-linalg.extent.err8:                               ; preds = %buchar_dynarray_addr1.exit227
+linalg.extent.err8:                               ; preds = %buchar_dynarray_addr1.exit366
   tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.343, ptr nonnull @.str.lit.606, i64 %280, i64 %282)
   unreachable
 
-linalg.extent.ok9:                                ; preds = %buchar_dynarray_addr1.exit227
+linalg.extent.ok9:                                ; preds = %buchar_dynarray_addr1.exit366
   %283 = getelementptr inbounds nuw i8, ptr %278, i64 40
   %284 = load i64, ptr %283, align 8, !tbaa !44
-  %.not129 = icmp eq i64 %284, %280
-  br i1 %.not129, label %linalg.extent.ok11, label %linalg.extent.err10
+  %.not312 = icmp eq i64 %284, %280
+  br i1 %.not312, label %linalg.extent.ok11, label %linalg.extent.err10
 
 linalg.extent.err10:                              ; preds = %linalg.extent.ok9
   tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.343, ptr nonnull @.str.lit.657, i64 %280, i64 %284)
@@ -647,10 +648,10 @@ linalg.extent.ok11:                               ; preds = %linalg.extent.ok9
   %287 = load ptr, ptr %276, align 8, !tbaa !42
   %288 = load ptr, ptr %277, align 8, !tbaa !42
   %289 = icmp sgt i64 %280, 0
-  br i1 %289, label %.preheader.i231, label %buchar_linalg_hadamard_c128.exit233.thread
+  br i1 %289, label %.preheader.i370, label %buchar_linalg_hadamard_c128.exit372.thread
 
-.preheader.i231:                                  ; preds = %linalg.extent.ok11, %.preheader.i231
-  %290 = phi i64 [ %305, %.preheader.i231 ], [ 0, %linalg.extent.ok11 ]
+.preheader.i370:                                  ; preds = %linalg.extent.ok11, %.preheader.i370
+  %290 = phi i64 [ %305, %.preheader.i370 ], [ 0, %linalg.extent.ok11 ]
   %291 = getelementptr inbounds nuw { double, double }, ptr %285, i64 %290
   %292 = getelementptr inbounds nuw i64, ptr %287, i64 %290
   %293 = load i64, ptr %292, align 8, !tbaa !56, !noalias !73
@@ -668,762 +669,757 @@ linalg.extent.ok11:                               ; preds = %linalg.extent.ok9
   store <2 x double> %304, ptr %291, align 8, !tbaa !46
   %305 = add nuw nsw i64 %290, 1
   %306 = icmp eq i64 %305, %280
-  br i1 %306, label %buchar_linalg_hadamard_c128.exit233, label %.preheader.i231, !llvm.loop !51
+  br i1 %306, label %buchar_linalg_hadamard_c128.exit372, label %.preheader.i370, !llvm.loop !51
 
-buchar_linalg_hadamard_c128.exit233:              ; preds = %.preheader.i231
+buchar_linalg_hadamard_c128.exit372:              ; preds = %.preheader.i370
   %307 = icmp samesign ugt i64 %280, 2
-  br i1 %307, label %buchar_dynarray_addr1.exit234, label %buchar_linalg_hadamard_c128.exit233.thread
+  br i1 %307, label %buchar_dynarray_addr1.exit373, label %buchar_linalg_hadamard_c128.exit372.thread
 
-buchar_linalg_hadamard_c128.exit233.thread:       ; preds = %linalg.extent.ok11, %buchar_linalg_hadamard_c128.exit233
+buchar_linalg_hadamard_c128.exit372.thread:       ; preds = %linalg.extent.ok11, %buchar_linalg_hadamard_c128.exit372
   tail call fastcc void @buchar_dynarray_oob(i64 noundef 2, i64 noundef %280)
   unreachable
 
-buchar_dynarray_addr1.exit234:                    ; preds = %buchar_linalg_hadamard_c128.exit233
+buchar_dynarray_addr1.exit373:                    ; preds = %buchar_linalg_hadamard_c128.exit372
   %308 = load i64, ptr %286, align 8, !tbaa !44
   %309 = shl i64 %308, 1
   %310 = getelementptr inbounds i8, ptr %285, i64 %309
-  %.unpack130 = load double, ptr %310, align 8
-  %.elt131 = getelementptr inbounds nuw i8, ptr %310, i64 8
-  %.unpack132 = load double, ptr %.elt131, align 8
-  %311 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack130) #39
-  %312 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack132) #39
-  %putchar.i235 = tail call i32 @putchar(i32 105)
-  %putchar.i236 = tail call i32 @putchar(i32 10)
+  %.unpack313 = load double, ptr %310, align 8
+  %.elt314 = getelementptr inbounds nuw i8, ptr %310, i64 8
+  %.unpack315 = load double, ptr %.elt314, align 8
+  %311 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack313) #39
+  %312 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack315) #39
+  %putchar.i374 = tail call i32 @putchar(i32 105)
+  %putchar.i375 = tail call i32 @putchar(i32 10)
   %313 = load ptr, ptr @__bucle.src.11.destination, align 8, !tbaa !42
   %314 = getelementptr inbounds nuw i8, ptr %313, i64 40
   %315 = load i64, ptr %314, align 8, !tbaa !44
-  %316 = alloca double, align 8
-  store double 2.500000e+00, ptr %316, align 8
-  %317 = load ptr, ptr %313, align 8, !tbaa !42
-  call void @buchar_linalg_fill_c128(ptr %317, i64 1, ptr nonnull %316, i64 1, i64 %315)
-  %318 = load ptr, ptr @__bucle.src.11.destination, align 8, !tbaa !42, !nonnull !63, !dereferenceable !64, !align !65, !noundef !63
-  %319 = getelementptr inbounds nuw i8, ptr %318, i64 40
-  %320 = load i64, ptr %319, align 8, !tbaa !44
-  %321 = icmp sgt i64 %320, 0
-  br i1 %321, label %buchar_dynarray_addr1.exit237, label %322
+  store double 2.500000e+00, ptr %0, align 8
+  %316 = load ptr, ptr %313, align 8, !tbaa !42
+  call void @buchar_linalg_fill_c128(ptr %316, i64 1, ptr nonnull %0, i64 1, i64 %315)
+  %317 = load ptr, ptr @__bucle.src.11.destination, align 8, !tbaa !42, !nonnull !63, !dereferenceable !64, !align !65, !noundef !63
+  %318 = getelementptr inbounds nuw i8, ptr %317, i64 40
+  %319 = load i64, ptr %318, align 8, !tbaa !44
+  %320 = icmp sgt i64 %319, 0
+  br i1 %320, label %buchar_dynarray_addr1.exit376, label %321
 
-322:                                              ; preds = %buchar_dynarray_addr1.exit234
-  tail call fastcc void @buchar_dynarray_oob(i64 noundef 0, i64 noundef %320)
+321:                                              ; preds = %buchar_dynarray_addr1.exit373
+  tail call fastcc void @buchar_dynarray_oob(i64 noundef 0, i64 noundef %319)
   unreachable
 
-buchar_dynarray_addr1.exit237:                    ; preds = %buchar_dynarray_addr1.exit234
-  %323 = load ptr, ptr %318, align 8, !tbaa !42
-  %.unpack135 = load double, ptr %323, align 8
-  %.elt136 = getelementptr inbounds nuw i8, ptr %323, i64 8
-  %.unpack137 = load double, ptr %.elt136, align 8
-  %324 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack135) #39
-  %325 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack137) #39
-  %putchar.i238 = tail call i32 @putchar(i32 105)
-  %putchar.i239 = tail call i32 @putchar(i32 10)
-  %326 = load ptr, ptr @__bucle.src.8.integers, align 8
-  %327 = load ptr, ptr @__bucle.src.11.destination, align 8, !tbaa !42
-  %328 = getelementptr inbounds nuw i8, ptr %326, i64 40
-  %329 = load i64, ptr %328, align 8, !tbaa !44
-  %330 = getelementptr inbounds nuw i8, ptr %327, i64 40
-  %331 = load i64, ptr %330, align 8, !tbaa !44
-  %.not140 = icmp eq i64 %331, %329
-  br i1 %.not140, label %linalg.extent.ok13, label %linalg.extent.err12
+buchar_dynarray_addr1.exit376:                    ; preds = %buchar_dynarray_addr1.exit373
+  %322 = load ptr, ptr %317, align 8, !tbaa !42
+  %.unpack316 = load double, ptr %322, align 8
+  %.elt317 = getelementptr inbounds nuw i8, ptr %322, i64 8
+  %.unpack318 = load double, ptr %.elt317, align 8
+  %323 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack316) #39
+  %324 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack318) #39
+  %putchar.i377 = tail call i32 @putchar(i32 105)
+  %putchar.i378 = tail call i32 @putchar(i32 10)
+  %325 = load ptr, ptr @__bucle.src.8.integers, align 8
+  %326 = load ptr, ptr @__bucle.src.11.destination, align 8, !tbaa !42
+  %327 = getelementptr inbounds nuw i8, ptr %325, i64 40
+  %328 = load i64, ptr %327, align 8, !tbaa !44
+  %329 = getelementptr inbounds nuw i8, ptr %326, i64 40
+  %330 = load i64, ptr %329, align 8, !tbaa !44
+  %.not319 = icmp eq i64 %330, %328
+  br i1 %.not319, label %linalg.extent.ok13, label %linalg.extent.err12
 
-linalg.extent.err12:                              ; preds = %buchar_dynarray_addr1.exit237
-  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.396, ptr nonnull @.str.lit.657, i64 %329, i64 %331)
+linalg.extent.err12:                              ; preds = %buchar_dynarray_addr1.exit376
+  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.396, ptr nonnull @.str.lit.657, i64 %328, i64 %330)
   unreachable
 
-linalg.extent.ok13:                               ; preds = %buchar_dynarray_addr1.exit237
-  %332 = load ptr, ptr %327, align 8, !tbaa !42
-  %333 = getelementptr inbounds nuw i8, ptr %327, i64 24
-  %334 = load ptr, ptr %326, align 8, !tbaa !42
-  %335 = icmp sgt i64 %329, 0
-  br i1 %335, label %336, label %buchar_linalg_copy_c128.exit.thread450
+linalg.extent.ok13:                               ; preds = %buchar_dynarray_addr1.exit376
+  %331 = load ptr, ptr %326, align 8, !tbaa !42
+  %332 = getelementptr inbounds nuw i8, ptr %326, i64 24
+  %333 = load ptr, ptr %325, align 8, !tbaa !42
+  %334 = icmp sgt i64 %328, 0
+  br i1 %334, label %335, label %buchar_linalg_copy_c128.exit.thread598
 
-336:                                              ; preds = %linalg.extent.ok13
-  %337 = and i64 %329, 1
-  %338 = icmp eq i64 %329, 1
-  br i1 %338, label %buchar_linalg_copy_c128.exit, label %339
+335:                                              ; preds = %linalg.extent.ok13
+  %336 = and i64 %328, 1
+  %337 = icmp eq i64 %328, 1
+  br i1 %337, label %buchar_linalg_copy_c128.exit, label %338
 
-339:                                              ; preds = %336
-  %340 = and i64 %329, 9223372036854775806
-  br label %348
+338:                                              ; preds = %335
+  %339 = and i64 %328, 9223372036854775806
+  br label %347
 
-341:                                              ; preds = %348
-  %342 = icmp eq i64 %337, 0
-  br i1 %342, label %buchar_dynarray_addr1.exit240, label %buchar_linalg_copy_c128.exit.thread451
+340:                                              ; preds = %347
+  %341 = icmp eq i64 %336, 0
+  br i1 %341, label %buchar_dynarray_addr1.exit379, label %buchar_linalg_copy_c128.exit.thread599
 
-buchar_linalg_copy_c128.exit.thread451:           ; preds = %341
-  %343 = getelementptr inbounds nuw { double, double }, ptr %332, i64 %340
-  %344 = getelementptr inbounds nuw i64, ptr %334, i64 %340
-  %345 = load i64, ptr %344, align 8, !tbaa !56, !noalias !76
-  %346 = sitofp i64 %345 to double
-  store double %346, ptr %343, align 8, !tbaa !46
-  %347 = getelementptr inbounds nuw i8, ptr %343, i64 8
-  store double 0.000000e+00, ptr %347, align 8, !tbaa !46
-  br label %buchar_dynarray_addr1.exit240
+buchar_linalg_copy_c128.exit.thread599:           ; preds = %340
+  %342 = getelementptr inbounds nuw { double, double }, ptr %331, i64 %339
+  %343 = getelementptr inbounds nuw i64, ptr %333, i64 %339
+  %344 = load i64, ptr %343, align 8, !tbaa !56, !noalias !76
+  %345 = sitofp i64 %344 to double
+  store double %345, ptr %342, align 8, !tbaa !46
+  %346 = getelementptr inbounds nuw i8, ptr %342, i64 8
+  store double 0.000000e+00, ptr %346, align 8, !tbaa !46
+  br label %buchar_dynarray_addr1.exit379
 
-348:                                              ; preds = %348, %339
-  %349 = phi i64 [ 0, %339 ], [ %361, %348 ]
-  %350 = getelementptr inbounds { double, double }, ptr %332, i64 %349
-  %351 = getelementptr inbounds i64, ptr %334, i64 %349
-  %352 = load i64, ptr %351, align 8, !tbaa !56, !noalias !76
-  %353 = sitofp i64 %352 to double
-  store double %353, ptr %350, align 8, !tbaa !46
-  %354 = getelementptr inbounds nuw i8, ptr %350, i64 8
-  store double 0.000000e+00, ptr %354, align 8, !tbaa !46
-  %355 = or disjoint i64 %349, 1
-  %356 = getelementptr inbounds { double, double }, ptr %332, i64 %355
-  %357 = getelementptr inbounds i64, ptr %334, i64 %355
-  %358 = load i64, ptr %357, align 8, !tbaa !56, !noalias !76
-  %359 = sitofp i64 %358 to double
-  store double %359, ptr %356, align 8, !tbaa !46
-  %360 = getelementptr inbounds nuw i8, ptr %356, i64 8
-  store double 0.000000e+00, ptr %360, align 8, !tbaa !46
-  %361 = add nuw i64 %349, 2
-  %362 = icmp eq i64 %361, %340
-  br i1 %362, label %341, label %348, !llvm.loop !79
+347:                                              ; preds = %347, %338
+  %348 = phi i64 [ 0, %338 ], [ %360, %347 ]
+  %349 = getelementptr inbounds { double, double }, ptr %331, i64 %348
+  %350 = getelementptr inbounds i64, ptr %333, i64 %348
+  %351 = load i64, ptr %350, align 8, !tbaa !56, !noalias !76
+  %352 = sitofp i64 %351 to double
+  store double %352, ptr %349, align 8, !tbaa !46
+  %353 = getelementptr inbounds nuw i8, ptr %349, i64 8
+  store double 0.000000e+00, ptr %353, align 8, !tbaa !46
+  %354 = or disjoint i64 %348, 1
+  %355 = getelementptr inbounds { double, double }, ptr %331, i64 %354
+  %356 = getelementptr inbounds i64, ptr %333, i64 %354
+  %357 = load i64, ptr %356, align 8, !tbaa !56, !noalias !76
+  %358 = sitofp i64 %357 to double
+  store double %358, ptr %355, align 8, !tbaa !46
+  %359 = getelementptr inbounds nuw i8, ptr %355, i64 8
+  store double 0.000000e+00, ptr %359, align 8, !tbaa !46
+  %360 = add nuw i64 %348, 2
+  %361 = icmp eq i64 %360, %339
+  br i1 %361, label %340, label %347, !llvm.loop !79
 
-buchar_linalg_copy_c128.exit:                     ; preds = %336
-  %363 = load i64, ptr %334, align 8, !tbaa !56, !noalias !76
-  %364 = sitofp i64 %363 to double
-  store double %364, ptr %332, align 8, !tbaa !46
-  %365 = getelementptr inbounds nuw i8, ptr %332, i64 8
-  store double 0.000000e+00, ptr %365, align 8, !tbaa !46
-  br label %buchar_linalg_copy_c128.exit.thread450
+buchar_linalg_copy_c128.exit:                     ; preds = %335
+  %362 = load i64, ptr %333, align 8, !tbaa !56, !noalias !76
+  %363 = sitofp i64 %362 to double
+  store double %363, ptr %331, align 8, !tbaa !46
+  %364 = getelementptr inbounds nuw i8, ptr %331, i64 8
+  store double 0.000000e+00, ptr %364, align 8, !tbaa !46
+  br label %buchar_linalg_copy_c128.exit.thread598
 
-buchar_linalg_copy_c128.exit.thread450:           ; preds = %linalg.extent.ok13, %buchar_linalg_copy_c128.exit
-  tail call fastcc void @buchar_dynarray_oob(i64 noundef 1, i64 noundef %329)
+buchar_linalg_copy_c128.exit.thread598:           ; preds = %linalg.extent.ok13, %buchar_linalg_copy_c128.exit
+  tail call fastcc void @buchar_dynarray_oob(i64 noundef 1, i64 noundef %328)
   unreachable
 
-buchar_dynarray_addr1.exit240:                    ; preds = %341, %buchar_linalg_copy_c128.exit.thread451
-  %366 = load i64, ptr %333, align 8, !tbaa !44
-  %367 = getelementptr inbounds i8, ptr %332, i64 %366
-  %.unpack141 = load double, ptr %367, align 8
-  %.elt142 = getelementptr inbounds nuw i8, ptr %367, i64 8
-  %.unpack143 = load double, ptr %.elt142, align 8
-  %368 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack141) #39
-  %369 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack143) #39
-  %putchar.i241 = tail call i32 @putchar(i32 105)
-  %putchar.i242 = tail call i32 @putchar(i32 10)
-  %370 = load ptr, ptr @__bucle.src.8.integers, align 8
-  %371 = load ptr, ptr @__bucle.src.5.reals, align 8
-  %372 = load ptr, ptr @__bucle.src.11.destination, align 8, !tbaa !42
-  %373 = getelementptr inbounds nuw i8, ptr %370, i64 40
-  %374 = load i64, ptr %373, align 8, !tbaa !44
-  %375 = getelementptr inbounds nuw i8, ptr %371, i64 40
-  %376 = load i64, ptr %375, align 8, !tbaa !44
-  %.not149 = icmp eq i64 %376, %374
-  br i1 %.not149, label %linalg.extent.ok15, label %linalg.extent.err14
+buchar_dynarray_addr1.exit379:                    ; preds = %340, %buchar_linalg_copy_c128.exit.thread599
+  %365 = load i64, ptr %332, align 8, !tbaa !44
+  %366 = getelementptr inbounds i8, ptr %331, i64 %365
+  %.unpack320 = load double, ptr %366, align 8
+  %.elt321 = getelementptr inbounds nuw i8, ptr %366, i64 8
+  %.unpack322 = load double, ptr %.elt321, align 8
+  %367 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack320) #39
+  %368 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack322) #39
+  %putchar.i380 = tail call i32 @putchar(i32 105)
+  %putchar.i381 = tail call i32 @putchar(i32 10)
+  %369 = load ptr, ptr @__bucle.src.8.integers, align 8
+  %370 = load ptr, ptr @__bucle.src.5.reals, align 8
+  %371 = load ptr, ptr @__bucle.src.11.destination, align 8, !tbaa !42
+  %372 = getelementptr inbounds nuw i8, ptr %369, i64 40
+  %373 = load i64, ptr %372, align 8, !tbaa !44
+  %374 = getelementptr inbounds nuw i8, ptr %370, i64 40
+  %375 = load i64, ptr %374, align 8, !tbaa !44
+  %.not323 = icmp eq i64 %375, %373
+  br i1 %.not323, label %linalg.extent.ok15, label %linalg.extent.err14
 
-linalg.extent.err14:                              ; preds = %buchar_dynarray_addr1.exit240
-  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.436, ptr nonnull @.str.lit.606, i64 %374, i64 %376)
+linalg.extent.err14:                              ; preds = %buchar_dynarray_addr1.exit379
+  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.436, ptr nonnull @.str.lit.606, i64 %373, i64 %375)
   unreachable
 
-linalg.extent.ok15:                               ; preds = %buchar_dynarray_addr1.exit240
-  %377 = getelementptr inbounds nuw i8, ptr %372, i64 40
-  %378 = load i64, ptr %377, align 8, !tbaa !44
-  %.not150 = icmp eq i64 %378, %374
-  br i1 %.not150, label %linalg.extent.ok17, label %linalg.extent.err16
+linalg.extent.ok15:                               ; preds = %buchar_dynarray_addr1.exit379
+  %376 = getelementptr inbounds nuw i8, ptr %371, i64 40
+  %377 = load i64, ptr %376, align 8, !tbaa !44
+  %.not324 = icmp eq i64 %377, %373
+  br i1 %.not324, label %linalg.extent.ok17, label %linalg.extent.err16
 
 linalg.extent.err16:                              ; preds = %linalg.extent.ok15
-  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.436, ptr nonnull @.str.lit.657, i64 %374, i64 %378)
+  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.436, ptr nonnull @.str.lit.657, i64 %373, i64 %377)
   unreachable
 
 linalg.extent.ok17:                               ; preds = %linalg.extent.ok15
-  %379 = load ptr, ptr %372, align 8, !tbaa !42
-  %380 = getelementptr inbounds nuw i8, ptr %372, i64 24
+  %378 = load ptr, ptr %371, align 8, !tbaa !42
+  %379 = getelementptr inbounds nuw i8, ptr %371, i64 24
+  %380 = load ptr, ptr %369, align 8, !tbaa !42
   %381 = load ptr, ptr %370, align 8, !tbaa !42
-  %382 = load ptr, ptr %371, align 8, !tbaa !42
-  %383 = icmp sgt i64 %374, 0
-  br i1 %383, label %.preheader.i244, label %buchar_linalg_axpby_c128.exit.thread
+  %382 = icmp sgt i64 %373, 0
+  br i1 %382, label %.preheader.i383, label %buchar_linalg_axpby_c128.exit.thread
 
-.preheader.i244:                                  ; preds = %linalg.extent.ok17, %.preheader.i244
-  %384 = phi i64 [ %395, %.preheader.i244 ], [ 0, %linalg.extent.ok17 ]
-  %385 = getelementptr inbounds nuw { double, double }, ptr %379, i64 %384
-  %386 = getelementptr inbounds nuw i64, ptr %381, i64 %384
-  %387 = load i64, ptr %386, align 8, !tbaa !56, !noalias !80
-  %388 = sitofp i64 %387 to double
-  %389 = getelementptr inbounds nuw double, ptr %382, i64 %384
-  %390 = load double, ptr %389, align 8, !tbaa !46, !noalias !83
-  %391 = fmul double %390, 0.000000e+00
-  %392 = fadd double %390, 0.000000e+00
-  %393 = fadd double %391, %388
-  store double %393, ptr %385, align 8, !tbaa !46
-  %394 = getelementptr inbounds nuw i8, ptr %385, i64 8
-  store double %392, ptr %394, align 8, !tbaa !46
-  %395 = add nuw nsw i64 %384, 1
-  %396 = icmp eq i64 %395, %374
-  br i1 %396, label %buchar_linalg_axpby_c128.exit, label %.preheader.i244, !llvm.loop !86
+.preheader.i383:                                  ; preds = %linalg.extent.ok17, %.preheader.i383
+  %383 = phi i64 [ %394, %.preheader.i383 ], [ 0, %linalg.extent.ok17 ]
+  %384 = getelementptr inbounds nuw { double, double }, ptr %378, i64 %383
+  %385 = getelementptr inbounds nuw i64, ptr %380, i64 %383
+  %386 = load i64, ptr %385, align 8, !tbaa !56, !noalias !80
+  %387 = sitofp i64 %386 to double
+  %388 = getelementptr inbounds nuw double, ptr %381, i64 %383
+  %389 = load double, ptr %388, align 8, !tbaa !46, !noalias !83
+  %390 = fmul double %389, 0.000000e+00
+  %391 = fadd double %389, 0.000000e+00
+  %392 = fadd double %390, %387
+  store double %392, ptr %384, align 8, !tbaa !46
+  %393 = getelementptr inbounds nuw i8, ptr %384, i64 8
+  store double %391, ptr %393, align 8, !tbaa !46
+  %394 = add nuw nsw i64 %383, 1
+  %395 = icmp eq i64 %394, %373
+  br i1 %395, label %buchar_linalg_axpby_c128.exit, label %.preheader.i383, !llvm.loop !86
 
-buchar_linalg_axpby_c128.exit:                    ; preds = %.preheader.i244
-  %397 = icmp samesign ugt i64 %374, 2
-  br i1 %397, label %buchar_dynarray_addr1.exit246, label %buchar_linalg_axpby_c128.exit.thread
+buchar_linalg_axpby_c128.exit:                    ; preds = %.preheader.i383
+  %396 = icmp samesign ugt i64 %373, 2
+  br i1 %396, label %buchar_dynarray_addr1.exit385, label %buchar_linalg_axpby_c128.exit.thread
 
 buchar_linalg_axpby_c128.exit.thread:             ; preds = %linalg.extent.ok17, %buchar_linalg_axpby_c128.exit
-  tail call fastcc void @buchar_dynarray_oob(i64 noundef 2, i64 noundef %374)
+  tail call fastcc void @buchar_dynarray_oob(i64 noundef 2, i64 noundef %373)
   unreachable
 
-buchar_dynarray_addr1.exit246:                    ; preds = %buchar_linalg_axpby_c128.exit
-  %398 = load i64, ptr %380, align 8, !tbaa !44
-  %399 = shl i64 %398, 1
-  %400 = getelementptr inbounds i8, ptr %379, i64 %399
-  %.unpack152 = load double, ptr %400, align 8
-  %.elt153 = getelementptr inbounds nuw i8, ptr %400, i64 8
-  %.unpack154 = load double, ptr %.elt153, align 8
-  %401 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack152) #39
-  %402 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack154) #39
-  %putchar.i247 = tail call i32 @putchar(i32 105)
-  %putchar.i248 = tail call i32 @putchar(i32 10)
-  store i64 2, ptr %7, align 8
-  %403 = getelementptr inbounds nuw i8, ptr %7, i64 8
-  store i64 3, ptr %403, align 8
-  %404 = call noundef nonnull align 8 dereferenceable(56) ptr @buchar_dynarray_new_shaped(i64 2, i64 16, ptr nonnull %7)
-  %405 = load ptr, ptr %404, align 8, !tbaa !42
-  %406 = getelementptr inbounds nuw i8, ptr %404, i64 24
-  store <2 x double> splat (double 1.000000e+00), ptr %405, align 8
-  %407 = load ptr, ptr %404, align 8, !tbaa !42
-  %408 = load i64, ptr %406, align 8, !tbaa !44
-  %409 = getelementptr inbounds i8, ptr %407, i64 %408
-  store <2 x double> <double 2.000000e+00, double 0.000000e+00>, ptr %409, align 8
-  %410 = load ptr, ptr %404, align 8, !tbaa !42
-  %411 = load i64, ptr %406, align 8, !tbaa !44
-  %412 = shl i64 %411, 1
-  %413 = getelementptr inbounds i8, ptr %410, i64 %412
-  store <2 x double> <double 3.000000e+00, double 0.000000e+00>, ptr %413, align 8
-  %414 = load ptr, ptr %404, align 8, !tbaa !42
-  %415 = load i64, ptr %406, align 8, !tbaa !44
-  %416 = mul i64 %415, 3
-  %417 = getelementptr inbounds i8, ptr %414, i64 %416
-  store <2 x double> <double 4.000000e+00, double -1.000000e+00>, ptr %417, align 8
-  %418 = load ptr, ptr %404, align 8, !tbaa !42
-  %419 = load i64, ptr %406, align 8, !tbaa !44
-  %420 = shl i64 %419, 2
-  %421 = getelementptr inbounds i8, ptr %418, i64 %420
-  store <2 x double> <double 5.000000e+00, double 0.000000e+00>, ptr %421, align 8
-  %422 = load ptr, ptr %404, align 8, !tbaa !42
-  %423 = load i64, ptr %406, align 8, !tbaa !44
-  %424 = mul i64 %423, 5
-  %425 = getelementptr inbounds i8, ptr %422, i64 %424
-  store <2 x double> <double 6.000000e+00, double 0.000000e+00>, ptr %425, align 8
-  store ptr %404, ptr @__bucle.src.7.backing, align 8
-  %426 = load ptr, ptr %404, align 8, !tbaa !42
-  %427 = getelementptr inbounds nuw i8, ptr %404, i64 40
-  %428 = getelementptr inbounds nuw i8, ptr %404, i64 48
-  %429 = load i64, ptr %428, align 8, !tbaa !44
-  %430 = load i64, ptr %427, align 8, !tbaa !44
-  %431 = load ptr, ptr @__bucle.src.8.integers, align 8
-  %432 = getelementptr inbounds nuw i8, ptr %431, i64 40
-  %433 = load i64, ptr %432, align 8, !tbaa !44
-  %.not181 = icmp eq i64 %429, %433
-  br i1 %.not181, label %linalg.extent.ok19, label %linalg.extent.err18
-
-linalg.extent.err18:                              ; preds = %buchar_dynarray_addr1.exit246
-  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.605, ptr nonnull @.str.lit.606, i64 %433, i64 %429)
-  unreachable
-
-linalg.extent.ok19:                               ; preds = %buchar_dynarray_addr1.exit246
-  %434 = load ptr, ptr %431, align 8, !tbaa !42
-  %435 = icmp sgt i64 %429, 0
-  br i1 %435, label %.preheader.i250, label %buchar_linalg_dot_c128.exit
-
-.preheader.i250:                                  ; preds = %linalg.extent.ok19, %.preheader.i250
-  %436 = phi i64 [ %452, %.preheader.i250 ], [ 0, %linalg.extent.ok19 ]
-  %437 = phi <2 x double> [ %451, %.preheader.i250 ], [ zeroinitializer, %linalg.extent.ok19 ]
-  %438 = getelementptr inbounds nuw i64, ptr %434, i64 %436
-  %439 = load i64, ptr %438, align 8, !tbaa !56, !noalias !87
-  %440 = sitofp i64 %439 to double
-  %441 = getelementptr inbounds nuw { double, double }, ptr %426, i64 %436
-  %442 = load <2 x double>, ptr %441, align 8, !tbaa !46
-  %443 = insertelement <2 x double> poison, double %440, i64 0
-  %444 = shufflevector <2 x double> %443, <2 x double> poison, <2 x i32> zeroinitializer
-  %445 = fmul <2 x double> %442, %444
-  %446 = fmul <2 x double> %442, zeroinitializer
-  %447 = shufflevector <2 x double> %446, <2 x double> poison, <2 x i32> <i32 1, i32 0>
-  %448 = fadd <2 x double> %445, %447
-  %449 = fsub <2 x double> %445, %447
-  %450 = shufflevector <2 x double> %448, <2 x double> %449, <2 x i32> <i32 0, i32 3>
-  %451 = fadd <2 x double> %437, %450
-  %452 = add nuw nsw i64 %436, 1
-  %453 = icmp eq i64 %452, %429
-  br i1 %453, label %buchar_linalg_dot_c128.exit.loopexit, label %.preheader.i250, !llvm.loop !90
-
-buchar_linalg_dot_c128.exit.loopexit:             ; preds = %.preheader.i250
-  %454 = extractelement <2 x double> %451, i64 0
-  %455 = extractelement <2 x double> %451, i64 1
-  br label %buchar_linalg_dot_c128.exit
-
-buchar_linalg_dot_c128.exit:                      ; preds = %buchar_linalg_dot_c128.exit.loopexit, %linalg.extent.ok19
-  %.off0 = phi double [ 0.000000e+00, %linalg.extent.ok19 ], [ %454, %buchar_linalg_dot_c128.exit.loopexit ]
-  %.off64 = phi double [ 0.000000e+00, %linalg.extent.ok19 ], [ %455, %buchar_linalg_dot_c128.exit.loopexit ]
-  %456 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.off0) #39
-  %457 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.off64) #39
-  %putchar.i252 = tail call i32 @putchar(i32 105)
-  %putchar.i253 = tail call i32 @putchar(i32 10)
+buchar_dynarray_addr1.exit385:                    ; preds = %buchar_linalg_axpby_c128.exit
+  %397 = load i64, ptr %379, align 8, !tbaa !44
+  %398 = shl i64 %397, 1
+  %399 = getelementptr inbounds i8, ptr %378, i64 %398
+  %.unpack325 = load double, ptr %399, align 8
+  %.elt326 = getelementptr inbounds nuw i8, ptr %399, i64 8
+  %.unpack327 = load double, ptr %.elt326, align 8
+  %400 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack325) #39
+  %401 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack327) #39
+  %putchar.i386 = tail call i32 @putchar(i32 105)
+  %putchar.i387 = tail call i32 @putchar(i32 10)
   store i64 2, ptr %8, align 8
-  %458 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 8, ptr nonnull %8)
-  %459 = load ptr, ptr %458, align 8, !tbaa !42
-  %460 = getelementptr inbounds nuw i8, ptr %458, i64 24
-  store i64 2, ptr %459, align 4
-  %461 = load ptr, ptr %458, align 8, !tbaa !42
-  %462 = load i64, ptr %460, align 8, !tbaa !44
-  %463 = getelementptr inbounds i8, ptr %461, i64 %462
-  store i64 2, ptr %463, align 4
-  store ptr %458, ptr @__bucle.src.4.twos, align 8
-  %464 = getelementptr inbounds nuw i8, ptr %458, i64 40
-  %465 = load i64, ptr %464, align 8, !tbaa !44
-  %.not190 = icmp eq i64 %430, %465
-  br i1 %.not190, label %linalg.extent.ok21, label %linalg.extent.err20
+  %402 = getelementptr inbounds nuw i8, ptr %8, i64 8
+  store i64 3, ptr %402, align 8
+  %403 = call noundef nonnull align 8 dereferenceable(56) ptr @buchar_dynarray_new_shaped(i64 2, i64 16, ptr nonnull %8)
+  %404 = load ptr, ptr %403, align 8, !tbaa !42
+  %405 = getelementptr inbounds nuw i8, ptr %403, i64 24
+  store <2 x double> splat (double 1.000000e+00), ptr %404, align 8
+  %406 = load ptr, ptr %403, align 8, !tbaa !42
+  %407 = load i64, ptr %405, align 8, !tbaa !44
+  %408 = getelementptr inbounds i8, ptr %406, i64 %407
+  store <2 x double> <double 2.000000e+00, double 0.000000e+00>, ptr %408, align 8
+  %409 = load ptr, ptr %403, align 8, !tbaa !42
+  %410 = load i64, ptr %405, align 8, !tbaa !44
+  %411 = shl i64 %410, 1
+  %412 = getelementptr inbounds i8, ptr %409, i64 %411
+  store <2 x double> <double 3.000000e+00, double 0.000000e+00>, ptr %412, align 8
+  %413 = load ptr, ptr %403, align 8, !tbaa !42
+  %414 = load i64, ptr %405, align 8, !tbaa !44
+  %415 = mul i64 %414, 3
+  %416 = getelementptr inbounds i8, ptr %413, i64 %415
+  store <2 x double> <double 4.000000e+00, double -1.000000e+00>, ptr %416, align 8
+  %417 = load ptr, ptr %403, align 8, !tbaa !42
+  %418 = load i64, ptr %405, align 8, !tbaa !44
+  %419 = shl i64 %418, 2
+  %420 = getelementptr inbounds i8, ptr %417, i64 %419
+  store <2 x double> <double 5.000000e+00, double 0.000000e+00>, ptr %420, align 8
+  %421 = load ptr, ptr %403, align 8, !tbaa !42
+  %422 = load i64, ptr %405, align 8, !tbaa !44
+  %423 = mul i64 %422, 5
+  %424 = getelementptr inbounds i8, ptr %421, i64 %423
+  store <2 x double> <double 6.000000e+00, double 0.000000e+00>, ptr %424, align 8
+  store ptr %403, ptr @__bucle.src.7.backing, align 8
+  %425 = load ptr, ptr %403, align 8, !tbaa !42
+  %426 = getelementptr inbounds nuw i8, ptr %403, i64 40
+  %427 = getelementptr inbounds nuw i8, ptr %403, i64 48
+  %428 = load i64, ptr %427, align 8, !tbaa !44
+  %429 = load i64, ptr %426, align 8, !tbaa !44
+  %430 = load ptr, ptr @__bucle.src.8.integers, align 8
+  %431 = getelementptr inbounds nuw i8, ptr %430, i64 40
+  %432 = load i64, ptr %431, align 8, !tbaa !44
+  %.not334 = icmp eq i64 %428, %432
+  br i1 %.not334, label %linalg.extent.ok19, label %linalg.extent.err18
+
+linalg.extent.err18:                              ; preds = %buchar_dynarray_addr1.exit385
+  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.605, ptr nonnull @.str.lit.606, i64 %432, i64 %428)
+  unreachable
+
+linalg.extent.ok19:                               ; preds = %buchar_dynarray_addr1.exit385
+  %433 = load ptr, ptr %430, align 8, !tbaa !42
+  %434 = icmp sgt i64 %428, 0
+  br i1 %434, label %.preheader.i389, label %buchar_linalg_dot_c128.exit
+
+.preheader.i389:                                  ; preds = %linalg.extent.ok19, %.preheader.i389
+  %435 = phi i64 [ %451, %.preheader.i389 ], [ 0, %linalg.extent.ok19 ]
+  %436 = phi <2 x double> [ %450, %.preheader.i389 ], [ zeroinitializer, %linalg.extent.ok19 ]
+  %437 = getelementptr inbounds nuw i64, ptr %433, i64 %435
+  %438 = load i64, ptr %437, align 8, !tbaa !56, !noalias !87
+  %439 = sitofp i64 %438 to double
+  %440 = getelementptr inbounds nuw { double, double }, ptr %425, i64 %435
+  %441 = load <2 x double>, ptr %440, align 8, !tbaa !46
+  %442 = insertelement <2 x double> poison, double %439, i64 0
+  %443 = shufflevector <2 x double> %442, <2 x double> poison, <2 x i32> zeroinitializer
+  %444 = fmul <2 x double> %441, %443
+  %445 = fmul <2 x double> %441, zeroinitializer
+  %446 = shufflevector <2 x double> %445, <2 x double> poison, <2 x i32> <i32 1, i32 0>
+  %447 = fadd <2 x double> %444, %446
+  %448 = fsub <2 x double> %444, %446
+  %449 = shufflevector <2 x double> %447, <2 x double> %448, <2 x i32> <i32 0, i32 3>
+  %450 = fadd <2 x double> %436, %449
+  %451 = add nuw nsw i64 %435, 1
+  %452 = icmp eq i64 %451, %428
+  br i1 %452, label %buchar_linalg_dot_c128.exit, label %.preheader.i389, !llvm.loop !90
+
+buchar_linalg_dot_c128.exit:                      ; preds = %.preheader.i389, %linalg.extent.ok19
+  %453 = phi <2 x double> [ zeroinitializer, %linalg.extent.ok19 ], [ %450, %.preheader.i389 ]
+  %.sroa.0537.0.vec.extract = extractelement <2 x double> %453, i64 0
+  %.sroa.0537.8.vec.extract = extractelement <2 x double> %453, i64 1
+  %454 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.sroa.0537.0.vec.extract) #39
+  %455 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.sroa.0537.8.vec.extract) #39
+  %putchar.i391 = tail call i32 @putchar(i32 105)
+  %putchar.i392 = tail call i32 @putchar(i32 10)
+  store i64 2, ptr %9, align 8
+  %456 = call noundef nonnull align 8 dereferenceable(48) ptr @buchar_dynarray_new_shaped(i64 1, i64 8, ptr nonnull %9)
+  %457 = load ptr, ptr %456, align 8, !tbaa !42
+  %458 = getelementptr inbounds nuw i8, ptr %456, i64 24
+  store i64 2, ptr %457, align 4
+  %459 = load ptr, ptr %456, align 8, !tbaa !42
+  %460 = load i64, ptr %458, align 8, !tbaa !44
+  %461 = getelementptr inbounds i8, ptr %459, i64 %460
+  store i64 2, ptr %461, align 4
+  store ptr %456, ptr @__bucle.src.4.twos, align 8
+  %462 = getelementptr inbounds nuw i8, ptr %456, i64 40
+  %463 = load i64, ptr %462, align 8, !tbaa !44
+  %.not335 = icmp eq i64 %429, %463
+  br i1 %.not335, label %linalg.extent.ok21, label %linalg.extent.err20
 
 linalg.extent.err20:                              ; preds = %buchar_linalg_dot_c128.exit
-  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.656, ptr nonnull @.str.lit.657, i64 %465, i64 %430)
+  tail call void @buchar_linalg_extent_error(ptr nonnull @.str.lit.656, ptr nonnull @.str.lit.657, i64 %463, i64 %429)
   unreachable
 
 linalg.extent.ok21:                               ; preds = %buchar_linalg_dot_c128.exit
-  %466 = load ptr, ptr %458, align 8, !tbaa !42
-  %467 = icmp sgt i64 %430, 0
-  br i1 %467, label %468, label %buchar_linalg_axpy_c128.exit255
+  %464 = load ptr, ptr %456, align 8, !tbaa !42
+  %465 = icmp sgt i64 %429, 0
+  br i1 %465, label %.preheader, label %buchar_linalg_axpy_c128.exit394
 
-468:                                              ; preds = %linalg.extent.ok21, %468
-  %469 = phi i64 [ %481, %468 ], [ 0, %linalg.extent.ok21 ]
-  %470 = mul i64 %469, %429
-  %471 = getelementptr inbounds { double, double }, ptr %426, i64 %470
-  %472 = getelementptr inbounds nuw i64, ptr %466, i64 %469
-  %473 = load i64, ptr %472, align 8, !tbaa !56, !noalias !91
-  %474 = sitofp i64 %473 to double
-  %475 = insertelement <2 x double> poison, double %474, i64 0
-  %476 = shufflevector <2 x double> %475, <2 x double> poison, <2 x i32> zeroinitializer
-  %477 = fmul <2 x double> %476, <double 0.000000e+00, double 1.000000e+00>
-  %478 = fadd <2 x double> %477, <double -0.000000e+00, double 0.000000e+00>
-  %479 = load <2 x double>, ptr %471, align 8, !tbaa !46
-  %480 = fadd <2 x double> %479, %478
-  store <2 x double> %480, ptr %471, align 8, !tbaa !46
-  %481 = add nuw nsw i64 %469, 1
-  %482 = icmp eq i64 %481, %430
-  br i1 %482, label %buchar_linalg_axpy_c128.exit255, label %468, !llvm.loop !69
+.preheader:                                       ; preds = %linalg.extent.ok21, %.preheader
+  %466 = phi i64 [ %478, %.preheader ], [ 0, %linalg.extent.ok21 ]
+  %467 = mul i64 %466, %428
+  %468 = getelementptr inbounds { double, double }, ptr %425, i64 %467
+  %469 = getelementptr inbounds nuw i64, ptr %464, i64 %466
+  %470 = load i64, ptr %469, align 8, !tbaa !56, !noalias !91
+  %471 = sitofp i64 %470 to double
+  %472 = insertelement <2 x double> poison, double %471, i64 0
+  %473 = shufflevector <2 x double> %472, <2 x double> poison, <2 x i32> zeroinitializer
+  %474 = fmul <2 x double> %473, <double 0.000000e+00, double 1.000000e+00>
+  %475 = fadd <2 x double> %474, <double -0.000000e+00, double 0.000000e+00>
+  %476 = load <2 x double>, ptr %468, align 8, !tbaa !46
+  %477 = fadd <2 x double> %476, %475
+  store <2 x double> %477, ptr %468, align 8, !tbaa !46
+  %478 = add nuw nsw i64 %466, 1
+  %479 = icmp eq i64 %478, %429
+  br i1 %479, label %buchar_linalg_axpy_c128.exit394, label %.preheader, !llvm.loop !69
 
-buchar_linalg_axpy_c128.exit255:                  ; preds = %468, %linalg.extent.ok21
-  %483 = load ptr, ptr @__bucle.src.7.backing, align 8, !tbaa !42, !nonnull !63, !dereferenceable !94, !align !65, !noundef !63
-  %484 = getelementptr inbounds nuw i8, ptr %483, i64 40
-  %485 = load i64, ptr %484, align 8, !tbaa !44
-  %486 = icmp sgt i64 %485, 0
-  br i1 %486, label %489, label %487
+buchar_linalg_axpy_c128.exit394:                  ; preds = %.preheader, %linalg.extent.ok21
+  %480 = load ptr, ptr @__bucle.src.7.backing, align 8, !tbaa !42, !nonnull !63, !dereferenceable !94, !align !65, !noundef !63
+  %481 = getelementptr inbounds nuw i8, ptr %480, i64 40
+  %482 = load i64, ptr %481, align 8, !tbaa !44
+  %483 = icmp sgt i64 %482, 0
+  br i1 %483, label %486, label %484
 
-487:                                              ; preds = %489, %buchar_linalg_axpy_c128.exit255
-  %488 = phi i64 [ %485, %buchar_linalg_axpy_c128.exit255 ], [ %491, %489 ]
-  tail call fastcc void @buchar_dynarray_oob(i64 noundef 0, i64 noundef %488)
+484:                                              ; preds = %486, %buchar_linalg_axpy_c128.exit394
+  %485 = phi i64 [ %482, %buchar_linalg_axpy_c128.exit394 ], [ %488, %486 ]
+  tail call fastcc void @buchar_dynarray_oob(i64 noundef 0, i64 noundef %485)
   unreachable
 
-489:                                              ; preds = %buchar_linalg_axpy_c128.exit255
-  %490 = getelementptr inbounds nuw i8, ptr %483, i64 48
-  %491 = load i64, ptr %490, align 8, !tbaa !44
-  %492 = icmp sgt i64 %491, 0
-  br i1 %492, label %buchar_dynarray_addr2.exit, label %487
+486:                                              ; preds = %buchar_linalg_axpy_c128.exit394
+  %487 = getelementptr inbounds nuw i8, ptr %480, i64 48
+  %488 = load i64, ptr %487, align 8, !tbaa !44
+  %489 = icmp sgt i64 %488, 0
+  br i1 %489, label %buchar_dynarray_addr2.exit, label %484
 
-buchar_dynarray_addr2.exit:                       ; preds = %489
-  %493 = load ptr, ptr %483, align 8, !tbaa !42
-  %.unpack193 = load double, ptr %493, align 8
-  %.elt194 = getelementptr inbounds nuw i8, ptr %493, i64 8
-  %.unpack195 = load double, ptr %.elt194, align 8
-  %494 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack193) #39
-  %495 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack195) #39
-  %putchar.i256 = tail call i32 @putchar(i32 105)
-  %putchar.i257 = tail call i32 @putchar(i32 10)
-  %496 = load ptr, ptr @__bucle.src.7.backing, align 8, !tbaa !42, !nonnull !63, !dereferenceable !94, !align !65, !noundef !63
-  %497 = getelementptr inbounds nuw i8, ptr %496, i64 40
-  %498 = load i64, ptr %497, align 8, !tbaa !44
-  %499 = icmp sgt i64 %498, 1
-  br i1 %499, label %503, label %500
+buchar_dynarray_addr2.exit:                       ; preds = %486
+  %490 = load ptr, ptr %480, align 8, !tbaa !42
+  %.unpack336 = load double, ptr %490, align 8
+  %.elt337 = getelementptr inbounds nuw i8, ptr %490, i64 8
+  %.unpack338 = load double, ptr %.elt337, align 8
+  %491 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack336) #39
+  %492 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack338) #39
+  %putchar.i395 = tail call i32 @putchar(i32 105)
+  %putchar.i396 = tail call i32 @putchar(i32 10)
+  %493 = load ptr, ptr @__bucle.src.7.backing, align 8, !tbaa !42, !nonnull !63, !dereferenceable !94, !align !65, !noundef !63
+  %494 = getelementptr inbounds nuw i8, ptr %493, i64 40
+  %495 = load i64, ptr %494, align 8, !tbaa !44
+  %496 = icmp sgt i64 %495, 1
+  br i1 %496, label %500, label %497
 
-500:                                              ; preds = %503, %buchar_dynarray_addr2.exit
-  %501 = phi i64 [ %498, %buchar_dynarray_addr2.exit ], [ %505, %503 ]
-  %502 = phi i64 [ 1, %buchar_dynarray_addr2.exit ], [ 0, %503 ]
-  tail call fastcc void @buchar_dynarray_oob(i64 noundef %502, i64 noundef %501)
+497:                                              ; preds = %500, %buchar_dynarray_addr2.exit
+  %498 = phi i64 [ %495, %buchar_dynarray_addr2.exit ], [ %502, %500 ]
+  %499 = phi i64 [ 1, %buchar_dynarray_addr2.exit ], [ 0, %500 ]
+  tail call fastcc void @buchar_dynarray_oob(i64 noundef %499, i64 noundef %498)
   unreachable
 
-503:                                              ; preds = %buchar_dynarray_addr2.exit
-  %504 = getelementptr inbounds nuw i8, ptr %496, i64 48
-  %505 = load i64, ptr %504, align 8, !tbaa !44
-  %506 = icmp sgt i64 %505, 0
-  br i1 %506, label %buchar_dynarray_addr2.exit258, label %500
+500:                                              ; preds = %buchar_dynarray_addr2.exit
+  %501 = getelementptr inbounds nuw i8, ptr %493, i64 48
+  %502 = load i64, ptr %501, align 8, !tbaa !44
+  %503 = icmp sgt i64 %502, 0
+  br i1 %503, label %buchar_dynarray_addr2.exit397, label %497
 
-buchar_dynarray_addr2.exit258:                    ; preds = %503
-  %507 = load ptr, ptr %496, align 8, !tbaa !42
-  %508 = getelementptr inbounds nuw i8, ptr %496, i64 24
-  %509 = load i64, ptr %508, align 8, !tbaa !44
-  %510 = mul i64 %509, %505
-  %511 = getelementptr inbounds i8, ptr %507, i64 %510
-  %.unpack198 = load double, ptr %511, align 8
-  %.elt199 = getelementptr inbounds nuw i8, ptr %511, i64 8
-  %.unpack200 = load double, ptr %.elt199, align 8
-  %512 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack198) #39
-  %513 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack200) #39
-  %putchar.i259 = tail call i32 @putchar(i32 105)
-  %putchar.i260 = tail call i32 @putchar(i32 10)
-  %514 = load ptr, ptr @__bucle.src.8.integers, align 8
-  %515 = icmp eq ptr %514, null
-  br i1 %515, label %bucle_arc_release.exit, label %do_release.i
+buchar_dynarray_addr2.exit397:                    ; preds = %500
+  %504 = load ptr, ptr %493, align 8, !tbaa !42
+  %505 = getelementptr inbounds nuw i8, ptr %493, i64 24
+  %506 = load i64, ptr %505, align 8, !tbaa !44
+  %507 = mul i64 %506, %502
+  %508 = getelementptr inbounds i8, ptr %504, i64 %507
+  %.unpack339 = load double, ptr %508, align 8
+  %.elt340 = getelementptr inbounds nuw i8, ptr %508, i64 8
+  %.unpack341 = load double, ptr %.elt340, align 8
+  %509 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.1.41, double noundef %.unpack339) #39
+  %510 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.2.42, double noundef %.unpack341) #39
+  %putchar.i398 = tail call i32 @putchar(i32 105)
+  %putchar.i399 = tail call i32 @putchar(i32 10)
+  %511 = load ptr, ptr @__bucle.src.8.integers, align 8
+  %512 = icmp eq ptr %511, null
+  br i1 %512, label %bucle_arc_release.exit, label %do_release.i
 
-do_release.i:                                     ; preds = %buchar_dynarray_addr2.exit258
-  %hdr.i = getelementptr i8, ptr %514, i64 -16
+do_release.i:                                     ; preds = %buchar_dynarray_addr2.exit397
+  %hdr.i = getelementptr i8, ptr %511, i64 -16
   %rc.i = load i64, ptr %hdr.i, align 4
   %rc1.i = add i64 %rc.i, -1
   store i64 %rc1.i, ptr %hdr.i, align 4
-  %516 = icmp eq i64 %rc1.i, 0
-  br i1 %516, label %do_free.i, label %bucle_arc_release.exit
+  %513 = icmp eq i64 %rc1.i, 0
+  br i1 %513, label %do_free.i, label %bucle_arc_release.exit
 
 do_free.i:                                        ; preds = %do_release.i
-  %tidp.i = getelementptr i8, ptr %514, i64 -8
+  %tidp.i = getelementptr i8, ptr %511, i64 -8
   %tid.i = load i32, ptr %tidp.i, align 4
-  %517 = add i32 %tid.i, -1
-  %518 = icmp ult i32 %517, 63
-  br i1 %518, label %lookup_desc.i, label %skip_dtor.i
+  %514 = add i32 %tid.i, -1
+  %515 = icmp ult i32 %514, 63
+  br i1 %515, label %lookup_desc.i, label %skip_dtor.i
 
 lookup_desc.i:                                    ; preds = %do_free.i
   %idx.i = zext nneg i32 %tid.i to i64
   %slot.i = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i
   %desc.i = load ptr, ptr %slot.i, align 8
-  %519 = icmp eq ptr %desc.i, null
-  br i1 %519, label %skip_dtor.i, label %read_dtor.i
+  %516 = icmp eq ptr %desc.i, null
+  br i1 %516, label %skip_dtor.i, label %read_dtor.i
 
 read_dtor.i:                                      ; preds = %lookup_desc.i
   %dtorp.i = getelementptr inbounds nuw i8, ptr %desc.i, i64 16
   %dtor.i = load ptr, ptr %dtorp.i, align 8
-  %520 = icmp eq ptr %dtor.i, null
-  br i1 %520, label %skip_dtor.i, label %call_dtor.i
+  %517 = icmp eq ptr %dtor.i, null
+  br i1 %517, label %skip_dtor.i, label %call_dtor.i
 
 call_dtor.i:                                      ; preds = %read_dtor.i
-  tail call void %dtor.i(ptr nonnull %514)
+  tail call void %dtor.i(ptr nonnull %511)
   br label %skip_dtor.i
 
 skip_dtor.i:                                      ; preds = %call_dtor.i, %read_dtor.i, %lookup_desc.i, %do_free.i
   tail call void @free(ptr %hdr.i)
   br label %bucle_arc_release.exit
 
-bucle_arc_release.exit:                           ; preds = %buchar_dynarray_addr2.exit258, %do_release.i, %skip_dtor.i
-  %521 = load ptr, ptr @__bucle.src.5.reals, align 8
-  %522 = icmp eq ptr %521, null
-  br i1 %522, label %bucle_arc_release.exit277, label %do_release.i261
+bucle_arc_release.exit:                           ; preds = %buchar_dynarray_addr2.exit397, %do_release.i, %skip_dtor.i
+  %518 = load ptr, ptr @__bucle.src.5.reals, align 8
+  %519 = icmp eq ptr %518, null
+  br i1 %519, label %bucle_arc_release.exit416, label %do_release.i400
 
-do_release.i261:                                  ; preds = %bucle_arc_release.exit
-  %hdr.i262 = getelementptr i8, ptr %521, i64 -16
-  %rc.i263 = load i64, ptr %hdr.i262, align 4
-  %rc1.i264 = add i64 %rc.i263, -1
-  store i64 %rc1.i264, ptr %hdr.i262, align 4
-  %523 = icmp eq i64 %rc1.i264, 0
-  br i1 %523, label %do_free.i265, label %bucle_arc_release.exit277
+do_release.i400:                                  ; preds = %bucle_arc_release.exit
+  %hdr.i401 = getelementptr i8, ptr %518, i64 -16
+  %rc.i402 = load i64, ptr %hdr.i401, align 4
+  %rc1.i403 = add i64 %rc.i402, -1
+  store i64 %rc1.i403, ptr %hdr.i401, align 4
+  %520 = icmp eq i64 %rc1.i403, 0
+  br i1 %520, label %do_free.i404, label %bucle_arc_release.exit416
 
-do_free.i265:                                     ; preds = %do_release.i261
-  %tidp.i266 = getelementptr i8, ptr %521, i64 -8
-  %tid.i267 = load i32, ptr %tidp.i266, align 4
-  %524 = add i32 %tid.i267, -1
-  %525 = icmp ult i32 %524, 63
-  br i1 %525, label %lookup_desc.i269, label %skip_dtor.i268
+do_free.i404:                                     ; preds = %do_release.i400
+  %tidp.i405 = getelementptr i8, ptr %518, i64 -8
+  %tid.i406 = load i32, ptr %tidp.i405, align 4
+  %521 = add i32 %tid.i406, -1
+  %522 = icmp ult i32 %521, 63
+  br i1 %522, label %lookup_desc.i408, label %skip_dtor.i407
 
-lookup_desc.i269:                                 ; preds = %do_free.i265
-  %idx.i270 = zext nneg i32 %tid.i267 to i64
-  %slot.i271 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i270
-  %desc.i272 = load ptr, ptr %slot.i271, align 8
-  %526 = icmp eq ptr %desc.i272, null
-  br i1 %526, label %skip_dtor.i268, label %read_dtor.i273
+lookup_desc.i408:                                 ; preds = %do_free.i404
+  %idx.i409 = zext nneg i32 %tid.i406 to i64
+  %slot.i410 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i409
+  %desc.i411 = load ptr, ptr %slot.i410, align 8
+  %523 = icmp eq ptr %desc.i411, null
+  br i1 %523, label %skip_dtor.i407, label %read_dtor.i412
 
-read_dtor.i273:                                   ; preds = %lookup_desc.i269
-  %dtorp.i274 = getelementptr inbounds nuw i8, ptr %desc.i272, i64 16
-  %dtor.i275 = load ptr, ptr %dtorp.i274, align 8
-  %527 = icmp eq ptr %dtor.i275, null
-  br i1 %527, label %skip_dtor.i268, label %call_dtor.i276
+read_dtor.i412:                                   ; preds = %lookup_desc.i408
+  %dtorp.i413 = getelementptr inbounds nuw i8, ptr %desc.i411, i64 16
+  %dtor.i414 = load ptr, ptr %dtorp.i413, align 8
+  %524 = icmp eq ptr %dtor.i414, null
+  br i1 %524, label %skip_dtor.i407, label %call_dtor.i415
 
-call_dtor.i276:                                   ; preds = %read_dtor.i273
-  tail call void %dtor.i275(ptr nonnull %521)
-  br label %skip_dtor.i268
+call_dtor.i415:                                   ; preds = %read_dtor.i412
+  tail call void %dtor.i414(ptr nonnull %518)
+  br label %skip_dtor.i407
 
-skip_dtor.i268:                                   ; preds = %call_dtor.i276, %read_dtor.i273, %lookup_desc.i269, %do_free.i265
-  tail call void @free(ptr %hdr.i262)
-  br label %bucle_arc_release.exit277
+skip_dtor.i407:                                   ; preds = %call_dtor.i415, %read_dtor.i412, %lookup_desc.i408, %do_free.i404
+  tail call void @free(ptr %hdr.i401)
+  br label %bucle_arc_release.exit416
 
-bucle_arc_release.exit277:                        ; preds = %bucle_arc_release.exit, %do_release.i261, %skip_dtor.i268
-  %528 = load ptr, ptr @__bucle.src.6.values, align 8
-  %529 = icmp eq ptr %528, null
-  br i1 %529, label %bucle_arc_release.exit294, label %do_release.i278
+bucle_arc_release.exit416:                        ; preds = %bucle_arc_release.exit, %do_release.i400, %skip_dtor.i407
+  %525 = load ptr, ptr @__bucle.src.6.values, align 8
+  %526 = icmp eq ptr %525, null
+  br i1 %526, label %bucle_arc_release.exit433, label %do_release.i417
 
-do_release.i278:                                  ; preds = %bucle_arc_release.exit277
-  %hdr.i279 = getelementptr i8, ptr %528, i64 -16
-  %rc.i280 = load i64, ptr %hdr.i279, align 4
-  %rc1.i281 = add i64 %rc.i280, -1
-  store i64 %rc1.i281, ptr %hdr.i279, align 4
-  %530 = icmp eq i64 %rc1.i281, 0
-  br i1 %530, label %do_free.i282, label %bucle_arc_release.exit294
+do_release.i417:                                  ; preds = %bucle_arc_release.exit416
+  %hdr.i418 = getelementptr i8, ptr %525, i64 -16
+  %rc.i419 = load i64, ptr %hdr.i418, align 4
+  %rc1.i420 = add i64 %rc.i419, -1
+  store i64 %rc1.i420, ptr %hdr.i418, align 4
+  %527 = icmp eq i64 %rc1.i420, 0
+  br i1 %527, label %do_free.i421, label %bucle_arc_release.exit433
 
-do_free.i282:                                     ; preds = %do_release.i278
-  %tidp.i283 = getelementptr i8, ptr %528, i64 -8
-  %tid.i284 = load i32, ptr %tidp.i283, align 4
-  %531 = add i32 %tid.i284, -1
-  %532 = icmp ult i32 %531, 63
-  br i1 %532, label %lookup_desc.i286, label %skip_dtor.i285
+do_free.i421:                                     ; preds = %do_release.i417
+  %tidp.i422 = getelementptr i8, ptr %525, i64 -8
+  %tid.i423 = load i32, ptr %tidp.i422, align 4
+  %528 = add i32 %tid.i423, -1
+  %529 = icmp ult i32 %528, 63
+  br i1 %529, label %lookup_desc.i425, label %skip_dtor.i424
 
-lookup_desc.i286:                                 ; preds = %do_free.i282
-  %idx.i287 = zext nneg i32 %tid.i284 to i64
-  %slot.i288 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i287
-  %desc.i289 = load ptr, ptr %slot.i288, align 8
-  %533 = icmp eq ptr %desc.i289, null
-  br i1 %533, label %skip_dtor.i285, label %read_dtor.i290
+lookup_desc.i425:                                 ; preds = %do_free.i421
+  %idx.i426 = zext nneg i32 %tid.i423 to i64
+  %slot.i427 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i426
+  %desc.i428 = load ptr, ptr %slot.i427, align 8
+  %530 = icmp eq ptr %desc.i428, null
+  br i1 %530, label %skip_dtor.i424, label %read_dtor.i429
 
-read_dtor.i290:                                   ; preds = %lookup_desc.i286
-  %dtorp.i291 = getelementptr inbounds nuw i8, ptr %desc.i289, i64 16
-  %dtor.i292 = load ptr, ptr %dtorp.i291, align 8
-  %534 = icmp eq ptr %dtor.i292, null
-  br i1 %534, label %skip_dtor.i285, label %call_dtor.i293
+read_dtor.i429:                                   ; preds = %lookup_desc.i425
+  %dtorp.i430 = getelementptr inbounds nuw i8, ptr %desc.i428, i64 16
+  %dtor.i431 = load ptr, ptr %dtorp.i430, align 8
+  %531 = icmp eq ptr %dtor.i431, null
+  br i1 %531, label %skip_dtor.i424, label %call_dtor.i432
 
-call_dtor.i293:                                   ; preds = %read_dtor.i290
-  tail call void %dtor.i292(ptr nonnull %528)
-  br label %skip_dtor.i285
+call_dtor.i432:                                   ; preds = %read_dtor.i429
+  tail call void %dtor.i431(ptr nonnull %525)
+  br label %skip_dtor.i424
 
-skip_dtor.i285:                                   ; preds = %call_dtor.i293, %read_dtor.i290, %lookup_desc.i286, %do_free.i282
-  tail call void @free(ptr %hdr.i279)
-  br label %bucle_arc_release.exit294
+skip_dtor.i424:                                   ; preds = %call_dtor.i432, %read_dtor.i429, %lookup_desc.i425, %do_free.i421
+  tail call void @free(ptr %hdr.i418)
+  br label %bucle_arc_release.exit433
 
-bucle_arc_release.exit294:                        ; preds = %bucle_arc_release.exit277, %do_release.i278, %skip_dtor.i285
-  %535 = load ptr, ptr @__bucle.src.11.elementwise, align 8
-  %536 = icmp eq ptr %535, null
-  br i1 %536, label %bucle_arc_release.exit311, label %do_release.i295
+bucle_arc_release.exit433:                        ; preds = %bucle_arc_release.exit416, %do_release.i417, %skip_dtor.i424
+  %532 = load ptr, ptr @__bucle.src.11.elementwise, align 8
+  %533 = icmp eq ptr %532, null
+  br i1 %533, label %bucle_arc_release.exit450, label %do_release.i434
 
-do_release.i295:                                  ; preds = %bucle_arc_release.exit294
-  %hdr.i296 = getelementptr i8, ptr %535, i64 -16
-  %rc.i297 = load i64, ptr %hdr.i296, align 4
-  %rc1.i298 = add i64 %rc.i297, -1
-  store i64 %rc1.i298, ptr %hdr.i296, align 4
-  %537 = icmp eq i64 %rc1.i298, 0
-  br i1 %537, label %do_free.i299, label %bucle_arc_release.exit311
+do_release.i434:                                  ; preds = %bucle_arc_release.exit433
+  %hdr.i435 = getelementptr i8, ptr %532, i64 -16
+  %rc.i436 = load i64, ptr %hdr.i435, align 4
+  %rc1.i437 = add i64 %rc.i436, -1
+  store i64 %rc1.i437, ptr %hdr.i435, align 4
+  %534 = icmp eq i64 %rc1.i437, 0
+  br i1 %534, label %do_free.i438, label %bucle_arc_release.exit450
 
-do_free.i299:                                     ; preds = %do_release.i295
-  %tidp.i300 = getelementptr i8, ptr %535, i64 -8
-  %tid.i301 = load i32, ptr %tidp.i300, align 4
-  %538 = add i32 %tid.i301, -1
-  %539 = icmp ult i32 %538, 63
-  br i1 %539, label %lookup_desc.i303, label %skip_dtor.i302
+do_free.i438:                                     ; preds = %do_release.i434
+  %tidp.i439 = getelementptr i8, ptr %532, i64 -8
+  %tid.i440 = load i32, ptr %tidp.i439, align 4
+  %535 = add i32 %tid.i440, -1
+  %536 = icmp ult i32 %535, 63
+  br i1 %536, label %lookup_desc.i442, label %skip_dtor.i441
 
-lookup_desc.i303:                                 ; preds = %do_free.i299
-  %idx.i304 = zext nneg i32 %tid.i301 to i64
-  %slot.i305 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i304
-  %desc.i306 = load ptr, ptr %slot.i305, align 8
-  %540 = icmp eq ptr %desc.i306, null
-  br i1 %540, label %skip_dtor.i302, label %read_dtor.i307
+lookup_desc.i442:                                 ; preds = %do_free.i438
+  %idx.i443 = zext nneg i32 %tid.i440 to i64
+  %slot.i444 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i443
+  %desc.i445 = load ptr, ptr %slot.i444, align 8
+  %537 = icmp eq ptr %desc.i445, null
+  br i1 %537, label %skip_dtor.i441, label %read_dtor.i446
 
-read_dtor.i307:                                   ; preds = %lookup_desc.i303
-  %dtorp.i308 = getelementptr inbounds nuw i8, ptr %desc.i306, i64 16
-  %dtor.i309 = load ptr, ptr %dtorp.i308, align 8
-  %541 = icmp eq ptr %dtor.i309, null
-  br i1 %541, label %skip_dtor.i302, label %call_dtor.i310
+read_dtor.i446:                                   ; preds = %lookup_desc.i442
+  %dtorp.i447 = getelementptr inbounds nuw i8, ptr %desc.i445, i64 16
+  %dtor.i448 = load ptr, ptr %dtorp.i447, align 8
+  %538 = icmp eq ptr %dtor.i448, null
+  br i1 %538, label %skip_dtor.i441, label %call_dtor.i449
 
-call_dtor.i310:                                   ; preds = %read_dtor.i307
-  tail call void %dtor.i309(ptr nonnull %535)
-  br label %skip_dtor.i302
+call_dtor.i449:                                   ; preds = %read_dtor.i446
+  tail call void %dtor.i448(ptr nonnull %532)
+  br label %skip_dtor.i441
 
-skip_dtor.i302:                                   ; preds = %call_dtor.i310, %read_dtor.i307, %lookup_desc.i303, %do_free.i299
-  tail call void @free(ptr %hdr.i296)
-  br label %bucle_arc_release.exit311
+skip_dtor.i441:                                   ; preds = %call_dtor.i449, %read_dtor.i446, %lookup_desc.i442, %do_free.i438
+  tail call void @free(ptr %hdr.i435)
+  br label %bucle_arc_release.exit450
 
-bucle_arc_release.exit311:                        ; preds = %bucle_arc_release.exit294, %do_release.i295, %skip_dtor.i302
-  %542 = load ptr, ptr @__bucle.src.6.scaled, align 8
-  %543 = icmp eq ptr %542, null
-  br i1 %543, label %bucle_arc_release.exit328, label %do_release.i312
+bucle_arc_release.exit450:                        ; preds = %bucle_arc_release.exit433, %do_release.i434, %skip_dtor.i441
+  %539 = load ptr, ptr @__bucle.src.6.scaled, align 8
+  %540 = icmp eq ptr %539, null
+  br i1 %540, label %bucle_arc_release.exit467, label %do_release.i451
 
-do_release.i312:                                  ; preds = %bucle_arc_release.exit311
-  %hdr.i313 = getelementptr i8, ptr %542, i64 -16
-  %rc.i314 = load i64, ptr %hdr.i313, align 4
-  %rc1.i315 = add i64 %rc.i314, -1
-  store i64 %rc1.i315, ptr %hdr.i313, align 4
-  %544 = icmp eq i64 %rc1.i315, 0
-  br i1 %544, label %do_free.i316, label %bucle_arc_release.exit328
+do_release.i451:                                  ; preds = %bucle_arc_release.exit450
+  %hdr.i452 = getelementptr i8, ptr %539, i64 -16
+  %rc.i453 = load i64, ptr %hdr.i452, align 4
+  %rc1.i454 = add i64 %rc.i453, -1
+  store i64 %rc1.i454, ptr %hdr.i452, align 4
+  %541 = icmp eq i64 %rc1.i454, 0
+  br i1 %541, label %do_free.i455, label %bucle_arc_release.exit467
 
-do_free.i316:                                     ; preds = %do_release.i312
-  %tidp.i317 = getelementptr i8, ptr %542, i64 -8
-  %tid.i318 = load i32, ptr %tidp.i317, align 4
-  %545 = add i32 %tid.i318, -1
-  %546 = icmp ult i32 %545, 63
-  br i1 %546, label %lookup_desc.i320, label %skip_dtor.i319
+do_free.i455:                                     ; preds = %do_release.i451
+  %tidp.i456 = getelementptr i8, ptr %539, i64 -8
+  %tid.i457 = load i32, ptr %tidp.i456, align 4
+  %542 = add i32 %tid.i457, -1
+  %543 = icmp ult i32 %542, 63
+  br i1 %543, label %lookup_desc.i459, label %skip_dtor.i458
 
-lookup_desc.i320:                                 ; preds = %do_free.i316
-  %idx.i321 = zext nneg i32 %tid.i318 to i64
-  %slot.i322 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i321
-  %desc.i323 = load ptr, ptr %slot.i322, align 8
-  %547 = icmp eq ptr %desc.i323, null
-  br i1 %547, label %skip_dtor.i319, label %read_dtor.i324
+lookup_desc.i459:                                 ; preds = %do_free.i455
+  %idx.i460 = zext nneg i32 %tid.i457 to i64
+  %slot.i461 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i460
+  %desc.i462 = load ptr, ptr %slot.i461, align 8
+  %544 = icmp eq ptr %desc.i462, null
+  br i1 %544, label %skip_dtor.i458, label %read_dtor.i463
 
-read_dtor.i324:                                   ; preds = %lookup_desc.i320
-  %dtorp.i325 = getelementptr inbounds nuw i8, ptr %desc.i323, i64 16
-  %dtor.i326 = load ptr, ptr %dtorp.i325, align 8
-  %548 = icmp eq ptr %dtor.i326, null
-  br i1 %548, label %skip_dtor.i319, label %call_dtor.i327
+read_dtor.i463:                                   ; preds = %lookup_desc.i459
+  %dtorp.i464 = getelementptr inbounds nuw i8, ptr %desc.i462, i64 16
+  %dtor.i465 = load ptr, ptr %dtorp.i464, align 8
+  %545 = icmp eq ptr %dtor.i465, null
+  br i1 %545, label %skip_dtor.i458, label %call_dtor.i466
 
-call_dtor.i327:                                   ; preds = %read_dtor.i324
-  tail call void %dtor.i326(ptr nonnull %542)
-  br label %skip_dtor.i319
+call_dtor.i466:                                   ; preds = %read_dtor.i463
+  tail call void %dtor.i465(ptr nonnull %539)
+  br label %skip_dtor.i458
 
-skip_dtor.i319:                                   ; preds = %call_dtor.i327, %read_dtor.i324, %lookup_desc.i320, %do_free.i316
-  tail call void @free(ptr %hdr.i313)
-  br label %bucle_arc_release.exit328
+skip_dtor.i458:                                   ; preds = %call_dtor.i466, %read_dtor.i463, %lookup_desc.i459, %do_free.i455
+  tail call void @free(ptr %hdr.i452)
+  br label %bucle_arc_release.exit467
 
-bucle_arc_release.exit328:                        ; preds = %bucle_arc_release.exit311, %do_release.i312, %skip_dtor.i319
-  %549 = load ptr, ptr @__bucle.src.7.divided, align 8
-  %550 = icmp eq ptr %549, null
-  br i1 %550, label %bucle_arc_release.exit345, label %do_release.i329
+bucle_arc_release.exit467:                        ; preds = %bucle_arc_release.exit450, %do_release.i451, %skip_dtor.i458
+  %546 = load ptr, ptr @__bucle.src.7.divided, align 8
+  %547 = icmp eq ptr %546, null
+  br i1 %547, label %bucle_arc_release.exit484, label %do_release.i468
 
-do_release.i329:                                  ; preds = %bucle_arc_release.exit328
-  %hdr.i330 = getelementptr i8, ptr %549, i64 -16
-  %rc.i331 = load i64, ptr %hdr.i330, align 4
-  %rc1.i332 = add i64 %rc.i331, -1
-  store i64 %rc1.i332, ptr %hdr.i330, align 4
-  %551 = icmp eq i64 %rc1.i332, 0
-  br i1 %551, label %do_free.i333, label %bucle_arc_release.exit345
+do_release.i468:                                  ; preds = %bucle_arc_release.exit467
+  %hdr.i469 = getelementptr i8, ptr %546, i64 -16
+  %rc.i470 = load i64, ptr %hdr.i469, align 4
+  %rc1.i471 = add i64 %rc.i470, -1
+  store i64 %rc1.i471, ptr %hdr.i469, align 4
+  %548 = icmp eq i64 %rc1.i471, 0
+  br i1 %548, label %do_free.i472, label %bucle_arc_release.exit484
 
-do_free.i333:                                     ; preds = %do_release.i329
-  %tidp.i334 = getelementptr i8, ptr %549, i64 -8
-  %tid.i335 = load i32, ptr %tidp.i334, align 4
-  %552 = add i32 %tid.i335, -1
-  %553 = icmp ult i32 %552, 63
-  br i1 %553, label %lookup_desc.i337, label %skip_dtor.i336
+do_free.i472:                                     ; preds = %do_release.i468
+  %tidp.i473 = getelementptr i8, ptr %546, i64 -8
+  %tid.i474 = load i32, ptr %tidp.i473, align 4
+  %549 = add i32 %tid.i474, -1
+  %550 = icmp ult i32 %549, 63
+  br i1 %550, label %lookup_desc.i476, label %skip_dtor.i475
 
-lookup_desc.i337:                                 ; preds = %do_free.i333
-  %idx.i338 = zext nneg i32 %tid.i335 to i64
-  %slot.i339 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i338
-  %desc.i340 = load ptr, ptr %slot.i339, align 8
-  %554 = icmp eq ptr %desc.i340, null
-  br i1 %554, label %skip_dtor.i336, label %read_dtor.i341
+lookup_desc.i476:                                 ; preds = %do_free.i472
+  %idx.i477 = zext nneg i32 %tid.i474 to i64
+  %slot.i478 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i477
+  %desc.i479 = load ptr, ptr %slot.i478, align 8
+  %551 = icmp eq ptr %desc.i479, null
+  br i1 %551, label %skip_dtor.i475, label %read_dtor.i480
 
-read_dtor.i341:                                   ; preds = %lookup_desc.i337
-  %dtorp.i342 = getelementptr inbounds nuw i8, ptr %desc.i340, i64 16
-  %dtor.i343 = load ptr, ptr %dtorp.i342, align 8
-  %555 = icmp eq ptr %dtor.i343, null
-  br i1 %555, label %skip_dtor.i336, label %call_dtor.i344
+read_dtor.i480:                                   ; preds = %lookup_desc.i476
+  %dtorp.i481 = getelementptr inbounds nuw i8, ptr %desc.i479, i64 16
+  %dtor.i482 = load ptr, ptr %dtorp.i481, align 8
+  %552 = icmp eq ptr %dtor.i482, null
+  br i1 %552, label %skip_dtor.i475, label %call_dtor.i483
 
-call_dtor.i344:                                   ; preds = %read_dtor.i341
-  tail call void %dtor.i343(ptr nonnull %549)
-  br label %skip_dtor.i336
+call_dtor.i483:                                   ; preds = %read_dtor.i480
+  tail call void %dtor.i482(ptr nonnull %546)
+  br label %skip_dtor.i475
 
-skip_dtor.i336:                                   ; preds = %call_dtor.i344, %read_dtor.i341, %lookup_desc.i337, %do_free.i333
-  tail call void @free(ptr %hdr.i330)
-  br label %bucle_arc_release.exit345
+skip_dtor.i475:                                   ; preds = %call_dtor.i483, %read_dtor.i480, %lookup_desc.i476, %do_free.i472
+  tail call void @free(ptr %hdr.i469)
+  br label %bucle_arc_release.exit484
 
-bucle_arc_release.exit345:                        ; preds = %bucle_arc_release.exit328, %do_release.i329, %skip_dtor.i336
-  %556 = load ptr, ptr @__bucle.src.11.destination, align 8
-  %557 = icmp eq ptr %556, null
-  br i1 %557, label %bucle_arc_release.exit362, label %do_release.i346
+bucle_arc_release.exit484:                        ; preds = %bucle_arc_release.exit467, %do_release.i468, %skip_dtor.i475
+  %553 = load ptr, ptr @__bucle.src.11.destination, align 8
+  %554 = icmp eq ptr %553, null
+  br i1 %554, label %bucle_arc_release.exit501, label %do_release.i485
 
-do_release.i346:                                  ; preds = %bucle_arc_release.exit345
-  %hdr.i347 = getelementptr i8, ptr %556, i64 -16
-  %rc.i348 = load i64, ptr %hdr.i347, align 4
-  %rc1.i349 = add i64 %rc.i348, -1
-  store i64 %rc1.i349, ptr %hdr.i347, align 4
-  %558 = icmp eq i64 %rc1.i349, 0
-  br i1 %558, label %do_free.i350, label %bucle_arc_release.exit362
+do_release.i485:                                  ; preds = %bucle_arc_release.exit484
+  %hdr.i486 = getelementptr i8, ptr %553, i64 -16
+  %rc.i487 = load i64, ptr %hdr.i486, align 4
+  %rc1.i488 = add i64 %rc.i487, -1
+  store i64 %rc1.i488, ptr %hdr.i486, align 4
+  %555 = icmp eq i64 %rc1.i488, 0
+  br i1 %555, label %do_free.i489, label %bucle_arc_release.exit501
 
-do_free.i350:                                     ; preds = %do_release.i346
-  %tidp.i351 = getelementptr i8, ptr %556, i64 -8
-  %tid.i352 = load i32, ptr %tidp.i351, align 4
-  %559 = add i32 %tid.i352, -1
-  %560 = icmp ult i32 %559, 63
-  br i1 %560, label %lookup_desc.i354, label %skip_dtor.i353
+do_free.i489:                                     ; preds = %do_release.i485
+  %tidp.i490 = getelementptr i8, ptr %553, i64 -8
+  %tid.i491 = load i32, ptr %tidp.i490, align 4
+  %556 = add i32 %tid.i491, -1
+  %557 = icmp ult i32 %556, 63
+  br i1 %557, label %lookup_desc.i493, label %skip_dtor.i492
 
-lookup_desc.i354:                                 ; preds = %do_free.i350
-  %idx.i355 = zext nneg i32 %tid.i352 to i64
-  %slot.i356 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i355
-  %desc.i357 = load ptr, ptr %slot.i356, align 8
-  %561 = icmp eq ptr %desc.i357, null
-  br i1 %561, label %skip_dtor.i353, label %read_dtor.i358
+lookup_desc.i493:                                 ; preds = %do_free.i489
+  %idx.i494 = zext nneg i32 %tid.i491 to i64
+  %slot.i495 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i494
+  %desc.i496 = load ptr, ptr %slot.i495, align 8
+  %558 = icmp eq ptr %desc.i496, null
+  br i1 %558, label %skip_dtor.i492, label %read_dtor.i497
 
-read_dtor.i358:                                   ; preds = %lookup_desc.i354
-  %dtorp.i359 = getelementptr inbounds nuw i8, ptr %desc.i357, i64 16
-  %dtor.i360 = load ptr, ptr %dtorp.i359, align 8
-  %562 = icmp eq ptr %dtor.i360, null
-  br i1 %562, label %skip_dtor.i353, label %call_dtor.i361
+read_dtor.i497:                                   ; preds = %lookup_desc.i493
+  %dtorp.i498 = getelementptr inbounds nuw i8, ptr %desc.i496, i64 16
+  %dtor.i499 = load ptr, ptr %dtorp.i498, align 8
+  %559 = icmp eq ptr %dtor.i499, null
+  br i1 %559, label %skip_dtor.i492, label %call_dtor.i500
 
-call_dtor.i361:                                   ; preds = %read_dtor.i358
-  tail call void %dtor.i360(ptr nonnull %556)
-  br label %skip_dtor.i353
+call_dtor.i500:                                   ; preds = %read_dtor.i497
+  tail call void %dtor.i499(ptr nonnull %553)
+  br label %skip_dtor.i492
 
-skip_dtor.i353:                                   ; preds = %call_dtor.i361, %read_dtor.i358, %lookup_desc.i354, %do_free.i350
-  tail call void @free(ptr %hdr.i347)
-  br label %bucle_arc_release.exit362
+skip_dtor.i492:                                   ; preds = %call_dtor.i500, %read_dtor.i497, %lookup_desc.i493, %do_free.i489
+  tail call void @free(ptr %hdr.i486)
+  br label %bucle_arc_release.exit501
 
-bucle_arc_release.exit362:                        ; preds = %bucle_arc_release.exit345, %do_release.i346, %skip_dtor.i353
-  %563 = load ptr, ptr @__bucle.src.7.backing, align 8
-  %564 = icmp eq ptr %563, null
-  br i1 %564, label %bucle_arc_release.exit379, label %do_release.i363
+bucle_arc_release.exit501:                        ; preds = %bucle_arc_release.exit484, %do_release.i485, %skip_dtor.i492
+  %560 = load ptr, ptr @__bucle.src.7.backing, align 8
+  %561 = icmp eq ptr %560, null
+  br i1 %561, label %bucle_arc_release.exit518, label %do_release.i502
 
-do_release.i363:                                  ; preds = %bucle_arc_release.exit362
-  %hdr.i364 = getelementptr i8, ptr %563, i64 -16
-  %rc.i365 = load i64, ptr %hdr.i364, align 4
-  %rc1.i366 = add i64 %rc.i365, -1
-  store i64 %rc1.i366, ptr %hdr.i364, align 4
-  %565 = icmp eq i64 %rc1.i366, 0
-  br i1 %565, label %do_free.i367, label %bucle_arc_release.exit379
+do_release.i502:                                  ; preds = %bucle_arc_release.exit501
+  %hdr.i503 = getelementptr i8, ptr %560, i64 -16
+  %rc.i504 = load i64, ptr %hdr.i503, align 4
+  %rc1.i505 = add i64 %rc.i504, -1
+  store i64 %rc1.i505, ptr %hdr.i503, align 4
+  %562 = icmp eq i64 %rc1.i505, 0
+  br i1 %562, label %do_free.i506, label %bucle_arc_release.exit518
 
-do_free.i367:                                     ; preds = %do_release.i363
-  %tidp.i368 = getelementptr i8, ptr %563, i64 -8
-  %tid.i369 = load i32, ptr %tidp.i368, align 4
-  %566 = add i32 %tid.i369, -1
-  %567 = icmp ult i32 %566, 63
-  br i1 %567, label %lookup_desc.i371, label %skip_dtor.i370
+do_free.i506:                                     ; preds = %do_release.i502
+  %tidp.i507 = getelementptr i8, ptr %560, i64 -8
+  %tid.i508 = load i32, ptr %tidp.i507, align 4
+  %563 = add i32 %tid.i508, -1
+  %564 = icmp ult i32 %563, 63
+  br i1 %564, label %lookup_desc.i510, label %skip_dtor.i509
 
-lookup_desc.i371:                                 ; preds = %do_free.i367
-  %idx.i372 = zext nneg i32 %tid.i369 to i64
-  %slot.i373 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i372
-  %desc.i374 = load ptr, ptr %slot.i373, align 8
-  %568 = icmp eq ptr %desc.i374, null
-  br i1 %568, label %skip_dtor.i370, label %read_dtor.i375
+lookup_desc.i510:                                 ; preds = %do_free.i506
+  %idx.i511 = zext nneg i32 %tid.i508 to i64
+  %slot.i512 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i511
+  %desc.i513 = load ptr, ptr %slot.i512, align 8
+  %565 = icmp eq ptr %desc.i513, null
+  br i1 %565, label %skip_dtor.i509, label %read_dtor.i514
 
-read_dtor.i375:                                   ; preds = %lookup_desc.i371
-  %dtorp.i376 = getelementptr inbounds nuw i8, ptr %desc.i374, i64 16
-  %dtor.i377 = load ptr, ptr %dtorp.i376, align 8
-  %569 = icmp eq ptr %dtor.i377, null
-  br i1 %569, label %skip_dtor.i370, label %call_dtor.i378
+read_dtor.i514:                                   ; preds = %lookup_desc.i510
+  %dtorp.i515 = getelementptr inbounds nuw i8, ptr %desc.i513, i64 16
+  %dtor.i516 = load ptr, ptr %dtorp.i515, align 8
+  %566 = icmp eq ptr %dtor.i516, null
+  br i1 %566, label %skip_dtor.i509, label %call_dtor.i517
 
-call_dtor.i378:                                   ; preds = %read_dtor.i375
-  tail call void %dtor.i377(ptr nonnull %563)
-  br label %skip_dtor.i370
+call_dtor.i517:                                   ; preds = %read_dtor.i514
+  tail call void %dtor.i516(ptr nonnull %560)
+  br label %skip_dtor.i509
 
-skip_dtor.i370:                                   ; preds = %call_dtor.i378, %read_dtor.i375, %lookup_desc.i371, %do_free.i367
-  tail call void @free(ptr %hdr.i364)
-  br label %bucle_arc_release.exit379
+skip_dtor.i509:                                   ; preds = %call_dtor.i517, %read_dtor.i514, %lookup_desc.i510, %do_free.i506
+  tail call void @free(ptr %hdr.i503)
+  br label %bucle_arc_release.exit518
 
-bucle_arc_release.exit379:                        ; preds = %bucle_arc_release.exit362, %do_release.i363, %skip_dtor.i370
-  %570 = load ptr, ptr @__bucle.src.4.twos, align 8
-  %571 = icmp eq ptr %570, null
-  br i1 %571, label %bucle_arc_release.exit396, label %do_release.i380
+bucle_arc_release.exit518:                        ; preds = %bucle_arc_release.exit501, %do_release.i502, %skip_dtor.i509
+  %567 = load ptr, ptr @__bucle.src.4.twos, align 8
+  %568 = icmp eq ptr %567, null
+  br i1 %568, label %bucle_arc_release.exit535, label %do_release.i519
 
-do_release.i380:                                  ; preds = %bucle_arc_release.exit379
-  %hdr.i381 = getelementptr i8, ptr %570, i64 -16
-  %rc.i382 = load i64, ptr %hdr.i381, align 4
-  %rc1.i383 = add i64 %rc.i382, -1
-  store i64 %rc1.i383, ptr %hdr.i381, align 4
-  %572 = icmp eq i64 %rc1.i383, 0
-  br i1 %572, label %do_free.i384, label %bucle_arc_release.exit396
+do_release.i519:                                  ; preds = %bucle_arc_release.exit518
+  %hdr.i520 = getelementptr i8, ptr %567, i64 -16
+  %rc.i521 = load i64, ptr %hdr.i520, align 4
+  %rc1.i522 = add i64 %rc.i521, -1
+  store i64 %rc1.i522, ptr %hdr.i520, align 4
+  %569 = icmp eq i64 %rc1.i522, 0
+  br i1 %569, label %do_free.i523, label %bucle_arc_release.exit535
 
-do_free.i384:                                     ; preds = %do_release.i380
-  %tidp.i385 = getelementptr i8, ptr %570, i64 -8
-  %tid.i386 = load i32, ptr %tidp.i385, align 4
-  %573 = add i32 %tid.i386, -1
-  %574 = icmp ult i32 %573, 63
-  br i1 %574, label %lookup_desc.i388, label %skip_dtor.i387
+do_free.i523:                                     ; preds = %do_release.i519
+  %tidp.i524 = getelementptr i8, ptr %567, i64 -8
+  %tid.i525 = load i32, ptr %tidp.i524, align 4
+  %570 = add i32 %tid.i525, -1
+  %571 = icmp ult i32 %570, 63
+  br i1 %571, label %lookup_desc.i527, label %skip_dtor.i526
 
-lookup_desc.i388:                                 ; preds = %do_free.i384
-  %idx.i389 = zext nneg i32 %tid.i386 to i64
-  %slot.i390 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i389
-  %desc.i391 = load ptr, ptr %slot.i390, align 8
-  %575 = icmp eq ptr %desc.i391, null
-  br i1 %575, label %skip_dtor.i387, label %read_dtor.i392
+lookup_desc.i527:                                 ; preds = %do_free.i523
+  %idx.i528 = zext nneg i32 %tid.i525 to i64
+  %slot.i529 = getelementptr inbounds nuw ptr, ptr @bucle_arc_registry, i64 %idx.i528
+  %desc.i530 = load ptr, ptr %slot.i529, align 8
+  %572 = icmp eq ptr %desc.i530, null
+  br i1 %572, label %skip_dtor.i526, label %read_dtor.i531
 
-read_dtor.i392:                                   ; preds = %lookup_desc.i388
-  %dtorp.i393 = getelementptr inbounds nuw i8, ptr %desc.i391, i64 16
-  %dtor.i394 = load ptr, ptr %dtorp.i393, align 8
-  %576 = icmp eq ptr %dtor.i394, null
-  br i1 %576, label %skip_dtor.i387, label %call_dtor.i395
+read_dtor.i531:                                   ; preds = %lookup_desc.i527
+  %dtorp.i532 = getelementptr inbounds nuw i8, ptr %desc.i530, i64 16
+  %dtor.i533 = load ptr, ptr %dtorp.i532, align 8
+  %573 = icmp eq ptr %dtor.i533, null
+  br i1 %573, label %skip_dtor.i526, label %call_dtor.i534
 
-call_dtor.i395:                                   ; preds = %read_dtor.i392
-  tail call void %dtor.i394(ptr nonnull %570)
-  br label %skip_dtor.i387
+call_dtor.i534:                                   ; preds = %read_dtor.i531
+  tail call void %dtor.i533(ptr nonnull %567)
+  br label %skip_dtor.i526
 
-skip_dtor.i387:                                   ; preds = %call_dtor.i395, %read_dtor.i392, %lookup_desc.i388, %do_free.i384
-  tail call void @free(ptr %hdr.i381)
-  br label %bucle_arc_release.exit396
+skip_dtor.i526:                                   ; preds = %call_dtor.i534, %read_dtor.i531, %lookup_desc.i527, %do_free.i523
+  tail call void @free(ptr %hdr.i520)
+  br label %bucle_arc_release.exit535
 
-bucle_arc_release.exit396:                        ; preds = %bucle_arc_release.exit379, %do_release.i380, %skip_dtor.i387
+bucle_arc_release.exit535:                        ; preds = %bucle_arc_release.exit518, %do_release.i519, %skip_dtor.i526
   ret i64 0
 }
 
