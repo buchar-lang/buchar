@@ -92,6 +92,16 @@ void hook_pascalli_declare_proc_names(::bucle::sem::SemOpState& _s);
 void hook_pascalli_proc_call_type(::bucle::sem::SemOpState& _s);
 void hook_pascalli_proc_call_validate(::bucle::sem::SemOpState& _s);
 
+// PASCALLI/SEM-FIX-3 - reports an identifier no declaration reaches, in any
+// position that looks a name up: a value, a subscript, field or pointer base, an
+// assignment target, a callee and a loop variable. A label needs no declaration.
+void hook_pascalli_check_unknown_identifier(::bucle::sem::SemOpState& _s);
+
+// PASCALLI/SEM-FIX-3 - reports a name declared twice in one scope, of any kind.
+// A routine heading (interface or forward) followed by its one definition is a
+// single declaration.
+void hook_pascalli_check_redeclaration(::bucle::sem::SemOpState& _s);
+
 } // namespace bucle::langs::pascalli::sem
 
 #endif // BUCLE_LANGS_PASCALLI_SEM_JSON_HOOKS_HPP

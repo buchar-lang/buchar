@@ -127,6 +127,18 @@ static bool pascalli_build_scopes_process(
       ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
       return true;
   }
+  // rule: procedure_type_scope
+  if (nmatch(node, "ProcedureTypeSpecASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Type, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
+  // rule: function_type_scope
+  if (nmatch(node, "FunctionTypeSpecASTNode")) {
+      ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Type, encl);
+      ::bucle::sem::ops::impl_sem_set_owning_scope(_s);
+      return true;
+  }
   // rule: compound_block_scope
   if (nmatch(node, "CompoundStatementASTNode")) {
       ::bucle::sem::ops::impl_sem_create_scope(_s, ::bucle::sem::ScopeKind::Block, encl);
@@ -525,6 +537,11 @@ static bool pascalli_validate_contracts_process(
   // rule: validate_assignment
   if (nmatch(node, "AssignmentStatementASTNode")) {
       hook_validate_assignment(_s);
+  }
+  // rule: validate_identifier
+  if (nmatch(node, "IdentifierASTNode")) {
+      hook_pascalli_check_unknown_identifier(_s);
+      hook_pascalli_check_redeclaration(_s);
   }
   return true;
 }

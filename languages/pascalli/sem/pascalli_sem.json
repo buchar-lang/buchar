@@ -587,6 +587,90 @@
           "control": "break_node_rules"
         },
         {
+          "name": "procedure_type_scope",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProcedureTypeSpecASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "create_scope",
+              "args": {
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Type"
+                },
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
+          "name": "function_type_scope",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "FunctionTypeSpecASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "create_scope",
+              "args": {
+                "scopeKind": {
+                  "kind": "literal",
+                  "value": "Type"
+                },
+                "ownerNode": {
+                  "kind": "currentNode"
+                },
+                "parentScope": {
+                  "kind": "enclosingScope"
+                }
+              }
+            },
+            {
+              "op": "set_owning_scope",
+              "args": {
+                "target": {
+                  "kind": "currentNode"
+                },
+                "scopeFromOwner": {
+                  "kind": "currentNode"
+                }
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
           "name": "compound_block_scope",
           "match": {
             "all": [
@@ -2479,6 +2563,34 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_validate_assignment"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "validate_identifier",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_check_unknown_identifier"
+              }
+            },
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_check_redeclaration"
               }
             }
           ],
