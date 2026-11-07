@@ -104,6 +104,15 @@ void hook_pascalli_set_range_bounds(::bucle::sem::SemOpState& _s);
 void hook_pascalli_set_literal_elements(::bucle::sem::SemOpState& _s);
 void hook_pascalli_validate_case_labels(::bucle::sem::SemOpState& _s);
 void hook_pascalli_validate_for_bounds(::bucle::sem::SemOpState& _s);
+// PASCALLI/SEM-FIX-3 - reports an identifier no declaration reaches, in any
+// position that looks a name up: a value, a subscript, field or pointer base, an
+// assignment target, a callee and a loop variable. A label needs no declaration.
+void hook_pascalli_check_unknown_identifier(::bucle::sem::SemOpState& _s);
+
+// PASCALLI/SEM-FIX-3 - reports a name declared twice in one scope, of any kind.
+// A routine heading (interface or forward) followed by its one definition is a
+// single declaration.
+void hook_pascalli_check_redeclaration(::bucle::sem::SemOpState& _s);
 
 } // namespace bucle::langs::pascalli::sem
 

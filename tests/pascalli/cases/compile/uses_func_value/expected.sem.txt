@@ -37,7 +37,8 @@ scopes:
     name tprocessresult -> y5
     name tprocstatus -> y4
     name writeln -> y16
-  s2: kind=Block parent=s1 owner=n19
+  s2: kind=Type parent=s1 owner=n11
+  s3: kind=Block parent=s1 owner=n19
 symbols:
   y0: kind=Procedure name=Say scope=- decl=? type=t0 mutable=false external=true
   y1: kind=Function name=GetAnswer scope=- decl=? type=t2 mutable=false external=true
@@ -69,40 +70,40 @@ facts:
     n8 pascalli::VarDeclarationItemASTNode -> s1
     n9 pascalli::SequenceItemASTNode -> s1
     n10 pascalli::IdentifierASTNode -> s1
-    n11 pascalli::FunctionTypeSpecASTNode -> s1
-    n12 pascalli::ParamDeclarationBlockASTNode -> s1
-    n13 pascalli::TypeSpecificationItemASTNode -> s1
+    n11 pascalli::FunctionTypeSpecASTNode -> s2
+    n12 pascalli::ParamDeclarationBlockASTNode -> s2
+    n13 pascalli::TypeSpecificationItemASTNode -> s2
     n14 pascalli::SequenceItemASTNode -> s1
     n15 pascalli::VarDeclarationItemASTNode -> s1
     n16 pascalli::SequenceItemASTNode -> s1
     n17 pascalli::IdentifierASTNode -> s1
     n18 pascalli::TypeSpecificationItemASTNode -> s1
-    n19 pascalli::CompoundStatementASTNode -> s2
-    n20 pascalli::SequenceItemASTNode -> s2
-    n21 pascalli::AssignmentStatementASTNode -> s2
-    n22 pascalli::IdentifierASTNode -> s2
-    n23 pascalli::IdentifierASTNode -> s2
-    n24 pascalli::SequenceItemASTNode -> s2
-    n25 pascalli::ProcedureCallStatementASTNode -> s2
-    n26 pascalli::IdentifierASTNode -> s2
-    n27 pascalli::SequenceItemASTNode -> s2
-    n28 pascalli::ProcedureCallStatementASTNode -> s2
-    n29 pascalli::IdentifierASTNode -> s2
-    n30 pascalli::SequenceItemASTNode -> s2
-    n31 pascalli::IdentifierASTNode -> s2
-    n32 pascalli::SequenceItemASTNode -> s2
-    n33 pascalli::AssignmentStatementASTNode -> s2
-    n34 pascalli::IdentifierASTNode -> s2
-    n35 pascalli::IdentifierASTNode -> s2
-    n36 pascalli::SequenceItemASTNode -> s2
-    n37 pascalli::AssignmentStatementASTNode -> s2
-    n38 pascalli::IdentifierASTNode -> s2
-    n39 pascalli::IdentifierASTNode -> s2
-    n40 pascalli::SequenceItemASTNode -> s2
-    n41 pascalli::ProcedureCallStatementASTNode -> s2
-    n42 pascalli::IdentifierASTNode -> s2
-    n43 pascalli::SequenceItemASTNode -> s2
-    n44 pascalli::IdentifierASTNode -> s2
+    n19 pascalli::CompoundStatementASTNode -> s3
+    n20 pascalli::SequenceItemASTNode -> s3
+    n21 pascalli::AssignmentStatementASTNode -> s3
+    n22 pascalli::IdentifierASTNode -> s3
+    n23 pascalli::IdentifierASTNode -> s3
+    n24 pascalli::SequenceItemASTNode -> s3
+    n25 pascalli::ProcedureCallStatementASTNode -> s3
+    n26 pascalli::IdentifierASTNode -> s3
+    n27 pascalli::SequenceItemASTNode -> s3
+    n28 pascalli::ProcedureCallStatementASTNode -> s3
+    n29 pascalli::IdentifierASTNode -> s3
+    n30 pascalli::SequenceItemASTNode -> s3
+    n31 pascalli::IdentifierASTNode -> s3
+    n32 pascalli::SequenceItemASTNode -> s3
+    n33 pascalli::AssignmentStatementASTNode -> s3
+    n34 pascalli::IdentifierASTNode -> s3
+    n35 pascalli::IdentifierASTNode -> s3
+    n36 pascalli::SequenceItemASTNode -> s3
+    n37 pascalli::AssignmentStatementASTNode -> s3
+    n38 pascalli::IdentifierASTNode -> s3
+    n39 pascalli::IdentifierASTNode -> s3
+    n40 pascalli::SequenceItemASTNode -> s3
+    n41 pascalli::ProcedureCallStatementASTNode -> s3
+    n42 pascalli::IdentifierASTNode -> s3
+    n43 pascalli::SequenceItemASTNode -> s3
+    n44 pascalli::IdentifierASTNode -> s3
   resolvedSymbol:
     n10 pascalli::IdentifierASTNode -> y14
     n17 pascalli::IdentifierASTNode -> y15

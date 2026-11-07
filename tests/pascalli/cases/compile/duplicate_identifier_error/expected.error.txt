@@ -1,0 +1,24 @@
+<repo>\tests\pascalli\cases\compile\duplicate_identifier_error\main.pas:23:3: error: duplicate identifier 'r': the type 'R' is already declared in this scope at line 17
+  r: R;
+--^
+<repo>\tests\pascalli\cases\compile\duplicate_identifier_error\main.pas:24:3: error: duplicate identifier 'k': the constant 'K' is already declared in this scope at line 20
+  k: integer;
+--^
+<repo>\tests\pascalli\cases\compile\duplicate_identifier_error\main.pas:25:3: error: duplicate identifier 'green': the constant 'Green' is already declared in this scope at line 18
+  green: integer;
+--^
+<repo>\tests\pascalli\cases\compile\duplicate_identifier_error\main.pas:26:3: error: duplicate identifier 'ProcOk': the constant 'ProcOk' is predeclared
+  ProcOk: integer;
+--^
+<repo>\tests\pascalli\cases\compile\duplicate_identifier_error\main.pas:31:11: error: duplicate identifier 'Twice': the procedure 'Twice' is already declared in this scope at line 29
+procedure Twice; begin writeln('again') end;
+----------^
+<repo>\tests\pascalli\cases\compile\duplicate_identifier_error\main.pas:33:5: error: duplicate identifier 'Factor': the parameter 'factor' is already declared in this scope at line 32
+var Factor: integer;
+----^
+<repo>\tests\pascalli\cases\compile\duplicate_identifier_error\main.pas:38:5: error: duplicate identifier 'run': the procedure 'Run' is already declared in this scope at line 28
+var run: integer;
+----^
+<repo>\tests\pascalli\cases\compile\duplicate_identifier_error\main.pas:39:6: error: duplicate identifier 'amount': the variable 'amount' is already declared in this scope at line 22
+type amount = integer;
+-----^

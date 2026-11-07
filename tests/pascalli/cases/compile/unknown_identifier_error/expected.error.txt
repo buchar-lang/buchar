@@ -1,0 +1,24 @@
+<repo>\tests\pascalli\cases\compile\unknown_identifier_error\main.pas:16:8: error: unknown identifier 'zz'
+  n := zz;
+-------^
+<repo>\tests\pascalli\cases\compile\unknown_identifier_error\main.pas:17:3: error: unknown identifier 'zz'
+  zz[1] := 4;
+--^
+<repo>\tests\pascalli\cases\compile\unknown_identifier_error\main.pas:18:3: error: unknown identifier 'zz'
+  zz.x := 4;
+--^
+<repo>\tests\pascalli\cases\compile\unknown_identifier_error\main.pas:19:3: error: unknown identifier 'zz'
+  zz^ := 4;
+--^
+<repo>\tests\pascalli\cases\compile\unknown_identifier_error\main.pas:20:3: error: unknown identifier 'zz'
+  zz := 4;
+--^
+<repo>\tests\pascalli\cases\compile\unknown_identifier_error\main.pas:21:7: error: unknown identifier 'zz'
+  for zz := 1 to 2 do writeln(n);
+------^
+<repo>\tests\pascalli\cases\compile\unknown_identifier_error\main.pas:22:8: error: unknown identifier 'NoSuchFunction'
+  n := NoSuchFunction(1);
+-------^
+<repo>\tests\pascalli\cases\compile\unknown_identifier_error\main.pas:23:3: error: unknown identifier 'NoSuchProcedure'
+  NoSuchProcedure
+--^

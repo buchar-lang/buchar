@@ -638,6 +638,76 @@ static void forward_decl_validate_and_build(
   }
 }
 
+// PASCALLI/SEM-FIX-3: the identifier roles that declare a name. Each such
+// identifier is bound to the symbol its declaration produced.
+static bool is_declaration_role(const std::string& role) {
+  return role == "procedure_name" || role == "function_name" ||
+         role == "variable_declaration" || role == "parameter" ||
+         role == "const_declaration" || role == "label_declaration" ||
+         role == "enum_value_declaration" || role == "type_name_declaration" ||
+         role == "field_name_declaration";
+}
+
+// The identifier roles that name something no scope holds: a program, a unit,
+// a used unit, and a record field, which its record type resolves.
+static bool is_unscoped_name_role(const std::string& role) {
+  return role == "program_name" || role == "unit_name" ||
+         role == "uses_unit_name" || role == "field_name";
+}
+
+static std::string symbol_kind_word(::bucle::sem::SymbolKind kind) {
+  using SK = ::bucle::sem::SymbolKind;
+  switch (kind) {
+    case SK::Variable:  return "variable";
+    case SK::Parameter: return "parameter";
+    case SK::Constant:  return "constant";
+    case SK::Procedure: return "procedure";
+    case SK::Function:  return "function";
+    case SK::TypeName:  return "type";
+    case SK::Label:     return "label";
+    default:            return "name";
+  }
+}
+
+// A heading declares a routine without defining it: an interface heading has
+// no implementation, and a forward one says so.
+static bool routine_is_heading(const ::bucle::ast::BaseASTNode& decl) {
+  const ::bucle::ast::BaseASTNode* implNode = nullptr;
+  return !decl.getField("IMPLEMENTATION", implNode) || !implNode ||
+         decl_is_forward(decl);
+}
+
+// Whether `ident` is the definition completing the heading that declared `sym`.
+// Every routine declaration owns a routine scope, created in source order, so
+// the scopes list the declarations bound to `sym` in the order they were
+// written. Only a heading followed by one definition of the same kind declares
+// the name once; a second heading, a second definition, or a definition before
+// its heading is a duplicate.
+static bool completes_routine_heading(const ::bucle::sem::Context& sem,
+                                      const ::bucle::sem::Symbol& sym,
+                                      const ::bucle::ast::BaseASTNode& ident,
+                                      const std::string& role) {
+  using SK = ::bucle::sem::SymbolKind;
+  const bool sameKind = (role == "procedure_name" && sym.kind == SK::Procedure) ||
+                        (role == "function_name" && sym.kind == SK::Function);
+  if (!sameKind) return false;
+  std::vector<const ::bucle::ast::BaseASTNode*> decls;
+  for (const auto& scope : sem.scopes) {
+    if (!scope || scope->kind != ::bucle::sem::ScopeKind::Routine || !scope->owner)
+      continue;
+    const ::bucle::ast::BaseASTNode* owned = nullptr;
+    scope->owner->getField("IDENT", owned);
+    auto symIt = sem.resolvedSymbol.find(owned);
+    if (symIt != sem.resolvedSymbol.end() && symIt->second == &sym)
+      decls.push_back(scope->owner);
+  }
+  if (decls.size() < 2) return false;
+  const ::bucle::ast::BaseASTNode* definitionIdent = nullptr;
+  decls[1]->getField("IDENT", definitionIdent);
+  return definitionIdent == &ident && routine_is_heading(*decls[0]) &&
+         !routine_is_heading(*decls[1]);
+}
+
 } // namespace
 
 bool evaluateConstExpression(const ::bucle::ast::BaseASTNode* node,
@@ -1356,6 +1426,59 @@ void hook_function_decl_type(::bucle::sem::SemOpState& _s) {
   forward_decl_validate_and_build(_s, "Function", "RETURNTYPE");
 }
 
+// PASCALLI/SEM-FIX-3: a name used where no declaration reaches it. Unbound, a
+// value read 0, a subscript or field base and an assignment target lowered to
+// nothing, and a call failed in lowering (SG1).
+void hook_pascalli_check_unknown_identifier(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  std::string role;
+  _s.currentNode->getFieldStr("role", role);
+  if (is_declaration_role(role) || is_unscoped_name_role(role)) return;
+  // A label needs no `label` declaration: `goto skip; ... skip: ...` is the
+  // accepted form the language guide shows.
+  if (role == "goto_label" || role == "label_entry_point") return;
+  if (_s.sem.resolvedSymbol.count(_s.currentNode) ||
+      _s.sem.resolvedCall.count(_s.currentNode))
+    return;
+  const auto* type = resolved_type(_s.sem, _s.currentNode);
+  if (type && type->kind != ::bucle::sem::TypeKind::Error) return;
+  std::string name;
+  _s.currentNode->getFieldStr("identifier", name);
+  if (name.empty()) return;
+  ::bucle::sem::helpers::addDiagnostic(_s.sem, _s.currentNode,
+                                       "unknown identifier '" + name + "'");
+}
+
+// PASCALLI/SEM-FIX-3: a name declared twice in one scope. The second
+// declaration reused the first one's symbol, so `var r: R` beside `type R` made
+// every `r` the type. Names are case-insensitive, so `r` and `R` are one name.
+// A predeclared name, such as `ProcOk`, has no declaring node and shares the
+// program's scope, so a declaration of it is a duplicate too.
+void hook_pascalli_check_redeclaration(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  std::string role;
+  _s.currentNode->getFieldStr("role", role);
+  if (!is_declaration_role(role)) return;
+  auto symIt = _s.sem.resolvedSymbol.find(_s.currentNode);
+  if (symIt == _s.sem.resolvedSymbol.end() || !symIt->second) return;
+  const auto& sym = *symIt->second;
+  if (sym.declNode == _s.currentNode ||
+      sym.kind == ::bucle::sem::SymbolKind::Builtin)
+    return;
+  if (completes_routine_heading(_s.sem, sym, *_s.currentNode, role)) return;
+  std::string name;
+  _s.currentNode->getFieldStr("identifier", name);
+  std::string message = "duplicate identifier '" + name + "': the " +
+                        symbol_kind_word(sym.kind) + " '" + sym.name + "' is ";
+  if (!sym.declNode)
+    message += "predeclared";
+  else
+    message += "already declared in this scope";
+  if (sym.declNode && sym.declNode->hasToken())
+    message += " at line " + std::to_string(sym.declNode->getToken().loc.line);
+  ::bucle::sem::helpers::addDiagnostic(_s.sem, _s.currentNode, message);
+}
+
 void registerPascalliSemExtensions() {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_fold_const_declaration",
@@ -1414,6 +1537,13 @@ void registerPascalliSemExtensions() {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_pascalli_validate_for_bounds",
         &::bucle::langs::pascalli::sem::hook_pascalli_validate_for_bounds);
+    // PASCALLI/SEM-FIX-3 - unknown and duplicate identifiers
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_check_unknown_identifier",
+        &::bucle::langs::pascalli::sem::hook_pascalli_check_unknown_identifier);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_check_redeclaration",
+        &::bucle::langs::pascalli::sem::hook_pascalli_check_redeclaration);
 
 }
 

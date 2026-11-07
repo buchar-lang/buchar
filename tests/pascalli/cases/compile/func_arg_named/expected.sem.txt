@@ -35,8 +35,9 @@ scopes:
   s2: kind=Block parent=s1 owner=n9
   s3: kind=Routine parent=s0 owner=n15
     name f -> y12
-  s4: kind=Block parent=s3 owner=n27
-  s5: kind=Block parent=s0 owner=n33
+  s4: kind=Type parent=s3 owner=n22
+  s5: kind=Block parent=s3 owner=n27
+  s6: kind=Block parent=s0 owner=n33
 symbols:
   y0: kind=TypeName name=TProcStatus scope=s0 decl=- type=t11 mutable=false external=false
   y1: kind=TypeName name=TProcessResult scope=s0 decl=- type=t12 mutable=false external=false
@@ -76,23 +77,23 @@ facts:
     n19 pascalli::ParamDeclarationItemASTNode -> s3
     n20 pascalli::SequenceItemASTNode -> s3
     n21 pascalli::IdentifierASTNode -> s3
-    n22 pascalli::FunctionTypeSpecASTNode -> s3
-    n23 pascalli::ParamDeclarationBlockASTNode -> s3
-    n24 pascalli::TypeSpecificationItemASTNode -> s3
+    n22 pascalli::FunctionTypeSpecASTNode -> s4
+    n23 pascalli::ParamDeclarationBlockASTNode -> s4
+    n24 pascalli::TypeSpecificationItemASTNode -> s4
     n25 pascalli::SequenceItemASTNode -> s3
     n26 pascalli::SequenceItemASTNode -> s3
-    n27 pascalli::CompoundStatementASTNode -> s4
-    n28 pascalli::SequenceItemASTNode -> s4
-    n29 pascalli::ProcedureCallStatementASTNode -> s4
-    n30 pascalli::IdentifierASTNode -> s4
-    n31 pascalli::SequenceItemASTNode -> s4
-    n32 pascalli::IdentifierASTNode -> s4
-    n33 pascalli::CompoundStatementASTNode -> s5
-    n34 pascalli::SequenceItemASTNode -> s5
-    n35 pascalli::ProcedureCallStatementASTNode -> s5
-    n36 pascalli::IdentifierASTNode -> s5
-    n37 pascalli::SequenceItemASTNode -> s5
-    n38 pascalli::IdentifierASTNode -> s5
+    n27 pascalli::CompoundStatementASTNode -> s5
+    n28 pascalli::SequenceItemASTNode -> s5
+    n29 pascalli::ProcedureCallStatementASTNode -> s5
+    n30 pascalli::IdentifierASTNode -> s5
+    n31 pascalli::SequenceItemASTNode -> s5
+    n32 pascalli::IdentifierASTNode -> s5
+    n33 pascalli::CompoundStatementASTNode -> s6
+    n34 pascalli::SequenceItemASTNode -> s6
+    n35 pascalli::ProcedureCallStatementASTNode -> s6
+    n36 pascalli::IdentifierASTNode -> s6
+    n37 pascalli::SequenceItemASTNode -> s6
+    n38 pascalli::IdentifierASTNode -> s6
   resolvedSymbol:
     n4 pascalli::IdentifierASTNode -> y10
     n12 pascalli::IdentifierASTNode -> y10

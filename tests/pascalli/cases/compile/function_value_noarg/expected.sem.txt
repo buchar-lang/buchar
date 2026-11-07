@@ -32,7 +32,8 @@ scopes:
     name writeln -> y12
   s1: kind=Routine parent=s0 owner=n3
   s2: kind=Block parent=s1 owner=n9
-  s3: kind=Block parent=s0 owner=n23
+  s3: kind=Type parent=s0 owner=n20
+  s4: kind=Block parent=s0 owner=n23
 symbols:
   y0: kind=TypeName name=TProcStatus scope=s0 decl=- type=t11 mutable=false external=false
   y1: kind=TypeName name=TProcessResult scope=s0 decl=- type=t12 mutable=false external=false
@@ -69,19 +70,19 @@ facts:
     n17 pascalli::VarDeclarationItemASTNode -> s0
     n18 pascalli::SequenceItemASTNode -> s0
     n19 pascalli::IdentifierASTNode -> s0
-    n20 pascalli::FunctionTypeSpecASTNode -> s0
-    n21 pascalli::ParamDeclarationBlockASTNode -> s0
-    n22 pascalli::TypeSpecificationItemASTNode -> s0
-    n23 pascalli::CompoundStatementASTNode -> s3
-    n24 pascalli::SequenceItemASTNode -> s3
-    n25 pascalli::AssignmentStatementASTNode -> s3
-    n26 pascalli::IdentifierASTNode -> s3
-    n27 pascalli::IdentifierASTNode -> s3
-    n28 pascalli::SequenceItemASTNode -> s3
-    n29 pascalli::ProcedureCallStatementASTNode -> s3
-    n30 pascalli::IdentifierASTNode -> s3
-    n31 pascalli::SequenceItemASTNode -> s3
-    n32 pascalli::IdentifierASTNode -> s3
+    n20 pascalli::FunctionTypeSpecASTNode -> s3
+    n21 pascalli::ParamDeclarationBlockASTNode -> s3
+    n22 pascalli::TypeSpecificationItemASTNode -> s3
+    n23 pascalli::CompoundStatementASTNode -> s4
+    n24 pascalli::SequenceItemASTNode -> s4
+    n25 pascalli::AssignmentStatementASTNode -> s4
+    n26 pascalli::IdentifierASTNode -> s4
+    n27 pascalli::IdentifierASTNode -> s4
+    n28 pascalli::SequenceItemASTNode -> s4
+    n29 pascalli::ProcedureCallStatementASTNode -> s4
+    n30 pascalli::IdentifierASTNode -> s4
+    n31 pascalli::SequenceItemASTNode -> s4
+    n32 pascalli::IdentifierASTNode -> s4
   resolvedSymbol:
     n4 pascalli::IdentifierASTNode -> y10
     n12 pascalli::IdentifierASTNode -> y10
