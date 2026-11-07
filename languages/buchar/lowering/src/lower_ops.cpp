@@ -71,7 +71,10 @@ static ValueId emit_list_default_alloc(Context& C,
                                        const ::bucle::sem::Type* semTy);
 static ValueId emit_set_default_alloc(Context& C, const ::bucle::sem::Type* semTy);
 static ValueId emit_assoc_default_alloc(Context& C, const ::bucle::sem::Type* semTy);
-// BUCHAR/1-18E: the `.bud` walk builds collections long before either of
+// BUCHAR/5-40: `list.remove` compares an aggregate element through the set key
+// witness, whose runtime names are defined with the set lowering further down.
+static ::bucle::lower::ops::SetKeyRuntimeFns buchar_set_key_fns();
+// BUCHAR/1-18E:the `.bud` walk builds collections long before either of
 // these is defined, so both are named here.
 static bool mark_aggregate_elem_witness(Context& C, ValueId coll,
                                         const ::bucle::sem::Type* elemSemTy,
@@ -6161,6 +6164,24 @@ void impl_buchar_lower_member_expr(
       else if (elemSemTy
                && elemSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion)
         removeFn = "buchar_list_remove_variant";
+      // BUCHAR/5-40 (DG-5-40-A): an aggregate or collection element compares by
+      // value through its set key witness, so equal string and collection
+      // leaves match although they are other objects. Semantics refuses an
+      // ARC-owning element no witness covers; any other element the witness
+      // does not cover owns no ARC and stays on the byte compare.
+      else if (is_inline_aggregate_elem(elemSemTy)
+               || ::bucle::sem::helpers::isArcOwning(elemSemTy)) {
+        const std::string kw = ::bucle::lower::ops::impl_ensure_set_key_witness(
+            C, elemSemTy, buchar_set_key_fns());
+        if (!kw.empty()) {
+          auto* wPtrTy = C.B.typePtr(C.B.typeFnV(i64Ty, {i64Ty, ptrTy, ptrTy}));
+          ValueId waddr = C.B.fn_addr(kw, wPtrTy);
+          dynarray_rt_call(C, "buchar_list_remove_with", voidTy,
+                           {ptrTy, ptrTy, ptrTy}, {lst, ep, waddr});
+          destroyElemArgTemp(ep);
+          return;
+        }
+      }
       dynarray_rt_call(C, removeFn, voidTy, {ptrTy, ptrTy}, {lst, ep});
       destroyElemArgTemp(ep);
       return;

@@ -152,6 +152,15 @@ DG-8-4-A). An arm that refuses an operand or argument checks
 `v + [1., 0.]` and `sum([1, 2])` are refused at the literal, as `[1] == [1]`
 is, and not as B0015 or B0057.
 
+**A container member or constructor claims a bracket-literal argument against
+the slot it fills** (`5-40`). An element argument goes through
+`buchar_claim_element_literal`, which builds it as the element or refuses it
+as B0007; `extend` claims it as the list itself; a sole constructor argument
+goes through `buchar_claim_constructor_source_literal` before the conversion
+test, so it is either one element or the collection to convert. A member that
+takes an element and skips the claim passes the null type every compatibility
+test accepts, and lowering then copies in a buffer nothing wrote.
+
 **A diagnostic is ASCII, says what the program wrote, and describes this
 compiler** (`8-3`, DG-8-3-A). An error page quotes a message verbatim, so its
 words are documentation. A non-ASCII byte reaches the golden as mojibake;

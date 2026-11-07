@@ -400,7 +400,7 @@ void registerBucharRuntime() {
        "buchar_list_insert",
        "buchar_list_pop_last",          "buchar_list_pop_at",
        "buchar_list_remove",            "buchar_list_remove_str",
-       "buchar_list_remove_variant",
+       "buchar_list_remove_variant",    "buchar_list_remove_with",
        "buchar_list_extend",            "buchar_list_reverse",
        "buchar_list_clear",             "buchar_list_clone",
        "buchar_list_assign",

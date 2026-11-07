@@ -1,0 +1,64 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1391_list_remove_by_value\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-40 (DG-5-40-A): `list.remove` finds its element by value, with the
+# equality a set of the element type uses. It compared raw bytes, so every
+# string or collection leaf matched by identity and an equal element that was
+# another object was never removed.
+
+type Labelled = record:
+    name: string;
+    n: int;
+::
+type Point = record:
+    a: int;
+    b: int;
+::
+
+def work() -> void:
+    var arrays: list[array[string, 2]] = list[array[string, 2]]();
+    arrays.append(["m", "n"]);
+    arrays.append(["o" + "", "p"]);
+    var wanted: array[string, 2] = ["o", "p"];
+    arrays.remove(wanted);
+    arrays.remove(["q", "r"]);          # absent: nothing happens
+    print(arrays.len(), arrays[0][1]);
+
+    var records: list[Labelled] = list[Labelled]();
+    records.append(Labelled("q" + "r", 1));
+    records.append(Labelled("qr", 2));
+    records.remove(Labelled("qr", 2));
+    print(records.len(), records[0].n);
+
+    var tuples: list[tuple[string, int]] = list[tuple[string, int]]();
+    tuples.append(("a" + "b", 2));
+    tuples.remove(("ab", 2));
+    print(tuples.len());
+
+    var lists: list[list[int]] = list[list[int]]();
+    lists.append(list[int](1, 2));
+    lists.append(list[int](1, 2, 3));
+    lists.remove(list[int](1, 2, 3));
+    print(lists.len(), lists[0].len());
+
+    var points: list[Point] = list[Point]();
+    points.append(Point(1, 2));
+    points.append(Point(3, 4));
+    points.remove(Point(3, 4));
+    print(points.len(), points[0].b);
+
+    var reals: list[float] = list[float](1.5, 2.5);
+    reals.remove(2.5);
+    print(reals.len());
+
+    var texts: list[string] = list[string]("x" + "y", "z");
+    texts.remove("xy");
+    print(texts.len(), texts[0]);
+::
+
+work();

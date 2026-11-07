@@ -4486,6 +4486,30 @@
       "doc": "Remove the first strictly equal variant occurrence. Equality compares the tag and active payload, including string content; `element` is the address of the target slot."
     },
     {
+      "name": "list_remove_with",
+      "legacyName": "buchar_list_remove_with",
+      "domain": "list",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "self",
+          "type": "handle:BucharList"
+        },
+        {
+          "name": "element",
+          "type": "ptr"
+        },
+        {
+          "name": "elem_witness",
+          "type": "ptr"
+        }
+      ],
+      "state": "arc-typeid",
+      "provenance": "ir",
+      "doc": "Remove the first occurrence equal by value under the element type's key witness (BUCHAR/5-40, DG-5-40-A), the equality a set of that type uses; a no-op when there is none. `element` is the address of the target slot."
+    },
+    {
       "name": "list_reserve",
       "legacyName": "buchar_list_reserve",
       "domain": "list",

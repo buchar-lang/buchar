@@ -1,0 +1,88 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1390_container_argument_array_literal\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-40: a bracket literal handed to a container as an argument is
+# built. Semantics never typed it, so `append`, `insert`, `remove`, `extend`,
+# `add`, `contains` and the `list[T](...)` / `set[T](...)` constructors read a
+# buffer nothing wrote: garbage for an `int` element, a crash for a `string`.
+# A sole literal argument is one element when it nests no deeper than an
+# element literal does, and the collection to convert otherwise.
+
+type Named = record:
+    name: string;
+    n: int;
+::
+
+def build(s: string) -> list[array[string, 2]]:
+    var l: list[array[string, 2]] = list[array[string, 2]]();
+    l.append([s + "x", "y" + s]);
+    l.insert(0, ["p", s]);
+    return l;
+::
+
+def work() -> void:
+    # append and insert, POD and ARC elements
+    var pairs: list[array[int, 2]] = list[array[int, 2]]();
+    pairs.append([1, 2]);
+    pairs.append([30, 40]);
+    pairs.insert(0, [5, 6]);
+    print(pairs[0][1], pairs[1][1], pairs[2][0]);
+    var words: list[array[string, 2]] = list[array[string, 2]]();
+    var i: int = 0;
+    while i < 100:
+        words.append(["abc", str(i)]);
+        i += 1;
+    ::
+    print(words.len(), words[99][1]);
+    words.remove(["abc", "5"]);
+    print(words.len(), words[5][1]);
+    let b := build("q");
+    print(b[0][1] + b[1][0] + b[1][1]);
+    var named: list[array[Named, 1]] = list[array[Named, 1]]();
+    named.append([Named("nm", 3)]);
+    print(named[0][0].name);
+
+    # list[T](...) with a sole literal: a conversion, or one element
+    let ints := list[int]([5, 6, 7]);
+    print(ints.len(), ints[2]);
+    let strs := list[string](["k" + "l", "m"]);
+    print(strs.len(), strs[0] + strs[1]);
+    let nested := list[list[string]]([["a"], ["b", "c"]]);
+    print(nested.len(), nested[1][1]);
+    let one := list[list[string]](["a", "b"]);
+    print(one.len(), one[0][1]);
+    let onearr := list[array[int, 2]]([1, 2]);
+    print(onearr.len(), onearr[0][1]);
+    let many := list[array[string, 2]](["a", "b"], ["c", "d"]);
+    print(many.len(), many[1][0]);
+
+    # set[T](...) and set members
+    print(set[int]([1, 2, 2]).len());
+    let tags := set[string](["z", "z", "w"]);
+    print(tags.len(), tags.contains("w"));
+    let keys := set[array[string, 2]](["a", "b"], ["a", "b"], ["c", "d"]);
+    print(keys.len(), keys.contains(["c", "d"]));
+    var cells: set[array[int, 2]] = set[array[int, 2]]();
+    cells.add([1, 2]);
+    cells.add([1, 2]);
+    print(cells.len(), cells.contains([1, 2]));
+
+    # assoc value and list extend
+    var byid: assoc[int, array[string, 2]] = assoc[int, array[string, 2]]();
+    byid.put(1, ["u", "v"]);
+    print(byid[1][1]);
+    var rows: list[list[int]] = list[list[int]]();
+    rows.append([1, 2, 3]);
+    rows.extend([[4], [5, 6]]);
+    print(rows.len(), rows[2][1]);
+    var letters: list[string] = list[string]();
+    letters.extend(["e" + "f", "g"]);
+    print(letters.len(), letters[0]);
+::
+
+work();

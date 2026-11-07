@@ -4761,6 +4761,79 @@ static bool buchar_propagate_bracket_literal_expected_type(
     return buchar_propagate_assoc_literal_expected_type(s, expected, valueNode);
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// buchar_claim_element_literal  (BUCHAR/5-38)
+//
+// A bracket literal handed to a container as one ELEMENT - `l.append([1, 2])`,
+// `l.insert(0, [1, 2])`, `s.add([1, 2])`, `list[array[int, 2]]([1, 2], [3, 4])` -
+// is claimed against the element type, exactly as a declaration claims its
+// initializer. Unclaimed, the literal kept a null `resolvedType`, which every
+// element check treats as compatible, so lowering's construct op saw no type and
+// built nothing: the container copied in a buffer nothing wrote, and an
+// ARC-owning element type cloned or released stack garbage.
+//
+// Returns true when `node` is a bracket literal, which it then owns: either a
+// helper claimed it, or it is refused at the literal (SG1) because the element
+// type is one no bracket literal builds. The caller skips its own element check.
+// ─────────────────────────────────────────────────────────────────────────────
+static bool buchar_claim_element_literal(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* elemTy,
+    const ::bucle::ast::BaseASTNode* node) {
+    if (!node || !fwd_nmatch(*node, "ArrayLiteralASTNode")) return false;
+    if (!buchar_propagate_bracket_literal_expected_type(s, elemTy, node))
+        (void)buchar_reject_unclaimed_array_literal(s, elemTy, node);
+    return true;
+}
+
+// The number of bracket levels a literal itself nests: `[]` and `[1, 2]` are 1,
+// `[[1], [2, 3]]` is 2. Zero for anything that is not a bracket literal.
+static int buchar_bracket_literal_depth(const ::bucle::ast::BaseASTNode* node) {
+    if (!node || !fwd_nmatch(*node, "ArrayLiteralASTNode")) return 0;
+    const ::bucle::ast::BaseASTNode* head = nullptr;
+    node->getField("ELEMENTS", head);
+    int deepest = 0;
+    for (const auto* item : collect_seq_items(head))
+        deepest = std::max(deepest, buchar_bracket_literal_depth(item));
+    return 1 + deepest;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// buchar_claim_constructor_source_literal  (BUCHAR/5-38)
+//
+// The sole argument of `list[T](…)` or `set[T](…)` is a conversion source when it
+// is a collection that is not itself one `T` (BUCHAR/5-18). A bracket literal had
+// no type for that predicate to read, so `list[string](["abc", "defg"])` was
+// taken as one element and appended an unwritten pointer slot.
+//
+// A literal is one `T` when it nests no deeper than a `T` literal does: that is
+// what "directly storable as a single element" means for a literal, and the
+// element loop then claims it against `T`, so `list[list[int]]([1, 2])` holds one
+// list as `list[list[int]](v)` does for a `list[int]` `v`. Any other literal is
+// claimed against the constructor's own type `collectionTy`, and the conversion
+// predicate then reads it as a source like any other collection.
+// ─────────────────────────────────────────────────────────────────────────────
+static void buchar_claim_constructor_source_literal(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* argsHead,
+    const ::bucle::sem::Type* collectionTy,
+    const ::bucle::sem::Type* elemTy) {
+    const ::bucle::ast::BaseASTNode* only = nullptr;
+    int count = 0;
+    for (const ::bucle::ast::BaseASTNode* cur = argsHead; cur; ) {
+        const ::bucle::ast::BaseASTNode* valNode = nullptr;
+        cur->getField("VALUE", valNode);
+        if (valNode) { only = valNode; ++count; }
+        const ::bucle::ast::BaseASTNode* next = nullptr;
+        cur->getField("NEXT", next);
+        cur = next;
+    }
+    if (count != 1 || !only || !fwd_nmatch(*only, "ArrayLiteralASTNode")) return;
+    const int elemDepth = buchar_literal_nesting_depth(elemTy);
+    if (elemDepth > 0 && buchar_bracket_literal_depth(only) <= elemDepth) return;
+    (void)buchar_propagate_bracket_literal_expected_type(s, collectionTy, only);
+}
+
 void hook_buchar_declare_grouped_value(::bucle::sem::SemOpState& s) {
     if (!s.currentNode || !s.enclosingScope) return;
     std::string mut;
@@ -8919,6 +8992,9 @@ void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s) {
     // BUCHAR/5-18: a single collection-typed argument is a conversion — flatten
     // the source collection into a fresh list[T]. The source element type must be
     // storable as a T (SG1); lowering walks the source row-major and appends.
+    // BUCHAR/5-38: a sole bracket literal is typed first, so the test can see it.
+    buchar_claim_constructor_source_literal(s, argsHead,
+                                            ensureListType(s.sem, elemTy), elemTy);
     const ::bucle::ast::BaseASTNode* convArg = nullptr;
     if (const ::bucle::sem::Type* srcTy =
             buchar_detect_collection_conversion(s, argsHead, elemTy, &convArg)) {
@@ -8940,8 +9016,10 @@ void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s) {
         cur->getField("VALUE", valNode);
         // BUCHAR/1-13, 1-69: a constant filling a narrow element is judged by
         // range; a real-spelled integral literal fills an integer one (1-51).
-        // BUCHAR/1-70: a tuple literal element is claimed first.
+        // BUCHAR/1-70: a tuple literal element is claimed first, and a bracket
+        // literal element too (BUCHAR/5-38).
         if (valNode
+            && !buchar_claim_element_literal(s, elemTy, valNode)
             && !buchar_propagate_tuple_literal_expected_type(s, elemTy, valNode)
             && !buchar_check_narrow_int_literal(s, elemTy, valNode)) {
             auto tit = s.sem.resolvedType.find(valNode);
@@ -9071,6 +9149,9 @@ void hook_buchar_resolve_set_constructor(::bucle::sem::SemOpState& s) {
     // BUCHAR/5-18: a single collection-typed argument is a conversion — flatten
     // the source into a fresh set[T] (deduplicating). Source element must be a
     // valid, storable T (SG1); lowering walks the source row-major and adds.
+    // BUCHAR/5-38: a sole bracket literal is typed first, so the test can see it.
+    buchar_claim_constructor_source_literal(s, argsHead,
+                                            ensureSetType(s.sem, elemTy), elemTy);
     const ::bucle::ast::BaseASTNode* convArg = nullptr;
     if (const ::bucle::sem::Type* srcTy =
             buchar_detect_collection_conversion(s, argsHead, elemTy, &convArg)) {
@@ -9091,8 +9172,10 @@ void hook_buchar_resolve_set_constructor(::bucle::sem::SemOpState& s) {
         cur->getField("VALUE", valNode);
         // BUCHAR/1-51, 1-70: a real-spelled integral literal fills an integer
         // element, and a constant filling a narrow one is judged by range; a
-        // tuple literal element is claimed first.
+        // tuple literal element is claimed first, and a bracket literal element
+        // too (BUCHAR/5-38).
         if (valNode
+            && !buchar_claim_element_literal(s, elemTy, valNode)
             && !buchar_propagate_tuple_literal_expected_type(s, elemTy, valNode)
             && !buchar_check_narrow_int_literal(s, elemTy, valNode)) {
             auto tit = s.sem.resolvedType.find(valNode);
@@ -11958,7 +12041,9 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         auto requireElem = [&](const ::bucle::ast::BaseASTNode* n) {
             // BUCHAR/1-13, 1-69: a constant filling a narrow element is judged
             // by range, as the assoc arguments below are. BUCHAR/1-70: a tuple
-            // literal element is claimed first.
+            // literal element is claimed first, and a bracket literal element
+            // too (BUCHAR/5-38).
+            if (buchar_claim_element_literal(s, elemTy, n)) return;
             if (buchar_propagate_tuple_literal_expected_type(s, elemTy, n)) return;
             if (buchar_check_narrow_int_literal(s, elemTy, n)) return;
             if (!buchar_list_elem_compatible(typeOf(n), elemTy))
@@ -11999,6 +12084,26 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         if (memberName == "remove") {              // .remove(x)
             if (argc != 1) arityError("1 argument (the element)");
             else requireElem(argVals[0]);
+            // BUCHAR/5-40 (DG-5-40-A): `remove` finds its element by value,
+            // through the key equality a set of the element type uses, so an
+            // element owning a string or a collection needs one. Without it
+            // the compare matched those leaves by identity and never found an
+            // equal element. A `string` and a `variant` carry their own value
+            // equality; an element owning no ARC compares its bytes.
+            if (elemTy
+                && elemTy->kind != ::bucle::sem::TypeKind::String
+                && elemTy->kind != ::bucle::sem::TypeKind::TaggedUnion
+                && ::bucle::sem::helpers::transitivelyOwnsArc(elemTy)) {
+                // The set's own reason names a set, so this message names the
+                // kinds that have no value equality instead.
+                if (buchar_hash_key_unsupported_reason(elemTy))
+                    ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+                        "B0040",
+                        "list .remove finds its element by value, and '"
+                        + buchar_type_spelling(elemTy)
+                        + "' has no value equality - a 'float', 'complex', "
+                          "'variant', 'set' or 'assoc' part has none");
+            }
             setResult(voidTy);
             return;
         }
@@ -12006,6 +12111,11 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             if (argc != 1) {
                 arityError("1 argument (another list)");
             } else {
+                // BUCHAR/5-38: a bracket literal is the other list, so it is
+                // claimed as one; untyped, it passed the test below and the
+                // extension appended nothing.
+                (void)buchar_propagate_bracket_literal_expected_type(
+                    s, objTy, argVals[0]);
                 const auto* ot = typeOf(argVals[0]);
                 if (ot && !(ot->kind == ::bucle::sem::TypeKind::List
                             && !ot->params.empty()
@@ -12068,7 +12178,9 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         auto requireElem = [&](const ::bucle::ast::BaseASTNode* n) {
             // BUCHAR/1-70: the list methods' range rule, so `.add(300)` is
             // refused for a `set[int8]` rather than stored as 44; and a tuple
-            // literal element is claimed first.
+            // literal element is claimed first, and a bracket literal element
+            // too (BUCHAR/5-38).
+            if (buchar_claim_element_literal(s, elemTy, n)) return;
             if (buchar_propagate_tuple_literal_expected_type(s, elemTy, n)) return;
             if (buchar_check_narrow_int_literal(s, elemTy, n)) return;
             if (!buchar_list_elem_compatible(typeOf(n), elemTy))
@@ -12144,10 +12256,9 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                                  const ::bucle::sem::Type* expected,
                                  const char* role) {
             if (index >= args.size()) return;
-            if (fwd_nmatch(*args[index], "ArrayLiteralASTNode")
-                && buchar_propagate_bracket_literal_expected_type(
-                    s, expected, args[index]))
-                return;
+            // BUCHAR/5-38: a bracket literal no helper claims is refused here,
+            // as it is in every other element position.
+            if (buchar_claim_element_literal(s, expected, args[index])) return;
             // BUCHAR/1-70: a tuple literal key or value is claimed the same way.
             if (buchar_propagate_tuple_literal_expected_type(
                     s, expected, args[index]))
