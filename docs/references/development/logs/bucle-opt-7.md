@@ -3,7 +3,7 @@
 
 # BUCLE/OPT-7 - an internalized fragment definition keeps its COMDAT
 
-**Commit:** pending (2026-11-07)
+**Commit:** `00433d1a` (2026-11-07)
 
 `--lto=full` failed to link any program that calls libm above `-O 0`:
 `LLVM ERROR: Associative COMDAT symbol '_ZN13bucle_libm_rt…' does not exist`.
