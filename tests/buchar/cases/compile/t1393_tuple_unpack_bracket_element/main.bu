@@ -1,0 +1,74 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1393_tuple_unpack_bracket_element\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-39: a bracket literal standing as a tuple element where `:=` infers
+# is a list, as `let xs := [1, 2];` is (BUCHAR/1-10), so it is built and an
+# unpack reads it. An annotated tuple builds the array its type names. Before,
+# `let (u, k) := ([1, 2], 7);` read nothing or an address from `u`.
+
+def make_pair() -> tuple[array[int, 2], int]:
+    return ([3, 4], 9);
+::
+def make_names() -> tuple[array[string, 2], int]:
+    return (["p", "qq"], 8);
+::
+def first_plus(t: tuple[list[int], int]) -> int:
+    let (u, k) := t;
+    return u[0] + k;
+::
+def joined(n: int) -> string:
+    var acc := "";
+    for i in range(n):
+        let (parts, k) := (["x", str(i)], i);
+        acc = acc + parts[1];
+    ::
+    return acc;
+::
+
+# 1. A literal, with an int and a string element.
+let (u, k) := ([1, 2], 7);
+let z := u[1];
+print(u.len, u[0], z, k);                       # 2 1 2 7
+let (names, n_names) := (["abc", "defg"], 2);
+print(names[0], names[1], n_names);             # abc defg 2
+
+# 2. A bound tuple, inferred, reassigned and annotated.
+let bound := ([5, 6], 1);
+let (bu, bk) := bound;
+print(bu[0], bu[1], bk);                        # 5 6 1
+var words := (["x", "yy"], 2);
+words = (["r", "s", "t"], 3);
+let (wu, wk) := words;
+print(wu.len, wu[2], wk);                       # 3 t 3
+let fixed: tuple[array[string, 2], int] = (["m", "n"], 4);
+let (fu, fk) := fixed;
+print(fu[0], fu[1], fk);                        # m n 4
+
+# 3. A call result, a literal argument, and an unpack inside a loop.
+let (cu, ck) := make_pair();
+print(cu[0], cu[1], ck);                        # 3 4 9
+let (cs, cks) := make_names();
+print(cs[0], cs[1], cks);                       # p qq 8
+print(first_plus(([4, 5], 1)));                 # 5
+print(joined(3));                               # 012
+
+# 4. A nested tuple, and tuples inside an inferred list.
+let nested := (1, ([2, 3], "s"));
+let (n1, inner) := nested;
+let (iu, istr) := inner;
+print(n1, iu[1], istr);                         # 1 3 s
+let pairs := [(1, 2), (3, 4)];
+let (pa, pb) := pairs[1];
+print(pairs.len, pa, pb);                       # 2 3 4
+let tagged := [([1, 2], "p"), ([3], "q")];
+let (tl, tn) := tagged[1];
+print(tagged.len, tl.len, tl[0], tn);           # 2 1 3 q
+for pr in [(1, ["a"]), (2, ["b", "c"])]:
+    let (key, items) := pr;
+    print(key, items[items.len - 1]);           # 1 a, then 2 c
+::

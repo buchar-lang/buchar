@@ -1,0 +1,27 @@
+<repo>\tests\buchar\cases\compile\t1395_tuple_bracket_element_errors\main.bu:18:34: error[B0007]: a bracket literal cannot initialize 'int': '[...]' builds an array, dynarray, list, or set
+var bad: tuple[int, int] = ([1, 2], 3);         # an int is not built by '[...]'
+---------------------------------^
+<repo>\tests\buchar\cases\compile\t1395_tuple_bracket_element_errors\main.bu:19:19: error[B0008]: cannot infer the element type of an empty literal; annotate the declaration instead (for example 'var x: list[int] = [];')
+let (e1, e2) := ([], 1);                        # nothing to infer from
+------------------^
+<repo>\tests\buchar\cases\compile\t1395_tuple_bracket_element_errors\main.bu:20:25: error[B0008]: cannot infer a type for this literal: its elements nest to different depths, so no list holds them; a list element is either a value or a list, never both
+let (g1, g2) := ([1, [2]], 1);                  # mixed depth has no type
+------------------------^
+<repo>\tests\buchar\cases\compile\t1395_tuple_bracket_element_errors\main.bu:21:22: error[B0007]: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
+let (h1, h2) := [1, 2];                         # a list is not a tuple
+---------------------^
+<repo>\tests\buchar\cases\compile\t1395_tuple_bracket_element_errors\main.bu:23:13: error[B0007]: a bracket literal has no type here: '[...]' takes its type from the declaration, parameter or element it initializes
+x, y = [1, 2];
+------------^
+<repo>\tests\buchar\cases\compile\t1395_tuple_bracket_element_errors\main.bu:24:35: error[B0005]: array initializer has 3 element(s) but declared size is 2
+var r, w: array[int, 2] = [7, 8, 9], [10, 11];  # three elements for two
+----------------------------------^
+<repo>\tests\buchar\cases\compile\t1395_tuple_bracket_element_errors\main.bu:25:30: error[B0003]: set element initializer type does not match 'int'
+var s1, s2: set[int] = [1], ["a"];
+-----------------------------^
+<repo>\tests\buchar\cases\compile\t1395_tuple_bracket_element_errors\main.bu:26:34: error[B0008]: cannot infer a common element type for this literal; annotate the declaration instead
+let mixed := [([1], 2), (["a"], 3)];            # no common tuple type
+---------------------------------^
+<repo>\tests\buchar\cases\compile\t1395_tuple_bracket_element_errors\main.bu:15:12: error[B0002]: type mismatch: cannot initialize 'tuple[array[int, 2], int]' from 'tuple[list[int], int]'
+    return t;                                   # t holds a list, not an array
+-----------^

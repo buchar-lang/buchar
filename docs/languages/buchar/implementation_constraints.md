@@ -161,6 +161,16 @@ test, so it is either one element or the collection to convert. A member that
 takes an element and skips the claim passes the null type every compatibility
 test accepts, and lowering then copies in a buffer nothing wrote.
 
+**A tuple literal where `:=` infers is inferred element by element, and a
+grouped declaration claims what a single one claims** (`5-39`). A `:=`
+declaration, an unannotated declaring unpack and a tuple leaf of an inferred
+bracket literal go through `buchar_infer_tuple_literal_type`, which reads each
+bracket element as DG-1-10-B reads an initializer, a nested `list`. The tuple
+literal hook alone types a bracket element `error` and reports nothing. A
+grouped declaration claims through the tuple claim and
+`buchar_propagate_bracket_literal_expected_type`; claiming only `list`, it
+built a `dynarray` or a tuple's array element from nothing.
+
 **A diagnostic is ASCII, says what the program wrote, and describes this
 compiler** (`8-3`, DG-8-3-A). An error page quotes a message verbatim, so its
 words are documentation. A non-ASCII byte reaches the golden as mojibake;
