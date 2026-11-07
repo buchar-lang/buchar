@@ -348,12 +348,14 @@ static bool pascalli_resolve_types_process(
   }
   // rule: set_element_range_type
   if (nmatch(node, "SetElementRangeASTNode")) {
+      hook_pascalli_set_range_bounds(_s);
       ::bucle::sem::ops::impl_sem_resolve_set_element_range_type(_s, "LOW");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       return true;
   }
   // rule: set_literal_type
   if (nmatch(node, "SetLiteralASTNode")) {
+      hook_pascalli_set_literal_elements(_s);
       ::bucle::sem::ops::impl_sem_resolve_set_literal_type(_s, "ELEMENTS");
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
       return true;
@@ -456,6 +458,7 @@ static bool pascalli_resolve_types_process(
   }
   // rule: function_call_type
   if (nmatch(node, "FunctionCallASTNode")) {
+      hook_pascalli_char_literal_arguments(_s);
       ::bucle::sem::ops::impl_sem_set_type_from_callee_return_type(_s, "CALLEE");
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGUMENTS");
       hook_pascalli_proc_call_type(_s);
@@ -512,15 +515,25 @@ static bool pascalli_validate_contracts_process(
   if (nmatch(node, "FunctionCallASTNode")) {
       ::bucle::sem::ops::impl_sem_set_type_from_callee_return_type(_s, "CALLEE");
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGUMENTS");
+      hook_pascalli_char_literal_arguments(_s);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM", false, true);
       hook_validate_fixed_string_call(_s);
       hook_pascalli_proc_call_validate(_s);
   }
   // rule: validate_procedure_call
   if (nmatch(node, "ProcedureCallStatementASTNode")) {
+      hook_pascalli_char_literal_arguments(_s);
       ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM", false, true);
       ::bucle::sem::ops::impl_sem_validate_callee_is_procedure(_s, "CALLEE");
       hook_validate_fixed_string_call(_s);
+  }
+  // rule: validate_case_labels
+  if (nmatch(node, "CaseStatementASTNode")) {
+      hook_pascalli_validate_case_labels(_s);
+  }
+  // rule: validate_for_bounds
+  if (nmatch(node, "ForStatementASTNode")) {
+      hook_pascalli_validate_for_bounds(_s);
   }
   // rule: validate_assignment
   if (nmatch(node, "AssignmentStatementASTNode")) {

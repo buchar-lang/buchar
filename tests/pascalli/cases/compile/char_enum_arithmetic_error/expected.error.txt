@@ -1,0 +1,24 @@
+<repo>\tests\pascalli\cases\compile\char_enum_arithmetic_error\main.pas:21:10: error: operator '+' is not defined for 'char' and 'integer'
+  n := c + 1;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_arithmetic_error\main.pas:22:10: error: operator '-' is not defined for 'char' and 'char'
+  n := d - c;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_arithmetic_error\main.pas:23:10: error: operator '*' is not defined for 'char' and 'integer'
+  n := c * 2;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_arithmetic_error\main.pas:24:10: error: operator 'div' is not defined for 'char' and 'integer'
+  n := c div 2;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_arithmetic_error\main.pas:25:10: error: operator 'mod' is not defined for 'char' and 'integer'
+  n := c mod 3;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_arithmetic_error\main.pas:26:10: error: operator '+' is not defined for 'enum' and 'integer'
+  n := e + 1;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_arithmetic_error\main.pas:27:10: error: operator '+' is not defined for 'integer' and 'enum'
+  n := 1 + e;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_arithmetic_error\main.pas:28:10: error: operator '-' is not defined for 'enum' and 'enum'
+  n := e - e;
+---------^

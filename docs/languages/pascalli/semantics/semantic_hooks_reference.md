@@ -24,6 +24,11 @@ They are registered as semantic-state hooks for language key `pascalli`.
 | `hook_forward_decl_mark` | procedure/function declaration collection | Mark `forward` declarations and preserve the declaration used for later consistency checks. |
 | `hook_procedure_decl_type` | procedure declaration type resolution | Build and attach the semantic procedure type. |
 | `hook_function_decl_type` | function declaration type resolution | Build and attach the semantic function type and return type. |
+| `hook_pascalli_char_literal_arguments` | function call typing; call validation | Type a one-character literal `char` where a char value parameter or `Ord`, `Succ` or `Pred` takes it. |
+| `hook_pascalli_set_range_bounds` | set range typing | Type one-character bounds `char`; require two ordinal bounds of one type. |
+| `hook_pascalli_set_literal_elements` | set constructor typing | Type one-character elements `char`; require every element to be an ordinal of the first element's type. |
+| `hook_pascalli_validate_case_labels` | case statement validation | Require an ordinal selector and labels of its type. |
+| `hook_pascalli_validate_for_bounds` | `for` statement validation | Require an ordinal control variable and bounds of its type. |
 
 ## `hook_resolve_set_type_for_decl`
 
@@ -48,13 +53,19 @@ set-specific. A failed lookup produces a source-located diagnostic instead of
 leaving an error-typed expression for lowering. The unary hook applies the same
 rule to prefix operators.
 
+A one-character literal compared with a `char`, or tested with `in`, is typed
+`char` first. `in` requires an element of the set's base, and `+`, `-` and `*`
+two sets of one base. `+`, `-`, `*`, `div` and `mod` refuse a `char` or an
+enumeration operand, which the ordinal typing rows would otherwise admit.
+
 ## `hook_validate_assignment`
 
 This hook resolves a function-name target to its declared return type, handles
 named routine values, and accepts PASCALLI's structural, string-family,
 integer-family, integer-to-real, and nil-to-pointer assignments. Other pairs
 receive a source-located type-mismatch diagnostic. Fixed-string literal capacity
-validation remains part of this hook.
+validation remains part of this hook. A one-character literal assigned to a
+`char` is typed `char`, and a set assigns only to a set of a compatible base.
 
 ## Package Note
 

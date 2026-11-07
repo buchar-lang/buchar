@@ -1522,6 +1522,12 @@
           },
           "steps": [
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_set_range_bounds"
+              }
+            },
+            {
               "op": "resolve_set_element_range_type",
               "args": {
                 "lowField": "LOW"
@@ -1555,6 +1561,12 @@
             ]
           },
           "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_set_literal_elements"
+              }
+            },
             {
               "op": "resolve_set_literal_type",
               "args": {
@@ -2254,6 +2266,12 @@
           },
           "steps": [
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_char_literal_arguments"
+              }
+            },
+            {
               "op": "set_type_from_callee_return_type",
               "args": {
                 "calleeField": "CALLEE"
@@ -2404,6 +2422,12 @@
               }
             },
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_char_literal_arguments"
+              }
+            },
+            {
               "op": "validate_call_arguments",
               "args": {
                 "calleeField": "CALLEE",
@@ -2440,6 +2464,12 @@
           },
           "steps": [
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_char_literal_arguments"
+              }
+            },
+            {
               "op": "validate_call_arguments",
               "args": {
                 "calleeField": "CALLEE",
@@ -2457,6 +2487,50 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_validate_fixed_string_call"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "validate_case_labels",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "CaseStatementASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_validate_case_labels"
+              }
+            }
+          ],
+          "control": "continue"
+        },
+        {
+          "name": "validate_for_bounds",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ForStatementASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_validate_for_bounds"
               }
             }
           ],

@@ -176,3 +176,50 @@ the end of its line and consumes the newline, so discarding again would lose
 the next line. `Read(s)` consuming that newline differs from Pascal, where the
 next `Read(s)` would find an empty line. It was left as it was: aligning it
 changes what any program reading a string with `Read` sees.
+
+## A one-character literal - DG-CHAR-LITERAL-A
+
+A one-character quoted literal is the `char` it spells wherever a `char` or an
+ordinal is expected, and a `string` everywhere else. The positions are an
+assignment to a char - a variable, `s[i]`, an element, a field, a char
+function's result - a char value or `const` parameter, a comparison with a
+char, `in`, the argument of `Ord`, `Succ` and `Pred`, a case label, a `for`
+bound and a set element. The literal is retyped, not converted, as BUCHAR's is
+(DG-1-38-A): lowering already reads a string literal typed `char` as its byte,
+so the rule is PASCALLI semantics alone. A longer or empty literal keeps its
+string type, so the position that expected a char reports the mismatch.
+
+Pascal's own rule, that every one-character literal is a `char` (ISO 7185
+6.1.7) and Turbo Pascal and FPC's implicit `char`-to-`string` conversion, was
+rejected. It needs that conversion at every string position: assignment,
+arguments, `=`, the string built-ins, `string[N]`, constants, fields and
+elements. There are more of those than char positions, and one that is
+forgotten fails as wrong output or an IR failure, where a forgotten char
+position fails as a located refusal. So `s := c` is still refused, and a named
+constant `Q = 'q'` is still a string.
+
+## Arithmetic on chars and enumerations - DG-CHAR-LITERAL-B
+
+`+`, `-`, `*`, `div` and `mod` refuse a `char` or an enumeration operand, as
+Pascal does; `Ord`, `Chr`, `Succ` and `Pred` are the conversions. `char +
+char` and `char + string` still concatenate (*String `+`*). The shared
+`ordinal` typing rows admit both kinds because byte, word and subrange
+arithmetic need the same rows, so the refusal is made in PASCALLI's operator
+hook rather than by removing a row. Keeping char arithmetic as an extension was
+rejected, and so was refusing it for `char` alone: an enumeration reached
+integer arithmetic through the same rows, and leaving it would have half-applied
+the rule.
+
+## Ordinal positions - DG-CHAR-LITERAL-C
+
+A case selector and a `for` control variable are ordinals, and every case
+label, every `for` bound and every element of one set constructor has their
+type; `in` takes an element of the set's base, a set assigns to a set of a
+compatible base, and `+`, `-` and `*` combine sets of one base. Every integer
+kind and subrange are one family; a `char`, a `boolean` and an enumeration
+match only themselves. `Ord`, `Succ` and `Pred` take an ordinal and `Chr` an
+integer. Nothing was checked before: `case c of 1:` never matched,
+`set of char := [1, 2]` compiled, and a string label, bound or element reached
+lowering as its address, which printed a pointer or failed IR verification.
+Fixing the char literal alone in those positions was rejected, because the
+integer label under a char selector is the same defect.
