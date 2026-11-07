@@ -3,7 +3,7 @@
 
 # PASCALLI/CHAR-LITERAL - a one-character literal is a `char` where one is expected, and ordinal positions are checked
 
-**Commit:** `pending` (2026-11-07)
+**Commit:** `6af0234e` (2026-11-07)
 
 Every quoted literal was typed `string`. The entry named two consequences,
 `c := 'q'` refused and char arithmetic accepted. Probing showed the literal
