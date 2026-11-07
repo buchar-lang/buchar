@@ -1,0 +1,57 @@
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:41:20: error: set element of type 'integer' does not match first element of type 'char'
+  letters := ['a', 1];
+-------------------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:42:15: error: a set element must be an ordinal value, not 'string'
+  letters := ['ab'];
+--------------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:43:20: error: set range bound of type 'integer' does not match low bound of type 'char'
+  letters := ['a'..1];
+-------------------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:45:22: error: operator '+' is not defined for 'set of char' and 'set of integer'
+  letters := letters + [1];
+---------------------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:46:13: error: operator 'in' is not defined for 'char' and 'set of integer'
+  writeln(c in [1, 2], e in letters)
+------------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:46:26: error: operator 'in' is not defined for 'enum' and 'set of char'
+  writeln(c in [1, 2], e in letters)
+-------------------------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:26:5: error: case label of type 'integer' does not match selector of type 'char'
+    1: writeln(1);
+----^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:27:5: error: case label of type 'string' does not match selector of type 'char'
+    'ab': writeln(2);
+----^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:30:5: error: case label of type 'char' does not match selector of type 'integer'
+    'b': writeln(3);
+----^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:31:5: error: case label of type 'real' does not match selector of type 'integer'
+    2.5: writeln(4);
+----^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:33:8: error: case selector must be an ordinal value, not 'string'
+  case s of
+-------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:36:12: error: for-loop bound of type 'integer' does not match control variable of type 'char'
+  for c := 1 to 3 do writeln(c);
+-----------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:36:17: error: for-loop bound of type 'integer' does not match control variable of type 'char'
+  for c := 1 to 3 do writeln(c);
+----------------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:37:12: error: for-loop bound of type 'char' does not match control variable of type 'integer'
+  for n := 'a' to 'c' do writeln(n);
+-----------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:37:19: error: for-loop bound of type 'char' does not match control variable of type 'integer'
+  for n := 'a' to 'c' do writeln(n);
+------------------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:38:17: error: for-loop bound of type 'real' does not match control variable of type 'integer'
+  for n := 1 to 2.5 do writeln(n);
+----------------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:39:7: error: for-loop control variable must be an ordinal variable, not 'real'
+  for r := 1 to 3 do writeln(r);
+------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:40:14: error: type mismatch: cannot assign 'set of integer' to 'set of char'
+  letters := [1, 2];
+-------------^
+<repo>\tests\pascalli\cases\compile\ordinal_position_type_error\main.pas:44:13: error: type mismatch: cannot assign 'set of char' to 'set of enum'
+  colors := letters;
+------------^

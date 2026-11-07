@@ -16,8 +16,8 @@ are distilled from semantic, lowering, LLVM, and executable harness cases.
   `else`, and it may be omitted before a closing `end`.
 - Blocks use `begin ... end`; whitespace and newlines are not significant.
 - Assignment is `:=`; equality is `=`; inequality is `<>`.
-- Strings/chars use quoted literals; both `'text'` and `"text"` occur in
-  accepted programs.
+- Literals are quoted, `'text'` or `"text"`; `'q'` is a `char` where a char
+  or ordinal is expected. Chars take no arithmetic: use `Ord`, `Chr`.
 - Array, subrange, and string operations use Pascal-style one-based positions
   where shown; declared array bounds are preserved, and every index is checked
   against them.

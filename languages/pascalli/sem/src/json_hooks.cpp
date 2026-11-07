@@ -25,6 +25,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstdint>
+#include <initializer_list>
 #include <limits>
 #include <string>
 #include <unordered_set>
@@ -406,6 +407,52 @@ static bool is_integer_storage_type(const ::bucle::sem::Type* type) {
   }
 }
 
+// PASCALLI/CHAR-LITERAL: the kinds a case label, a `for` control variable, a
+// set element and the argument of Ord, Succ and Pred may have.
+static bool is_ordinal_type(const ::bucle::sem::Type* type) {
+  if (!type) return false;
+  using TK = ::bucle::sem::TypeKind;
+  return is_integer_storage_type(type) || type->kind == TK::Char ||
+         type->kind == TK::Boolean || type->kind == TK::Enum;
+}
+
+// PASCALLI/CHAR-LITERAL (DG-CHAR-LITERAL-C): two ordinals that may meet where
+// one is expected - a case label and its selector, a `for` bound and its
+// control variable, two elements of one set. Every integer kind and subrange
+// meet each other; a char, a boolean and an enumeration meet only their own
+// type. An error on either side has already been reported.
+static bool ordinals_compatible(const ::bucle::sem::Type* expected,
+                                const ::bucle::sem::Type* actual) {
+  if (!expected || !actual) return true;
+  using TK = ::bucle::sem::TypeKind;
+  if (expected->kind == TK::Error || actual->kind == TK::Error) return true;
+  if (!is_ordinal_type(expected) || !is_ordinal_type(actual)) return false;
+  if (is_integer_storage_type(expected) && is_integer_storage_type(actual))
+    return true;
+  if (expected->kind == TK::Enum || actual->kind == TK::Enum)
+    return ::bucle::sem::helpers::areTypesStructurallyEquivalent(expected,
+                                                                 actual);
+  return expected->kind == actual->kind;
+}
+
+// PASCALLI/CHAR-LITERAL (DG-CHAR-LITERAL-A): a one-character string literal is
+// the `char` it spells wherever a `char` or an ordinal is expected, and a string
+// everywhere else. It is retyped rather than converted, as BUCHAR's is: lowering
+// reads the resolved type and emits the byte. A longer or empty literal keeps
+// its string type, so the position that expected a char reports it.
+static bool retype_char_literal(::bucle::sem::Context& sem,
+                                const ::bucle::ast::BaseASTNode* node) {
+  if (!node) return false;
+  std::string nodeType;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node->nodeTypeId(), nodeType);
+  if (nodeType.find("StringASTNode") == std::string::npos) return false;
+  std::string text;
+  node->getFieldStr("text", text);
+  if (text.size() != 1) return false;
+  sem.resolvedType[node] = ::bucle::sem::helpers::ensureBuiltinType(sem, "char");
+  return true;
+}
+
 static const ::bucle::sem::Type* assignment_type(
     const ::bucle::sem::Context& sem,
     const ::bucle::ast::BaseASTNode* node,
@@ -451,7 +498,10 @@ static bool assignment_compatible(const ::bucle::sem::Type* destination,
   if (destination->kind == TK::Error || source->kind == TK::Error) return true;
   if (::bucle::sem::helpers::areTypesStructurallyEquivalent(destination, source))
     return true;
-  if (destination->kind == TK::Set && source->kind == TK::Set) return true;
+  // PASCALLI/CHAR-LITERAL: a set assigns to a set of a compatible base, so a
+  // `set of char` no longer takes `[1, 2]` or a `set of Color`.
+  if (destination->kind == TK::Set && source->kind == TK::Set)
+    return ordinals_compatible(destination->elementType, source->elementType);
   if (::bucle::sem::helpers::isStringLike(destination) &&
       ::bucle::sem::helpers::isStringLike(source))
     return true;
@@ -469,6 +519,13 @@ static std::string type_name(const ::bucle::sem::Type* type) {
   if (!type) return "<unknown>";
   if (!type->name.empty()) return type->name;
   return "<unnamed>";
+}
+
+// Every set type is named `set`, so a diagnostic about sets names the base.
+static std::string describe_type(const ::bucle::sem::Type* type) {
+  if (type && type->kind == ::bucle::sem::TypeKind::Set)
+    return "set of " + type_name(type->elementType);
+  return type_name(type);
 }
 
 // A reference Read can store through: a mutable variable or parameter, an
@@ -639,14 +696,66 @@ void hook_resolve_fixed_string_type(::bucle::sem::SemOpState& _s) {
 }
 
 void hook_resolve_binary_operator_type(::bucle::sem::SemOpState& _s) {
-  if (!_s.currentNode || try_set_operator_typing_impl(*_s.currentNode, _s.sem))
-    return;
+  if (!_s.currentNode) return;
+  using TK = ::bucle::sem::TypeKind;
   const ::bucle::ast::BaseASTNode* lhs = nullptr;
   const ::bucle::ast::BaseASTNode* rhs = nullptr;
   _s.currentNode->getField("LHS", lhs);
   _s.currentNode->getField("RHS", rhs);
+  std::string spelled;
+  _s.currentNode->getFieldStr("oper", spelled);
+  const std::string oper = ::bucle::sem::canonicalize_name(spelled, false);
+  const auto refuse = [&](const ::bucle::sem::Type* l,
+                          const ::bucle::sem::Type* r) {
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, _s.currentNode,
+        "operator '" + spelled + "' is not defined for '" + describe_type(l) +
+            "' and '" + describe_type(r) + "'");
+    _s.sem.resolvedType[_s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
+  };
+
+  // PASCALLI/CHAR-LITERAL (DG-CHAR-LITERAL-A): a one-character literal compared
+  // with a char is a char, and so is the element `in` tests.
+  const bool relational = oper == "=" || oper == "<>" || oper == "<" ||
+                          oper == "<=" || oper == ">" || oper == ">=";
+  const auto is_char = [](const ::bucle::sem::Type* t) {
+    return t && t->kind == TK::Char;
+  };
+  if (relational && is_char(resolved_type(_s.sem, lhs)))
+    retype_char_literal(_s.sem, rhs);
+  if (relational && is_char(resolved_type(_s.sem, rhs)))
+    retype_char_literal(_s.sem, lhs);
+  if (oper == "in") retype_char_literal(_s.sem, lhs);
+
+  if (try_set_operator_typing_impl(*_s.currentNode, _s.sem)) {
+    // PASCALLI/CHAR-LITERAL (DG-CHAR-LITERAL-C): the element `in` tests is of
+    // the set's base, and `+`, `-` and `*` combine sets of one base.
+    const auto* l = resolved_type(_s.sem, lhs);
+    const auto* r = resolved_type(_s.sem, rhs);
+    if (!r || r->kind != TK::Set) return;
+    if (oper == "in" ? !ordinals_compatible(r->elementType, l)
+                     : (l && l->kind == TK::Set &&
+                        !ordinals_compatible(l->elementType, r->elementType)))
+      refuse(l, r);
+    return;
+  }
   const auto* lhsType = resolved_type(_s.sem, lhs);
   const auto* rhsType = resolved_type(_s.sem, rhs);
+  // PASCALLI/CHAR-LITERAL (DG-CHAR-LITERAL-B): a char and an enumeration value
+  // are no numbers. The ordinal typing rows admit both, because byte, word and
+  // subrange arithmetic need those rows, so Pascal's refusal is made here;
+  // `Ord` and `Chr` are the conversions. `char + char` and `char + string`
+  // concatenate, and were typed above.
+  const auto is_char_or_enum = [](const ::bucle::sem::Type* t) {
+    return t && (t->kind == TK::Char || t->kind == TK::Enum);
+  };
+  if ((oper == "+" || oper == "-" || oper == "*" || oper == "div" ||
+       oper == "mod") &&
+      (is_char_or_enum(lhsType) || is_char_or_enum(rhsType))) {
+    refuse(lhsType, rhsType);
+    return;
+  }
   ::bucle::sem::ops::impl_sem_apply_binary_operator_typing(
       _s, "oper", "LHS", "RHS", "binaryOperatorTyping");
   const auto* resultType = resolved_type(_s.sem, _s.currentNode);
@@ -655,12 +764,7 @@ void hook_resolve_binary_operator_type(::bucle::sem::SemOpState& _s) {
       lhsType->kind == ::bucle::sem::TypeKind::Error ||
       rhsType->kind == ::bucle::sem::TypeKind::Error)
     return;
-  std::string oper;
-  _s.currentNode->getFieldStr("oper", oper);
-  ::bucle::sem::helpers::addDiagnostic(
-      _s.sem, _s.currentNode,
-      "operator '" + oper + "' is not defined for '" + type_name(lhsType) +
-          "' and '" + type_name(rhsType) + "'");
+  refuse(lhsType, rhsType);
 }
 
 void hook_resolve_unary_operator_type(::bucle::sem::SemOpState& _s) {
@@ -689,6 +793,10 @@ void hook_validate_assignment(::bucle::sem::SemOpState& _s) {
   _s.currentNode->getField("LHS", lhs);
   _s.currentNode->getField("RHS", rhs);
   const auto* destination = assignment_type(_s.sem, lhs, true);
+  // PASCALLI/CHAR-LITERAL: `c := 'q'`, `s[1] := 'x'` and `F := 'z'` of a
+  // char function store the byte.
+  if (destination && destination->kind == ::bucle::sem::TypeKind::Char)
+    retype_char_literal(_s.sem, rhs);
   const auto* source = assignment_type(_s.sem, rhs, false, destination);
   if (!destination || !source ||
       destination->kind == ::bucle::sem::TypeKind::Error ||
@@ -718,8 +826,9 @@ void hook_validate_assignment(::bucle::sem::SemOpState& _s) {
     return;
   }
   if (!assignment_compatible(destination, source)) {
-    std::string message = "type mismatch: cannot assign '" + type_name(source) +
-                          "' to '" + type_name(destination) + "'";
+    std::string message = "type mismatch: cannot assign '" +
+                          describe_type(source) + "' to '" +
+                          describe_type(destination) + "'";
     if (is_integer_storage_type(destination) &&
         source->kind == ::bucle::sem::TypeKind::Real)
       message += " without explicit conversion";
@@ -771,6 +880,37 @@ void hook_validate_fixed_string_call(::bucle::sem::SemOpState& _s) {
               _s.sem, arg,
               name + " cannot read a value of type '" + type_name(type) + "'");
       }
+      return;
+    }
+    // PASCALLI/CHAR-LITERAL: Ord, Succ and Pred take one ordinal, and Chr one
+    // integer. A string reached lowering as its pointer, so `Ord('ab')` failed
+    // IR verification, a string's address was printed as its ordinal, and
+    // `Chr('a')` was a byte of that address (SG1).
+    if (builtin == Bk::Ord || builtin == Bk::Succ || builtin == Bk::Pred ||
+        builtin == Bk::Chr) {
+      const bool chr = builtin == Bk::Chr;
+      const std::string name = chr                   ? "Chr"
+                               : builtin == Bk::Ord  ? "Ord"
+                               : builtin == Bk::Succ ? "Succ"
+                                                     : "Pred";
+      if (args.size() != 1) {
+        ::bucle::sem::helpers::addDiagnostic(
+            _s.sem, _s.currentNode, name + " expects 1 argument(s)");
+        return;
+      }
+      const auto* type = resolved_type(_s.sem, args[0]);
+      if (!type || type->kind == ::bucle::sem::TypeKind::Error ||
+          (chr ? is_integer_storage_type(type) : is_ordinal_type(type)))
+        return;
+      ::bucle::sem::helpers::addDiagnostic(
+          _s.sem, args[0],
+          name + (chr ? " requires an integer argument, not '"
+                      : " requires an ordinal argument, not '") +
+              describe_type(type) + "'");
+      // Succ and Pred are typed as their argument, so the refused call would
+      // be reported again wherever its string result is used.
+      _s.sem.resolvedType[_s.currentNode] =
+          ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
       return;
     }
     if (builtin != Bk::Length && builtin != Bk::Concat && builtin != Bk::Copy &&
@@ -835,6 +975,188 @@ void hook_validate_fixed_string_call(::bucle::sem::SemOpState& _s) {
       routine->kind == ::bucle::sem::TypeKind::Function ? 1U : 0U;
   for (std::size_t i = 0; i < args.size() && offset + i < routine->params.size(); ++i)
     validate_fixed_literal(_s, routine->params[offset + i], args[i]);
+}
+
+// PASCALLI/CHAR-LITERAL (DG-CHAR-LITERAL-A): a one-character literal passed to
+// a char value parameter, or to Ord, Succ and Pred, is a char. Run in
+// resolve_types, so `Succ('a')` takes its char result type from the argument,
+// and again in validate_contracts, where every routine's signature is built.
+void hook_pascalli_char_literal_arguments(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  const ::bucle::ast::BaseASTNode* argsHead = nullptr;
+  _s.currentNode->getField("ARGUMENTS", argsHead);
+  const auto args = sequence_items(argsHead);
+
+  auto builtinIt = _s.sem.resolvedCall.find(_s.currentNode);
+  if (builtinIt != _s.sem.resolvedCall.end()) {
+    using Bk = ::bucle::sem::BuiltinKind;
+    const Bk builtin = builtinIt->second.builtin;
+    if ((builtin == Bk::Ord || builtin == Bk::Succ || builtin == Bk::Pred) &&
+        args.size() == 1)
+      retype_char_literal(_s.sem, args[0]);
+    return;
+  }
+
+  const ::bucle::ast::BaseASTNode* callee = nullptr;
+  _s.currentNode->getField("CALLEE", callee);
+  auto symbolIt = _s.sem.resolvedSymbol.find(callee);
+  if (symbolIt == _s.sem.resolvedSymbol.end() || !symbolIt->second) return;
+  const auto* routine = symbolIt->second->declaredType;
+  using TK = ::bucle::sem::TypeKind;
+  if (!routine || (routine->kind != TK::Function && routine->kind != TK::Procedure))
+    return;
+  // A `var` or `out` parameter takes a variable, never a literal; the call
+  // check reports that.
+  using PM = ::bucle::sem::ParamMode;
+  const std::size_t offset = routine->kind == TK::Function ? 1U : 0U;
+  for (std::size_t i = 0;
+       i < args.size() && i < routine->paramModes.size() &&
+       offset + i < routine->params.size();
+       ++i) {
+    const auto* param = routine->params[offset + i];
+    const PM mode = routine->paramModes[i];
+    if (param && param->kind == TK::Char && mode != PM::Reference &&
+        mode != PM::Out)
+      retype_char_literal(_s.sem, args[i]);
+  }
+}
+
+// PASCALLI/CHAR-LITERAL (DG-CHAR-LITERAL-C): the bounds of `lo..hi` in a set
+// constructor are two ordinals of one type. Runs before the range takes its
+// low bound's type. A bound that fails is typed `error`, so the set it builds
+// reports nothing further.
+void hook_pascalli_set_range_bounds(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  const ::bucle::ast::BaseASTNode* low = nullptr;
+  const ::bucle::ast::BaseASTNode* high = nullptr;
+  _s.currentNode->getField("LOW", low);
+  _s.currentNode->getField("HIGH", high);
+  retype_char_literal(_s.sem, low);
+  retype_char_literal(_s.sem, high);
+  const auto* error = ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
+  for (const auto* bound : {low, high}) {
+    const auto* type = resolved_type(_s.sem, bound);
+    if (!bound || !type || type->kind == ::bucle::sem::TypeKind::Error ||
+        is_ordinal_type(type))
+      continue;
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, bound,
+        "a set element must be an ordinal value, not '" +
+            describe_type(type) + "'");
+    _s.sem.resolvedType[bound] = error;
+  }
+  const auto* lowType = resolved_type(_s.sem, low);
+  const auto* highType = resolved_type(_s.sem, high);
+  if (!ordinals_compatible(lowType, highType)) {
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, high,
+        "set range bound of type '" + describe_type(highType) +
+            "' does not match low bound of type '" + describe_type(lowType) +
+            "'");
+    _s.sem.resolvedType[high] = error;
+  }
+}
+
+// PASCALLI/CHAR-LITERAL (DG-CHAR-LITERAL-C): every element of a set
+// constructor is an ordinal of the first element's type, which is the base the
+// set takes. Before, the first element alone was read, so `['a', 1]` built a
+// set and `['a']` built a set of string that lowering could not fill.
+void hook_pascalli_set_literal_elements(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  const ::bucle::ast::BaseASTNode* elementsHead = nullptr;
+  _s.currentNode->getField("ELEMENTS", elementsHead);
+  const auto* error = ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
+  const ::bucle::sem::Type* base = nullptr;
+  for (const auto* element : sequence_items(elementsHead)) {
+    retype_char_literal(_s.sem, element);
+    const auto* type = resolved_type(_s.sem, element);
+    if (!type || type->kind == ::bucle::sem::TypeKind::Error) continue;
+    if (!is_ordinal_type(type)) {
+      ::bucle::sem::helpers::addDiagnostic(
+          _s.sem, element,
+          "a set element must be an ordinal value, not '" +
+              describe_type(type) + "'");
+      _s.sem.resolvedType[element] = error;
+      continue;
+    }
+    if (!base) {
+      base = type;
+      continue;
+    }
+    if (ordinals_compatible(base, type)) continue;
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, element,
+        "set element of type '" + describe_type(type) +
+            "' does not match first element of type '" + describe_type(base) +
+            "'");
+    _s.sem.resolvedType[element] = error;
+  }
+}
+
+// PASCALLI/CHAR-LITERAL (DG-CHAR-LITERAL-C): a case selector is an ordinal and
+// each label is of its type. Before, nothing was checked: `case c of 1:`
+// compiled and never matched, and a string label failed IR verification.
+void hook_pascalli_validate_case_labels(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  const ::bucle::ast::BaseASTNode* selector = nullptr;
+  const ::bucle::ast::BaseASTNode* itemsHead = nullptr;
+  _s.currentNode->getField("VALUE", selector);
+  _s.currentNode->getField("CASE_ITEMS", itemsHead);
+  const auto* selectorType = resolved_type(_s.sem, selector);
+  if (!selectorType || selectorType->kind == ::bucle::sem::TypeKind::Error)
+    return;
+  if (!is_ordinal_type(selectorType)) {
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, selector,
+        "case selector must be an ordinal value, not '" +
+            describe_type(selectorType) + "'");
+    return;
+  }
+  for (const auto* item : sequence_items(itemsHead)) {
+    const ::bucle::ast::BaseASTNode* labelsHead = nullptr;
+    item->getField("SELECTORS", labelsHead);
+    for (const auto* label : sequence_items(labelsHead)) {
+      retype_char_literal(_s.sem, label);
+      const auto* labelType = resolved_type(_s.sem, label);
+      if (ordinals_compatible(selectorType, labelType)) continue;
+      ::bucle::sem::helpers::addDiagnostic(
+          _s.sem, label,
+          "case label of type '" + describe_type(labelType) +
+              "' does not match selector of type '" +
+              describe_type(selectorType) + "'");
+    }
+  }
+}
+
+// PASCALLI/CHAR-LITERAL (DG-CHAR-LITERAL-C): a `for` control variable is an
+// ordinal and both bounds are of its type. Before, `for c := 'a' to 'c'`
+// stored a string's address into the char and counted from there.
+void hook_pascalli_validate_for_bounds(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  const ::bucle::ast::BaseASTNode* variable = nullptr;
+  _s.currentNode->getField("VARIABLE", variable);
+  const auto* variableType = resolved_type(_s.sem, variable);
+  if (!variableType || variableType->kind == ::bucle::sem::TypeKind::Error)
+    return;
+  if (!is_ordinal_type(variableType)) {
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, variable,
+        "for-loop control variable must be an ordinal variable, not '" +
+            describe_type(variableType) + "'");
+    return;
+  }
+  for (const char* field : {"INITIALIZATION", "CONDITION"}) {
+    const ::bucle::ast::BaseASTNode* bound = nullptr;
+    _s.currentNode->getField(field, bound);
+    retype_char_literal(_s.sem, bound);
+    const auto* boundType = resolved_type(_s.sem, bound);
+    if (!bound || ordinals_compatible(variableType, boundType)) continue;
+    ::bucle::sem::helpers::addDiagnostic(
+        _s.sem, bound,
+        "for-loop bound of type '" + describe_type(boundType) +
+            "' does not match control variable of type '" +
+            describe_type(variableType) + "'");
+  }
 }
 
 void hook_forward_decl_mark(::bucle::sem::SemOpState& _s) {
@@ -1075,6 +1397,23 @@ void registerPascalliSemExtensions() {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_pascalli_proc_call_validate",
         &::bucle::langs::pascalli::sem::hook_pascalli_proc_call_validate);
+    // PASCALLI/CHAR-LITERAL - a one-character literal is a char where one is
+    // expected, and ordinal positions are checked against their type
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_char_literal_arguments",
+        &::bucle::langs::pascalli::sem::hook_pascalli_char_literal_arguments);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_set_range_bounds",
+        &::bucle::langs::pascalli::sem::hook_pascalli_set_range_bounds);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_set_literal_elements",
+        &::bucle::langs::pascalli::sem::hook_pascalli_set_literal_elements);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_validate_case_labels",
+        &::bucle::langs::pascalli::sem::hook_pascalli_validate_case_labels);
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_validate_for_bounds",
+        &::bucle::langs::pascalli::sem::hook_pascalli_validate_for_bounds);
 
 }
 

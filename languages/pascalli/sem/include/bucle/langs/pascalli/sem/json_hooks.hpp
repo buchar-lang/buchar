@@ -50,7 +50,8 @@ void hook_resolve_fixed_string_type(::bucle::sem::SemOpState& _s);
 // Resolves binary operator type: checks set-specific operators first (in, +, *, -
 // on set operands) and the string ones (=, <> and + on string, string[N] and
 // char operands), and falls back to the general binaryOperatorTyping table when
-// neither matches.
+// neither matches. Refuses arithmetic on a char or an enumeration value, and
+// a set operand whose base does not match the other side.
 void hook_resolve_binary_operator_type(::bucle::sem::SemOpState& _s);
 
 // Resolves unary operator type and diagnoses an unsupported operand before
@@ -91,6 +92,18 @@ void hook_function_decl_type(::bucle::sem::SemOpState& _s);
 void hook_pascalli_declare_proc_names(::bucle::sem::SemOpState& _s);
 void hook_pascalli_proc_call_type(::bucle::sem::SemOpState& _s);
 void hook_pascalli_proc_call_validate(::bucle::sem::SemOpState& _s);
+
+// PASCALLI/CHAR-LITERAL - a one-character string literal is a `char` wherever
+// a char or an ordinal is expected, and every ordinal position is checked
+// against its type. The literal is retyped, not converted; lowering reads the
+// resolved type and emits the byte. Assignment, comparison and `in` retype in
+// the hooks above; these cover a call's arguments, a set constructor's
+// elements and ranges, case labels and `for` bounds.
+void hook_pascalli_char_literal_arguments(::bucle::sem::SemOpState& _s);
+void hook_pascalli_set_range_bounds(::bucle::sem::SemOpState& _s);
+void hook_pascalli_set_literal_elements(::bucle::sem::SemOpState& _s);
+void hook_pascalli_validate_case_labels(::bucle::sem::SemOpState& _s);
+void hook_pascalli_validate_for_bounds(::bucle::sem::SemOpState& _s);
 
 } // namespace bucle::langs::pascalli::sem
 
