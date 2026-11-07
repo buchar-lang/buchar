@@ -376,6 +376,11 @@ static const ::bucle::sem::Type* buchar_infer_array_literal_type(
     ::bucle::sem::SemOpState& s,
     const ::bucle::ast::BaseASTNode* valueNode,
     bool inForRange = false);
+// BUCHAR/5-39: the same inference for a tuple literal standing where `:=`
+// infers, element by element. Null when an element could not be inferred.
+static const ::bucle::sem::Type* buchar_infer_tuple_literal_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* valueNode);
 
 // BUCHAR/1-40: the representable range of a narrow integer type; false for a
 // 64-bit or non-integer one.
@@ -542,6 +547,10 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
             // The helper stamps every level, so the lookup below then finds it.
             if (fwd_nmatch(*valueNode, "ArrayLiteralASTNode"))
                 buchar_infer_array_literal_type(s, valueNode);
+            // BUCHAR/5-39: a tuple literal is read the same way, element by
+            // element, so `let t := ([1, 2], 7);` holds a `list[int]`.
+            else if (fwd_nmatch(*valueNode, "TupleLiteralASTNode"))
+                buchar_infer_tuple_literal_type(s, valueNode);
             auto vit = s.sem.resolvedType.find(valueNode);
             if (vit != s.sem.resolvedType.end()) t = vit->second;
         }
@@ -4074,6 +4083,10 @@ static bool buchar_propagate_tuple_literal_expected_type(
                    && fwd_nmatch(*elem, "TupleLiteralASTNode")) {
             // Nested tuple literal: recurse so inner bare aggregates type too.
             buchar_propagate_tuple_literal_expected_type(s, expectedElem, elem);
+        } else if (buchar_reject_unclaimed_array_literal(s, expectedElem, elem)) {
+            // BUCHAR/5-39: a bracket literal filling an element no bracket
+            // literal builds - `tuple[int, int] = ([1, 2], 3)` - has no type, so
+            // the compatibility test below accepted it and stored an address.
         } else {
             // Scalar / record / variable element: ordinary compatibility check
             // positioned at the element (mirrors the generic decl check, which
@@ -4901,7 +4914,13 @@ void hook_buchar_resolve_grouped_value_types(::bucle::sem::SemOpState& s) {
         }
         // BUCHAR/LISTLITERALINIT: a bracket-literal initializer against a declared
         // list[T] element of the group is validated (and owned) by the list helper.
-        if (buchar_propagate_list_literal_expected_type(s, declaredType, valueNode))
+        // BUCHAR/5-39: every literal a single declaration claims is claimed here
+        // too. Only `list` was, so a tuple literal's array element and a
+        // `dynarray` initializer were built from nothing, an `array` one was
+        // never counted, and a `set` one was refused.
+        if (buchar_propagate_tuple_literal_expected_type(s, declaredType, valueNode))
+            continue;
+        if (buchar_propagate_bracket_literal_expected_type(s, declaredType, valueNode))
             continue;
         // BUCHAR/1-10: …and against any other declared type it is an error.
         if (buchar_reject_unclaimed_array_literal(s, declaredType, valueNode))
@@ -4956,8 +4975,26 @@ void hook_buchar_resolve_tuple_unpack_types(::bucle::sem::SemOpState& s) {
     const ::bucle::ast::BaseASTNode* valueNode = nullptr;
     s.currentNode->getField("VALUE", valueNode);
     if (!valueNode) return;
+    // BUCHAR/5-39: an unannotated declaring unpack is a `:=`, so a tuple
+    // literal's bracket elements are inferred as a declaration infers them.
+    // Untyped, `let (u, k) := ([1, 2], 7);` gave `u` the type `error` and
+    // every read of it printed nothing or an address.
+    {
+        std::string declMode;
+        s.currentNode->getFieldStr("declare", declMode);
+        const ::bucle::ast::BaseASTNode* annotation = nullptr;
+        s.currentNode->getField("TYPE", annotation);
+        if (declMode == "true" && !annotation
+            && fwd_nmatch(*valueNode, "TupleLiteralASTNode"))
+            buchar_infer_tuple_literal_type(s, valueNode);
+    }
     auto tyIt = s.sem.resolvedType.find(valueNode);
-    if (tyIt == s.sem.resolvedType.end() || !tyIt->second) return;
+    if (tyIt == s.sem.resolvedType.end() || !tyIt->second) {
+        // A bracket literal has no self-type, so this early return let
+        // `let (a, b) := [1, 2];` and `a, b = [1, 2];` through unjudged (8-4).
+        buchar_reject_untyped_bracket_literal(s.sem, valueNode);
+        return;
+    }
     const ::bucle::sem::Type* valueTupleTy = tyIt->second;
     if (valueTupleTy->kind != ::bucle::sem::TypeKind::Tuple) {
         ::bucle::sem::helpers::addDiagnostic(
@@ -8919,6 +8956,16 @@ static const ::bucle::sem::Type* buchar_infer_array_literal_type(
                     "'var x: list[int] = [];')"), "B0008"});
         return nullptr;
     }
+    // BUCHAR/5-39: a tuple leaf is inferred first, so `[(1, 2), (3, 4)]` unifies
+    // on one interned `tuple[int, int]` and `[([1], 2)]` builds its list. A leaf
+    // that cannot be inferred has been reported; unifying it would only add a
+    // second diagnostic.
+    bool tupleLeavesTyped = true;
+    for (const auto* leaf : leaves)
+        if (leaf && fwd_nmatch(*leaf, "TupleLiteralASTNode")
+            && !buchar_infer_tuple_literal_type(s, leaf))
+            tupleLeavesTyped = false;
+    if (!tupleLeavesTyped) return nullptr;
     const ::bucle::ast::BaseASTNode* blame = nullptr;
     const ::bucle::sem::Type* leafTy =
         buchar_unify_literal_leaf_type(s, leaves, blame);
@@ -8932,6 +8979,55 @@ static const ::bucle::sem::Type* buchar_infer_array_literal_type(
     for (int i = 0; i < depth; ++i) inferred = ensureListType(s.sem, inferred);
     buchar_stamp_nested_list_types(s, valueNode, inferred);
     return inferred;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// buchar_infer_tuple_literal_type  (BUCHAR/5-39)
+//
+// A tuple literal where `:=` infers - a declaration, an unannotated declaring
+// unpack, a leaf of an inferred bracket literal - has no expected type to claim
+// its elements, and a bracket element has no self-type, so the literal hook
+// typed it `error` and nothing reported it: `let (u, k) := ([1, 2], 7);` left
+// `u` reading nothing or an address. Each bracket element is inferred here as
+// BUCHAR/1-10 (DG-1-10-B) infers a bracket initializer, a nested tuple literal
+// recursively, and the literal is retyped through `ensureTupleType`, so equal
+// literals share one type. A position with an expected type never reaches
+// here: its claim (`buchar_propagate_tuple_literal_expected_type`) owns it.
+//
+// Returns null when an element could not be inferred; its diagnostic has then
+// been reported, and the element is typed `error`.
+// ─────────────────────────────────────────────────────────────────────────────
+static const ::bucle::sem::Type* buchar_infer_tuple_literal_type(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!valueNode || !fwd_nmatch(*valueNode, "TupleLiteralASTNode"))
+        return nullptr;
+    const ::bucle::ast::BaseASTNode* head = nullptr;
+    valueNode->getField("ELEMENTS", head);
+    bool complete = true;
+    std::vector<const ::bucle::sem::Type*> elemTypes;
+    for (const auto* item : collect_seq_items(head)) {
+        const ::bucle::sem::Type* t = nullptr;
+        if (item && fwd_nmatch(*item, "ArrayLiteralASTNode")) {
+            t = buchar_infer_array_literal_type(s, item);
+            if (!t) complete = false;
+        } else if (item && fwd_nmatch(*item, "TupleLiteralASTNode")) {
+            t = buchar_infer_tuple_literal_type(s, item);
+            if (!t) complete = false;
+        } else if (item) {
+            // As hook_buchar_resolve_tuple_literal_type read it.
+            auto it = s.sem.resolvedType.find(item);
+            if (it != s.sem.resolvedType.end()) t = it->second;
+        }
+        if (!t) t = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        elemTypes.push_back(t);
+    }
+    const ::bucle::sem::Type* tupleTy =
+        ::bucle::sem::helpers::ensureTupleType(s.sem, elemTypes);
+    s.sem.resolvedType[valueNode] = tupleTy;
+    ::bucle::sem::helpers::setValueCategory(
+        s.sem, valueNode, ::bucle::sem::ValueCategory::RValue);
+    return complete ? tupleTy : nullptr;
 }
 
 // Element-ARC support gate (follow-up B). Phase B2 supports POD/scalar elements

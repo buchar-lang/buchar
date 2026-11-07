@@ -1,0 +1,36 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1394_grouped_declaration_bracket_literals\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-39: a grouped declaration claims every bracket literal a single
+# declaration claims. Only a `list` was, so a tuple's array element read an
+# address, a `dynarray` was built from nothing, an `array` was never counted,
+# and a `set` or `assoc` was refused.
+
+# 1. A tuple with an array element, of ints and of strings.
+var p, q: tuple[array[int, 2], int] = ([1, 2], 3), ([4, 5], 6);
+let (pu, pk) := p;
+let (qu, qk) := q;
+print(pu[0], pu[1], pk, qu[0], qu[1], qk);      # 1 2 3 4 5 6
+var ss, st: tuple[array[string, 2], int] = (["a", "b"], 1), (["c", "d"], 2);
+let (ssu, ssk) := ss;
+let (stu, stk) := st;
+print(ssu[1], ssk, stu[0], stk);                # b 1 c 2
+
+# 2. Every bracket-constructible type.
+var r, w: array[int, 2] = [7, 8], [9, 10];
+print(r[1], w[0]);                              # 8 9
+var d1, d2: dynarray[int, 2] = [1, 2], [3, 4];
+print(d1[1], d2[0]);                            # 2 3
+var s1, s2: set[int] = [1, 1], [2];
+print(s1.len, s2.len);                          # 1 1
+var l1, l2: list[string] = ["a"], ["b", "c"];
+print(l1[0], l2[1]);                            # a c
+var m1, m2: assoc[string, int] = [("k", 1)], [];
+print(m1["k"], m2.len);                         # 1 0
+var g1, g2: list[list[int]] = [[1], [2, 3]], [];
+print(g1[1][1], g2.len);                        # 3 0

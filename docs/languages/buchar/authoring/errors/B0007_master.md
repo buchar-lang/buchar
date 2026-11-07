@@ -25,7 +25,8 @@ code reports a literal that no declaration types at all, such as an
 operand of `+` or an argument of `print`. A vector beside the literal does
 not type it either: `v + [1., 0.]` and `sum([1, 2])` are refused at the
 literal, as is a literal passed to `norm`, `dot` or another vector
-builtin.
+builtin. Unpacking does not type it: `let (a, b) := [1, 2];` and
+`a, b = [1, 2];` are refused at the literal, because only a tuple unpacks.
 
 ## The repair
 
