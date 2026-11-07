@@ -1,0 +1,24 @@
+<repo>\tests\buchar\cases\compile\t1392_container_argument_literal_errors\main.bu:19:18: error[B0007]: a bracket literal cannot initialize 'int': '[...]' builds an array, dynarray, list, or set
+ints.append([1, 2]);                        # an int is not built by '[...]'
+-----------------^
+<repo>\tests\buchar\cases\compile\t1392_container_argument_literal_errors\main.bu:21:16: error[B0007]: a bracket literal cannot initialize 'int': '[...]' builds an array, dynarray, list, or set
+marks.add([1, 2]);
+---------------^
+<repo>\tests\buchar\cases\compile\t1392_container_argument_literal_errors\main.bu:23:20: error[B0007]: a bracket literal cannot initialize 'int': '[...]' builds an array, dynarray, list, or set
+counts.put(1, [1, 2]);
+-------------------^
+<repo>\tests\buchar\cases\compile\t1392_container_argument_literal_errors\main.bu:25:22: error[B0005]: array initializer has 3 element(s) but declared size is 2
+pairs.append([1, 2, 3]);                    # three elements for two
+---------------------^
+<repo>\tests\buchar\cases\compile\t1392_container_argument_literal_errors\main.bu:26:23: error[B0003]: list element initializer type does not match 'int'
+let bad := list[int](["a"]);
+----------------------^
+<repo>\tests\buchar\cases\compile\t1392_container_argument_literal_errors\main.bu:27:14: error[B0003]: list element initializer type does not match 'int'
+ints.extend(["x"]);
+-------------^
+<repo>\tests\buchar\cases\compile\t1392_container_argument_literal_errors\main.bu:29:10: error[B0040]: list .remove finds its element by value, and 'Measured' has no value equality - a 'float', 'complex', 'variant', 'set' or 'assoc' part has none
+measured.remove(Measured("a", 1.0));        # a float field has no equality
+---------^
+<repo>\tests\buchar\cases\compile\t1392_container_argument_literal_errors\main.bu:31:8: error[B0040]: list .remove finds its element by value, and 'set[int]' has no value equality - a 'float', 'complex', 'variant', 'set' or 'assoc' part has none
+groups.remove(set[int](1));
+-------^

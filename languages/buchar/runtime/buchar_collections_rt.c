@@ -1128,6 +1128,27 @@ void buchar_list_remove_variant(BucharList* self, void* element) {
   }
 }
 
+/* BUCHAR/5-40 (DG-5-40-A). An aggregate or collection element compares by value
+ * through the element type's key witness - the equality a set of that type uses
+ * - so `l.remove(["abc", "5"])` drops an equal array whose strings are other
+ * objects. The byte compare above matched every string or collection leaf by
+ * identity and never found one. Ownership and compaction are unchanged. */
+void buchar_list_remove_with(BucharList* self, void* element,
+                             void* elem_witness) {
+  const int64_t length    = self->len;
+  const int64_t elem_size = self->elemSize;
+  char* const   data      = (char*)self->data;
+  for (int64_t i = 0; i < length; ++i) {
+    char* slot = data + i * elem_size;
+    if (!call_elem_key_witness(elem_witness, 1, slot, element)) continue;
+    buchar_arc_elem_release(self->elemDesc, slot);
+    bucle_rt_move(slot, slot + elem_size,
+                  (size_t)((length - i - 1) * elem_size));
+    self->len = length - 1;
+    return;
+  }
+}
+
 void buchar_list_extend(BucharList* self, BucharList* other) {
   const int64_t length    = self->len;
   const int64_t elem_size = self->elemSize;

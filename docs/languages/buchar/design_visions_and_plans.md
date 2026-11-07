@@ -4472,6 +4472,33 @@ integer test meant. The options were:
 - **(C) B, with `where` widened too.** Consistent, but it reverses DG-1-60-A
   for the one place a truth test would be read.
 
+## What `list.remove` compares - DG-5-40-A
+
+`l.remove(x)` drops the first element equal to `x`, and the runtime compared
+raw bytes. A `string` or collection leaf is a pointer, so an element holding
+one matched only itself: an equal `array[string, 2]`, record, tuple or
+`list[int]` built anywhere else was never removed, silently. BUCHAR has no
+`==` for these types, but a `set` and an `assoc` key already compare them by
+value, through the per-type key witness.
+
+**DG-5-40-A - which equality `remove` uses. Resolved (BUCHAR/5-40): the set's
+key equality, and a refusal where there is none.** An aggregate or collection
+element that is a valid set key is compared through its key witness, so
+`remove` agrees with `set.contains`. An element that owns no ARC and is not a
+valid key - a `float`, a `complex`, a record of them - keeps the byte compare.
+An element that owns a string or a collection but has no key equality, such as
+a record holding a `string` and a `float`, is refused by B0040 at the call. A
+`string` and a `variant` element keep their own value equality. The options
+were:
+
+- **(A) Key equality, and a refusal where there is none, chosen.** One
+  equality for every container that looks an element up by value.
+- **(B) Key equality, else bytes.** Leaves the identity compare in place for
+  exactly the types the witness does not cover - a half-applied rule.
+- **(C) Refuse `remove` wherever the type has no `==`.** No runtime change, but
+  it narrows the language while `set` and `assoc` accept the same types with
+  value equality.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

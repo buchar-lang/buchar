@@ -1308,6 +1308,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_list_remove_with",
+   "sig": "void(ptr, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_list_reserve",
    "sig": "void(ptr, i64)"
   },
