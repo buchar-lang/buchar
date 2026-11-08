@@ -1,0 +1,363 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
+      %4 = op.ptr()
+      %5 = op.ptr()
+      %6 = op.ptr()
+      %7 = op.ptr()
+      %8 = op.ptr()
+      %12 = const.i64 7
+      %13 = const.i64 0
+      %14 = sub.i64 %13, %12
+      store.i64(%1, %14)
+      %15 = const.i64 9
+      store.i64(%2, %15)
+      %16 = const.i64 5
+      %17 = const.i64 0
+      %18 = sub.i64 %17, %16
+      store.i64(%3, %18)
+      %19 = const.i64 300
+      store.i64(%4, %19)
+      %20 = const.i64 70000
+      store.i64(%5, %20)
+      %21 = const.i64 16
+      store.i64(%6, %21)
+      %22 = const.f64 2.7
+      %23 = const.f64 -0
+      %24 = sub.f64 %23, %22
+      store.f64(%7, %24)
+      %25 = op.ptr()
+      store.ptr(%8, %25)
+      %26 = load.i64(%1)
+      %27 = call i64 @pascal_abs_i64(%26)
+      call void @write_i64(%27)
+      %28 = const.cstr " "
+      %29 = const.i64 1
+      %30 = call ptr @pascal_string_from_literal(%28, %29)
+      call void @write_cstr(%30)
+      %31 = load.i64(%2)
+      %32 = call i64 @pascal_abs_i64(%31)
+      call void @write_i64(%32)
+      %33 = const.cstr " "
+      %34 = const.i64 1
+      %35 = call ptr @pascal_string_from_literal(%33, %34)
+      call void @write_cstr(%35)
+      %36 = load.i64(%3)
+      %37 = call i64 @pascal_abs_i64(%36)
+      call void @write_i64(%37)
+      %38 = const.cstr " "
+      %39 = const.i64 1
+      %40 = call ptr @pascal_string_from_literal(%38, %39)
+      call void @write_cstr(%40)
+      %41 = load.i64(%4)
+      %42 = call i64 @pascal_abs_i64(%41)
+      call void @write_i64(%42)
+      %43 = const.cstr " "
+      %44 = const.i64 1
+      %45 = call ptr @pascal_string_from_literal(%43, %44)
+      call void @write_cstr(%45)
+      %46 = load.i64(%5)
+      %47 = call i64 @pascal_abs_i64(%46)
+      call void @write_i64(%47)
+      %48 = const.cstr " "
+      %49 = const.i64 1
+      %50 = call ptr @pascal_string_from_literal(%48, %49)
+      call void @write_cstr(%50)
+      %51 = load.i64(%6)
+      %52 = call i64 @pascal_abs_i64(%51)
+      call void @write_i64(%52)
+      %53 = const.cstr " "
+      %54 = const.i64 1
+      %55 = call ptr @pascal_string_from_literal(%53, %54)
+      call void @write_cstr(%55)
+      %56 = load.f64(%7)
+      %57 = call f64 @pascal_abs_f64(%56)
+      call void @write_f64(%57)
+      call void @write_newline()
+      arc.release(%55)
+      arc.release(%50)
+      arc.release(%45)
+      arc.release(%40)
+      arc.release(%35)
+      arc.release(%30)
+      %58 = load.i64(%1)
+      %59 = mul.i64 %58, %58
+      call void @write_i64(%59)
+      %60 = const.cstr " "
+      %61 = const.i64 1
+      %62 = call ptr @pascal_string_from_literal(%60, %61)
+      call void @write_cstr(%62)
+      %63 = load.i64(%2)
+      %64 = mul.i64 %63, %63
+      call void @write_i64(%64)
+      %65 = const.cstr " "
+      %66 = const.i64 1
+      %67 = call ptr @pascal_string_from_literal(%65, %66)
+      call void @write_cstr(%67)
+      %68 = load.i64(%3)
+      %69 = mul.i64 %68, %68
+      call void @write_i64(%69)
+      %70 = const.cstr " "
+      %71 = const.i64 1
+      %72 = call ptr @pascal_string_from_literal(%70, %71)
+      call void @write_cstr(%72)
+      %73 = load.i64(%4)
+      %74 = mul.i64 %73, %73
+      call void @write_i64(%74)
+      %75 = const.cstr " "
+      %76 = const.i64 1
+      %77 = call ptr @pascal_string_from_literal(%75, %76)
+      call void @write_cstr(%77)
+      %78 = load.i64(%5)
+      %79 = mul.i64 %78, %78
+      call void @write_i64(%79)
+      %80 = const.cstr " "
+      %81 = const.i64 1
+      %82 = call ptr @pascal_string_from_literal(%80, %81)
+      call void @write_cstr(%82)
+      %83 = load.i64(%6)
+      %84 = mul.i64 %83, %83
+      call void @write_i64(%84)
+      %85 = const.cstr " "
+      %86 = const.i64 1
+      %87 = call ptr @pascal_string_from_literal(%85, %86)
+      call void @write_cstr(%87)
+      %88 = load.f64(%7)
+      %89 = mul.f64 %88, %88
+      call void @write_f64(%89)
+      call void @write_newline()
+      arc.release(%87)
+      arc.release(%82)
+      arc.release(%77)
+      arc.release(%72)
+      arc.release(%67)
+      arc.release(%62)
+      %90 = load.i64(%1)
+      %91 = cast.f64(%90)
+      %92 = call i64 @pascal_trunc(%91)
+      call void @write_i64(%92)
+      %93 = const.cstr " "
+      %94 = const.i64 1
+      %95 = call ptr @pascal_string_from_literal(%93, %94)
+      call void @write_cstr(%95)
+      %96 = load.i64(%2)
+      %97 = cast.f64(%96)
+      %98 = call i64 @pascal_trunc(%97)
+      call void @write_i64(%98)
+      %99 = const.cstr " "
+      %100 = const.i64 1
+      %101 = call ptr @pascal_string_from_literal(%99, %100)
+      call void @write_cstr(%101)
+      %102 = load.i64(%3)
+      %103 = cast.f64(%102)
+      %104 = call i64 @pascal_trunc(%103)
+      call void @write_i64(%104)
+      %105 = const.cstr " "
+      %106 = const.i64 1
+      %107 = call ptr @pascal_string_from_literal(%105, %106)
+      call void @write_cstr(%107)
+      %108 = load.i64(%4)
+      %109 = cast.f64(%108)
+      %110 = call i64 @pascal_trunc(%109)
+      call void @write_i64(%110)
+      %111 = const.cstr " "
+      %112 = const.i64 1
+      %113 = call ptr @pascal_string_from_literal(%111, %112)
+      call void @write_cstr(%113)
+      %114 = load.i64(%5)
+      %115 = cast.f64(%114)
+      %116 = call i64 @pascal_trunc(%115)
+      call void @write_i64(%116)
+      %117 = const.cstr " "
+      %118 = const.i64 1
+      %119 = call ptr @pascal_string_from_literal(%117, %118)
+      call void @write_cstr(%119)
+      %120 = load.i64(%6)
+      %121 = cast.f64(%120)
+      %122 = call i64 @pascal_trunc(%121)
+      call void @write_i64(%122)
+      %123 = const.cstr " "
+      %124 = const.i64 1
+      %125 = call ptr @pascal_string_from_literal(%123, %124)
+      call void @write_cstr(%125)
+      %126 = load.f64(%7)
+      %127 = call i64 @pascal_trunc(%126)
+      call void @write_i64(%127)
+      call void @write_newline()
+      arc.release(%125)
+      arc.release(%119)
+      arc.release(%113)
+      arc.release(%107)
+      arc.release(%101)
+      arc.release(%95)
+      %128 = load.i64(%1)
+      %129 = cast.f64(%128)
+      %130 = call i64 @pascal_round(%129)
+      call void @write_i64(%130)
+      %131 = const.cstr " "
+      %132 = const.i64 1
+      %133 = call ptr @pascal_string_from_literal(%131, %132)
+      call void @write_cstr(%133)
+      %134 = load.i64(%2)
+      %135 = cast.f64(%134)
+      %136 = call i64 @pascal_round(%135)
+      call void @write_i64(%136)
+      %137 = const.cstr " "
+      %138 = const.i64 1
+      %139 = call ptr @pascal_string_from_literal(%137, %138)
+      call void @write_cstr(%139)
+      %140 = load.i64(%3)
+      %141 = cast.f64(%140)
+      %142 = call i64 @pascal_round(%141)
+      call void @write_i64(%142)
+      %143 = const.cstr " "
+      %144 = const.i64 1
+      %145 = call ptr @pascal_string_from_literal(%143, %144)
+      call void @write_cstr(%145)
+      %146 = load.i64(%4)
+      %147 = cast.f64(%146)
+      %148 = call i64 @pascal_round(%147)
+      call void @write_i64(%148)
+      %149 = const.cstr " "
+      %150 = const.i64 1
+      %151 = call ptr @pascal_string_from_literal(%149, %150)
+      call void @write_cstr(%151)
+      %152 = load.i64(%5)
+      %153 = cast.f64(%152)
+      %154 = call i64 @pascal_round(%153)
+      call void @write_i64(%154)
+      %155 = const.cstr " "
+      %156 = const.i64 1
+      %157 = call ptr @pascal_string_from_literal(%155, %156)
+      call void @write_cstr(%157)
+      %158 = load.i64(%6)
+      %159 = cast.f64(%158)
+      %160 = call i64 @pascal_round(%159)
+      call void @write_i64(%160)
+      %161 = const.cstr " "
+      %162 = const.i64 1
+      %163 = call ptr @pascal_string_from_literal(%161, %162)
+      call void @write_cstr(%163)
+      %164 = load.f64(%7)
+      %165 = call i64 @pascal_round(%164)
+      call void @write_i64(%165)
+      call void @write_newline()
+      arc.release(%163)
+      arc.release(%157)
+      arc.release(%151)
+      arc.release(%145)
+      arc.release(%139)
+      arc.release(%133)
+      %166 = load.i64(%2)
+      %167 = cast.f64(%166)
+      %168 = call f64 @pascal_sqrt(%167)
+      call void @write_f64(%168)
+      %169 = const.cstr " "
+      %170 = const.i64 1
+      %171 = call ptr @pascal_string_from_literal(%169, %170)
+      call void @write_cstr(%171)
+      %172 = load.i64(%4)
+      %173 = cast.f64(%172)
+      %174 = call f64 @pascal_sqrt(%173)
+      call void @write_f64(%174)
+      %175 = const.cstr " "
+      %176 = const.i64 1
+      %177 = call ptr @pascal_string_from_literal(%175, %176)
+      call void @write_cstr(%177)
+      %178 = load.i64(%5)
+      %179 = cast.f64(%178)
+      %180 = call f64 @pascal_sqrt(%179)
+      call void @write_f64(%180)
+      %181 = const.cstr " "
+      %182 = const.i64 1
+      %183 = call ptr @pascal_string_from_literal(%181, %182)
+      call void @write_cstr(%183)
+      %184 = load.i64(%6)
+      %185 = cast.f64(%184)
+      %186 = call f64 @pascal_sqrt(%185)
+      call void @write_f64(%186)
+      %187 = const.cstr " "
+      %188 = const.i64 1
+      %189 = call ptr @pascal_string_from_literal(%187, %188)
+      call void @write_cstr(%189)
+      %190 = load.ptr(%8)
+      %191 = op.fn() -> f64(%190)
+      %192 = call f64 @pascal_sqrt(%191)
+      call void @write_f64(%192)
+      call void @write_newline()
+      arc.release(%189)
+      arc.release(%183)
+      arc.release(%177)
+      arc.release(%171)
+      %193 = load.i64(%6)
+      %194 = cast.f64(%193)
+      %195 = call i64 @pascal_trunc(%194)
+      %196 = load.i64(%6)
+      %197 = cast.f64(%196)
+      %198 = call i64 @pascal_round(%197)
+      %199 = add.i64 %195, %198
+      store.i64(%1, %199)
+      %200 = load.i64(%1)
+      %201 = load.i64(%6)
+      %202 = call i64 @pascal_abs_i64(%201)
+      %203 = add.i64 %200, %202
+      %204 = load.i64(%6)
+      %205 = mul.i64 %204, %204
+      %206 = add.i64 %203, %205
+      store.i64(%1, %206)
+      %207 = load.i64(%6)
+      %208 = cast.f64(%207)
+      %209 = call f64 @pascal_sqrt(%208)
+      %210 = load.i64(%5)
+      %211 = cast.f64(%210)
+      %212 = call f64 @pascal_sqrt(%211)
+      %213 = add.f64 %209, %212
+      store.f64(%7, %213)
+      %214 = load.i64(%1)
+      call void @write_i64(%214)
+      %215 = const.cstr " "
+      %216 = const.i64 1
+      %217 = call ptr @pascal_string_from_literal(%215, %216)
+      call void @write_cstr(%217)
+      %218 = load.f64(%7)
+      call void @write_f64(%218)
+      call void @write_newline()
+      arc.release(%217)
+      %219 = const.i64 0
+      ret.i32 %219
+  }
+  func pascal_strings_init(): void {
+  }
+  func __bucle.src.7.quarter(): f64 {
+    entry:
+      %9 = alloca.ptr()
+      %10 = const.f64 6.25
+      store.f64(%9, %10)
+      %11 = load.f64(%9)
+      ret.f64 %11
+  }
+  func pascal_abs_i64(): i64 {
+  }
+  func write_i64(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+  func pascal_abs_f64(): f64 {
+  }
+  func write_f64(): void {
+  }
+  func write_newline(): void {
+  }
+  func pascal_trunc(): i64 {
+  }
+  func pascal_round(): i64 {
+  }
+  func pascal_sqrt(): f64 {
+  }
+}

@@ -3048,7 +3048,20 @@ void impl_emit_binary_op(LoweringContext& C,
       rTy && ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind)
       && !impl_divisor_is_proven_nonzero(C, rhsNode);
   if (oper == "/")   {
-    if (fp) { C.val[&node] = C.B.fdiv_f64(L,R); return; }
+    // PASCALLI/SEM-FIX-6: a real quotient converts each integer operand by
+    // its own type first. The instruction follows the operand type, so two
+    // i64 operands became `sdiv`: `7 / 2` was 3, and failed IR verification
+    // where nothing converted the result.
+    if (fp) {
+      if (!lhsUnsignedToReal && ::bucle::sem::domainOf(lTy)
+          == ::bucle::sem::NumericDomain::Integer)
+        L = impl_int_to_f64(C, lTy, L);
+      if (!rhsUnsignedToReal && ::bucle::sem::domainOf(rTy)
+          == ::bucle::sem::NumericDomain::Integer)
+        R = impl_int_to_f64(C, rTy, R);
+      C.val[&node] = C.B.fdiv_f64(L,R);
+      return;
+    }
     if (intDivisor) impl_emit_nonzero_divisor_guard(C, "/", R);
     C.val[&node] = reduce_to_type_width(C, nTy,
         unsignedOp ? C.B.udiv_i64(L,R) : C.B.sdiv_i64(L,R));
@@ -3213,7 +3226,7 @@ void impl_emit_binary_op(LoweringContext& C,
     // verification. An operand whose type is unknown keeps the result's rule.
     const auto asF64 = [&C, fp](ValueId v, const ::bucle::sem::Type* t) {
       if (!t) return fp ? v : C.B.sitofp(v);
-      return ::bucle::sem::helpers::isIntegerFamilyKind(t->kind)
+      return ::bucle::sem::domainOf(t) == ::bucle::sem::NumericDomain::Integer
           ? impl_int_to_f64(C, t, v) : v;
     };
     // If the exponent is a compile-time double, emit a direct pow call.
@@ -3257,13 +3270,15 @@ void impl_emit_binary_op(LoweringContext& C,
     return t && (t->kind == ::bucle::sem::TypeKind::Real
                  || t->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
   };
+  // PASCALLI/SEM-FIX-6: a subrange takes its base's domain, so it converts
+  // like the integer it is.
   const bool fpCmp = isFloatRep(lTy) || isFloatRep(rTy);
   if (fpCmp) {
-    if (!lhsUnsignedToReal && lTy
-        && ::bucle::sem::helpers::isIntegerFamilyKind(lTy->kind))
+    if (!lhsUnsignedToReal && ::bucle::sem::domainOf(lTy)
+        == ::bucle::sem::NumericDomain::Integer)
       L = impl_int_to_f64(C, lTy, L);
-    if (!rhsUnsignedToReal && rTy
-        && ::bucle::sem::helpers::isIntegerFamilyKind(rTy->kind))
+    if (!rhsUnsignedToReal && ::bucle::sem::domainOf(rTy)
+        == ::bucle::sem::NumericDomain::Integer)
       R = impl_int_to_f64(C, rTy, R);
     if (oper == "="  || oper == "==") { C.val[&node] = C.B.fcmp_f64(ICmpPred::EQ, L,R);  return; }
     if (oper == "<>" || oper == "!=") { C.val[&node] = C.B.fcmp_f64(ICmpPred::NE, L,R);  return; }
@@ -3767,8 +3782,10 @@ static void emit_std_function(LoweringContext& C,
   const auto* argTy = resolved_type(C, arg0);
   const bool isReal = argTy && argTy->kind == ::bucle::sem::TypeKind::Real;
   const bool isBool = argTy && argTy->kind == ::bucle::sem::TypeKind::Boolean;
+  // PASCALLI/SEM-FIX-6: a subrange takes its base's domain, so `Trunc(t)` of
+  // an integer subrange converts it like the integer it is.
   const auto asF64 = [&C](ValueId value, const ::bucle::sem::Type* type) {
-    return type && ::bucle::sem::helpers::isIntegerFamilyKind(type->kind)
+    return ::bucle::sem::domainOf(type) == ::bucle::sem::NumericDomain::Integer
         ? impl_int_to_f64(C, type, value) : value;
   };
 
