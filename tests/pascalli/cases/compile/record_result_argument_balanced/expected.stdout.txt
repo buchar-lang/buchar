@@ -1,0 +1,16 @@
+show mkx! 1
+peek mkx 1
+both mkx 1 11
+size 6
+inside left right
+pair left z
+show mkx! 2
+peek mkx 2
+both mkx 2 12
+size 7
+inside left right
+pair left z
+show kept! 5
+inside kept kept
+inside left right
+caller kept 5 left right

@@ -1,0 +1,29 @@
+field abcd++
+array field x a2
+nested inner
+element p1 p2!
+whole qs q2
+read abcd a1 is
+const abcd 7
+tagged abcd#
+rewritten qs qs~
+field abcd++
+array field x a2
+nested inner
+element p1 p2!
+whole qs~ q2
+read abcd a1 is
+const abcd 7
+tagged abcd#
+rewritten qs~ qs~~
+field abcd++
+array field x a2
+nested inner
+element p1 p2!
+whole qs~~ q2
+read abcd a1 is
+const abcd 7
+tagged abcd#
+rewritten qs~~ qs~~~
+caller abcd a1 a2 is 7
+caller p1 p2 qs~~~
