@@ -771,7 +771,7 @@ facts:
     n301 pascalli::IdentifierASTNode -> t17
     n303 pascalli::IdentifierASTNode -> t13
     n307 pascalli::IdentifierASTNode -> t15
-    n308 pascalli::IdentifierASTNode -> t13
+    n308 pascalli::IdentifierASTNode -> t15
     n311 pascalli::IdentifierASTNode -> t2
     n312 pascalli::NumberASTNode -> t2
     n313 pascalli::NumberASTNode -> t2

@@ -89,30 +89,6 @@ static const Type* parameterless_result(const Type* ty) {
              ? ty->params.front() : nullptr;
 }
 
-// Whether `node` lies in the body of `fn` itself, not of a routine nested in
-// it: its nearest routine scope is owned by a declaration with a child bound to
-// `fn`, as a forward declaration and its definition both are.
-static bool inside_own_routine(const Context& sem,
-                               const ::bucle::ast::BaseASTNode* node,
-                               const Symbol* fn) {
-  auto scopeIt = sem.owningScope.find(node);
-  const Scope* scope = scopeIt != sem.owningScope.end() ? scopeIt->second : nullptr;
-  while (scope && scope->kind != ScopeKind::Routine) scope = scope->parent;
-  if (!scope || !scope->owner) return false;
-  for (const auto& fd : scope->owner->getFieldDescriptors()) {
-    ::bucle::ast::FieldRole role = fd.role;
-    if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny)
-      role = ::bucle::ast::FieldRole::Child;
-    if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
-    void* raw = nullptr;
-    if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(scope->owner), raw) || !raw)
-      continue;
-    auto symIt = sem.resolvedSymbol.find(static_cast<const ::bucle::ast::BaseASTNode*>(raw));
-    if (symIt != sem.resolvedSymbol.end() && symIt->second == fn) return true;
-  }
-  return false;
-}
-
 // PASCALLI/FIELD-INDEX: the routine whose called result a selector chain is
 // rooted in, or null. Each link's base is under `baseField`, or under
 // `otherBaseField` when the link is of the other kind, so the walk crosses
@@ -1011,7 +987,7 @@ void impl_sem_resolve_array_access_type(SemOpState& s,
           (sym->kind == SymbolKind::Variable || sym->kind == SymbolKind::Parameter) &&
           parameterless_result(sym->declaredType);
       if (callFunctionBase &&
-          ((function && !inside_own_routine(s.sem, s.currentNode, sym)) ||
+          ((function && !helpers::insideOwnRoutine(s.sem, s.currentNode, sym)) ||
            functionValue)) {
         if (!parameterless_result(sym->declaredType)) {
           helpers::addDiagnostic(s.sem, varNode,
@@ -1156,7 +1132,7 @@ void impl_sem_resolve_field_access_type(SemOpState& s,
           (sym->kind == SymbolKind::Variable || sym->kind == SymbolKind::Parameter) &&
           parameterless_result(sym->declaredType);
       if (callFunctionBase &&
-          ((function && !inside_own_routine(s.sem, s.currentNode, sym)) ||
+          ((function && !helpers::insideOwnRoutine(s.sem, s.currentNode, sym)) ||
            functionValue)) {
         if (!parameterless_result(sym->declaredType)) {
           helpers::addDiagnostic(s.sem, varNode,

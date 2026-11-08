@@ -895,11 +895,13 @@ void hook_validate_assignment(::bucle::sem::SemOpState& _s) {
     return;
   // PASCALLI/SEM-FIX-2: a function variable assigned to another is the value
   // itself, so it keeps its function type rather than its call's result.
+  // PASCALLI/LOWER-FIX-2: so is a function's name, `g := Half`, which
+  // hook_pascalli_check_function_name_arguments would otherwise refuse as a
+  // call without its arguments.
   if (source->kind == ::bucle::sem::TypeKind::Function &&
       destination->kind == ::bucle::sem::TypeKind::Function) {
     auto sourceIt = _s.sem.resolvedSymbol.find(rhs);
-    if (sourceIt != _s.sem.resolvedSymbol.end() && sourceIt->second &&
-        sourceIt->second->kind != ::bucle::sem::SymbolKind::Function)
+    if (sourceIt != _s.sem.resolvedSymbol.end() && sourceIt->second)
       _s.sem.resolvedType[rhs] = source;
   }
 
@@ -1505,6 +1507,40 @@ void hook_pascalli_check_redeclaration(::bucle::sem::SemOpState& _s) {
   ::bucle::sem::helpers::addDiagnostic(_s.sem, _s.currentNode, message);
 }
 
+// PASCALLI/LOWER-FIX-2: a function's bare name is a call of it, so a function
+// that takes arguments cannot be named alone as a value or a pointer base.
+// Semantics typed `i := Half`, `1 + Half` and `writeln(Half)` as Half's result
+// and lowering emitted a call with no arguments, which BIR verification
+// refused. Run after validate_contracts, which types a name as the function
+// itself where a function value is expected. Inside its own body the name is
+// the result variable.
+void hook_pascalli_check_function_name_arguments(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  std::string role;
+  _s.currentNode->getFieldStr("role", role);
+  if (role != "variable_operand_rhs" && role != "pointer_base") return;
+  auto symIt = _s.sem.resolvedSymbol.find(_s.currentNode);
+  if (symIt == _s.sem.resolvedSymbol.end() || !symIt->second) return;
+  const auto* symbol = symIt->second;
+  const auto* declared = symbol->declaredType;
+  if (symbol->kind != ::bucle::sem::SymbolKind::Function || !declared ||
+      declared->kind != ::bucle::sem::TypeKind::Function ||
+      declared->paramModes.empty())
+    return;
+  // A name typed `error` was refused already, as a routine argument of
+  // another signature is.
+  const auto* type = resolved_type(_s.sem, _s.currentNode);
+  if (type == declared || (type && type->kind == ::bucle::sem::TypeKind::Error) ||
+      ::bucle::sem::helpers::insideOwnRoutine(_s.sem, _s.currentNode, symbol))
+    return;
+  ::bucle::sem::helpers::addDiagnostic(_s.sem, _s.currentNode,
+      "call to '" + symbol->name + "' expects " +
+          std::to_string(declared->paramModes.size()) +
+          " argument(s), but 0 provided");
+  _s.sem.resolvedType[_s.currentNode] =
+      ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
+}
+
 void registerPascalliSemExtensions() {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_fold_const_declaration",
@@ -1570,6 +1606,10 @@ void registerPascalliSemExtensions() {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_pascalli_check_redeclaration",
         &::bucle::langs::pascalli::sem::hook_pascalli_check_redeclaration);
+    // PASCALLI/LOWER-FIX-2 - a function that takes arguments named alone
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_check_function_name_arguments",
+        &::bucle::langs::pascalli::sem::hook_pascalli_check_function_name_arguments);
 
 }
 

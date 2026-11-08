@@ -114,6 +114,11 @@ void hook_pascalli_check_unknown_identifier(::bucle::sem::SemOpState& _s);
 // single declaration.
 void hook_pascalli_check_redeclaration(::bucle::sem::SemOpState& _s);
 
+// PASCALLI/LOWER-FIX-2 - reports a function that takes arguments named without
+// them, as a value or a pointer base, outside its own body and wherever no
+// function value is expected.
+void hook_pascalli_check_function_name_arguments(::bucle::sem::SemOpState& _s);
+
 } // namespace bucle::langs::pascalli::sem
 
 #endif // BUCLE_LANGS_PASCALLI_SEM_JSON_HOOKS_HPP

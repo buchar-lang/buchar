@@ -544,7 +544,7 @@ facts:
     n223 pascalli::StringASTNode -> t5
     n225 pascalli::IdentifierASTNode -> t5
     n228 pascalli::IdentifierASTNode -> t17
-    n229 pascalli::IdentifierASTNode -> t14
+    n229 pascalli::IdentifierASTNode -> t17
     n231 pascalli::ProcedureCallStatementASTNode -> t1
     n232 pascalli::IdentifierASTNode -> t0
     n234 pascalli::FieldAccessASTNode -> t2

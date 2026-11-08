@@ -204,7 +204,7 @@ facts:
     n65 pascalli::TypeSpecificationItemASTNode -> t3
     n66 pascalli::TypeSpecificationItemASTNode -> t3
     n70 pascalli::IdentifierASTNode -> t13
-    n71 pascalli::IdentifierASTNode -> t3
+    n71 pascalli::IdentifierASTNode -> t13
     n73 pascalli::ProcedureCallStatementASTNode -> t1
     n74 pascalli::IdentifierASTNode -> t0
     n76 pascalli::FunctionCallASTNode -> t3

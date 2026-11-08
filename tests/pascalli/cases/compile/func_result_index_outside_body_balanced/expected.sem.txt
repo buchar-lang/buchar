@@ -696,9 +696,9 @@ facts:
     n243 pascalli::IdentifierASTNode -> t14
     n244 pascalli::NumberASTNode -> t2
     n248 pascalli::IdentifierASTNode -> t18
-    n249 pascalli::IdentifierASTNode -> t13
+    n249 pascalli::IdentifierASTNode -> t18
     n252 pascalli::IdentifierASTNode -> t19
-    n253 pascalli::IdentifierASTNode -> t5
+    n253 pascalli::IdentifierASTNode -> t19
     n256 pascalli::IdentifierASTNode -> t2
     n257 pascalli::NumberASTNode -> t2
     n258 pascalli::NumberASTNode -> t2

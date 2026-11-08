@@ -1,0 +1,18 @@
+<repo>\tests\pascalli\cases\compile\function_name_missing_arguments_error\main.pas:25:14: error: call to 'Half' expects 1 argument(s), but 0 provided
+    Inner := Half
+-------------^
+<repo>\tests\pascalli\cases\compile\function_name_missing_arguments_error\main.pas:48:8: error: call to 'Half' expects 1 argument(s), but 0 provided
+  i := Half;
+-------^
+<repo>\tests\pascalli\cases\compile\function_name_missing_arguments_error\main.pas:49:12: error: call to 'Sum' expects 2 argument(s), but 0 provided
+  i := 1 + Sum;
+-----------^
+<repo>\tests\pascalli\cases\compile\function_name_missing_arguments_error\main.pas:50:11: error: call to 'Half' expects 1 argument(s), but 0 provided
+  writeln(Half);
+----------^
+<repo>\tests\pascalli\cases\compile\function_name_missing_arguments_error\main.pas:51:8: error: call to 'Greet' expects 1 argument(s), but 0 provided
+  s := Greet;
+-------^
+<repo>\tests\pascalli\cases\compile\function_name_missing_arguments_error\main.pas:52:8: error: call to 'Cell' expects 1 argument(s), but 0 provided
+  i := Cell^;
+-------^
