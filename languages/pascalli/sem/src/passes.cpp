@@ -317,6 +317,7 @@ static bool pascalli_resolve_types_process(
   // rule: type_specification_item
   if (nmatch(node, "TypeSpecificationItemASTNode")) {
       ::bucle::sem::ops::impl_sem_set_type_from_scalar_field(_s, "tname");
+      hook_pascalli_check_type_name(_s);
       ::bucle::sem::ops::impl_sem_set_value_category(_s, ::bucle::sem::ValueCategory::RValue);
   }
   // rule: fixed_string_type_specification

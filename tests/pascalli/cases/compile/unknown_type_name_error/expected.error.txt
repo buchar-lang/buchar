@@ -1,0 +1,45 @@
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:19:10: error: unknown type 'foo'
+  TBad = foo;
+---------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:20:25: error: unknown type 'bar'
+  TArr = array[1..2] of bar;
+------------------------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:21:20: error: unknown type 'baz'
+  TRec = record f: baz; end;
+-------------------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:22:17: error: unknown type 'qset'
+  TSet = set of qset;
+----------------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:23:12: error: type 'TNode' is used before its declaration
+  PNode = ^TNode;
+-----------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:24:37: error: type 'TNode' is used before its declaration
+  TNode = record v: integer; next: ^TNode; end;
+------------------------------------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:27:6: error: unknown type 'foo'
+  q: foo;
+-----^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:28:7: error: unknown type 'pointer'
+  pp: pointer;
+------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:29:8: error: unknown type 'nosuch'
+  pf: ^nosuch;
+-------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:32:7: error: unknown type 'void'
+  vv: void;
+------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:33:7: error: unknown type 'error'
+  ee: error;
+------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:34:7: error: 'x' is a variable, not a type
+  xx: x;
+------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:35:8: error: 'Limit' is a constant, not a type
+  lim: Limit;
+-------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:38:19: error: unknown type 'qux'
+procedure Take(a: qux; var b: TOk);
+------------------^
+<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:43:16: error: unknown type 'quux'
+function Give: quux;
+---------------^
