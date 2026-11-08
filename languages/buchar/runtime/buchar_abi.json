@@ -109,11 +109,12 @@
       "returns": "i64",
       "params": [
         {"name": "self", "type": "handle:BucharAssoc"},
-        {"name": "key", "type": "ptr"}
+        {"name": "key", "type": "ptr"},
+        {"name": "key_witness", "type": "ptr"}
       ],
       "state": "arc-typeid",
       "provenance": "source",
-      "doc": "Return 1 when the key is present and 0 otherwise."
+      "doc": "Return 1 when the key is present and 0 otherwise, probing through the key witness lowering names (the table's own), and remember the slot found for the next value_addr."
     },
     {
       "name": "assoc_init",
@@ -276,11 +277,12 @@
       "returns": "ptr",
       "params": [
         {"name": "self", "type": "handle:BucharAssoc"},
-        {"name": "key", "type": "ptr"}
+        {"name": "key", "type": "ptr"},
+        {"name": "key_witness", "type": "ptr"}
       ],
       "state": "crt",
       "provenance": "source",
-      "doc": "Return the value slot for an existing key and terminate when the key is absent."
+      "doc": "Return the value slot for an existing key and terminate when the key is absent; tries the slot the last contains found with one key comparison before probing through the key witness lowering names."
     },
     {
       "name": "dynarray_mark_assoc",

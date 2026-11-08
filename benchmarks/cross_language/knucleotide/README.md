@@ -70,24 +70,39 @@ and the loop around them is all the interpreter runs.
 
 ## What the gap is made of
 
-The sampling profiler cannot feed a program its stdin (`OTHER/PROF-2`), so the
-BUCHAR lane was profiled through a copy that generates the same sequence itself
-and then runs the same `tally`, 25 trials at 100 000 bases:
+A profile says where the time goes; it cannot say what removing a cost would
+save. The analysis behind `BUCHAR/5-41` therefore edited the BUCHAR lane's own
+`-O 2` IR one cost at a time, relinked it with the same toolchain, and timed
+each k. Summed over the seven k, on the record machine:
 
-| Share | Where |
-| ---: | --- |
-| ~60% | the heap: `RtlAllocateHeap`, `RtlFreeHeap` and the `memset` under them |
-| 25% | `buchar_string_alloc`, inclusive - every k-mer slice is a new heap string |
-| 22% | `buchar_assoc_insert`, inclusive |
-| 20% | `buchar_assoc_arc_destructor`, inclusive - freeing a table and its keys |
-| 23% | hashing and comparing through `buchar_elem_witness_string` and `__set_key_witness_string` |
+| What the edit removed | 1 000 000 | 100 000 |
+| --- | ---: | ---: |
+| nothing | 629 ms | 86 ms |
+| the heap string built for every lookup key | 207 ms | 62 ms |
+| the CRT heap's cost per call | 407 ms | 49 ms |
+| the string's second heap block | 448 ms | 66 ms |
+| the staging copies in `buchar_assoc_insert` | 606 ms | 76 ms |
+| the second probe after `contains` | 590 ms | 84 ms |
+| the indirect key-witness call | 604 ms | 86 ms |
+| C++ | 287-304 ms | 31.5 ms |
 
-The shares overlap, because inclusive time counts a callee in each caller.
-What they say together: BUCHAR pays a heap allocation and a free for every
-k-mer it looks up, and C++ does not - libc++ keeps a string of up to 22 bytes
-inside the `std::string` itself, so `substr` of an 18-mer allocates nothing,
-and only an inserted key costs a node. The rest is hashing and comparing
-through a per-type witness rather than inline.
+Every cost is an allocation or a repeated probe; the table itself is not one.
+With the lookup allocation gone, BUCHAR's open-addressing table ran the same
+work 1.5x faster than libc++'s chained one, and the C++ lane with BUCHAR's
+FNV-1a hash ran as fast as with its own. The C++ lane allocates only for a new
+key because libc++ keeps a string of up to 22 bytes inside the `std::string`.
+
+`BUCHAR/5-41` removed the four costs between an `assoc` operation and its
+table. A `let` bound to a slice and used only as an assoc key now borrows the
+bytes it slices, and only `insert` copies it into a string. `[key]` after
+`contains` reuses the slot found; `insert` stages its arguments only when they
+alias the table's storage; and the probes call the key witness directly. On the
+record machine that took this lane from 2.1x C++ to 0.66x at 1 000 000 bases,
+and from 2.7x to 1.6x at 100 000, where most long k-mers are new keys.
+The recorded results above predate it. What remains at 100 000 is the cost
+of a new key: a string of two heap blocks, each from the CRT heap. The
+sequence repeats every 139 968 bases, which is why the longer input is mostly
+lookups and the shorter mostly insertions.
 
 ## Layout
 

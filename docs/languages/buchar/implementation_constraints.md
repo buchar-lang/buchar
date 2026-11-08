@@ -334,6 +334,16 @@ language arm that resolves an assignment target through `C.slots` calls
 do. A global has no slot in a frame until then, and an arm that falls back to
 core on a miss gets core's generic store instead of its own (BUCHAR/1-76).
 
+**A string slot may hold a key view, which owns nothing and ends nowhere.**
+A string `let` admitted by `key_view_candidate` holds a stack payload pointing
+into another string's bytes: it has no heap block and no terminating NUL, and
+its header's refcount is one no release reaches (DG-5-41-A). The admitted
+positions in `key_view_use_admitted` may grow only by a position that reads the
+key in place for the duration of the call. A position that keeps its key -
+`insert`, `put`, and any new one - first copies it with
+`buchar_materialize_key_view`, and a consumer that reads a string as a C string
+or retains it never receives one (BUCHAR/5-41).
+
 ## Runtime
 
 **The `dynarray` header's integers are `dynarray_header_int`, never `int64_t`**

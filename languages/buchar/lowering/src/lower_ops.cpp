@@ -71,6 +71,16 @@ static ValueId emit_list_default_alloc(Context& C,
                                        const ::bucle::sem::Type* semTy);
 static ValueId emit_set_default_alloc(Context& C, const ::bucle::sem::Type* semTy);
 static ValueId emit_assoc_default_alloc(Context& C, const ::bucle::sem::Type* semTy);
+static ValueId assoc_key_witness(Context& C, const ::bucle::sem::Type* keyTy);
+// BUCHAR/5-41 (DG-5-41-A): a string `let` bound to a slice and used only as an
+// assoc key is a view, materialised where a key is retained. Defined beside the
+// string slice kernel.
+static bool buchar_try_lower_key_view(Context& C, const ::bucle::sem::Symbol* sym,
+                                      const ::bucle::sem::Type* semType,
+                                      ValueId slot, ::bucle::bir::Type* birType,
+                                      const ::bucle::ast::BaseASTNode* valNode);
+static ValueId buchar_materialize_key_view(Context& C,
+                                           const ::bucle::ast::BaseASTNode* argN);
 // BUCHAR/5-40: `list.remove` compares an aggregate element through the set key
 // witness, whose runtime names are defined with the set lowering further down.
 static ::bucle::lower::ops::SetKeyRuntimeFns buchar_set_key_fns();
@@ -2630,6 +2640,8 @@ void impl_buchar_lower_value_decl(
 
   // Lower VALUE and store, applying source unit scale factor when present (PU-B).
   const auto* valNode = child_field(node, valueField);
+  if (buchar_try_lower_key_view(C, sym, semType, slot, birType, valNode))
+    return;
   if (semType && semType->kind == ::bucle::sem::TypeKind::TaggedUnion) {
     (void)buchar_store_variant(C, slot, semType, valNode,
                                /*overwrite=*/false);
@@ -5114,7 +5126,8 @@ void impl_buchar_lower_member_expr(
       ValueId key = emit_set_elem_to_ptr(C, fieldSemTy->params[0], keyItems[0]);
       if (key == kNoValue) return;
       ValueId valueAddr = dynarray_rt_call(
-          C, "buchar_assoc_value_addr", ptrTy, {ptrTy, ptrTy}, {assoc, key});
+          C, "buchar_assoc_value_addr", ptrTy, {ptrTy, ptrTy, ptrTy},
+          {assoc, key, assoc_key_witness(C, fieldSemTy->params[0])});
       C.addr[&node] = valueAddr;
       if (is_inline_aggregate_elem(valueSemTy))
         C.val[&node] = valueAddr;
@@ -6261,7 +6274,8 @@ void impl_buchar_lower_member_expr(
     }
     if ((memberName == "insert" || memberName == "put")
         && args.size() == 2) {
-      ValueId key = emit_set_elem_to_ptr(C, keyTy, args[0]);
+      ValueId key = buchar_materialize_key_view(C, args[0]);
+      if (key == kNoValue) key = emit_set_elem_to_ptr(C, keyTy, args[0]);
       ValueId value = emit_set_elem_to_ptr(C, valueTy, args[1]);
       if (key == kNoValue || value == kNoValue) return;
       if (memberName == "insert") {
@@ -6285,8 +6299,8 @@ void impl_buchar_lower_member_expr(
                          {ptrTy, ptrTy}, {assoc, key});
       } else {
         ValueId present = dynarray_rt_call(
-            C, "buchar_assoc_contains", i64Ty,
-            {ptrTy, ptrTy}, {assoc, key});
+            C, "buchar_assoc_contains", i64Ty, {ptrTy, ptrTy, ptrTy},
+            {assoc, key, assoc_key_witness(C, keyTy)});
         C.val[&node] = C.B.icmp_i64(
             ::bucle::bir::ICmpPred::NE, present, C.B.const_i64(0));
       }
@@ -13420,6 +13434,23 @@ static ValueId assoc_elem_desc(Context& C, const ::bucle::sem::Type* semTy) {
   return C.B.fn_addr(witness, witnessPtrTy);
 }
 
+// The hash/equality witness ADDRESS for an assoc key type, or null when none is
+// emitted. `buchar_assoc_new` installs it in the table, and since BUCHAR/5-41 the
+// probes a loop inlines - `contains` and `value_addr` - receive it again at each
+// call: a constant there makes the inlined probe call it directly, where the
+// copy in the table is a load the optimizer cannot see through.
+static ValueId assoc_key_witness(Context& C, const ::bucle::sem::Type* keyTy) {
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  auto* keyWitnessPtrTy = C.B.typePtr(
+      C.B.typeFnV(i64Ty, {i64Ty, ptrTy, ptrTy}));
+  const std::string keyWitnessName =
+      ::bucle::lower::ops::impl_ensure_set_key_witness(
+          C, keyTy, buchar_set_key_fns());
+  return keyWitnessName.empty() ? C.B.ptr_null(keyWitnessPtrTy)
+                                : C.B.fn_addr(keyWitnessName, keyWitnessPtrTy);
+}
+
 static ValueId emit_assoc_default_alloc(Context& C,
                                         const ::bucle::sem::Type* semTy) {
   if (!semTy || semTy->kind != ::bucle::sem::TypeKind::HashMap
@@ -13433,14 +13464,7 @@ static ValueId emit_assoc_default_alloc(Context& C,
   ValueId valueSize = C.B.size_of_ty(sem_to_bir_inline(C, valueTy));
   const ValueId keyDesc = assoc_elem_desc(C, keyTy);
   const ValueId valueDesc = assoc_elem_desc(C, valueTy);
-  auto* keyWitnessPtrTy = C.B.typePtr(
-      C.B.typeFnV(i64Ty, {i64Ty, ptrTy, ptrTy}));
-  const std::string keyWitnessName =
-      ::bucle::lower::ops::impl_ensure_set_key_witness(
-          C, keyTy, buchar_set_key_fns());
-  ValueId keyWitness = keyWitnessName.empty()
-      ? C.B.ptr_null(keyWitnessPtrTy)
-      : C.B.fn_addr(keyWitnessName, keyWitnessPtrTy);
+  const ValueId keyWitness = assoc_key_witness(C, keyTy);
   return dynarray_rt_call(
       C, "buchar_assoc_new", ptrTy,
       {i64Ty, i64Ty, ptrTy, ptrTy, ptrTy},
@@ -14358,6 +14382,241 @@ static ValueId buchar_string_value_byte_read(
                           {data, length, index, C.B.const_i64(0)});
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/5-41 (DG-5-41-A) - key views
+//
+// `let key: string = string[i..j](seq);` used only to look a table up built a
+// heap string - two blocks, a copy, a destructor and two frees - for every key,
+// and that was two thirds of k-nucleotide's time. When every use of the `let`
+// borrows it as an assoc key, it is lowered instead to a VIEW: a stack block
+// laid out as an ARC string - header, then { len, cap, data } - whose `data`
+// points into the bytes of the string it slices. The key witnesses read only
+// `len` and `data`, so hashing and comparison are unchanged; the header carries
+// a refcount no release can bring to zero, so the scope-exit walk, which
+// releases every string slot it owns, releases this one harmlessly. A view is
+// not NUL-terminated and owns nothing, so it may reach only a position that
+// reads it in place. `insert` and `put` retain their key, so there it is first
+// copied into a real string (buchar_materialize_key_view).
+//
+// The analysis refuses rather than guesses: anything it cannot prove keeps the
+// ordinary string. The source must not change while the view lives, so it is an
+// immutable `let` or a parameter no write can reach.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Whether a use of a key-view candidate is one of the positions that borrow it:
+// the first argument of `contains`, `remove`, `insert` or `put` on an assoc with
+// `string` keys, the single index of a subscript of such an assoc, or `.len`.
+static bool key_view_use_admitted(
+    Context& C, const ::bucle::ast::BaseASTNode* use,
+    const std::unordered_map<const ::bucle::ast::BaseASTNode*,
+        std::pair<const ::bucle::ast::BaseASTNode*, std::string>>& parent) {
+  auto up = [&](const ::bucle::ast::BaseASTNode* n)
+      -> const std::pair<const ::bucle::ast::BaseASTNode*, std::string>* {
+    auto it = parent.find(n);
+    return it == parent.end() ? nullptr : &it->second;
+  };
+  auto stringKeyedAssoc = [&](const ::bucle::ast::BaseASTNode* objNode) {
+    const ::bucle::sem::Type* ty = objNode ? resolved_type(C, objNode) : nullptr;
+    return ty && ty->kind == ::bucle::sem::TypeKind::HashMap
+        && ty->params.size() >= 2 && ty->params[0]
+        && ty->params[0]->kind == ::bucle::sem::TypeKind::String;
+  };
+  const auto* p = up(use);
+  if (!p || !p->first) return false;
+  const ::bucle::ast::BaseASTNode& holder = *p->first;
+
+  // m.contains(key) / m.remove(key) / m.insert(key, v) / m.put(key, v): the
+  // first ArgItem hangs from the call's `args`, a later one from `next`.
+  if (node_type_is(holder, "ArgItemASTNode") && p->second == "value") {
+    const auto* g = up(&holder);
+    if (!g || !g->first || g->second != "args"
+        || !node_type_is(*g->first, "MemberExprASTNode"))
+      return false;
+    std::string member;
+    g->first->getField("member_name", member);
+    if (member != "contains" && member != "remove" && member != "insert"
+        && member != "put")
+      return false;
+    return stringKeyedAssoc(child_field(*g->first, "OBJECT"));
+  }
+  // m[key]: the one item of a subscript's index sequence. Read, written or
+  // compound-assigned, it is `buchar_assoc_value_addr`, which only looks up.
+  if (node_type_is(holder, "SequenceItemASTNode") && p->second == "item") {
+    if (child_field(holder, "NEXT")) return false;
+    const auto* g = up(&holder);
+    if (!g || !g->first || g->second != "indices"
+        || !node_type_is(*g->first, "SubscriptASTNode"))
+      return false;
+    return stringKeyedAssoc(child_field(*g->first, "OBJECT"));
+  }
+  // key.len
+  if (node_type_is(holder, "MemberExprASTNode") && p->second == "object") {
+    std::string member;
+    holder.getField("member_name", member);
+    return member == "len" && !child_field(holder, "ARGS");
+  }
+  return false;
+}
+
+static bool key_view_source_admitted(Context& C,
+                                     const ::bucle::ast::BaseASTNode* srcNode) {
+  if (!srcNode || !node_type_is(*srcNode, "IdentifierASTNode")) return false;
+  const ::bucle::sem::Type* srcTy = resolved_type(C, srcNode);
+  if (!srcTy || srcTy->kind != ::bucle::sem::TypeKind::String) return false;
+  auto it = C.S->resolvedSymbol.find(srcNode);
+  if (it == C.S->resolvedSymbol.end() || !it->second) return false;
+  const ::bucle::sem::Symbol* src = it->second;
+  if (src->isMutable) return false;
+  if (src->kind != ::bucle::sem::SymbolKind::Variable
+      && src->kind != ::bucle::sem::SymbolKind::Parameter)
+    return false;
+  return src->paramMode != ::bucle::sem::ParamMode::Reference
+      && src->paramMode != ::bucle::sem::ParamMode::Out;
+}
+
+static bool key_view_candidate(Context& C, const ::bucle::sem::Symbol* sym,
+                               const ::bucle::sem::Type* semType,
+                               const ::bucle::ast::BaseASTNode* valNode) {
+  if (!C.S || !sym || !semType || !valNode) return false;
+  if (semType->kind != ::bucle::sem::TypeKind::String) return false;
+  if (sym->isMutable || sym->kind != ::bucle::sem::SymbolKind::Variable)
+    return false;
+  if (C.symToGlobal.count(sym)) return false;   // a promoted top-level value
+  if (!sym->scope || !sym->scope->owner) return false;
+  if (!node_type_is(*valNode, "StringSliceASTNode")) return false;
+  if (collect_sequence_items(child_field(*valNode, "SPECS")).size() != 1)
+    return false;
+  if (!key_view_source_admitted(C, child_field(*valNode, "SOURCE")))
+    return false;
+
+  // Every use lies in the scope that owns the declaration; walk it once, noting
+  // each node's holder, and admit the binding only if every use is admitted and
+  // none sits inside a nested function, which could outlive the stack block.
+  struct Scan : ::bucle::ast::BaseASTNode::IVisitor {
+    const ::bucle::sem::Context* S = nullptr;
+    const ::bucle::sem::Symbol* sym = nullptr;
+    std::unordered_map<const ::bucle::ast::BaseASTNode*,
+        std::pair<const ::bucle::ast::BaseASTNode*, std::string>> parent;
+    std::vector<const ::bucle::ast::BaseASTNode*> uses;
+    void edge(const ::bucle::ast::BaseASTNode& n, std::string_view field,
+              const ::bucle::ast::BaseASTNode& child, int) override {
+      parent[&child] = {&n, std::string(field)};
+    }
+    ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+        const ::bucle::ast::BaseASTNode& n, int) override {
+      auto it = S->resolvedSymbol.find(&n);
+      if (it != S->resolvedSymbol.end() && it->second == sym
+          && &n != sym->declNode)
+        uses.push_back(&n);
+      return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+    }
+  } scan;
+  scan.S = C.S;
+  scan.sym = sym;
+  sym->scope->owner->traverse(scan);
+  if (scan.uses.empty()) return false;
+  for (const auto* use : scan.uses) {
+    if (!key_view_use_admitted(C, use, scan.parent)) return false;
+    for (const auto* n = use; n && n != sym->scope->owner;) {
+      auto it = scan.parent.find(n);
+      if (it == scan.parent.end()) break;
+      n = it->second.first;
+      if (n && n != sym->scope->owner && node_type_is(*n, "DefFunctionDeclASTNode"))
+        return false;
+    }
+  }
+  return true;
+}
+
+static bool buchar_try_lower_key_view(Context& C, const ::bucle::sem::Symbol* sym,
+                                      const ::bucle::sem::Type* semType,
+                                      ValueId slot, ::bucle::bir::Type* birType,
+                                      const ::bucle::ast::BaseASTNode* valNode) {
+  if (slot == kNoValue || !key_view_candidate(C, sym, semType, valNode))
+    return false;
+  const auto* srcNode = child_field(*valNode, "SOURCE");
+  const auto specs = collect_sequence_items(child_field(*valNode, "SPECS"));
+  ValueId data = kNoValue;
+  ValueId length = kNoValue;
+  if (!buchar_string_byte_view(C, srcNode, resolved_type(C, srcNode), data, length))
+    return false;
+  ValueId lo = buchar_string_index_i64(C, child_field(*specs[0], "LOWER"));
+  if (lo == kNoValue) lo = C.B.const_i64(0);
+  ValueId hi = buchar_string_index_i64(C, child_field(*specs[0], "UPPER"));
+  if (hi == kNoValue) hi = C.B.sub_i64(length, C.B.const_i64(1));
+
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+
+  // The slice kernel's bounds, as unsigned compares: `lo` in 0..len and `hi` in
+  // -1..len-1. Out of range, the kernel itself is called, so the program stops
+  // with the message an allocating slice gives.
+  ValueId hiNext = C.B.add_i64(hi, C.B.const_i64(1));
+  auto* preBB = C.B.BB;
+  auto& hiBB = C.B.createBlock(*C.currentFn, C.freshLabel("keyview.hi"));
+  auto& badBB = C.B.createBlock(*C.currentFn, C.freshLabel("keyview.bad"));
+  auto& okBB = C.B.createBlock(*C.currentFn, C.freshLabel("keyview.ok"));
+  C.B.positionAtEnd(preBB);
+  C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::UGT, lo, length),
+              badBB.name, hiBB.name);
+  C.B.positionAtEnd(&hiBB);
+  C.B.cond_br(C.B.icmp_i64(::bucle::bir::ICmpPred::UGT, hiNext, length),
+              badBB.name, okBB.name);
+  C.B.positionAtEnd(&badBB);
+  dynarray_rt_call(C, "buchar_string_slice", ptrTy,
+                   {ptrTy, i64Ty, i64Ty, i64Ty}, {data, length, lo, hi});
+  C.B.br(okBB.name);   // the kernel exits(1); keep the CFG well-formed
+  C.B.positionAtEnd(&okBB);
+
+  // An inverted range is the empty string: max(hi - lo + 1, 0), branch-free.
+  ValueId count = C.B.sub_i64(hiNext, lo);
+  count = C.B.and_i64(
+      count, C.B.not_i64(C.B.ashr_i64(count, C.B.const_i64(63))));
+
+  // { refcount, type id + pad | len, cap, data }: the BucleString payload after
+  // the 16-byte ARC header, which is where a string pointer points.
+  ValueId block = C.B.alloca_array_const(i64Ty, 5, &C.currentFn->blocks.front(),
+                                         C.allocaInsertIdx);
+  auto word = [&](long long i) { return C.B.gep(i64Ty, block, C.B.const_i64(i)); };
+  C.B.store_ty(i64Ty, word(0), C.B.const_i64(1LL << 62));
+  C.B.store_ty(i64Ty, word(1), C.B.const_i64(0));
+  C.B.store_ty(i64Ty, word(2), count);
+  C.B.store_ty(i64Ty, word(3), count);
+  C.B.store_ty(ptrTy, word(4), C.B.gep(C.B.typeI8(), data, lo));
+  C.B.store_ty(birType, slot, word(2));
+  C.keyViews.insert(sym);
+  return true;
+}
+
+// A key view handed to `insert` or `put` is retained by the table, so it is
+// copied into a real string here and staged like any other key. The fresh
+// string is a statement temporary: the table's copy-in retains it and the
+// statement boundary releases this reference. Returns kNoValue for an argument
+// that is not a key view.
+static ValueId buchar_materialize_key_view(Context& C,
+                                           const ::bucle::ast::BaseASTNode* argN) {
+  if (!C.S || !argN || C.keyViews.empty()) return kNoValue;
+  auto it = C.S->resolvedSymbol.find(argN);
+  if (it == C.S->resolvedSymbol.end() || !C.keyViews.count(it->second))
+    return kNoValue;
+  lower_operand_once(C, argN);
+  auto vit = C.val.find(argN);
+  if (vit == C.val.end() || vit->second == kNoValue) return kNoValue;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  ValueId payload = vit->second;
+  ValueId length = C.B.load_ty(i64Ty, payload);
+  ValueId data = C.B.load_ty(
+      ptrTy, C.B.gep(C.B.typeI8(), payload, C.B.const_i64(16)));
+  ValueId fresh = dynarray_rt_call(C, "bucle_string_arc_from_bytes", ptrTy,
+                                   {ptrTy, i64Ty}, {data, length});
+  C.noteArcTemp(fresh);
+  ValueId tmp = C.B.alloca_ty_hoisted(ptrTy, &C.currentFn->blocks.front(),
+                                      C.allocaInsertIdx);
+  C.B.store_ty(ptrTy, tmp, fresh);
+  return tmp;
+}
+
 // impl_buchar_lower_string_slice — `string[a..b](s)` (BUCHAR/1-37).
 // Omitted bounds default to 0 and `len - 1`, as a view's do; the kernel checks
 // both against the length and returns a fresh +1 string, which no symbol names
@@ -14664,7 +14923,8 @@ static void buchar_lower_subscript_impl(
     ValueId key = emit_set_elem_to_ptr(C, objSemTy->params[0], indexItems[0]);
     if (key == kNoValue) return;
     ValueId valueAddr = dynarray_rt_call(
-        C, "buchar_assoc_value_addr", ptrTy, {ptrTy, ptrTy}, {assoc, key});
+        C, "buchar_assoc_value_addr", ptrTy, {ptrTy, ptrTy, ptrTy},
+        {assoc, key, assoc_key_witness(C, objSemTy->params[0])});
     C.addr[&node] = valueAddr;
     if (is_inline_aggregate_elem(valueTy))
       C.val[&node] = valueAddr;

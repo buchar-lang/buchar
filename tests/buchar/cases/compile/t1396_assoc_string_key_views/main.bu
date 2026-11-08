@@ -1,0 +1,139 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1396_assoc_string_key_views\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-41 (DG-5-41-A, -B): an assoc lookup no longer builds its key.
+#
+# A string `let` bound to a slice and used only as an assoc key - `contains`,
+# `remove`, a subscript read, write or compound assignment, `insert`, `put` - or
+# for its `.len` borrows the bytes of the string it slices. `insert` and `put`
+# keep their key, so it is copied into a string of its own there. Any other use
+# keeps an ordinary string. `m[k]` after `m.contains(k)` reuses the slot
+# `contains` found, after one comparison that a different key, a removal or a
+# rehash in between cannot fool. Each table's probes call its key witness
+# directly, whatever the key type.
+
+type Pair = record:
+    a: int;
+    b: int;
+::
+
+type Holder = record:
+    m: assoc[string, int];
+::
+
+# The knucleotide loop over a parameter: every key is a view, and a new one is
+# materialised by `insert`.
+def kmers(seq: string, k: int) -> assoc[string, int]:
+    var counts: assoc[string, int];
+    for i in range(seq.len - k + 1):
+        let key: string = string[i..i + k - 1](seq);
+        if counts.contains(key):
+            counts[key] += 1;
+        else:
+            counts.insert(key, 1);
+        ::
+    ::
+    return counts;
+::
+
+# Views over an immutable `let`, through every admitted position.
+def views(text: string) -> void:
+    let source: string = text + "-tail";
+    var m: assoc[string, int];
+    m.put("ab", 1);
+    for i in range(source.len - 1):
+        let two: string = string[i..i + 1](source);
+        m.put(two, two.len + i);
+    ::
+    let head: string = string[0..1](source);
+    print(m.contains(head), m[head], head.len);
+    m[head] = 40;
+    m[head] += 2;
+    print(m[head]);
+    let gone: string = string[2..3](source);
+    m.remove(gone);
+    print(m.contains(gone), m.len);
+    let empty: string = string[3..2](source);
+    print(empty.len, m.contains(empty));
+    m.insert(empty, 7);
+    print(m[empty], m.len);
+::
+
+# Shapes that must keep an ordinary string: a key also kept by a list, a
+# printed one, one over a `var` that changes afterwards, and one reached
+# through a record field.
+def kept(text: string) -> list[string]:
+    var out: list[string];
+    var m: assoc[string, int];
+    for i in range(text.len - 1):
+        let key: string = string[i..i + 1](text);
+        m.put(key, i);
+        out.append(key);
+    ::
+    let shown: string = string[0..2](text);
+    print(shown, m.len);
+    var source: string = text;
+    let early: string = string[0..1](source);
+    source += "!";
+    print(early, m.contains(early), source.len);
+    var h: Holder = Holder(m);
+    let field: string = string[1..2](text);
+    print(h.m[field]);
+    return out;
+::
+
+# The memo is a hint: a different key, a removal and a rehash between
+# `contains` and the subscript all find the right slot or none.
+def memo() -> void:
+    var m: assoc[string, int];
+    m.insert("x", 1);
+    m.insert("y", 2);
+    if m.contains("x"):
+        print(m["y"]);
+    ::
+    if m.contains("x"):
+        m.remove("x");
+    ::
+    m.insert("x", 3);
+    print(m.contains("x"), m["x"]);
+    if m.contains("y"):
+        for n in range(64):
+            m.insert(str(n), n);
+        ::
+        print(m["y"], m.len);
+    ::
+::
+
+# The witness each probe receives is the table's own, for every key type.
+def witnesses() -> void:
+    var ints: assoc[int, string];
+    ints.insert(3, "three");
+    ints.insert(4, "four");
+    if ints.contains(3):
+        print(ints[3]);
+    ::
+    var pairs: assoc[Pair, int];
+    pairs.insert(Pair(1, 2), 12);
+    if pairs.contains(Pair(1, 2)):
+        pairs[Pair(1, 2)] += 1;
+    ::
+    print(pairs[Pair(1, 2)], pairs.contains(Pair(2, 1)));
+    var tuples: assoc[tuple[string, int], float];
+    tuples.insert(("a" + "b", 2), 0.5);
+    if tuples.contains(("ab", 2)):
+        print(tuples[("ab", 2)]);
+    ::
+::
+
+let counts: assoc[string, int] = kmers("GGTATTTTAATTTATAGT" + "GGT", 3);
+print(counts.len, counts["GGT"], counts["TTT"], counts["TAG"]);
+views("abcab");
+let listed: list[string] = kept("hello");
+print(listed.len(), listed[0], listed[3]);
+memo();
+witnesses();

@@ -114,6 +114,14 @@ struct Context : public ::bucle::lower::LoweringContext {
     // which `break` reaches too; a `return` leaves every loop at once and
     // releases them all.
     std::vector<::bucle::bir::ValueId> heldLoopSources;
+
+    // BUCHAR/5-41 (DG-5-41-A): the string `let`s lowered as key views - a stack
+    // payload pointing into the bytes of the string they slice, with no heap
+    // block of their own. Every use of one borrows it as an assoc key or reads
+    // its length; the uses that retain a key (`insert`, `put`) consult this set
+    // and materialise a real string first. A symbol names one declaration, so
+    // the set needs no per-function save and restore.
+    std::unordered_set<const ::bucle::sem::Symbol*> keyViews;
 };
 
 // Map a BUCHAR type name to its BIR type.
