@@ -3,7 +3,7 @@
 
 # BUCHAR/5-41 - assoc string-key lookups without allocation or repeated probing
 
-**Commit:** pending (2026-11-08)
+**Commit:** `3771f780` (2026-11-08)
 
 knucleotide's BUCHAR lane ran 2.14x C++ at 1 000 000 bases and 2.67x at
 100 000. The analysis that scheduled this phase priced each cost by editing the
