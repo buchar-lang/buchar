@@ -1,0 +1,12 @@
+<repo>\tests\pascalli\cases\compile\function_argument_signature_error\main.pas:44:17: error: argument 1 type mismatch: 'Show' does not have the signature of its 'function' parameter
+  writeln(Apply(Show, 10));
+----------------^
+<repo>\tests\pascalli\cases\compile\function_argument_signature_error\main.pas:45:17: error: argument 1 type mismatch: 'Scale' does not have the signature of its 'function' parameter
+  writeln(Apply(Scale, 10));
+----------------^
+<repo>\tests\pascalli\cases\compile\function_argument_signature_error\main.pas:46:19: error: argument 1 type mismatch: 'Half' does not have the signature of its 'function' parameter
+  writeln(Combine(Half));
+------------------^
+<repo>\tests\pascalli\cases\compile\function_argument_signature_error\main.pas:47:19: error: argument 1 type mismatch: 'h' does not have the signature of its 'function' parameter
+  writeln(Combine(h))
+------------------^

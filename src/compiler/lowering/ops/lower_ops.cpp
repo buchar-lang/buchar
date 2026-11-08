@@ -2271,6 +2271,29 @@ void impl_load_symbol_value(LoweringContext& C,
   if (sym->kind == ::bucle::sem::SymbolKind::Function) {
     auto fnIt = C.symToFn.find(sym);
     const bool isCurrentFn = (fnIt != C.symToFn.end() && fnIt->second == C.currentFn);
+    // PASCALLI/VAR-FUNC-FIX-1: semantics types a function name as the function
+    // itself where a routine parameter takes it, and as its call's result
+    // everywhere else. The engine lowers every argument before the call op
+    // runs, so the call op's own fn_addr came too late: `Apply(Half, 10)` had
+    // already emitted a call of `Half` with no arguments, which BIR
+    // verification refused, and a parameterless `Apply0(Seven)` ran `Seven`
+    // once for nothing. Its own name inside its body is no different. A
+    // subscript or field base keeps that type but is bound as a call.
+    if (const auto* asValue = resolved_type(C, &node);
+        asValue && asValue->kind == ::bucle::sem::TypeKind::Function &&
+        asValue == sym->declaredType && !bound_call_callee(C, &node)) {
+      std::string role;
+      node.getFieldStr(roleField, role);
+      if (role != addrRole && role != "func_callee" && role != "procedure_callee") {
+        if (fnIt != C.symToFn.end())
+          C.val[&node] = C.B.fn_addr(fnIt->second->name, bir_type(C, asValue));
+        else
+          set_lower_error(C, &node,
+              "internal: no BIR function was declared for subprogram '"
+              + sym->name + "' before its address was taken");
+        return;
+      }
+    }
     if (isCurrentFn && C.resultSlot != kNoValue) {
       std::string role;
       node.getFieldStr(roleField, role);
@@ -2438,6 +2461,15 @@ void impl_load_symbol_value(LoweringContext& C,
           sym->declaredType->params.empty() ? 0
                                             : sym->declaredType->params.size() - 1;
       if (semanticParamCount != 0) return;
+      // PASCALLI/VAR-FUNC-FIX-1: a parameterless function variable semantics
+      // typed as itself is the value a routine parameter takes, not a call:
+      // `Apply0(g)` called `g` once before passing it. A subscript or field
+      // base keeps that type but is bound as a call, and is still called.
+      if (resolved_type(C, &node) == sym->declaredType &&
+          !bound_call_callee(C, &node)) {
+        C.val[&node] = fnPtr;
+        return;
+      }
       if (fixedRet) {
         ValueId dest = C.B.alloca_ty(inline_storage_type(C, retSemTy));
         (void)C.B.call_indirect_v(fnTy, fnPtr, {dest});
