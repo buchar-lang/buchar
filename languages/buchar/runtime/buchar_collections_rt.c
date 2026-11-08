@@ -161,6 +161,11 @@ struct BucharAssoc {
   void*    keyDesc;
   void*    valueDesc;
   void*    keyWitness;
+  /* BUCHAR/5-41 (DG-5-41-B): the slot the last successful `contains` found, or
+   * -1. `value_addr` consumes it - one key comparison against that slot instead
+   * of a second hash and probe - and every operation that moves or vacates a
+   * slot clears it. It is a hint, never a proof: the comparison decides. */
+  int64_t  memo;
 };
 
 #define BUCHAR_SET_EMPTY      0
@@ -1568,6 +1573,7 @@ BucharAssoc* buchar_assoc_new(int64_t key_size, int64_t value_size,
   self->keyDesc = key_desc;
   self->valueDesc = value_desc;
   self->keyWitness = key_witness;
+  self->memo = -1;
   return (BucharAssoc*)self;
 }
 
@@ -1633,10 +1639,16 @@ void buchar_assoc_rehash(BucharAssoc* self, int64_t new_capacity) {
   self->values = new_values;
   self->used = self->count;
   self->cap = new_capacity;
+  self->memo = -1;
 }
 
-static int64_t assoc_find(const struct BucharAssoc* self, void* key,
-                          int64_t hash) {
+/* BUCHAR/5-41: the probe takes its witness as an argument. The ABI entries a
+ * loop inlines (`contains`, `value_addr`) receive it from lowering, which names
+ * it statically, so once inlined the call is direct and the hash inlines with
+ * it; read from `self->keyWitness` it stays an indirect call the optimizer
+ * cannot see through, because the table escapes to the out-of-line insert. */
+static int64_t assoc_find_with(const struct BucharAssoc* self, void* key,
+                               int64_t hash, BucharAssocKeyWitness witness) {
   if (self->cap == 0) return -1;
   const int64_t mask = self->cap - 1;
   int64_t index = hash & mask;
@@ -1644,12 +1656,17 @@ static int64_t assoc_find(const struct BucharAssoc* self, void* key,
     const int8_t state = self->states[index];
     if (state == BUCHAR_ASSOC_EMPTY) return -1;
     if (state == BUCHAR_ASSOC_OCCUPIED && self->hashes[index] == hash
-        && assoc_call_key_witness(self, BUCHAR_SET_KEY_OP_EQ,
-                                  assoc_key((struct BucharAssoc*)self, index),
-                                  key))
+        && witness(BUCHAR_SET_KEY_OP_EQ,
+                   assoc_key((struct BucharAssoc*)self, index), key))
       return index;
     index = (index + 1) & mask;
   }
+}
+
+static int64_t assoc_find(const struct BucharAssoc* self, void* key,
+                          int64_t hash) {
+  return assoc_find_with(self, key, hash,
+                         (BucharAssocKeyWitness)self->keyWitness);
 }
 
 static int64_t assoc_insert_absent(struct BucharAssoc* self, void* key,
@@ -1674,6 +1691,48 @@ static int64_t assoc_insert_absent(struct BucharAssoc* self, void* key,
   self->count += 1;
   if (!reused) self->used += 1;
   return index;
+}
+
+/* Whether `p` lies inside the table's own key or value storage. Only such an
+ * argument needs staging before an insertion: a rehash frees those arrays, and
+ * an argument read from them would be read after the free. Every argument the
+ * lowering passes is already a stack slot of its own (emit_set_elem_to_ptr), so
+ * staging is the exception it was always meant to cover rather than a toll of
+ * two allocations and two frees on every insertion (BUCHAR/5-41). Compared as
+ * integers, because the two may be unrelated objects. */
+static int assoc_aliases_storage(const struct BucharAssoc* self, const void* p) {
+  const uintptr_t at = (uintptr_t)p;
+  const uintptr_t keys = (uintptr_t)self->keys;
+  const uintptr_t values = (uintptr_t)self->values;
+  return (self->keys && at >= keys
+          && at < keys + (uintptr_t)(self->cap * self->keySize))
+      || (self->values && at >= values
+          && at < values + (uintptr_t)(self->cap * self->valueSize));
+}
+
+/* Insert a key known to be absent: grow if needed, then place it, staging the
+ * arguments first only when they alias the table's storage. */
+static void assoc_insert_new(struct BucharAssoc* self, void* key, void* value,
+                             int64_t hash, const char* key_site,
+                             const char* value_site) {
+  const int staged = assoc_aliases_storage(self, key)
+                     || assoc_aliases_storage(self, value);
+  void* from_key = key;
+  void* from_value = value;
+  if (staged) {
+    from_key = bucle_rt_alloc_zeroed_checked(1, (size_t)self->keySize, key_site);
+    from_value = bucle_rt_alloc_zeroed_checked(
+        1, (size_t)self->valueSize, value_site);
+    bucle_rt_copy(from_key, key, (size_t)self->keySize);
+    bucle_rt_copy(from_value, value, (size_t)self->valueSize);
+  }
+  if (self->cap == 0 || (self->used + 1) * 4 > self->cap * 3)
+    buchar_assoc_rehash(self, self->cap == 0 ? 8 : self->cap * 2);
+  (void)assoc_insert_absent(self, from_key, from_value, hash);
+  if (staged) {
+    bucle_rt_free(from_key);
+    bucle_rt_free(from_value);
+  }
 }
 
 /* Size the table once for `pair_count` associations, so a bulk rebuild pays one
@@ -1701,17 +1760,8 @@ void buchar_assoc_insert(BucharAssoc* self, void* key, void* value) {
   const int64_t hash = assoc_call_key_witness(
       self, BUCHAR_SET_KEY_OP_HASH, key, 0);
   if (assoc_find(self, key, hash) >= 0) assoc_duplicate_error();
-  void* staged_key = bucle_rt_alloc_zeroed_checked(
-      1, (size_t)self->keySize, "assoc.insert.key");
-  void* staged_value = bucle_rt_alloc_zeroed_checked(
-      1, (size_t)self->valueSize, "assoc.insert.value");
-  bucle_rt_copy(staged_key, key, (size_t)self->keySize);
-  bucle_rt_copy(staged_value, value, (size_t)self->valueSize);
-  if (self->cap == 0 || (self->used + 1) * 4 > self->cap * 3)
-    buchar_assoc_rehash(self, self->cap == 0 ? 8 : self->cap * 2);
-  (void)assoc_insert_absent(self, staged_key, staged_value, hash);
-  bucle_rt_free(staged_key);
-  bucle_rt_free(staged_value);
+  assoc_insert_new(self, key, value, hash, "assoc.insert.key",
+                   "assoc.insert.value");
 }
 
 int64_t buchar_assoc_put(BucharAssoc* self, void* key, void* value) {
@@ -1729,24 +1779,18 @@ int64_t buchar_assoc_put(BucharAssoc* self, void* key, void* value) {
     bucle_rt_free(staged_value);
     return 0;
   }
-  void* staged_key = bucle_rt_alloc_zeroed_checked(
-      1, (size_t)self->keySize, "assoc.put.key");
-  void* staged_value = bucle_rt_alloc_zeroed_checked(
-      1, (size_t)self->valueSize, "assoc.put.value");
-  bucle_rt_copy(staged_key, key, (size_t)self->keySize);
-  bucle_rt_copy(staged_value, value, (size_t)self->valueSize);
-  if (self->cap == 0 || (self->used + 1) * 4 > self->cap * 3)
-    buchar_assoc_rehash(self, self->cap == 0 ? 8 : self->cap * 2);
-  (void)assoc_insert_absent(self, staged_key, staged_value, hash);
-  bucle_rt_free(staged_key);
-  bucle_rt_free(staged_value);
+  assoc_insert_new(self, key, value, hash, "assoc.put.key", "assoc.put.value");
   return 1;
 }
 
-int64_t buchar_assoc_contains(BucharAssoc* self, void* key) {
-  const int64_t hash = assoc_call_key_witness(
-      self, BUCHAR_SET_KEY_OP_HASH, key, 0);
-  return assoc_find(self, key, hash) >= 0;
+int64_t buchar_assoc_contains(BucharAssoc* self, void* key,
+                              void* key_witness) {
+  const BucharAssocKeyWitness witness = (BucharAssocKeyWitness)(
+      key_witness ? key_witness : self->keyWitness);
+  const int64_t hash = witness(BUCHAR_SET_KEY_OP_HASH, key, 0);
+  const int64_t found = assoc_find_with(self, key, hash, witness);
+  self->memo = found;
+  return found >= 0;
 }
 
 void buchar_assoc_remove(BucharAssoc* self, void* key) {
@@ -1758,12 +1802,25 @@ void buchar_assoc_remove(BucharAssoc* self, void* key) {
   buchar_arc_elem_release(self->valueDesc, assoc_value(self, found));
   self->states[found] = BUCHAR_ASSOC_TOMBSTONE;
   self->count -= 1;
+  self->memo = -1;
 }
 
-void* buchar_assoc_value_addr(BucharAssoc* self, void* key) {
-  const int64_t hash = assoc_call_key_witness(
-      self, BUCHAR_SET_KEY_OP_HASH, key, 0);
-  const int64_t found = assoc_find(self, key, hash);
+/* `m[k]` after `m.contains(k)` names the slot `contains` just found: try it
+ * with one key comparison before hashing and probing again. The memo is
+ * consumed whether it matches or not, so a lookup that did not follow a
+ * `contains` pays at most one comparison, once. */
+void* buchar_assoc_value_addr(BucharAssoc* self, void* key,
+                              void* key_witness) {
+  const BucharAssocKeyWitness witness = (BucharAssocKeyWitness)(
+      key_witness ? key_witness : self->keyWitness);
+  const int64_t memo = self->memo;
+  self->memo = -1;
+  if (memo >= 0 && memo < self->cap
+      && self->states[memo] == BUCHAR_ASSOC_OCCUPIED
+      && witness(BUCHAR_SET_KEY_OP_EQ, assoc_key(self, memo), key))
+    return assoc_value(self, memo);
+  const int64_t hash = witness(BUCHAR_SET_KEY_OP_HASH, key, 0);
+  const int64_t found = assoc_find_with(self, key, hash, witness);
   if (found < 0) assoc_missing_error();
   return assoc_value(self, found);
 }
@@ -1780,6 +1837,7 @@ void buchar_assoc_clear(BucharAssoc* self) {
   }
   self->count = 0;
   self->used = 0;
+  self->memo = -1;
 }
 
 BucharAssoc* buchar_assoc_clone(BucharAssoc* source) {
@@ -1831,6 +1889,7 @@ BucharAssoc* buchar_assoc_assign(BucharAssoc* target, BucharAssoc* source) {
   }
   dst->count = src->count;
   dst->used  = src->used;
+  dst->memo  = -1;
   return target;
 }
 

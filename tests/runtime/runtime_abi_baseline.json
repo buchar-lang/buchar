@@ -164,7 +164,7 @@
   {
    "owner": "buchar",
    "name": "buchar_assoc_contains",
-   "sig": "i64(ptr, ptr)"
+   "sig": "i64(ptr, ptr, ptr)"
   },
   {
    "owner": "buchar",
@@ -224,7 +224,7 @@
   {
    "owner": "buchar",
    "name": "buchar_assoc_value_addr",
-   "sig": "ptr(ptr, ptr)"
+   "sig": "ptr(ptr, ptr, ptr)"
   },
   {
    "owner": "buchar",

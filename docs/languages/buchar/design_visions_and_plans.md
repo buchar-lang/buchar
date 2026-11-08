@@ -4499,6 +4499,50 @@ were:
   it narrows the language while `set` and `assoc` accept the same types with
   value equality.
 
+## An assoc lookup that builds no key - DG-5-41-A and DG-5-41-B
+
+knucleotide counts k-mers in an `assoc[string, int]` through `let key =
+string[i..i + k - 1](seq)`, then `contains`, then `[key] += 1` or `insert`. Each
+key was a heap string - two blocks, a copy, a destructor and two frees - for a
+lookup that keeps nothing, and the key was hashed and probed twice. Editing the
+program's IR one cost at a time priced the string at two thirds of the lane's
+time at 1 000 000 bases and the second probe at about 6%.
+
+**DG-5-41-A - how a lookup avoids building its key. Resolved (BUCHAR/5-41): a
+view in lowering, materialised where a key is retained.** A string `let` bound
+to a slice of an immutable string - a `let` or a parameter no write reaches -
+whose every use is the first argument of `contains`, `remove`, `insert` or `put`
+on a `string`-keyed assoc, the single index of a subscript of one, or `.len`, is
+lowered to a stack payload pointing into the source's bytes. Its header carries
+a refcount no release reaches, so the scope-exit release is unchanged. The key
+witnesses read only the length and the bytes, so hashing and equality are the
+same. `insert` and `put` copy it into a string first. A binding the analysis
+cannot prove keeps an ordinary string, and an out-of-range slice traps with the
+allocating slice's message. The options were:
+
+- **(A) A view in lowering, chosen.** The source program is unchanged, and so
+  is every other spelling.
+- **(B) Only an inline slice argument.** A `let`-bound slice, the ordinary way
+  to name a key used three times, would still allocate.
+- **(C) Stack-allocate every non-escaping ARC temporary.** An escape analysis
+  over every ARC value; the widest gain, and far wider than the cost measured.
+
+**DG-5-41-B - how `contains` followed by `[key]` probes once. Resolved
+(BUCHAR/5-41): a last-probe memo in the table.** `contains` records the slot it
+found; the next `value_addr` tries that slot with one key comparison before
+hashing, and consumes the memo either way. Rehash, `remove`, `clear` and
+assignment clear it. The comparison decides, never the memo, so a different key,
+a removal or a rehash in between finds the right slot or none. `insert` after a
+`contains` miss still probes, on a warm cache: a miss cannot be confirmed without
+one. The options were:
+
+- **(A) A memo validated by one comparison, chosen.** Runtime-only and
+  invisible to the language; it serves any spelling.
+- **(B) Fuse the idiom in lowering.** Exact for one spelling of the pattern,
+  and every other keeps both probes.
+- **(C) A language-level insert-or-update.** A new surface, and the benchmark
+  lane, which counts the way the language ordinarily does, would have to change.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

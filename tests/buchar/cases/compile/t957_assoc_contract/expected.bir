@@ -7,21 +7,19 @@ module bucle-module {
       %33 = alloca.ptr()
       %34 = alloca.ptr()
       %38 = alloca.ptr()
-      %47 = alloca.ptr()
       %48 = alloca.ptr()
-      %58 = alloca.ptr()
+      %49 = alloca.ptr()
       %59 = alloca.ptr()
-      %69 = alloca.ptr()
-      %77 = alloca.ptr()
-      %84 = alloca.ptr()
-      %90 = alloca.ptr()
-      %96 = alloca.ptr()
-      %103 = alloca.ptr()
-      %107 = op.ptr()
-      %108 = ptr.null.ptr()
-      store.ptr(%107, %108)
-      %119 = alloca.ptr()
-      %120 = alloca.ptr()
+      %60 = alloca.ptr()
+      %70 = alloca.ptr()
+      %79 = alloca.ptr()
+      %86 = alloca.ptr()
+      %93 = alloca.ptr()
+      %100 = alloca.ptr()
+      %108 = alloca.ptr()
+      %113 = op.ptr()
+      %114 = ptr.null.ptr()
+      store.ptr(%113, %114)
       %125 = alloca.ptr()
       %126 = alloca.ptr()
       %131 = alloca.ptr()
@@ -44,39 +42,41 @@ module bucle-module {
       %180 = alloca.ptr()
       %185 = alloca.ptr()
       %186 = alloca.ptr()
-      %187 = op.ptr()
-      %189 = op.ptr()
       %191 = alloca.ptr()
-      %195 = alloca.ptr()
-      %221 = op.ptr()
-      %222 = ptr.null.ptr()
-      store.ptr(%221, %222)
-      %229 = alloca.ptr()
+      %192 = alloca.ptr()
+      %193 = op.ptr()
+      %195 = op.ptr()
+      %197 = alloca.ptr()
+      %201 = alloca.ptr()
+      %227 = op.ptr()
+      %228 = ptr.null.ptr()
+      store.ptr(%227, %228)
       %235 = alloca.ptr()
-      %239 = alloca.ptr()
-      %245 = alloca.ptr()
-      %254 = op.ptr()
-      %255 = ptr.null.ptr()
-      store.ptr(%254, %255)
-      %260 = alloca.ptr()
-      %285 = alloca.ptr()
-      %313 = alloca.ptr()
-      %314 = alloca.ptr()
-      %315 = alloca.ptr()
-      %316 = alloca.ptr()
-      %319 = op.ptr()
-      %320 = ptr.null.ptr()
-      store.ptr(%319, %320)
+      %242 = alloca.ptr()
+      %246 = alloca.ptr()
+      %253 = alloca.ptr()
+      %263 = op.ptr()
+      %264 = ptr.null.ptr()
+      store.ptr(%263, %264)
+      %269 = alloca.ptr()
+      %294 = alloca.ptr()
+      %322 = alloca.ptr()
+      %323 = alloca.ptr()
+      %324 = alloca.ptr()
       %325 = alloca.ptr()
-      %333 = alloca.ptr()
-      %343 = alloca.ptr()
-      %344 = alloca.ptr()
-      %345 = alloca.ptr()
-      %346 = alloca.ptr()
+      %328 = op.ptr()
+      %329 = ptr.null.ptr()
+      store.ptr(%328, %329)
+      %334 = alloca.ptr()
+      %342 = alloca.ptr()
+      %352 = alloca.ptr()
+      %353 = alloca.ptr()
       %354 = alloca.ptr()
-      %362 = alloca.ptr()
-      %371 = alloca.ptr()
-      %379 = alloca.ptr()
+      %355 = alloca.ptr()
+      %363 = alloca.ptr()
+      %372 = alloca.ptr()
+      %382 = alloca.ptr()
+      %391 = alloca.ptr()
       %3 = sizeof.i64()
       %4 = sizeof.ptr()
       %5 = ptr.null.ptr()
@@ -103,421 +103,434 @@ module bucle-module {
       %36 = const.i64 1
       %37 = load.ptr(%1)
       store.i64(%38, %36)
-      %39 = call ptr @buchar_assoc_value_addr(%37, %38)
-      %40 = load.ptr(%39)
-      call void @buchar_print_string_noeol(%40)
+      %39 = op.ptr()
+      %40 = call ptr @buchar_assoc_value_addr(%37, %38, %39)
+      %41 = load.ptr(%40)
+      call void @buchar_print_string_noeol(%41)
       call void @write_newline()
-      %41 = load.ptr(%1)
-      %42 = const.i64 1
-      %43 = const.cstr "uno"
-      %44 = const.i64 3
-      %45 = call ptr @buchar_string_from_literal(%43, %44)
-      %46 = load.ptr(%1)
-      store.i64(%47, %42)
-      store.ptr(%48, %45)
-      %49 = call i64 @buchar_assoc_put(%46, %47, %48)
-      %50 = const.i64 0
-      %51 = icmp.ne.i1 %49, %50
-      call void @buchar_print_bool_noeol(%51)
+      %42 = load.ptr(%1)
+      %43 = const.i64 1
+      %44 = const.cstr "uno"
+      %45 = const.i64 3
+      %46 = call ptr @buchar_string_from_literal(%44, %45)
+      %47 = load.ptr(%1)
+      store.i64(%48, %43)
+      store.ptr(%49, %46)
+      %50 = call i64 @buchar_assoc_put(%47, %48, %49)
+      %51 = const.i64 0
+      %52 = icmp.ne.i1 %50, %51
+      call void @buchar_print_bool_noeol(%52)
       call void @write_newline()
-      arc.release(%45)
-      %52 = load.ptr(%1)
-      %53 = const.i64 2
-      %54 = const.cstr "two"
-      %55 = const.i64 3
-      %56 = call ptr @buchar_string_from_literal(%54, %55)
-      %57 = load.ptr(%1)
-      store.i64(%58, %53)
-      store.ptr(%59, %56)
-      %60 = call i64 @buchar_assoc_put(%57, %58, %59)
-      %61 = const.i64 0
-      %62 = icmp.ne.i1 %60, %61
-      call void @buchar_print_bool_noeol(%62)
+      arc.release(%46)
+      %53 = load.ptr(%1)
+      %54 = const.i64 2
+      %55 = const.cstr "two"
+      %56 = const.i64 3
+      %57 = call ptr @buchar_string_from_literal(%55, %56)
+      %58 = load.ptr(%1)
+      store.i64(%59, %54)
+      store.ptr(%60, %57)
+      %61 = call i64 @buchar_assoc_put(%58, %59, %60)
+      %62 = const.i64 0
+      %63 = icmp.ne.i1 %61, %62
+      call void @buchar_print_bool_noeol(%63)
       call void @write_newline()
-      arc.release(%56)
-      %63 = const.cstr "dos"
-      %64 = const.i64 3
-      %65 = call ptr @buchar_string_from_literal(%63, %64)
-      %66 = load.ptr(%1)
-      %67 = const.i64 2
-      %68 = load.ptr(%1)
-      store.i64(%69, %67)
-      %70 = call ptr @buchar_assoc_value_addr(%68, %69)
-      %71 = load.ptr(%70)
-      %72 = arc.retain.ptr(%65)
-      %73 = load.ptr(%70)
-      arc.release(%73)
-      store.ptr(%70, %72)
-      arc.release(%65)
-      %74 = load.ptr(%1)
-      %75 = const.i64 99
+      arc.release(%57)
+      %64 = const.cstr "dos"
+      %65 = const.i64 3
+      %66 = call ptr @buchar_string_from_literal(%64, %65)
+      %67 = load.ptr(%1)
+      %68 = const.i64 2
+      %69 = load.ptr(%1)
+      store.i64(%70, %68)
+      %71 = op.ptr()
+      %72 = call ptr @buchar_assoc_value_addr(%69, %70, %71)
+      %73 = load.ptr(%72)
+      %74 = arc.retain.ptr(%66)
+      %75 = load.ptr(%72)
+      arc.release(%75)
+      store.ptr(%72, %74)
+      arc.release(%66)
       %76 = load.ptr(%1)
-      store.i64(%77, %75)
-      call void @buchar_assoc_remove(%76, %77)
+      %77 = const.i64 99
       %78 = load.ptr(%1)
-      %79 = load.ptr(%1)
-      %80 = call i64 @buchar_assoc_len(%79)
+      store.i64(%79, %77)
+      call void @buchar_assoc_remove(%78, %79)
+      %80 = load.ptr(%1)
       %81 = load.ptr(%1)
-      %82 = const.i64 1
+      %82 = call i64 @buchar_assoc_len(%81)
       %83 = load.ptr(%1)
-      store.i64(%84, %82)
-      %85 = call ptr @buchar_assoc_value_addr(%83, %84)
-      %86 = load.ptr(%85)
-      %87 = load.ptr(%1)
-      %88 = const.i64 2
-      %89 = load.ptr(%1)
-      store.i64(%90, %88)
-      %91 = call ptr @buchar_assoc_value_addr(%89, %90)
-      %92 = load.ptr(%91)
-      %93 = load.ptr(%1)
-      %94 = const.i64 1
-      %95 = load.ptr(%1)
-      store.i64(%96, %94)
-      %97 = call i64 @buchar_assoc_contains(%95, %96)
-      %98 = const.i64 0
-      %99 = icmp.ne.i1 %97, %98
-      %100 = load.ptr(%1)
-      %101 = const.i64 9
-      %102 = load.ptr(%1)
-      store.i64(%103, %101)
-      %104 = call i64 @buchar_assoc_contains(%102, %103)
-      %105 = const.i64 0
-      %106 = icmp.ne.i1 %104, %105
-      call void @buchar_print_i64_noeol(%80)
+      %84 = const.i64 1
+      %85 = load.ptr(%1)
+      store.i64(%86, %84)
+      %87 = op.ptr()
+      %88 = call ptr @buchar_assoc_value_addr(%85, %86, %87)
+      %89 = load.ptr(%88)
+      %90 = load.ptr(%1)
+      %91 = const.i64 2
+      %92 = load.ptr(%1)
+      store.i64(%93, %91)
+      %94 = op.ptr()
+      %95 = call ptr @buchar_assoc_value_addr(%92, %93, %94)
+      %96 = load.ptr(%95)
+      %97 = load.ptr(%1)
+      %98 = const.i64 1
+      %99 = load.ptr(%1)
+      store.i64(%100, %98)
+      %101 = op.ptr()
+      %102 = call i64 @buchar_assoc_contains(%99, %100, %101)
+      %103 = const.i64 0
+      %104 = icmp.ne.i1 %102, %103
+      %105 = load.ptr(%1)
+      %106 = const.i64 9
+      %107 = load.ptr(%1)
+      store.i64(%108, %106)
+      %109 = op.ptr()
+      %110 = call i64 @buchar_assoc_contains(%107, %108, %109)
+      %111 = const.i64 0
+      %112 = icmp.ne.i1 %110, %111
+      call void @buchar_print_i64_noeol(%82)
       call void @buchar_print_sep()
-      call void @buchar_print_string_noeol(%86)
+      call void @buchar_print_string_noeol(%89)
       call void @buchar_print_sep()
-      call void @buchar_print_string_noeol(%92)
+      call void @buchar_print_string_noeol(%96)
       call void @buchar_print_sep()
-      call void @buchar_print_bool_noeol(%99)
+      call void @buchar_print_bool_noeol(%104)
       call void @buchar_print_sep()
-      call void @buchar_print_bool_noeol(%106)
+      call void @buchar_print_bool_noeol(%112)
       call void @write_newline()
-      %109 = sizeof.i64()
-      %110 = sizeof.i64()
-      %111 = ptr.null.ptr()
-      %112 = ptr.null.ptr()
-      %113 = op.ptr()
-      %114 = call ptr @buchar_assoc_new(%109, %110, %111, %112, %113)
-      store.ptr(%107, %114)
-      %115 = load.ptr(%107)
-      %116 = const.i64 1
-      %117 = const.i64 10
-      %118 = load.ptr(%107)
-      store.i64(%119, %116)
-      store.i64(%120, %117)
-      call void @buchar_assoc_insert(%118, %119, %120)
-      %121 = load.ptr(%107)
-      %122 = const.i64 2
-      %123 = const.i64 20
-      %124 = load.ptr(%107)
+      %115 = sizeof.i64()
+      %116 = sizeof.i64()
+      %117 = ptr.null.ptr()
+      %118 = ptr.null.ptr()
+      %119 = op.ptr()
+      %120 = call ptr @buchar_assoc_new(%115, %116, %117, %118, %119)
+      store.ptr(%113, %120)
+      %121 = load.ptr(%113)
+      %122 = const.i64 1
+      %123 = const.i64 10
+      %124 = load.ptr(%113)
       store.i64(%125, %122)
       store.i64(%126, %123)
       call void @buchar_assoc_insert(%124, %125, %126)
-      %127 = load.ptr(%107)
-      %128 = const.i64 3
-      %129 = const.i64 30
-      %130 = load.ptr(%107)
+      %127 = load.ptr(%113)
+      %128 = const.i64 2
+      %129 = const.i64 20
+      %130 = load.ptr(%113)
       store.i64(%131, %128)
       store.i64(%132, %129)
       call void @buchar_assoc_insert(%130, %131, %132)
-      %133 = load.ptr(%107)
-      %134 = const.i64 4
-      %135 = const.i64 40
-      %136 = load.ptr(%107)
+      %133 = load.ptr(%113)
+      %134 = const.i64 3
+      %135 = const.i64 30
+      %136 = load.ptr(%113)
       store.i64(%137, %134)
       store.i64(%138, %135)
       call void @buchar_assoc_insert(%136, %137, %138)
-      %139 = load.ptr(%107)
-      %140 = const.i64 5
-      %141 = const.i64 50
-      %142 = load.ptr(%107)
+      %139 = load.ptr(%113)
+      %140 = const.i64 4
+      %141 = const.i64 40
+      %142 = load.ptr(%113)
       store.i64(%143, %140)
       store.i64(%144, %141)
       call void @buchar_assoc_insert(%142, %143, %144)
-      %145 = load.ptr(%107)
-      %146 = const.i64 6
-      %147 = const.i64 60
-      %148 = load.ptr(%107)
+      %145 = load.ptr(%113)
+      %146 = const.i64 5
+      %147 = const.i64 50
+      %148 = load.ptr(%113)
       store.i64(%149, %146)
       store.i64(%150, %147)
       call void @buchar_assoc_insert(%148, %149, %150)
-      %151 = load.ptr(%107)
-      %152 = const.i64 7
-      %153 = const.i64 70
-      %154 = load.ptr(%107)
+      %151 = load.ptr(%113)
+      %152 = const.i64 6
+      %153 = const.i64 60
+      %154 = load.ptr(%113)
       store.i64(%155, %152)
       store.i64(%156, %153)
       call void @buchar_assoc_insert(%154, %155, %156)
-      %157 = load.ptr(%107)
-      %158 = const.i64 8
-      %159 = const.i64 80
-      %160 = load.ptr(%107)
+      %157 = load.ptr(%113)
+      %158 = const.i64 7
+      %159 = const.i64 70
+      %160 = load.ptr(%113)
       store.i64(%161, %158)
       store.i64(%162, %159)
       call void @buchar_assoc_insert(%160, %161, %162)
-      %163 = load.ptr(%107)
-      %164 = const.i64 9
-      %165 = const.i64 90
-      %166 = load.ptr(%107)
+      %163 = load.ptr(%113)
+      %164 = const.i64 8
+      %165 = const.i64 80
+      %166 = load.ptr(%113)
       store.i64(%167, %164)
       store.i64(%168, %165)
       call void @buchar_assoc_insert(%166, %167, %168)
-      %169 = load.ptr(%107)
-      %170 = const.i64 10
-      %171 = const.i64 100
-      %172 = load.ptr(%107)
+      %169 = load.ptr(%113)
+      %170 = const.i64 9
+      %171 = const.i64 90
+      %172 = load.ptr(%113)
       store.i64(%173, %170)
       store.i64(%174, %171)
       call void @buchar_assoc_insert(%172, %173, %174)
-      %175 = load.ptr(%107)
-      %176 = const.i64 11
-      %177 = const.i64 110
-      %178 = load.ptr(%107)
+      %175 = load.ptr(%113)
+      %176 = const.i64 10
+      %177 = const.i64 100
+      %178 = load.ptr(%113)
       store.i64(%179, %176)
       store.i64(%180, %177)
       call void @buchar_assoc_insert(%178, %179, %180)
-      %181 = load.ptr(%107)
-      %182 = const.i64 12
-      %183 = const.i64 120
-      %184 = load.ptr(%107)
+      %181 = load.ptr(%113)
+      %182 = const.i64 11
+      %183 = const.i64 110
+      %184 = load.ptr(%113)
       store.i64(%185, %182)
       store.i64(%186, %183)
       call void @buchar_assoc_insert(%184, %185, %186)
-      %188 = const.i64 0
-      store.i64(%187, %188)
-      %190 = const.i64 0
-      store.i64(%189, %190)
-      %192 = load.ptr(%107)
-      %193 = call i64 @buchar_assoc_capacity(%192)
-      %194 = arc.retain.ptr(%192)
+      %187 = load.ptr(%113)
+      %188 = const.i64 12
+      %189 = const.i64 120
+      %190 = load.ptr(%113)
+      store.i64(%191, %188)
+      store.i64(%192, %189)
+      call void @buchar_assoc_insert(%190, %191, %192)
+      %194 = const.i64 0
+      store.i64(%193, %194)
       %196 = const.i64 0
       store.i64(%195, %196)
+      %198 = load.ptr(%113)
+      %199 = call i64 @buchar_assoc_capacity(%198)
+      %200 = arc.retain.ptr(%198)
+      %202 = const.i64 0
+      store.i64(%201, %202)
       br foreach.header0
     foreach.header0:
-      %197 = load.i64(%195)
-      %198 = icmp.slt.i1 %197, %193
-      condbr %198, foreach.probe1, foreach.exit5
+      %203 = load.i64(%201)
+      %204 = icmp.slt.i1 %203, %199
+      condbr %204, foreach.probe1, foreach.exit5
     foreach.probe1:
-      %199 = call i64 @buchar_assoc_slot_state(%192, %197)
-      %200 = const.i64 1
-      %201 = icmp.eq.i1 %199, %200
-      condbr %201, foreach.element2, foreach.step4
+      %205 = call i64 @buchar_assoc_slot_state(%198, %203)
+      %206 = const.i64 1
+      %207 = icmp.eq.i1 %205, %206
+      condbr %207, foreach.element2, foreach.step4
     foreach.element2:
-      %202 = call ptr @buchar_assoc_slot_value(%192, %197)
-      %203 = call ptr @buchar_assoc_slot_key(%192, %197)
-      %204 = load.i64(%202)
+      %208 = call ptr @buchar_assoc_slot_value(%198, %203)
+      %209 = call ptr @buchar_assoc_slot_key(%198, %203)
+      %210 = load.i64(%208)
       br foreach.body3
     foreach.body3:
-      %205 = load.i64(%187)
-      %206 = load.i64(%203)
-      %207 = add.i64 %205, %206
-      %208 = load.i64(%187)
-      store.i64(%187, %207)
-      %209 = load.i64(%189)
-      %210 = load.i64(%202)
-      %211 = add.i64 %209, %210
-      %212 = load.i64(%189)
-      store.i64(%189, %211)
+      %211 = load.i64(%193)
+      %212 = load.i64(%209)
+      %213 = add.i64 %211, %212
+      %214 = load.i64(%193)
+      store.i64(%193, %213)
+      %215 = load.i64(%195)
+      %216 = load.i64(%208)
+      %217 = add.i64 %215, %216
+      %218 = load.i64(%195)
+      store.i64(%195, %217)
       br foreach.step4
     foreach.step4:
-      %213 = load.i64(%195)
-      %214 = const.i64 1
-      %215 = add.i64 %213, %214
-      store.i64(%195, %215)
+      %219 = load.i64(%201)
+      %220 = const.i64 1
+      %221 = add.i64 %219, %220
+      store.i64(%201, %221)
       br foreach.header0
     foreach.exit5:
-      arc.release(%194)
-      %216 = load.ptr(%107)
-      %217 = load.ptr(%107)
-      %218 = call i64 @buchar_assoc_len(%217)
-      %219 = load.i64(%187)
-      %220 = load.i64(%189)
-      call void @buchar_print_i64_noeol(%218)
+      arc.release(%200)
+      %222 = load.ptr(%113)
+      %223 = load.ptr(%113)
+      %224 = call i64 @buchar_assoc_len(%223)
+      %225 = load.i64(%193)
+      %226 = load.i64(%195)
+      call void @buchar_print_i64_noeol(%224)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%219)
+      call void @buchar_print_i64_noeol(%225)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%220)
+      call void @buchar_print_i64_noeol(%226)
       call void @write_newline()
-      %223 = load.ptr(%107)
-      %224 = call ptr @buchar_assoc_clone(%223)
-      store.ptr(%221, %224)
-      %225 = const.i64 999
-      %226 = load.ptr(%221)
-      %227 = const.i64 1
-      %228 = load.ptr(%221)
-      store.i64(%229, %227)
-      %230 = call ptr @buchar_assoc_value_addr(%228, %229)
-      %231 = load.i64(%230)
-      store.i64(%230, %225)
-      %232 = load.ptr(%221)
-      %233 = const.i64 12
-      %234 = load.ptr(%221)
+      %229 = load.ptr(%113)
+      %230 = call ptr @buchar_assoc_clone(%229)
+      store.ptr(%227, %230)
+      %231 = const.i64 999
+      %232 = load.ptr(%227)
+      %233 = const.i64 1
+      %234 = load.ptr(%227)
       store.i64(%235, %233)
-      call void @buchar_assoc_remove(%234, %235)
-      %236 = load.ptr(%107)
-      %237 = const.i64 1
-      %238 = load.ptr(%107)
-      store.i64(%239, %237)
-      %240 = call ptr @buchar_assoc_value_addr(%238, %239)
-      %241 = load.i64(%240)
-      %242 = load.ptr(%221)
-      %243 = const.i64 1
-      %244 = load.ptr(%221)
-      store.i64(%245, %243)
-      %246 = call ptr @buchar_assoc_value_addr(%244, %245)
-      %247 = load.i64(%246)
-      %248 = load.ptr(%107)
-      %249 = load.ptr(%107)
-      %250 = call i64 @buchar_assoc_len(%249)
-      %251 = load.ptr(%221)
-      %252 = load.ptr(%221)
-      %253 = call i64 @buchar_assoc_len(%252)
-      call void @buchar_print_i64_noeol(%241)
+      %236 = op.ptr()
+      %237 = call ptr @buchar_assoc_value_addr(%234, %235, %236)
+      %238 = load.i64(%237)
+      store.i64(%237, %231)
+      %239 = load.ptr(%227)
+      %240 = const.i64 12
+      %241 = load.ptr(%227)
+      store.i64(%242, %240)
+      call void @buchar_assoc_remove(%241, %242)
+      %243 = load.ptr(%113)
+      %244 = const.i64 1
+      %245 = load.ptr(%113)
+      store.i64(%246, %244)
+      %247 = op.ptr()
+      %248 = call ptr @buchar_assoc_value_addr(%245, %246, %247)
+      %249 = load.i64(%248)
+      %250 = load.ptr(%227)
+      %251 = const.i64 1
+      %252 = load.ptr(%227)
+      store.i64(%253, %251)
+      %254 = op.ptr()
+      %255 = call ptr @buchar_assoc_value_addr(%252, %253, %254)
+      %256 = load.i64(%255)
+      %257 = load.ptr(%113)
+      %258 = load.ptr(%113)
+      %259 = call i64 @buchar_assoc_len(%258)
+      %260 = load.ptr(%227)
+      %261 = load.ptr(%227)
+      %262 = call i64 @buchar_assoc_len(%261)
+      call void @buchar_print_i64_noeol(%249)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%247)
+      call void @buchar_print_i64_noeol(%256)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%250)
+      call void @buchar_print_i64_noeol(%259)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%253)
+      call void @buchar_print_i64_noeol(%262)
       call void @write_newline()
-      %256 = const.cstr "x"
-      %257 = const.i64 1
-      %258 = call ptr @buchar_string_from_literal(%256, %257)
-      %259 = const.i64 7
-      %261 = gep.struct.struct tuple_2(%260)
-      store.ptr(%261, %258)
-      %262 = gep.struct.struct tuple_2(%260)
-      store.i64(%262, %259)
-      %280 = load.struct tuple_2(%260)
-      %281 = const.cstr "y"
-      %282 = const.i64 1
-      %283 = call ptr @buchar_string_from_literal(%281, %282)
-      %284 = const.i64 8
-      %286 = gep.struct.struct tuple_2(%285)
-      store.ptr(%286, %283)
-      %287 = gep.struct.struct tuple_2(%285)
-      store.i64(%287, %284)
-      %288 = load.struct tuple_2(%285)
-      %289 = sizeof.ptr()
-      %290 = sizeof.i64()
-      %291 = op.ptr()
-      %292 = ptr.null.ptr()
-      %311 = op.ptr()
-      %312 = call ptr @buchar_assoc_new(%289, %290, %291, %292, %311)
-      store.ptr(%313, %258)
-      store.i64(%314, %259)
-      call void @buchar_assoc_insert(%312, %313, %314)
-      store.ptr(%315, %283)
-      store.i64(%316, %284)
-      call void @buchar_assoc_insert(%312, %315, %316)
-      store.ptr(%254, %312)
-      %317 = const.i64 2
-      call void @__arc_elem_witness_tuple_string_int(%317, %285)
-      %318 = const.i64 2
-      call void @__arc_elem_witness_tuple_string_int(%318, %260)
-      %321 = const.cstr "a"
-      %322 = const.i64 1
-      %323 = call ptr @buchar_string_from_literal(%321, %322)
-      %324 = const.i64 3
-      %326 = gep.struct.struct tuple_2(%325)
-      store.ptr(%326, %323)
-      %327 = gep.struct.struct tuple_2(%325)
-      store.i64(%327, %324)
-      %328 = load.struct tuple_2(%325)
-      %329 = const.cstr "b"
-      %330 = const.i64 1
-      %331 = call ptr @buchar_string_from_literal(%329, %330)
-      %332 = const.i64 4
-      %334 = gep.struct.struct tuple_2(%333)
-      store.ptr(%334, %331)
-      %335 = gep.struct.struct tuple_2(%333)
-      store.i64(%335, %332)
-      %336 = load.struct tuple_2(%333)
-      %337 = sizeof.ptr()
-      %338 = sizeof.i64()
-      %339 = op.ptr()
-      %340 = ptr.null.ptr()
-      %341 = op.ptr()
-      %342 = call ptr @buchar_assoc_new(%337, %338, %339, %340, %341)
-      store.ptr(%343, %323)
-      store.i64(%344, %324)
-      call void @buchar_assoc_insert(%342, %343, %344)
-      store.ptr(%345, %331)
-      store.i64(%346, %332)
-      call void @buchar_assoc_insert(%342, %345, %346)
-      store.ptr(%319, %342)
-      %347 = const.i64 2
-      call void @__arc_elem_witness_tuple_string_int(%347, %333)
-      %348 = const.i64 2
-      call void @__arc_elem_witness_tuple_string_int(%348, %325)
-      %349 = load.ptr(%254)
-      %350 = const.cstr "x"
-      %351 = const.i64 1
-      %352 = call ptr @buchar_string_from_literal(%350, %351)
-      %353 = load.ptr(%254)
-      store.ptr(%354, %352)
-      %355 = call ptr @buchar_assoc_value_addr(%353, %354)
-      %356 = load.i64(%355)
-      %357 = load.ptr(%254)
-      %358 = const.cstr "y"
-      %359 = const.i64 1
-      %360 = call ptr @buchar_string_from_literal(%358, %359)
-      %361 = load.ptr(%254)
-      store.ptr(%362, %360)
-      %363 = call ptr @buchar_assoc_value_addr(%361, %362)
-      %364 = load.i64(%363)
-      %365 = add.i64 %356, %364
-      %366 = load.ptr(%319)
-      %367 = const.cstr "a"
-      %368 = const.i64 1
-      %369 = call ptr @buchar_string_from_literal(%367, %368)
-      %370 = load.ptr(%319)
-      store.ptr(%371, %369)
-      %372 = call ptr @buchar_assoc_value_addr(%370, %371)
-      %373 = load.i64(%372)
-      %374 = load.ptr(%319)
-      %375 = const.cstr "b"
-      %376 = const.i64 1
-      %377 = call ptr @buchar_string_from_literal(%375, %376)
-      %378 = load.ptr(%319)
-      store.ptr(%379, %377)
-      %380 = call ptr @buchar_assoc_value_addr(%378, %379)
-      %381 = load.i64(%380)
-      %382 = add.i64 %373, %381
-      call void @buchar_print_i64_noeol(%365)
-      call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%382)
-      call void @write_newline()
-      arc.release(%377)
-      arc.release(%369)
-      arc.release(%360)
-      arc.release(%352)
-      %383 = load.ptr(%254)
-      %384 = load.ptr(%254)
-      call void @buchar_assoc_clear(%384)
-      %385 = load.ptr(%254)
-      %386 = load.ptr(%254)
-      %387 = call i64 @buchar_assoc_len(%386)
-      call void @buchar_print_i64_noeol(%387)
-      call void @write_newline()
-      %388 = op.ptr()
-      %389 = load.ptr(%388)
-      arc.release(%389)
-      %390 = op.ptr()
-      %391 = load.ptr(%390)
-      arc.release(%391)
+      %265 = const.cstr "x"
+      %266 = const.i64 1
+      %267 = call ptr @buchar_string_from_literal(%265, %266)
+      %268 = const.i64 7
+      %270 = gep.struct.struct tuple_2(%269)
+      store.ptr(%270, %267)
+      %271 = gep.struct.struct tuple_2(%269)
+      store.i64(%271, %268)
+      %289 = load.struct tuple_2(%269)
+      %290 = const.cstr "y"
+      %291 = const.i64 1
+      %292 = call ptr @buchar_string_from_literal(%290, %291)
+      %293 = const.i64 8
+      %295 = gep.struct.struct tuple_2(%294)
+      store.ptr(%295, %292)
+      %296 = gep.struct.struct tuple_2(%294)
+      store.i64(%296, %293)
+      %297 = load.struct tuple_2(%294)
+      %298 = sizeof.ptr()
+      %299 = sizeof.i64()
+      %300 = op.ptr()
+      %301 = ptr.null.ptr()
+      %320 = op.ptr()
+      %321 = call ptr @buchar_assoc_new(%298, %299, %300, %301, %320)
+      store.ptr(%322, %267)
+      store.i64(%323, %268)
+      call void @buchar_assoc_insert(%321, %322, %323)
+      store.ptr(%324, %292)
+      store.i64(%325, %293)
+      call void @buchar_assoc_insert(%321, %324, %325)
+      store.ptr(%263, %321)
+      %326 = const.i64 2
+      call void @__arc_elem_witness_tuple_string_int(%326, %294)
+      %327 = const.i64 2
+      call void @__arc_elem_witness_tuple_string_int(%327, %269)
+      %330 = const.cstr "a"
+      %331 = const.i64 1
+      %332 = call ptr @buchar_string_from_literal(%330, %331)
+      %333 = const.i64 3
+      %335 = gep.struct.struct tuple_2(%334)
+      store.ptr(%335, %332)
+      %336 = gep.struct.struct tuple_2(%334)
+      store.i64(%336, %333)
+      %337 = load.struct tuple_2(%334)
+      %338 = const.cstr "b"
+      %339 = const.i64 1
+      %340 = call ptr @buchar_string_from_literal(%338, %339)
+      %341 = const.i64 4
+      %343 = gep.struct.struct tuple_2(%342)
+      store.ptr(%343, %340)
+      %344 = gep.struct.struct tuple_2(%342)
+      store.i64(%344, %341)
+      %345 = load.struct tuple_2(%342)
+      %346 = sizeof.ptr()
+      %347 = sizeof.i64()
+      %348 = op.ptr()
+      %349 = ptr.null.ptr()
+      %350 = op.ptr()
+      %351 = call ptr @buchar_assoc_new(%346, %347, %348, %349, %350)
+      store.ptr(%352, %332)
+      store.i64(%353, %333)
+      call void @buchar_assoc_insert(%351, %352, %353)
+      store.ptr(%354, %340)
+      store.i64(%355, %341)
+      call void @buchar_assoc_insert(%351, %354, %355)
+      store.ptr(%328, %351)
+      %356 = const.i64 2
+      call void @__arc_elem_witness_tuple_string_int(%356, %342)
+      %357 = const.i64 2
+      call void @__arc_elem_witness_tuple_string_int(%357, %334)
+      %358 = load.ptr(%263)
+      %359 = const.cstr "x"
+      %360 = const.i64 1
+      %361 = call ptr @buchar_string_from_literal(%359, %360)
+      %362 = load.ptr(%263)
+      store.ptr(%363, %361)
+      %364 = op.ptr()
+      %365 = call ptr @buchar_assoc_value_addr(%362, %363, %364)
+      %366 = load.i64(%365)
+      %367 = load.ptr(%263)
+      %368 = const.cstr "y"
+      %369 = const.i64 1
+      %370 = call ptr @buchar_string_from_literal(%368, %369)
+      %371 = load.ptr(%263)
+      store.ptr(%372, %370)
+      %373 = op.ptr()
+      %374 = call ptr @buchar_assoc_value_addr(%371, %372, %373)
+      %375 = load.i64(%374)
+      %376 = add.i64 %366, %375
+      %377 = load.ptr(%328)
+      %378 = const.cstr "a"
+      %379 = const.i64 1
+      %380 = call ptr @buchar_string_from_literal(%378, %379)
+      %381 = load.ptr(%328)
+      store.ptr(%382, %380)
+      %383 = op.ptr()
+      %384 = call ptr @buchar_assoc_value_addr(%381, %382, %383)
+      %385 = load.i64(%384)
+      %386 = load.ptr(%328)
+      %387 = const.cstr "b"
+      %388 = const.i64 1
+      %389 = call ptr @buchar_string_from_literal(%387, %388)
+      %390 = load.ptr(%328)
+      store.ptr(%391, %389)
       %392 = op.ptr()
-      %393 = load.ptr(%392)
-      arc.release(%393)
-      %394 = op.ptr()
-      %395 = load.ptr(%394)
-      arc.release(%395)
-      %396 = op.ptr()
-      %397 = load.ptr(%396)
-      arc.release(%397)
-      %398 = const.i64 0
-      ret.i64 %398
+      %393 = call ptr @buchar_assoc_value_addr(%390, %391, %392)
+      %394 = load.i64(%393)
+      %395 = add.i64 %385, %394
+      call void @buchar_print_i64_noeol(%376)
+      call void @buchar_print_sep()
+      call void @buchar_print_i64_noeol(%395)
+      call void @write_newline()
+      arc.release(%389)
+      arc.release(%380)
+      arc.release(%370)
+      arc.release(%361)
+      %396 = load.ptr(%263)
+      %397 = load.ptr(%263)
+      call void @buchar_assoc_clear(%397)
+      %398 = load.ptr(%263)
+      %399 = load.ptr(%263)
+      %400 = call i64 @buchar_assoc_len(%399)
+      call void @buchar_print_i64_noeol(%400)
+      call void @write_newline()
+      %401 = op.ptr()
+      %402 = load.ptr(%401)
+      arc.release(%402)
+      %403 = op.ptr()
+      %404 = load.ptr(%403)
+      arc.release(%404)
+      %405 = op.ptr()
+      %406 = load.ptr(%405)
+      arc.release(%406)
+      %407 = op.ptr()
+      %408 = load.ptr(%407)
+      arc.release(%408)
+      %409 = op.ptr()
+      %410 = load.ptr(%409)
+      arc.release(%410)
+      %411 = const.i64 0
+      ret.i64 %411
   }
   func __set_key_witness_int(): i64 {
     entry:
@@ -584,63 +597,63 @@ module bucle-module {
   }
   func __arc_elem_witness_tuple_string_int(): void {
     entry:
-      %263 = arg 0
-      %264 = arg 1
-      %265 = const.i64 2
-      %266 = icmp.eq.i1 %263, %265
-      condbr %266, destroy, chk_retain
+      %272 = arg 0
+      %273 = arg 1
+      %274 = const.i64 2
+      %275 = icmp.eq.i1 %272, %274
+      condbr %275, destroy, chk_retain
     chk_retain:
-      %267 = const.i64 1
-      %268 = icmp.eq.i1 %263, %267
-      condbr %268, retain, copyin
+      %276 = const.i64 1
+      %277 = icmp.eq.i1 %272, %276
+      condbr %277, retain, copyin
     copyin:
-      %269 = gep.struct.struct tuple_2(%264)
-      %270 = load.ptr(%269)
-      %271 = arc.retain.ptr(%270)
-      %272 = gep.struct.struct tuple_2(%264)
+      %278 = gep.struct.struct tuple_2(%273)
+      %279 = load.ptr(%278)
+      %280 = arc.retain.ptr(%279)
+      %281 = gep.struct.struct tuple_2(%273)
       ret.void
     retain:
-      %273 = gep.struct.struct tuple_2(%264)
-      %274 = load.ptr(%273)
-      %275 = arc.retain.ptr(%274)
-      %276 = gep.struct.struct tuple_2(%264)
+      %282 = gep.struct.struct tuple_2(%273)
+      %283 = load.ptr(%282)
+      %284 = arc.retain.ptr(%283)
+      %285 = gep.struct.struct tuple_2(%273)
       ret.void
     destroy:
-      %277 = gep.struct.struct tuple_2(%264)
-      %278 = load.ptr(%277)
-      arc.release(%278)
-      %279 = gep.struct.struct tuple_2(%264)
+      %286 = gep.struct.struct tuple_2(%273)
+      %287 = load.ptr(%286)
+      arc.release(%287)
+      %288 = gep.struct.struct tuple_2(%273)
       ret.void
   }
   func __set_key_witness_string(): i64 {
     entry:
-      %293 = arg 0
-      %294 = arg 1
-      %295 = arg 2
-      %296 = const.i64 1
-      %297 = icmp.eq.i1 %293, %296
-      condbr %297, eq, hash
+      %302 = arg 0
+      %303 = arg 1
+      %304 = arg 2
+      %305 = const.i64 1
+      %306 = icmp.eq.i1 %302, %305
+      condbr %306, eq, hash
     hash:
-      %298 = const.i64 -3750763034362895579
-      %299 = const.i64 1099511628211
-      %300 = load.ptr(%294)
-      %301 = call i64 @buchar_string_hash(%300)
-      %302 = xor.i64 %298, %301
-      %303 = mul.i64 %302, %299
-      ret.i64 %303
+      %307 = const.i64 -3750763034362895579
+      %308 = const.i64 1099511628211
+      %309 = load.ptr(%303)
+      %310 = call i64 @buchar_string_hash(%309)
+      %311 = xor.i64 %307, %310
+      %312 = mul.i64 %311, %308
+      ret.i64 %312
     eq:
-      %304 = load.ptr(%294)
-      %305 = load.ptr(%295)
-      %306 = call i64 @buchar_string_eq(%304, %305)
-      %307 = const.i64 0
-      %308 = icmp.ne.i1 %306, %307
-      condbr %308, eq_ok, eq_fail
+      %313 = load.ptr(%303)
+      %314 = load.ptr(%304)
+      %315 = call i64 @buchar_string_eq(%313, %314)
+      %316 = const.i64 0
+      %317 = icmp.ne.i1 %315, %316
+      condbr %317, eq_ok, eq_fail
     eq_ok:
-      %309 = const.i64 1
-      ret.i64 %309
+      %318 = const.i64 1
+      ret.i64 %318
     eq_fail:
-      %310 = const.i64 0
-      ret.i64 %310
+      %319 = const.i64 0
+      ret.i64 %319
   }
   func buchar_string_hash(): i64 {
   }
