@@ -45,8 +45,9 @@
     ;
 
 // After `p^` in statement position: ':=' assigns the pointee; '[' subscripts it
-// (PASCALLI/ARRAY-BOUNDS), and the dereference stays an rvalue whose address
-// the element is taken from, as `p^[i]` is in an expression.
+// (PASCALLI/ARRAY-BOUNDS) and '.' selects one of its fields, and the
+// dereference stays an rvalue whose address the element or field is taken
+// from, as `p^[i]` and `p^.f` are in an expression.
 <after_deref_statement_forking> =
     ':=' : {
             POP RB;                              // RB = DereferenceASTNode
@@ -86,6 +87,24 @@
     <rvalue> : {
             POP RB;                              // RB = rhs value
             POP RA;                              // RA = array_access (lhs)
+            CREATE RC AssignmentStatementASTNode;
+            POPTOKENC;                           // pop ':='
+            SETNODEC LHS RA;
+            SETNODEC RHS RB;
+            PUSH RC                              // [assignment_stmt]
+        }
+    ,
+    // PASCALLI/LOWER-FIX-1: '.' selects a field of the pointee, `p^.f := v`,
+    // chaining as `r.f` does; the dereference stays the rvalue base.
+    <field_access_continuation>
+    <lhs_after_field>                          // chained .field / [index]; outermost becomes the lhs
+    ':=' : {
+            PUSHTOKEN                            // save ':=' for source location
+        }
+    cut                                          // SYNERR-5: commit to assignment after ':='
+    <rvalue> : {
+            POP RB;                              // RB = rhs value
+            POP RA;                              // RA = field_access (lhs)
             CREATE RC AssignmentStatementASTNode;
             POPTOKENC;                           // pop ':='
             SETNODEC LHS RA;
@@ -211,7 +230,7 @@
         }
     ,
     '^' : {
-            // deref assignment: p^ := v  or  p^[i] := v
+            // deref assignment: p^ := v, p^[i] := v or p^.f := v
             POP RA;                              // RA = pointer var identifier
             SETA role 'pointer_base';
             CREATE RB DereferenceASTNode;

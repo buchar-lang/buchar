@@ -1,0 +1,6 @@
+alpha 4
+10 inner
+alpha-n1
+alpha beta
+beta!
+beta! inner changed

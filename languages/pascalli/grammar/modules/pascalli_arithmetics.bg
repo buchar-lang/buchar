@@ -75,7 +75,7 @@
                 SETB role 'deref_rhs';
                 PUSH RB                                // [deref_rhs]
             }
-        [ <deref_subscript_continuation> ]             // optional p^[i]
+        [ <selector_continuation> ]                    // optional chained p^[i] / p^.f
     ,
     empty : {
                 POP RA;                                // RA = var
@@ -87,9 +87,11 @@
 // PASCALLI/FIELD-INDEX: one selector after a field, an element or a
 // dereference - `.f` or `[i]` - each wrapping the node below it in a new outer
 // node, so a chain mixes them in any order: `r.name[1]`, `a[1].x`, `p.inner.x`,
-// `a[i][j]`. The base keeps the role it was given where it was created, since
-// only the outermost link of an assignment target is promoted to an lvalue
-// (<lhs_after_subscript> / <lhs_after_field> in the statement grammar).
+// `a[i][j]`, `p^[i]`, `p^.name`. The base keeps the role it was given where it
+// was created, since only the outermost link of an assignment target is
+// promoted to an lvalue (<lhs_after_subscript> / <lhs_after_field> in the
+// statement grammar). A dereference base stays an rvalue that publishes the
+// pointee's address, as it does for `p^ := v`.
 <selector_continuation> =
     <subscript_continuation>
     ,
@@ -113,27 +115,6 @@
                 SETNODEB FIELD_NAME RA;
                 PUSH RB                                // [new_field_access complete]
             }
-    ;
-
-// PASCALLI/ARRAY-BOUNDS: `p^[i]` - a subscript after a dereference, in an
-// expression. The dereference keeps its own role, so it publishes the pointee's
-// address as it does for `p^ := v`, and a further `[j]` chains as `a[i][j]`
-// does. The statement form is <after_deref_statement_forking>.
-<deref_subscript_continuation> =
-    '[' : {
-                POP RA;                                // RA = dereference (base)
-                CREATE RB ArrayAccessASTNode;
-                SETNODEB ARRAY_VAR RA;
-                SETB role 'array_element_rhs';
-                PUSH RB                                // [array_access]
-            }
-        <expression> ']' : {
-                POP RA;                                // RA = index expression
-                POP RB;                                // RB = array_access
-                SETNODEB INDEX RA;
-                PUSH RB                                // [array_access complete]
-            }
-        [ <selector_continuation> ]                    // optional chained [index] / .field
     ;
 
 // One subscript: '[' wraps the current node in an ArrayAccessASTNode

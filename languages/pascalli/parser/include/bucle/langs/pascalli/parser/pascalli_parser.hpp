@@ -142,7 +142,6 @@ private:
   int parse_expression();
   int parse_selector_continuation();
   int parse_identifier();
-  int parse_deref_subscript_continuation();
   int parse_subscript_continuation();
   int parse_field_access_continuation();
   int parse_set_element();
