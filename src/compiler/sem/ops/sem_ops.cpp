@@ -1570,12 +1570,42 @@ void impl_sem_validate_call_arguments(SemOpState& s,
                             ? argTypeIt->second : nullptr;
       const bool exactTypeRequired =
           pm == ParamMode::Reference || pm == ParamMode::Out;
-      if (expectedType && argType &&
+      // PASCALLI/VAR-FUNC-FIX-1: a routine passed by value to a routine
+      // parameter must have that parameter's signature, as one assigned to a
+      // routine variable must. Before, any function or procedure was admitted
+      // wherever any routine was expected, and a routine variable of another
+      // signature was never compared at all, so `Apply2(Half)` passed a
+      // one-parameter function that the callee then called with two. A named
+      // subprogram a language types as its call's result is compared by its
+      // declared type; whether a call of it is refused stays the language's.
+      const auto isRoutine = [](const Type* t) {
+        return t && (t->kind == TypeKind::Function || t->kind == TypeKind::Procedure);
+      };
+      const Type* routineArg = nullptr;
+      if (takesRoutine && !exactTypeRequired && argType &&
+          argType->kind != TypeKind::Error) {
+        if (isRoutine(argType))
+          routineArg = argType;
+        else if (argSym && (argSym->kind == SymbolKind::Function ||
+                            argSym->kind == SymbolKind::Procedure) &&
+                 isRoutine(argSym->declaredType))
+          routineArg = argSym->declaredType;
+      }
+      if (routineArg) {
+        if (!helpers::areTypesStructurallyEquivalent(expectedType, routineArg)) {
+          helpers::addKeyedDiagnostic(s.sem, argNode,
+              "sem.call-argument-type-mismatch",
+              std::string("argument ") + std::to_string(i + 1) +
+              " type mismatch: " +
+              (argSym ? "'" + argSym->name + "'" : std::string("the routine")) +
+              " does not have the signature of its '" +
+              spellType(s.sem, expectedType) + "' parameter");
+          s.sem.resolvedType[argNode] = errorType;
+        }
+      } else if (expectedType && argType &&
           expectedType->kind != TypeKind::Error && argType->kind != TypeKind::Error &&
           (expectedType->kind != argType->kind ||
            (exactTypeRequired && expectedType != argType))) {
-        // Named Function/Procedure sym passed to a function/procedure-typed parameter:
-        // sem resolves such syms to their return type, but the lowering emits fn_addr.
         bool compatible = false;
         const bool byValue = pm == ParamMode::Value || pm == ParamMode::Const ||
                              pm == ParamMode::Copy;
@@ -1631,14 +1661,6 @@ void impl_sem_validate_call_arguments(SemOpState& s,
             if (alternative && (alternative->kind == argType->kind ||
                                 admitsByValue(alternative)))
               compatible = true;
-          }
-        }
-        if (expectedType->kind == TypeKind::Function ||
-            expectedType->kind == TypeKind::Procedure) {
-          auto argSymIt = s.sem.resolvedSymbol.find(argNode);
-          if (argSymIt != s.sem.resolvedSymbol.end() && argSymIt->second) {
-            const auto sk = argSymIt->second->kind;
-            compatible = (sk == SymbolKind::Function || sk == SymbolKind::Procedure);
           }
         }
         if (!compatible) {

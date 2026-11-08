@@ -453,6 +453,27 @@ static bool retype_char_literal(::bucle::sem::Context& sem,
   return true;
 }
 
+// PASCALLI/VAR-FUNC-FIX-1: a function's bare name is its call's result
+// everywhere but where a function value is expected (DG-SEM-FIX-2-A). Passed to
+// a function parameter it is the function itself, and lowering reads that type
+// to take its address. Typed as the result, `Apply(Half, 10)` was lowered as a
+// call of `Half` with no arguments, which BIR verification refused, and a
+// parameterless `Apply0(Seven)` ran `Seven` once for nothing.
+static void retype_function_name(::bucle::sem::Context& sem,
+                                 const ::bucle::ast::BaseASTNode* node) {
+  if (!node) return;
+  std::string nodeType;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node->nodeTypeId(), nodeType);
+  if (nodeType.find("IdentifierASTNode") == std::string::npos) return;
+  auto symbolIt = sem.resolvedSymbol.find(node);
+  if (symbolIt == sem.resolvedSymbol.end() || !symbolIt->second) return;
+  const auto* symbol = symbolIt->second;
+  if (symbol->kind != ::bucle::sem::SymbolKind::Function || !symbol->declaredType ||
+      symbol->declaredType->kind != ::bucle::sem::TypeKind::Function)
+    return;
+  sem.resolvedType[node] = symbol->declaredType;
+}
+
 static const ::bucle::sem::Type* assignment_type(
     const ::bucle::sem::Context& sem,
     const ::bucle::ast::BaseASTNode* node,
@@ -1051,6 +1072,8 @@ void hook_validate_fixed_string_call(::bucle::sem::SemOpState& _s) {
 // a char value parameter, or to Ord, Succ and Pred, is a char. Run in
 // resolve_types, so `Succ('a')` takes its char result type from the argument,
 // and again in validate_contracts, where every routine's signature is built.
+// A function's name passed to a function value parameter is retyped there too
+// (PASCALLI/VAR-FUNC-FIX-1), before the core check compares its signature.
 void hook_pascalli_char_literal_arguments(::bucle::sem::SemOpState& _s) {
   if (!_s.currentNode) return;
   const ::bucle::ast::BaseASTNode* argsHead = nullptr;
@@ -1088,6 +1111,9 @@ void hook_pascalli_char_literal_arguments(::bucle::sem::SemOpState& _s) {
     if (param && param->kind == TK::Char && mode != PM::Reference &&
         mode != PM::Out)
       retype_char_literal(_s.sem, args[i]);
+    if (param && param->kind == TK::Function && mode != PM::Reference &&
+        mode != PM::Out)
+      retype_function_name(_s.sem, args[i]);
   }
 }
 

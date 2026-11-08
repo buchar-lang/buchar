@@ -24,7 +24,7 @@ They are registered as semantic-state hooks for language key `pascalli`.
 | `hook_forward_decl_mark` | procedure/function declaration collection | Mark `forward` declarations and preserve the declaration used for later consistency checks. |
 | `hook_procedure_decl_type` | procedure declaration type resolution | Build and attach the semantic procedure type. |
 | `hook_function_decl_type` | function declaration type resolution | Build and attach the semantic function type and return type. |
-| `hook_pascalli_char_literal_arguments` | function call typing; call validation | Type a one-character literal `char` where a char value parameter or `Ord`, `Succ` or `Pred` takes it. |
+| `hook_pascalli_char_literal_arguments` | function call typing; call validation | Type a one-character literal `char` where a char value parameter or `Ord`, `Succ` or `Pred` takes it, and a function's bare name as the function where a function value parameter takes it. |
 | `hook_pascalli_set_range_bounds` | set range typing | Type one-character bounds `char`; require two ordinal bounds of one type. |
 | `hook_pascalli_set_literal_elements` | set constructor typing | Type one-character elements `char`; require every element to be an ordinal of the first element's type. |
 | `hook_pascalli_validate_case_labels` | case statement validation | Require an ordinal selector and labels of its type. |
