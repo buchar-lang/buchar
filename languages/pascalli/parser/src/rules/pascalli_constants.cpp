@@ -113,9 +113,9 @@ struct _Node_const_declaration_item {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_const_declaration_item g_nodes_const_declaration_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 29, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2024, 2, -1, g_code_const_declaration_item_1, (int)(sizeof(g_code_const_declaration_item_1)/sizeof(g_code_const_declaration_item_1[0])), -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_const_declaration_item_1 },
-  { 2, 0, 3, -1, nullptr, 0, 20, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 19, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2035, -1, -1, g_code_const_declaration_item_3, (int)(sizeof(g_code_const_declaration_item_3)/sizeof(g_code_const_declaration_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_const_declaration_item_3 },
 };
 
@@ -205,8 +205,8 @@ int PascalliParser::parse_const_declaration_item() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 30: mr = this->parse_identifier(); break;
-          case 20: mr = this->parse_expression(); break;
+          case 29: mr = this->parse_identifier(); break;
+          case 19: mr = this->parse_expression(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input

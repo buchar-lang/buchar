@@ -224,9 +224,9 @@ struct _Node_label_declaration {
 };
 static const _Node_label_declaration g_nodes_label_declaration[] = {
   { 1, 2050, 1, -1, g_code_label_declaration_0, (int)(sizeof(g_code_label_declaration_0)/sizeof(g_code_label_declaration_0[0])), -1, "'label'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_label_declaration_0 },
-  { 2, 0, 2, -1, g_code_label_declaration_1, (int)(sizeof(g_code_label_declaration_1)/sizeof(g_code_label_declaration_1[0])), 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_label_declaration_1 },
+  { 2, 0, 2, -1, g_code_label_declaration_1, (int)(sizeof(g_code_label_declaration_1)/sizeof(g_code_label_declaration_1[0])), 29, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_label_declaration_1 },
   { 1, 2007, 3, 4, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
-  { 2, 0, 2, -1, g_code_label_declaration_3, (int)(sizeof(g_code_label_declaration_3)/sizeof(g_code_label_declaration_3[0])), 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_label_declaration_3 },
+  { 2, 0, 2, -1, g_code_label_declaration_3, (int)(sizeof(g_code_label_declaration_3)/sizeof(g_code_label_declaration_3[0])), 29, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_label_declaration_3 },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2035, -1, -1, g_code_label_declaration_5, (int)(sizeof(g_code_label_declaration_5)/sizeof(g_code_label_declaration_5[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_label_declaration_5 },
 };
@@ -317,7 +317,7 @@ int PascalliParser::parse_label_declaration() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 30: mr = this->parse_identifier(); break;
+          case 29: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
