@@ -1,0 +1,78 @@
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:48:9: error: cannot take the address of function 'Twice'; only a variable has an address
+  p := @Twice
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:62:9: error: cannot take the address of function 'Half'; only a variable has an address
+  p := @Half;
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:63:12: error: cannot take the address of function 'Half'; only a variable has an address
+  writeln(@Half <> nil);
+-----------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:64:9: error: cannot take the address of function 'Half'; only a variable has an address
+  Take(@Half);
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:65:9: error: cannot take the address of function 'Seven'; only a variable has an address
+  p := @Seven;
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:66:12: error: cannot take the address of function 'Seven'; only a variable has an address
+  writeln(@Seven <> nil);
+-----------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:67:9: error: cannot take the address of function 'Seven'; only a variable has an address
+  Take(@Seven);
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:68:9: error: cannot take the address of procedure 'Show'; only a variable has an address
+  p := @Show;
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:69:12: error: cannot take the address of procedure 'Show'; only a variable has an address
+  writeln(@Show <> nil);
+-----------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:70:9: error: cannot take the address of procedure 'Show'; only a variable has an address
+  Take(@Show);
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:71:9: error: cannot take the address of constant 'K'; only a variable has an address
+  p := @K;
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:72:12: error: cannot take the address of constant 'K'; only a variable has an address
+  writeln(@K <> nil);
+-----------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:73:9: error: cannot take the address of constant 'K'; only a variable has an address
+  Take(@K);
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:74:10: error: cannot take the address of enumeration value 'red'; only a variable has an address
+  pc := @red;
+---------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:75:12: error: cannot take the address of enumeration value 'red'; only a variable has an address
+  writeln(@red <> nil);
+-----------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:76:9: error: cannot take the address of enumeration value 'red'; only a variable has an address
+  Take(@red);
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:77:9: error: cannot take the address of type 'TCount'; only a variable has an address
+  p := @TCount;
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:78:12: error: cannot take the address of type 'TCount'; only a variable has an address
+  writeln(@TCount <> nil);
+-----------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:79:9: error: cannot take the address of type 'TCount'; only a variable has an address
+  Take(@TCount);
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:80:9: error: cannot take the address of function 'Half'; only a variable has an address
+  f := @Half;
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:81:10: error: cannot take the address of constant 'C'; only a variable has an address
+  pc := @C;
+---------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:82:9: error: cannot take the address of label 'done'; only a variable has an address
+  p := @done;
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:83:9: error: unknown identifier 'nosuch'
+  p := @nosuch;
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:84:12: error: unknown identifier 'nosuch'
+  writeln(@nosuch <> nil);
+-----------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:85:9: error: unknown identifier 'nosuch'
+  Take(@nosuch);
+--------^
+<repo>\tests\pascalli\cases\compile\address_of_non_variable_error\main.pas:86:9: error: unknown identifier 'abs'
+  p := @abs;
+--------^

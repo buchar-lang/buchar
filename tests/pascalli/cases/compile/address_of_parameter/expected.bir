@@ -1,0 +1,60 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %20 = const.i64 1
+      store.i64(%1, %20)
+      %21 = load.i64(%1)
+      call void @__bucle.src.7.byvalue(%21)
+      %22 = load.i64(%1)
+      call void @write_i64(%22)
+      call void @write_newline()
+      %23 = load.i64(%1)
+      call void @__bucle.src.11.byreference(%1)
+      %24 = load.i64(%1)
+      call void @write_i64(%24)
+      call void @write_newline()
+      %25 = const.i64 0
+      ret.i32 %25
+  }
+  func pascal_strings_init(): void {
+  }
+  func __bucle.src.7.byvalue(): void {
+    entry:
+      %2 = arg 0
+      %3 = alloca.ptr()
+      store.i64(%3, %2)
+      %4 = alloca.ptr()
+      %5 = load.i64(%3)
+      store.ptr(%4, %3)
+      %6 = load.ptr(%4)
+      %7 = load.i64(%6)
+      %8 = const.i64 10
+      %9 = add.i64 %7, %8
+      %10 = load.ptr(%4)
+      store.i64(%10, %9)
+      %11 = load.i64(%3)
+      call void @write_i64(%11)
+      call void @write_newline()
+      ret.void
+  }
+  func __bucle.src.11.byreference(): void {
+    entry:
+      %12 = arg 0
+      %13 = alloca.ptr()
+      %14 = load.i64(%12)
+      store.ptr(%13, %12)
+      %15 = load.ptr(%13)
+      %16 = load.i64(%15)
+      %17 = const.i64 1
+      %18 = add.i64 %16, %17
+      %19 = load.ptr(%13)
+      store.i64(%19, %18)
+      ret.void
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+}
