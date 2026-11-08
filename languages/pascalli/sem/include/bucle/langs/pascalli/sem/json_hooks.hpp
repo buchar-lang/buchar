@@ -119,6 +119,11 @@ void hook_pascalli_check_redeclaration(::bucle::sem::SemOpState& _s);
 // function value is expected.
 void hook_pascalli_check_function_name_arguments(::bucle::sem::SemOpState& _s);
 
+// PASCALLI/SEM-FIX-5 - reports a type name that names no type where it is
+// written: an unknown name, a name of another kind, and a type used before its
+// declaration. An alias whose own type failed is not reported again.
+void hook_pascalli_check_type_name(::bucle::sem::SemOpState& _s);
+
 } // namespace bucle::langs::pascalli::sem
 
 #endif // BUCLE_LANGS_PASCALLI_SEM_JSON_HOOKS_HPP

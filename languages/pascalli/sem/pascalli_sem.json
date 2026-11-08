@@ -1543,6 +1543,12 @@
               }
             },
             {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_check_type_name"
+              }
+            },
+            {
               "op": "set_value_category",
               "args": {
                 "target": {

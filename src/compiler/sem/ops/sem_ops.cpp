@@ -299,8 +299,9 @@ void impl_sem_resolve_type_alias(SemOpState& s,
   if (!typeNode) return;
   auto typeIt = s.sem.resolvedType.find(typeNode);
   if (typeIt == s.sem.resolvedType.end() || !typeIt->second) return;
+  // PASCALLI/SEM-FIX-5: an alias of a type that failed is `error` itself, so a
+  // use of it is not taken for one that precedes the declaration.
   const Type* resolvedTy = typeIt->second;
-  if (resolvedTy->kind == TypeKind::Error) return;
   const_cast<Symbol*>(sym)->declaredType = resolvedTy;
   s.sem.resolvedType[identNode] = resolvedTy;
 }

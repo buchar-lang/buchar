@@ -1664,6 +1664,56 @@ void hook_pascalli_check_function_name_arguments(::bucle::sem::SemOpState& _s) {
       ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
 }
 
+// PASCALLI/SEM-FIX-5: a type name that names no type. It was typed `error`,
+// which every compatibility check admits, so `var q: foo` compiled and a later
+// use reached lowering untyped. Runs after set_type_from_scalar_field, which
+// leaves `error` for a name it cannot resolve and the builtin `void` for
+// `void`, which PASCALLI cannot spell either. A type declared later is not yet
+// resolved here, so `^TNode` before `TNode` is reported too. An alias whose own
+// type failed is typed `error` by resolve_type_alias and reported no further.
+void hook_pascalli_check_type_name(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  using TK = ::bucle::sem::TypeKind;
+  const auto* type = resolved_type(_s.sem, _s.currentNode);
+  if (type && type->kind != TK::Error && type->kind != TK::Void) return;
+  std::string name;
+  if (!_s.currentNode->getFieldStr("tname", name) || name.empty()) return;
+  const ::bucle::sem::Symbol* symbol =
+      _s.enclosingScope ? ::bucle::sem::helpers::lookupSymbol(
+                              _s.enclosingScope, name, _s.package)
+                        : nullptr;
+  if (!symbol) {
+    const std::string key = ::bucle::sem::canonicalize_name(
+        name, _s.package.namePolicy.caseSensitive);
+    for (const auto* unitScope : _s.sem.unitScopes) {
+      if (!unitScope) continue;
+      auto it = unitScope->names.find(key);
+      if (it != unitScope->names.end() && it->second) {
+        symbol = it->second;
+        break;
+      }
+    }
+  }
+  std::string message;
+  if (!symbol) {
+    message = "unknown type '" + name + "'";
+  } else if (symbol->kind != ::bucle::sem::SymbolKind::TypeName) {
+    const std::string word = symbol_kind_word(symbol->kind);
+    message = word == "name" ? "'" + name + "' is not a type"
+                             : "'" + name + "' is a " + word + ", not a type";
+  } else if (!symbol->declaredType) {
+    message = "type '" + name + "' is used before its declaration";
+  } else if (symbol->declaredType->kind != TK::Error) {
+    // A type the program names `void` is its own, not the builtin.
+    _s.sem.resolvedType[_s.currentNode] = symbol->declaredType;
+    return;
+  }
+  if (!message.empty())
+    ::bucle::sem::helpers::addDiagnostic(_s.sem, _s.currentNode, message);
+  _s.sem.resolvedType[_s.currentNode] =
+      ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
+}
+
 void registerPascalliSemExtensions() {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_fold_const_declaration",
@@ -1733,6 +1783,10 @@ void registerPascalliSemExtensions() {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_pascalli_check_function_name_arguments",
         &::bucle::langs::pascalli::sem::hook_pascalli_check_function_name_arguments);
+    // PASCALLI/SEM-FIX-5 - a type name that names no type
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_check_type_name",
+        &::bucle::langs::pascalli::sem::hook_pascalli_check_type_name);
 
 }
 
