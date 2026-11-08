@@ -9250,6 +9250,15 @@ void impl_lower_new_stmt(LoweringContext& C,
   // thing it does is dereference `p`. So the guard is emitted at the one site
   // that needs it, in BIR, exactly as impl_emit_nonzero_divisor_guard is.
   impl_emit_nonnull_guard(C, "new", ptrBirTy, newVal);
+  // PASCALLI/ARC-FIX-1: the pointee's ARC leaves start null, exactly as a
+  // slot's do in ensure_slot. malloc hands back whatever the heap held, so the
+  // first `p^ := s` released a garbage pointer as the old value, and a pointee
+  // disposed before it was assigned released one too.
+  if (::bucle::sem::helpers::isArcOwning(pointeeSemTy))
+    C.B.store_ty(pointeeBirTy, newVal, C.B.ptr_null(pointeeBirTy));
+  else if (::bucle::sem::helpers::transitivelyOwnsArc(pointeeSemTy))
+    C.B.memset(newVal, C.B.const_i64(0),
+               C.B.size_of_ty(inline_storage_type(C, pointeeSemTy)));
   C.B.store_ty(ptrBirTy, slot, newVal);
 }
 
@@ -9320,6 +9329,35 @@ void impl_lower_dispose_stmt(LoweringContext& C,
 
   Type* ptrBirTy = bir_type(C, ptrSemTy);
   ValueId ptrVal = C.B.load_ty(ptrBirTy, slot);
+
+  // PASCALLI/ARC-FIX-1: release what the pointee owns before its block goes,
+  // as release_scope_slots does for a slot at scope exit; freeing the block
+  // alone leaked every string it held. `dispose` of nil stays a no-op, so the
+  // release is skipped for a null pointer rather than walking address zero.
+  const auto* pointeeSemTy = ptrSemTy->pointeeType;
+  const bool directArc = ::bucle::sem::helpers::isArcOwning(pointeeSemTy);
+  if (C.currentFn &&
+      (directArc || ::bucle::sem::helpers::transitivelyOwnsArc(pointeeSemTy))) {
+    ValueId isNull =
+        C.B.icmp_i64(ICmpPred::EQ, ptrVal, C.B.ptr_null(ptrBirTy));
+    auto* preBB = C.B.BB;
+    auto& releaseBB = C.B.createBlock(*C.currentFn,
+                                      C.freshLabel("dispose.release"));
+    auto& doneBB = C.B.createBlock(*C.currentFn, C.freshLabel("dispose.done"));
+    C.B.positionAtEnd(preBB);
+    C.B.cond_br(isNull, doneBB.name, releaseBB.name);
+    C.B.positionAtEnd(&releaseBB);
+    if (directArc) {
+      auto* strPtrTy = C.B.typePtr(C.B.typeI8());
+      C.B.arc_release(C.B.load_ty(strPtrTy, ptrVal));
+    } else if (Function* w = aggregate_witness_if_defined(C, pointeeSemTy)) {
+      call_aggregate_witness(C, w, kWitnessDestroy, ptrVal);
+    } else {
+      emit_aggregate_arc_walk(C, pointeeSemTy, ptrVal, AggArcOp::Destroy);
+    }
+    C.B.br(doneBB.name);
+    C.B.positionAtEnd(&doneBB);
+  }
   C.B.dispose_heap(ptrVal);
 }
 
