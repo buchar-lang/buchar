@@ -20,7 +20,8 @@ They are registered as semantic-state hooks for language key `pascalli`.
 | `hook_resolve_set_type_for_decl` | parameter and variable declaration typing | Resolve set type specs when declaration propagation needs their concrete type. |
 | `hook_resolve_unary_operator_type` | unary operator typing | Resolve supported operators and diagnose an unsupported operand type. |
 | `hook_resolve_binary_operator_type` | binary operator typing | Handle set-specific operations, fall back to normal typing, and diagnose an unsupported operand pair. |
-| `hook_validate_assignment` | post-resolution contract validation | Apply PASCALLI assignment conversions, function-result typing, and fixed-string capacity checks; type a function's name assigned to a routine as the function. |
+| `hook_validate_assignment` | post-resolution contract validation | Apply PASCALLI assignment conversions, function-result typing, and fixed-string capacity checks; type a function's name assigned to a routine as the function; refuse a function variable or parameter that takes arguments named alone. |
+| `hook_validate_fixed_string_call` | call validation | Check the arguments of `Read`, `ReadLn`, `Write`, `WriteLn`, `Ord`, `Succ`, `Pred`, `Chr`, `ParamStr` and the string built-ins, and fixed-string literal capacities of a routine's arguments. |
 | `hook_forward_decl_mark` | procedure/function declaration collection | Mark `forward` declarations and preserve the declaration used for later consistency checks. |
 | `hook_procedure_decl_type` | procedure declaration type resolution | Build and attach the semantic procedure type. |
 | `hook_function_decl_type` | function declaration type resolution | Build and attach the semantic function type and return type. |
@@ -67,6 +68,10 @@ integer-family, integer-to-real, and nil-to-pointer assignments. Other pairs
 receive a source-located type-mismatch diagnostic. Fixed-string literal capacity
 validation remains part of this hook. A one-character literal assigned to a
 `char` is typed `char`, and a set assigns only to a set of a compatible base.
+A function variable or parameter assigned where no function value is expected
+is a call of it, so one whose type takes arguments is refused with the
+argument-count diagnostic. A field or an element of a function type is not
+called, so assigning it to a non-function is a type mismatch.
 
 ## Package Note
 

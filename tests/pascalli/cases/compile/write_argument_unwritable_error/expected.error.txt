@@ -1,0 +1,36 @@
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:46:11: error: call to 'f' expects 1 argument(s), but 0 provided
+  writeln(f)
+----------^
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:50:11: error: WriteLn cannot write a value of type 'procedure'
+  writeln(Show);
+----------^
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:51:11: error: WriteLn cannot write a value of type 'procedure'
+  writeln(pv);
+----------^
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:52:9: error: Write cannot write a value of type 'record'
+  write(r);
+--------^
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:53:11: error: WriteLn cannot write a value of type 'array'
+  writeln(a);
+----------^
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:54:11: error: WriteLn cannot write a value of type 'set of char'
+  writeln(s);
+----------^
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:55:11: error: WriteLn cannot write a value of type 'pointer'
+  writeln(p);
+----------^
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:56:11: error: WriteLn cannot write a value of type 'pointer'
+  writeln(nil);
+----------^
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:57:11: error: call to 'fv' expects 1 argument(s), but 0 provided
+  writeln(fv);
+----------^
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:58:17: error: WriteLn cannot write a value of type 'function'
+  writeln(holder.f);
+----------------^
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:59:17: error: WriteLn cannot write a value of type 'function'
+  writeln(holder.g);
+----------------^
+<repo>\tests\pascalli\cases\compile\write_argument_unwritable_error\main.pas:60:24: error: Write cannot write a value of type 'function'
+  write('table ', table[1])
+-----------------------^
