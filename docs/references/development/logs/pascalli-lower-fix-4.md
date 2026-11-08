@@ -3,7 +3,7 @@
 
 # PASCALLI/LOWER-FIX-4 - a `write` argument with no writer is refused in semantics
 
-**Commit:** pending (2026-11-08)
+**Commit:** `56b61009` (2026-11-08)
 
 With `procedure Show(v: integer)`, `writeln(Show)` compiled, printed an empty
 line and exited 0. Nothing checked a `Write` or `WriteLn` argument, and

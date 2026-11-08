@@ -3,7 +3,7 @@
 
 # PASCALLI/LOWER-FIX-3 - `@` of anything but a variable is refused in semantics
 
-**Commit:** pending (2026-11-08)
+**Commit:** `a66b586f` (2026-11-08)
 
 Semantics typed `@Name` as a pointer to the symbol's declared type whatever the
 symbol was, and lowering takes only a variable's address. With a function, a
