@@ -3,7 +3,7 @@
 
 # PASCALLI/ARC-FIX-2 - a record or array value parameter owns the strings it holds
 
-**Commit:** pending (2026-11-08)
+**Commit:** `f5298312` (2026-11-08)
 
 A value parameter of a record holding a `string` arrived as a bitwise copy of
 the caller's record, and the callee neither retained its strings nor released

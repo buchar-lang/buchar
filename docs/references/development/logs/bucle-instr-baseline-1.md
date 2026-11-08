@@ -3,7 +3,7 @@
 
 # BUCLE/INSTR-BASELINE-1 - the program-target instruction baseline admits the libm vocabulary
 
-**Commit:** pending (2026-11-08)
+**Commit:** `91b64b42` (2026-11-08)
 
 `tests/runtime/check_program_target.py` failed its pinned-vocabulary check in
 the default build, under `--lto thin` and under `--lto full`. Every other check

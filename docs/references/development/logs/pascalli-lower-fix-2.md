@@ -3,7 +3,7 @@
 
 # PASCALLI/LOWER-FIX-2 - a function with parameters named without arguments is refused in semantics
 
-**Commit:** pending (2026-11-08)
+**Commit:** `4aa7b009` (2026-11-08)
 
 With `function Half(v: integer): integer`, `i := Half`, `1 + Half` and
 `writeln(Half)` passed semantics and failed `BIR verification failed: ...
