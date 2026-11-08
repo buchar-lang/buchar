@@ -1,0 +1,774 @@
+-- SEM --
+language: pascalli
+types:
+  t0: kind=Error name=error
+  t1: kind=Void name=void
+  t2: kind=Integer name=integer
+  t3: kind=Real name=real
+  t4: kind=Boolean name=boolean
+  t5: kind=String name=string
+  t6: kind=Char name=char
+  t7: kind=Byte name=byte
+  t8: kind=Shortint name=shortint
+  t9: kind=Word name=word
+  t10: kind=Longword name=longword
+  t11: kind=Enum name=TProcStatus
+  t12: kind=Record name=TProcessResult
+  t13: kind=Function name=function params=[t2, t2]
+  t14: kind=Function name=function params=[t2]
+  t15: kind=Procedure name=procedure params=[t2]
+  t16: kind=Error name=tfunc
+  t17: kind=Error name=tnoarg
+  t18: kind=Record name=record
+  t19: kind=Error name=tholder
+  t20: kind=Array name=array
+  t21: kind=Error name=tproc
+  t22: kind=Function name=function params=[t2, t13, t2]
+scopes:
+  s0: kind=Global parent=- owner=n0
+    name apply -> y28
+    name fv -> y18
+    name gv -> y20
+    name holder -> y16
+    name i -> y22
+    name other -> y19
+    name proccapture -> y8
+    name procdenied -> y6
+    name procinvalid -> y3
+    name procnotexecutable -> y5
+    name procnotfound -> y4
+    name procok -> y2
+    name procplatform -> y9
+    name procunavailable -> y7
+    name pv -> y21
+    name seven -> y25
+    name show -> y26
+    name table -> y17
+    name tfunc -> y10
+    name tholder -> y15
+    name tnoarg -> y12
+    name tproc -> y13
+    name tprocessresult -> y1
+    name tprocstatus -> y0
+    name twice -> y23
+    name write -> y32
+    name writeln -> y31
+  s1: kind=Type parent=s0 owner=n7
+    name v -> y11
+  s2: kind=Type parent=s0 owner=n18
+  s3: kind=Type parent=s0 owner=n24
+    name v -> y14
+  s4: kind=Routine parent=s0 owner=n81
+    name v -> y24
+  s5: kind=Block parent=s4 owner=n92
+  s6: kind=Routine parent=s0 owner=n100
+  s7: kind=Block parent=s6 owner=n106
+  s8: kind=Routine parent=s0 owner=n112
+    name v -> y27
+  s9: kind=Block parent=s8 owner=n122
+  s10: kind=Routine parent=s0 owner=n131
+    name f -> y29
+    name v -> y30
+  s11: kind=Block parent=s10 owner=n147
+  s12: kind=Block parent=s0 owner=n155
+symbols:
+  y0: kind=TypeName name=TProcStatus scope=s0 decl=- type=t11 mutable=false external=false
+  y1: kind=TypeName name=TProcessResult scope=s0 decl=- type=t12 mutable=false external=false
+  y2: kind=Constant name=ProcOk scope=s0 decl=- type=t11 mutable=false external=false
+  y3: kind=Constant name=ProcInvalid scope=s0 decl=- type=t11 mutable=false external=false
+  y4: kind=Constant name=ProcNotFound scope=s0 decl=- type=t11 mutable=false external=false
+  y5: kind=Constant name=ProcNotExecutable scope=s0 decl=- type=t11 mutable=false external=false
+  y6: kind=Constant name=ProcDenied scope=s0 decl=- type=t11 mutable=false external=false
+  y7: kind=Constant name=ProcUnavailable scope=s0 decl=- type=t11 mutable=false external=false
+  y8: kind=Constant name=ProcCapture scope=s0 decl=- type=t11 mutable=false external=false
+  y9: kind=Constant name=ProcPlatform scope=s0 decl=- type=t11 mutable=false external=false
+  y10: kind=TypeName name=TFunc scope=s0 decl=n6 type=t13 mutable=false external=false
+  y11: kind=Parameter name=v scope=s1 decl=n12 type=t2 mutable=true external=false
+  y12: kind=TypeName name=TNoArg scope=s0 decl=n17 type=t14 mutable=false external=false
+  y13: kind=TypeName name=TProc scope=s0 decl=n23 type=t15 mutable=false external=false
+  y14: kind=Parameter name=v scope=s3 decl=n29 type=t2 mutable=true external=false
+  y15: kind=TypeName name=THolder scope=s0 decl=n33 type=t18 mutable=false external=false
+  y16: kind=Variable name=holder scope=s0 decl=n48 type=t18 mutable=true external=false
+  y17: kind=Variable name=table scope=s0 decl=n53 type=t20 mutable=true external=false
+  y18: kind=Variable name=fv scope=s0 decl=n61 type=t13 mutable=true external=false
+  y19: kind=Variable name=other scope=s0 decl=n63 type=t13 mutable=true external=false
+  y20: kind=Variable name=gv scope=s0 decl=n68 type=t14 mutable=true external=false
+  y21: kind=Variable name=pv scope=s0 decl=n73 type=t15 mutable=true external=false
+  y22: kind=Variable name=i scope=s0 decl=n78 type=t2 mutable=true external=false
+  y23: kind=Function name=Twice scope=s0 decl=n82 type=t13 mutable=false external=false
+  y24: kind=Parameter name=v scope=s4 decl=n87 type=t2 mutable=true external=false
+  y25: kind=Function name=Seven scope=s0 decl=n101 type=t14 mutable=false external=false
+  y26: kind=Procedure name=Show scope=s0 decl=n113 type=t15 mutable=false external=false
+  y27: kind=Parameter name=v scope=s8 decl=n118 type=t2 mutable=true external=false
+  y28: kind=Function name=Apply scope=s0 decl=n132 type=t22 mutable=false external=false
+  y29: kind=Parameter name=f scope=s10 decl=n137 type=t13 mutable=true external=false
+  y30: kind=Parameter name=v scope=s10 decl=n142 type=t2 mutable=true external=false
+  y31: kind=Builtin name=writeln scope=s0 decl=- type=- mutable=false external=false
+  y32: kind=Builtin name=write scope=s0 decl=- type=- mutable=false external=false
+facts:
+  owningScope:
+    n0 pascalli::ProgramDeclarationASTNode -> s0
+    n1 pascalli::IdentifierASTNode -> s0
+    n2 pascalli::SequenceItemASTNode -> s0
+    n3 pascalli::TypeAliasDeclarationBlockASTNode -> s0
+    n4 pascalli::SequenceItemASTNode -> s0
+    n5 pascalli::TypeAliasDeclarationItemASTNode -> s0
+    n6 pascalli::IdentifierASTNode -> s0
+    n7 pascalli::FunctionTypeSpecASTNode -> s1
+    n8 pascalli::ParamDeclarationBlockASTNode -> s1
+    n9 pascalli::SequenceItemASTNode -> s1
+    n10 pascalli::ParamDeclarationItemASTNode -> s1
+    n11 pascalli::SequenceItemASTNode -> s1
+    n12 pascalli::IdentifierASTNode -> s1
+    n13 pascalli::TypeSpecificationItemASTNode -> s1
+    n14 pascalli::TypeSpecificationItemASTNode -> s1
+    n15 pascalli::SequenceItemASTNode -> s0
+    n16 pascalli::TypeAliasDeclarationItemASTNode -> s0
+    n17 pascalli::IdentifierASTNode -> s0
+    n18 pascalli::FunctionTypeSpecASTNode -> s2
+    n19 pascalli::ParamDeclarationBlockASTNode -> s2
+    n20 pascalli::TypeSpecificationItemASTNode -> s2
+    n21 pascalli::SequenceItemASTNode -> s0
+    n22 pascalli::TypeAliasDeclarationItemASTNode -> s0
+    n23 pascalli::IdentifierASTNode -> s0
+    n24 pascalli::ProcedureTypeSpecASTNode -> s3
+    n25 pascalli::ParamDeclarationBlockASTNode -> s3
+    n26 pascalli::SequenceItemASTNode -> s3
+    n27 pascalli::ParamDeclarationItemASTNode -> s3
+    n28 pascalli::SequenceItemASTNode -> s3
+    n29 pascalli::IdentifierASTNode -> s3
+    n30 pascalli::TypeSpecificationItemASTNode -> s3
+    n31 pascalli::SequenceItemASTNode -> s0
+    n32 pascalli::TypeAliasDeclarationItemASTNode -> s0
+    n33 pascalli::IdentifierASTNode -> s0
+    n34 pascalli::RecordTypeSpecificationASTNode -> s0
+    n35 pascalli::SequenceItemASTNode -> s0
+    n36 pascalli::FieldDeclarationItemASTNode -> s0
+    n37 pascalli::IdentifierASTNode -> s0
+    n38 pascalli::TypeSpecificationItemASTNode -> s0
+    n39 pascalli::SequenceItemASTNode -> s0
+    n40 pascalli::FieldDeclarationItemASTNode -> s0
+    n41 pascalli::IdentifierASTNode -> s0
+    n42 pascalli::TypeSpecificationItemASTNode -> s0
+    n43 pascalli::SequenceItemASTNode -> s0
+    n44 pascalli::VarDeclarationBlockASTNode -> s0
+    n45 pascalli::SequenceItemASTNode -> s0
+    n46 pascalli::VarDeclarationItemASTNode -> s0
+    n47 pascalli::SequenceItemASTNode -> s0
+    n48 pascalli::IdentifierASTNode -> s0
+    n49 pascalli::TypeSpecificationItemASTNode -> s0
+    n50 pascalli::SequenceItemASTNode -> s0
+    n51 pascalli::VarDeclarationItemASTNode -> s0
+    n52 pascalli::SequenceItemASTNode -> s0
+    n53 pascalli::IdentifierASTNode -> s0
+    n54 pascalli::ArrayTypeSpecificationASTNode -> s0
+    n55 pascalli::NumberASTNode -> s0
+    n56 pascalli::NumberASTNode -> s0
+    n57 pascalli::TypeSpecificationItemASTNode -> s0
+    n58 pascalli::SequenceItemASTNode -> s0
+    n59 pascalli::VarDeclarationItemASTNode -> s0
+    n60 pascalli::SequenceItemASTNode -> s0
+    n61 pascalli::IdentifierASTNode -> s0
+    n62 pascalli::SequenceItemASTNode -> s0
+    n63 pascalli::IdentifierASTNode -> s0
+    n64 pascalli::TypeSpecificationItemASTNode -> s0
+    n65 pascalli::SequenceItemASTNode -> s0
+    n66 pascalli::VarDeclarationItemASTNode -> s0
+    n67 pascalli::SequenceItemASTNode -> s0
+    n68 pascalli::IdentifierASTNode -> s0
+    n69 pascalli::TypeSpecificationItemASTNode -> s0
+    n70 pascalli::SequenceItemASTNode -> s0
+    n71 pascalli::VarDeclarationItemASTNode -> s0
+    n72 pascalli::SequenceItemASTNode -> s0
+    n73 pascalli::IdentifierASTNode -> s0
+    n74 pascalli::TypeSpecificationItemASTNode -> s0
+    n75 pascalli::SequenceItemASTNode -> s0
+    n76 pascalli::VarDeclarationItemASTNode -> s0
+    n77 pascalli::SequenceItemASTNode -> s0
+    n78 pascalli::IdentifierASTNode -> s0
+    n79 pascalli::TypeSpecificationItemASTNode -> s0
+    n80 pascalli::SequenceItemASTNode -> s0
+    n81 pascalli::FunctionDeclarationASTNode -> s4
+    n82 pascalli::IdentifierASTNode -> s4
+    n83 pascalli::ParamDeclarationBlockASTNode -> s4
+    n84 pascalli::SequenceItemASTNode -> s4
+    n85 pascalli::ParamDeclarationItemASTNode -> s4
+    n86 pascalli::SequenceItemASTNode -> s4
+    n87 pascalli::IdentifierASTNode -> s4
+    n88 pascalli::TypeSpecificationItemASTNode -> s4
+    n89 pascalli::TypeSpecificationItemASTNode -> s4
+    n90 pascalli::SequenceItemASTNode -> s4
+    n91 pascalli::SequenceItemASTNode -> s4
+    n92 pascalli::CompoundStatementASTNode -> s5
+    n93 pascalli::SequenceItemASTNode -> s5
+    n94 pascalli::AssignmentStatementASTNode -> s5
+    n95 pascalli::IdentifierASTNode -> s5
+    n96 pascalli::BinaryOperatorASTNode -> s5
+    n97 pascalli::IdentifierASTNode -> s5
+    n98 pascalli::NumberASTNode -> s5
+    n99 pascalli::SequenceItemASTNode -> s0
+    n100 pascalli::FunctionDeclarationASTNode -> s6
+    n101 pascalli::IdentifierASTNode -> s6
+    n102 pascalli::ParamDeclarationBlockASTNode -> s6
+    n103 pascalli::TypeSpecificationItemASTNode -> s6
+    n104 pascalli::SequenceItemASTNode -> s6
+    n105 pascalli::SequenceItemASTNode -> s6
+    n106 pascalli::CompoundStatementASTNode -> s7
+    n107 pascalli::SequenceItemASTNode -> s7
+    n108 pascalli::AssignmentStatementASTNode -> s7
+    n109 pascalli::IdentifierASTNode -> s7
+    n110 pascalli::NumberASTNode -> s7
+    n111 pascalli::SequenceItemASTNode -> s0
+    n112 pascalli::ProcedureDeclarationASTNode -> s8
+    n113 pascalli::IdentifierASTNode -> s8
+    n114 pascalli::ParamDeclarationBlockASTNode -> s8
+    n115 pascalli::SequenceItemASTNode -> s8
+    n116 pascalli::ParamDeclarationItemASTNode -> s8
+    n117 pascalli::SequenceItemASTNode -> s8
+    n118 pascalli::IdentifierASTNode -> s8
+    n119 pascalli::TypeSpecificationItemASTNode -> s8
+    n120 pascalli::SequenceItemASTNode -> s8
+    n121 pascalli::SequenceItemASTNode -> s8
+    n122 pascalli::CompoundStatementASTNode -> s9
+    n123 pascalli::SequenceItemASTNode -> s9
+    n124 pascalli::ProcedureCallStatementASTNode -> s9
+    n125 pascalli::IdentifierASTNode -> s9
+    n126 pascalli::SequenceItemASTNode -> s9
+    n127 pascalli::StringASTNode -> s9
+    n128 pascalli::SequenceItemASTNode -> s9
+    n129 pascalli::IdentifierASTNode -> s9
+    n130 pascalli::SequenceItemASTNode -> s0
+    n131 pascalli::FunctionDeclarationASTNode -> s10
+    n132 pascalli::IdentifierASTNode -> s10
+    n133 pascalli::ParamDeclarationBlockASTNode -> s10
+    n134 pascalli::SequenceItemASTNode -> s10
+    n135 pascalli::ParamDeclarationItemASTNode -> s10
+    n136 pascalli::SequenceItemASTNode -> s10
+    n137 pascalli::IdentifierASTNode -> s10
+    n138 pascalli::TypeSpecificationItemASTNode -> s10
+    n139 pascalli::SequenceItemASTNode -> s10
+    n140 pascalli::ParamDeclarationItemASTNode -> s10
+    n141 pascalli::SequenceItemASTNode -> s10
+    n142 pascalli::IdentifierASTNode -> s10
+    n143 pascalli::TypeSpecificationItemASTNode -> s10
+    n144 pascalli::TypeSpecificationItemASTNode -> s10
+    n145 pascalli::SequenceItemASTNode -> s10
+    n146 pascalli::SequenceItemASTNode -> s10
+    n147 pascalli::CompoundStatementASTNode -> s11
+    n148 pascalli::SequenceItemASTNode -> s11
+    n149 pascalli::AssignmentStatementASTNode -> s11
+    n150 pascalli::IdentifierASTNode -> s11
+    n151 pascalli::FunctionCallASTNode -> s11
+    n152 pascalli::IdentifierASTNode -> s11
+    n153 pascalli::SequenceItemASTNode -> s11
+    n154 pascalli::IdentifierASTNode -> s11
+    n155 pascalli::CompoundStatementASTNode -> s12
+    n156 pascalli::SequenceItemASTNode -> s12
+    n157 pascalli::AssignmentStatementASTNode -> s12
+    n158 pascalli::FieldAccessASTNode -> s12
+    n159 pascalli::IdentifierASTNode -> s12
+    n160 pascalli::IdentifierASTNode -> s12
+    n161 pascalli::IdentifierASTNode -> s12
+    n162 pascalli::SequenceItemASTNode -> s12
+    n163 pascalli::AssignmentStatementASTNode -> s12
+    n164 pascalli::FieldAccessASTNode -> s12
+    n165 pascalli::IdentifierASTNode -> s12
+    n166 pascalli::IdentifierASTNode -> s12
+    n167 pascalli::IdentifierASTNode -> s12
+    n168 pascalli::SequenceItemASTNode -> s12
+    n169 pascalli::AssignmentStatementASTNode -> s12
+    n170 pascalli::ArrayAccessASTNode -> s12
+    n171 pascalli::IdentifierASTNode -> s12
+    n172 pascalli::NumberASTNode -> s12
+    n173 pascalli::IdentifierASTNode -> s12
+    n174 pascalli::SequenceItemASTNode -> s12
+    n175 pascalli::AssignmentStatementASTNode -> s12
+    n176 pascalli::IdentifierASTNode -> s12
+    n177 pascalli::FieldAccessASTNode -> s12
+    n178 pascalli::IdentifierASTNode -> s12
+    n179 pascalli::IdentifierASTNode -> s12
+    n180 pascalli::SequenceItemASTNode -> s12
+    n181 pascalli::AssignmentStatementASTNode -> s12
+    n182 pascalli::IdentifierASTNode -> s12
+    n183 pascalli::ArrayAccessASTNode -> s12
+    n184 pascalli::IdentifierASTNode -> s12
+    n185 pascalli::NumberASTNode -> s12
+    n186 pascalli::SequenceItemASTNode -> s12
+    n187 pascalli::AssignmentStatementASTNode -> s12
+    n188 pascalli::IdentifierASTNode -> s12
+    n189 pascalli::FieldAccessASTNode -> s12
+    n190 pascalli::IdentifierASTNode -> s12
+    n191 pascalli::IdentifierASTNode -> s12
+    n192 pascalli::SequenceItemASTNode -> s12
+    n193 pascalli::ProcedureCallStatementASTNode -> s12
+    n194 pascalli::IdentifierASTNode -> s12
+    n195 pascalli::SequenceItemASTNode -> s12
+    n196 pascalli::FunctionCallASTNode -> s12
+    n197 pascalli::IdentifierASTNode -> s12
+    n198 pascalli::SequenceItemASTNode -> s12
+    n199 pascalli::NumberASTNode -> s12
+    n200 pascalli::SequenceItemASTNode -> s12
+    n201 pascalli::StringASTNode -> s12
+    n202 pascalli::SequenceItemASTNode -> s12
+    n203 pascalli::FunctionCallASTNode -> s12
+    n204 pascalli::IdentifierASTNode -> s12
+    n205 pascalli::SequenceItemASTNode -> s12
+    n206 pascalli::NumberASTNode -> s12
+    n207 pascalli::SequenceItemASTNode -> s12
+    n208 pascalli::StringASTNode -> s12
+    n209 pascalli::SequenceItemASTNode -> s12
+    n210 pascalli::IdentifierASTNode -> s12
+    n211 pascalli::SequenceItemASTNode -> s12
+    n212 pascalli::StringASTNode -> s12
+    n213 pascalli::SequenceItemASTNode -> s12
+    n214 pascalli::BinaryOperatorASTNode -> s12
+    n215 pascalli::IdentifierASTNode -> s12
+    n216 pascalli::NumberASTNode -> s12
+    n217 pascalli::SequenceItemASTNode -> s12
+    n218 pascalli::AssignmentStatementASTNode -> s12
+    n219 pascalli::IdentifierASTNode -> s12
+    n220 pascalli::IdentifierASTNode -> s12
+    n221 pascalli::SequenceItemASTNode -> s12
+    n222 pascalli::ProcedureCallStatementASTNode -> s12
+    n223 pascalli::IdentifierASTNode -> s12
+    n224 pascalli::SequenceItemASTNode -> s12
+    n225 pascalli::IdentifierASTNode -> s12
+    n226 pascalli::SequenceItemASTNode -> s12
+    n227 pascalli::AssignmentStatementASTNode -> s12
+    n228 pascalli::FieldAccessASTNode -> s12
+    n229 pascalli::IdentifierASTNode -> s12
+    n230 pascalli::IdentifierASTNode -> s12
+    n231 pascalli::IdentifierASTNode -> s12
+    n232 pascalli::SequenceItemASTNode -> s12
+    n233 pascalli::AssignmentStatementASTNode -> s12
+    n234 pascalli::IdentifierASTNode -> s12
+    n235 pascalli::FieldAccessASTNode -> s12
+    n236 pascalli::IdentifierASTNode -> s12
+    n237 pascalli::IdentifierASTNode -> s12
+    n238 pascalli::SequenceItemASTNode -> s12
+    n239 pascalli::ProcedureCallStatementASTNode -> s12
+    n240 pascalli::IdentifierASTNode -> s12
+    n241 pascalli::SequenceItemASTNode -> s12
+    n242 pascalli::FunctionCallASTNode -> s12
+    n243 pascalli::IdentifierASTNode -> s12
+    n244 pascalli::SequenceItemASTNode -> s12
+    n245 pascalli::IdentifierASTNode -> s12
+    n246 pascalli::SequenceItemASTNode -> s12
+    n247 pascalli::NumberASTNode -> s12
+    n248 pascalli::SequenceItemASTNode -> s12
+    n249 pascalli::AssignmentStatementASTNode -> s12
+    n250 pascalli::IdentifierASTNode -> s12
+    n251 pascalli::IdentifierASTNode -> s12
+    n252 pascalli::SequenceItemASTNode -> s12
+    n253 pascalli::ProcedureCallStatementASTNode -> s12
+    n254 pascalli::IdentifierASTNode -> s12
+    n255 pascalli::SequenceItemASTNode -> s12
+    n256 pascalli::NumberASTNode -> s12
+    n257 pascalli::SequenceItemASTNode -> s12
+    n258 pascalli::ProcedureCallStatementASTNode -> s12
+    n259 pascalli::IdentifierASTNode -> s12
+    n260 pascalli::SequenceItemASTNode -> s12
+    n261 pascalli::BooleanASTNode -> s12
+    n262 pascalli::SequenceItemASTNode -> s12
+    n263 pascalli::StringASTNode -> s12
+    n264 pascalli::SequenceItemASTNode -> s12
+    n265 pascalli::StringASTNode -> s12
+    n266 pascalli::SequenceItemASTNode -> s12
+    n267 pascalli::StringASTNode -> s12
+    n268 pascalli::SequenceItemASTNode -> s12
+    n269 pascalli::NumberASTNode -> s12
+    n270 pascalli::SequenceItemASTNode -> s12
+    n271 pascalli::ProcedureCallStatementASTNode -> s12
+    n272 pascalli::IdentifierASTNode -> s12
+  resolvedSymbol:
+    n6 pascalli::IdentifierASTNode -> y10
+    n12 pascalli::IdentifierASTNode -> y11
+    n17 pascalli::IdentifierASTNode -> y12
+    n23 pascalli::IdentifierASTNode -> y13
+    n29 pascalli::IdentifierASTNode -> y14
+    n33 pascalli::IdentifierASTNode -> y15
+    n48 pascalli::IdentifierASTNode -> y16
+    n53 pascalli::IdentifierASTNode -> y17
+    n61 pascalli::IdentifierASTNode -> y18
+    n63 pascalli::IdentifierASTNode -> y19
+    n68 pascalli::IdentifierASTNode -> y20
+    n73 pascalli::IdentifierASTNode -> y21
+    n78 pascalli::IdentifierASTNode -> y22
+    n82 pascalli::IdentifierASTNode -> y23
+    n87 pascalli::IdentifierASTNode -> y24
+    n95 pascalli::IdentifierASTNode -> y23
+    n97 pascalli::IdentifierASTNode -> y24
+    n101 pascalli::IdentifierASTNode -> y25
+    n109 pascalli::IdentifierASTNode -> y25
+    n113 pascalli::IdentifierASTNode -> y26
+    n118 pascalli::IdentifierASTNode -> y27
+    n125 pascalli::IdentifierASTNode -> y31
+    n129 pascalli::IdentifierASTNode -> y27
+    n132 pascalli::IdentifierASTNode -> y28
+    n137 pascalli::IdentifierASTNode -> y29
+    n142 pascalli::IdentifierASTNode -> y30
+    n150 pascalli::IdentifierASTNode -> y28
+    n152 pascalli::IdentifierASTNode -> y29
+    n154 pascalli::IdentifierASTNode -> y30
+    n159 pascalli::IdentifierASTNode -> y16
+    n161 pascalli::IdentifierASTNode -> y23
+    n165 pascalli::IdentifierASTNode -> y16
+    n167 pascalli::IdentifierASTNode -> y25
+    n171 pascalli::IdentifierASTNode -> y17
+    n173 pascalli::IdentifierASTNode -> y23
+    n176 pascalli::IdentifierASTNode -> y18
+    n178 pascalli::IdentifierASTNode -> y16
+    n182 pascalli::IdentifierASTNode -> y19
+    n184 pascalli::IdentifierASTNode -> y17
+    n188 pascalli::IdentifierASTNode -> y20
+    n190 pascalli::IdentifierASTNode -> y16
+    n194 pascalli::IdentifierASTNode -> y31
+    n197 pascalli::IdentifierASTNode -> y18
+    n204 pascalli::IdentifierASTNode -> y19
+    n210 pascalli::IdentifierASTNode -> y20
+    n215 pascalli::IdentifierASTNode -> y20
+    n219 pascalli::IdentifierASTNode -> y22
+    n220 pascalli::IdentifierASTNode -> y20
+    n223 pascalli::IdentifierASTNode -> y31
+    n225 pascalli::IdentifierASTNode -> y22
+    n229 pascalli::IdentifierASTNode -> y16
+    n231 pascalli::IdentifierASTNode -> y18
+    n234 pascalli::IdentifierASTNode -> y18
+    n236 pascalli::IdentifierASTNode -> y16
+    n240 pascalli::IdentifierASTNode -> y31
+    n243 pascalli::IdentifierASTNode -> y28
+    n245 pascalli::IdentifierASTNode -> y18
+    n250 pascalli::IdentifierASTNode -> y21
+    n251 pascalli::IdentifierASTNode -> y26
+    n254 pascalli::IdentifierASTNode -> y21
+    n259 pascalli::IdentifierASTNode -> y32
+    n272 pascalli::IdentifierASTNode -> y31
+  resolvedType:
+    n1 pascalli::IdentifierASTNode -> t0
+    n6 pascalli::IdentifierASTNode -> t13
+    n7 pascalli::FunctionTypeSpecASTNode -> t13
+    n10 pascalli::ParamDeclarationItemASTNode -> t2
+    n12 pascalli::IdentifierASTNode -> t2
+    n13 pascalli::TypeSpecificationItemASTNode -> t2
+    n14 pascalli::TypeSpecificationItemASTNode -> t2
+    n17 pascalli::IdentifierASTNode -> t14
+    n18 pascalli::FunctionTypeSpecASTNode -> t14
+    n20 pascalli::TypeSpecificationItemASTNode -> t2
+    n23 pascalli::IdentifierASTNode -> t15
+    n24 pascalli::ProcedureTypeSpecASTNode -> t15
+    n27 pascalli::ParamDeclarationItemASTNode -> t2
+    n29 pascalli::IdentifierASTNode -> t2
+    n30 pascalli::TypeSpecificationItemASTNode -> t2
+    n33 pascalli::IdentifierASTNode -> t18
+    n34 pascalli::RecordTypeSpecificationASTNode -> t18
+    n37 pascalli::IdentifierASTNode -> t0
+    n38 pascalli::TypeSpecificationItemASTNode -> t13
+    n41 pascalli::IdentifierASTNode -> t0
+    n42 pascalli::TypeSpecificationItemASTNode -> t14
+    n46 pascalli::VarDeclarationItemASTNode -> t18
+    n48 pascalli::IdentifierASTNode -> t18
+    n49 pascalli::TypeSpecificationItemASTNode -> t18
+    n51 pascalli::VarDeclarationItemASTNode -> t20
+    n53 pascalli::IdentifierASTNode -> t20
+    n54 pascalli::ArrayTypeSpecificationASTNode -> t20
+    n55 pascalli::NumberASTNode -> t2
+    n56 pascalli::NumberASTNode -> t2
+    n57 pascalli::TypeSpecificationItemASTNode -> t13
+    n59 pascalli::VarDeclarationItemASTNode -> t13
+    n61 pascalli::IdentifierASTNode -> t13
+    n63 pascalli::IdentifierASTNode -> t13
+    n64 pascalli::TypeSpecificationItemASTNode -> t13
+    n66 pascalli::VarDeclarationItemASTNode -> t14
+    n68 pascalli::IdentifierASTNode -> t14
+    n69 pascalli::TypeSpecificationItemASTNode -> t14
+    n71 pascalli::VarDeclarationItemASTNode -> t15
+    n73 pascalli::IdentifierASTNode -> t15
+    n74 pascalli::TypeSpecificationItemASTNode -> t15
+    n76 pascalli::VarDeclarationItemASTNode -> t2
+    n78 pascalli::IdentifierASTNode -> t2
+    n79 pascalli::TypeSpecificationItemASTNode -> t2
+    n81 pascalli::FunctionDeclarationASTNode -> t13
+    n82 pascalli::IdentifierASTNode -> t13
+    n85 pascalli::ParamDeclarationItemASTNode -> t2
+    n87 pascalli::IdentifierASTNode -> t2
+    n88 pascalli::TypeSpecificationItemASTNode -> t2
+    n89 pascalli::TypeSpecificationItemASTNode -> t2
+    n95 pascalli::IdentifierASTNode -> t2
+    n96 pascalli::BinaryOperatorASTNode -> t2
+    n97 pascalli::IdentifierASTNode -> t2
+    n98 pascalli::NumberASTNode -> t2
+    n100 pascalli::FunctionDeclarationASTNode -> t14
+    n101 pascalli::IdentifierASTNode -> t14
+    n103 pascalli::TypeSpecificationItemASTNode -> t2
+    n109 pascalli::IdentifierASTNode -> t2
+    n110 pascalli::NumberASTNode -> t2
+    n112 pascalli::ProcedureDeclarationASTNode -> t15
+    n113 pascalli::IdentifierASTNode -> t15
+    n116 pascalli::ParamDeclarationItemASTNode -> t2
+    n118 pascalli::IdentifierASTNode -> t2
+    n119 pascalli::TypeSpecificationItemASTNode -> t2
+    n124 pascalli::ProcedureCallStatementASTNode -> t1
+    n125 pascalli::IdentifierASTNode -> t0
+    n127 pascalli::StringASTNode -> t5
+    n129 pascalli::IdentifierASTNode -> t2
+    n131 pascalli::FunctionDeclarationASTNode -> t22
+    n132 pascalli::IdentifierASTNode -> t22
+    n135 pascalli::ParamDeclarationItemASTNode -> t13
+    n137 pascalli::IdentifierASTNode -> t13
+    n138 pascalli::TypeSpecificationItemASTNode -> t13
+    n140 pascalli::ParamDeclarationItemASTNode -> t2
+    n142 pascalli::IdentifierASTNode -> t2
+    n143 pascalli::TypeSpecificationItemASTNode -> t2
+    n144 pascalli::TypeSpecificationItemASTNode -> t2
+    n150 pascalli::IdentifierASTNode -> t2
+    n151 pascalli::FunctionCallASTNode -> t2
+    n152 pascalli::IdentifierASTNode -> t13
+    n154 pascalli::IdentifierASTNode -> t2
+    n158 pascalli::FieldAccessASTNode -> t13
+    n159 pascalli::IdentifierASTNode -> t18
+    n160 pascalli::IdentifierASTNode -> t0
+    n161 pascalli::IdentifierASTNode -> t13
+    n164 pascalli::FieldAccessASTNode -> t14
+    n165 pascalli::IdentifierASTNode -> t18
+    n166 pascalli::IdentifierASTNode -> t0
+    n167 pascalli::IdentifierASTNode -> t14
+    n170 pascalli::ArrayAccessASTNode -> t13
+    n171 pascalli::IdentifierASTNode -> t20
+    n172 pascalli::NumberASTNode -> t2
+    n173 pascalli::IdentifierASTNode -> t13
+    n176 pascalli::IdentifierASTNode -> t13
+    n177 pascalli::FieldAccessASTNode -> t13
+    n178 pascalli::IdentifierASTNode -> t18
+    n179 pascalli::IdentifierASTNode -> t0
+    n182 pascalli::IdentifierASTNode -> t13
+    n183 pascalli::ArrayAccessASTNode -> t13
+    n184 pascalli::IdentifierASTNode -> t20
+    n185 pascalli::NumberASTNode -> t2
+    n188 pascalli::IdentifierASTNode -> t14
+    n189 pascalli::FieldAccessASTNode -> t14
+    n190 pascalli::IdentifierASTNode -> t18
+    n191 pascalli::IdentifierASTNode -> t0
+    n193 pascalli::ProcedureCallStatementASTNode -> t1
+    n194 pascalli::IdentifierASTNode -> t0
+    n196 pascalli::FunctionCallASTNode -> t2
+    n197 pascalli::IdentifierASTNode -> t13
+    n199 pascalli::NumberASTNode -> t2
+    n201 pascalli::StringASTNode -> t5
+    n203 pascalli::FunctionCallASTNode -> t2
+    n204 pascalli::IdentifierASTNode -> t13
+    n206 pascalli::NumberASTNode -> t2
+    n208 pascalli::StringASTNode -> t5
+    n210 pascalli::IdentifierASTNode -> t2
+    n212 pascalli::StringASTNode -> t5
+    n214 pascalli::BinaryOperatorASTNode -> t2
+    n215 pascalli::IdentifierASTNode -> t2
+    n216 pascalli::NumberASTNode -> t2
+    n219 pascalli::IdentifierASTNode -> t2
+    n220 pascalli::IdentifierASTNode -> t2
+    n222 pascalli::ProcedureCallStatementASTNode -> t1
+    n223 pascalli::IdentifierASTNode -> t0
+    n225 pascalli::IdentifierASTNode -> t2
+    n228 pascalli::FieldAccessASTNode -> t13
+    n229 pascalli::IdentifierASTNode -> t18
+    n230 pascalli::IdentifierASTNode -> t0
+    n231 pascalli::IdentifierASTNode -> t13
+    n234 pascalli::IdentifierASTNode -> t13
+    n235 pascalli::FieldAccessASTNode -> t13
+    n236 pascalli::IdentifierASTNode -> t18
+    n237 pascalli::IdentifierASTNode -> t0
+    n239 pascalli::ProcedureCallStatementASTNode -> t1
+    n240 pascalli::IdentifierASTNode -> t0
+    n242 pascalli::FunctionCallASTNode -> t2
+    n243 pascalli::IdentifierASTNode -> t2
+    n245 pascalli::IdentifierASTNode -> t13
+    n247 pascalli::NumberASTNode -> t2
+    n250 pascalli::IdentifierASTNode -> t15
+    n251 pascalli::IdentifierASTNode -> t15
+    n253 pascalli::ProcedureCallStatementASTNode -> t1
+    n254 pascalli::IdentifierASTNode -> t15
+    n256 pascalli::NumberASTNode -> t2
+    n258 pascalli::ProcedureCallStatementASTNode -> t1
+    n259 pascalli::IdentifierASTNode -> t0
+    n261 pascalli::BooleanASTNode -> t4
+    n263 pascalli::StringASTNode -> t5
+    n265 pascalli::StringASTNode -> t5
+    n267 pascalli::StringASTNode -> t5
+    n269 pascalli::NumberASTNode -> t3
+    n271 pascalli::ProcedureCallStatementASTNode -> t1
+    n272 pascalli::IdentifierASTNode -> t0
+  valueCategory:
+    n1 pascalli::IdentifierASTNode -> Invalid
+    n6 pascalli::IdentifierASTNode -> RValue
+    n10 pascalli::ParamDeclarationItemASTNode -> RValue
+    n12 pascalli::IdentifierASTNode -> LValue
+    n13 pascalli::TypeSpecificationItemASTNode -> RValue
+    n14 pascalli::TypeSpecificationItemASTNode -> RValue
+    n17 pascalli::IdentifierASTNode -> RValue
+    n20 pascalli::TypeSpecificationItemASTNode -> RValue
+    n23 pascalli::IdentifierASTNode -> RValue
+    n27 pascalli::ParamDeclarationItemASTNode -> RValue
+    n29 pascalli::IdentifierASTNode -> LValue
+    n30 pascalli::TypeSpecificationItemASTNode -> RValue
+    n33 pascalli::IdentifierASTNode -> RValue
+    n37 pascalli::IdentifierASTNode -> Invalid
+    n38 pascalli::TypeSpecificationItemASTNode -> RValue
+    n41 pascalli::IdentifierASTNode -> Invalid
+    n42 pascalli::TypeSpecificationItemASTNode -> RValue
+    n46 pascalli::VarDeclarationItemASTNode -> RValue
+    n48 pascalli::IdentifierASTNode -> LValue
+    n49 pascalli::TypeSpecificationItemASTNode -> RValue
+    n51 pascalli::VarDeclarationItemASTNode -> RValue
+    n53 pascalli::IdentifierASTNode -> LValue
+    n55 pascalli::NumberASTNode -> RValue
+    n56 pascalli::NumberASTNode -> RValue
+    n57 pascalli::TypeSpecificationItemASTNode -> RValue
+    n59 pascalli::VarDeclarationItemASTNode -> RValue
+    n61 pascalli::IdentifierASTNode -> LValue
+    n63 pascalli::IdentifierASTNode -> LValue
+    n64 pascalli::TypeSpecificationItemASTNode -> RValue
+    n66 pascalli::VarDeclarationItemASTNode -> RValue
+    n68 pascalli::IdentifierASTNode -> LValue
+    n69 pascalli::TypeSpecificationItemASTNode -> RValue
+    n71 pascalli::VarDeclarationItemASTNode -> RValue
+    n73 pascalli::IdentifierASTNode -> LValue
+    n74 pascalli::TypeSpecificationItemASTNode -> RValue
+    n76 pascalli::VarDeclarationItemASTNode -> RValue
+    n78 pascalli::IdentifierASTNode -> LValue
+    n79 pascalli::TypeSpecificationItemASTNode -> RValue
+    n81 pascalli::FunctionDeclarationASTNode -> RValue
+    n82 pascalli::IdentifierASTNode -> RValue
+    n85 pascalli::ParamDeclarationItemASTNode -> RValue
+    n87 pascalli::IdentifierASTNode -> LValue
+    n88 pascalli::TypeSpecificationItemASTNode -> RValue
+    n89 pascalli::TypeSpecificationItemASTNode -> RValue
+    n95 pascalli::IdentifierASTNode -> RValue
+    n96 pascalli::BinaryOperatorASTNode -> RValue
+    n97 pascalli::IdentifierASTNode -> LValue
+    n98 pascalli::NumberASTNode -> RValue
+    n100 pascalli::FunctionDeclarationASTNode -> RValue
+    n101 pascalli::IdentifierASTNode -> RValue
+    n103 pascalli::TypeSpecificationItemASTNode -> RValue
+    n109 pascalli::IdentifierASTNode -> RValue
+    n110 pascalli::NumberASTNode -> RValue
+    n112 pascalli::ProcedureDeclarationASTNode -> RValue
+    n113 pascalli::IdentifierASTNode -> RValue
+    n116 pascalli::ParamDeclarationItemASTNode -> RValue
+    n118 pascalli::IdentifierASTNode -> LValue
+    n119 pascalli::TypeSpecificationItemASTNode -> RValue
+    n124 pascalli::ProcedureCallStatementASTNode -> RValue
+    n125 pascalli::IdentifierASTNode -> RValue
+    n127 pascalli::StringASTNode -> RValue
+    n129 pascalli::IdentifierASTNode -> LValue
+    n131 pascalli::FunctionDeclarationASTNode -> RValue
+    n132 pascalli::IdentifierASTNode -> RValue
+    n135 pascalli::ParamDeclarationItemASTNode -> RValue
+    n137 pascalli::IdentifierASTNode -> LValue
+    n138 pascalli::TypeSpecificationItemASTNode -> RValue
+    n140 pascalli::ParamDeclarationItemASTNode -> RValue
+    n142 pascalli::IdentifierASTNode -> LValue
+    n143 pascalli::TypeSpecificationItemASTNode -> RValue
+    n144 pascalli::TypeSpecificationItemASTNode -> RValue
+    n150 pascalli::IdentifierASTNode -> RValue
+    n151 pascalli::FunctionCallASTNode -> RValue
+    n152 pascalli::IdentifierASTNode -> LValue
+    n154 pascalli::IdentifierASTNode -> LValue
+    n158 pascalli::FieldAccessASTNode -> LValue
+    n159 pascalli::IdentifierASTNode -> LValue
+    n160 pascalli::IdentifierASTNode -> Invalid
+    n161 pascalli::IdentifierASTNode -> RValue
+    n164 pascalli::FieldAccessASTNode -> LValue
+    n165 pascalli::IdentifierASTNode -> LValue
+    n166 pascalli::IdentifierASTNode -> Invalid
+    n167 pascalli::IdentifierASTNode -> RValue
+    n170 pascalli::ArrayAccessASTNode -> LValue
+    n171 pascalli::IdentifierASTNode -> LValue
+    n172 pascalli::NumberASTNode -> RValue
+    n173 pascalli::IdentifierASTNode -> RValue
+    n176 pascalli::IdentifierASTNode -> LValue
+    n177 pascalli::FieldAccessASTNode -> RValue
+    n178 pascalli::IdentifierASTNode -> LValue
+    n179 pascalli::IdentifierASTNode -> Invalid
+    n182 pascalli::IdentifierASTNode -> LValue
+    n183 pascalli::ArrayAccessASTNode -> RValue
+    n184 pascalli::IdentifierASTNode -> LValue
+    n185 pascalli::NumberASTNode -> RValue
+    n188 pascalli::IdentifierASTNode -> LValue
+    n189 pascalli::FieldAccessASTNode -> RValue
+    n190 pascalli::IdentifierASTNode -> LValue
+    n191 pascalli::IdentifierASTNode -> Invalid
+    n193 pascalli::ProcedureCallStatementASTNode -> RValue
+    n194 pascalli::IdentifierASTNode -> RValue
+    n196 pascalli::FunctionCallASTNode -> RValue
+    n197 pascalli::IdentifierASTNode -> LValue
+    n199 pascalli::NumberASTNode -> RValue
+    n201 pascalli::StringASTNode -> RValue
+    n203 pascalli::FunctionCallASTNode -> RValue
+    n204 pascalli::IdentifierASTNode -> LValue
+    n206 pascalli::NumberASTNode -> RValue
+    n208 pascalli::StringASTNode -> RValue
+    n210 pascalli::IdentifierASTNode -> LValue
+    n212 pascalli::StringASTNode -> RValue
+    n214 pascalli::BinaryOperatorASTNode -> RValue
+    n215 pascalli::IdentifierASTNode -> LValue
+    n216 pascalli::NumberASTNode -> RValue
+    n219 pascalli::IdentifierASTNode -> LValue
+    n220 pascalli::IdentifierASTNode -> LValue
+    n222 pascalli::ProcedureCallStatementASTNode -> RValue
+    n223 pascalli::IdentifierASTNode -> RValue
+    n225 pascalli::IdentifierASTNode -> LValue
+    n228 pascalli::FieldAccessASTNode -> LValue
+    n229 pascalli::IdentifierASTNode -> LValue
+    n230 pascalli::IdentifierASTNode -> Invalid
+    n231 pascalli::IdentifierASTNode -> LValue
+    n234 pascalli::IdentifierASTNode -> LValue
+    n235 pascalli::FieldAccessASTNode -> RValue
+    n236 pascalli::IdentifierASTNode -> LValue
+    n237 pascalli::IdentifierASTNode -> Invalid
+    n239 pascalli::ProcedureCallStatementASTNode -> RValue
+    n240 pascalli::IdentifierASTNode -> RValue
+    n242 pascalli::FunctionCallASTNode -> RValue
+    n243 pascalli::IdentifierASTNode -> RValue
+    n245 pascalli::IdentifierASTNode -> LValue
+    n247 pascalli::NumberASTNode -> RValue
+    n250 pascalli::IdentifierASTNode -> LValue
+    n251 pascalli::IdentifierASTNode -> RValue
+    n253 pascalli::ProcedureCallStatementASTNode -> RValue
+    n254 pascalli::IdentifierASTNode -> LValue
+    n256 pascalli::NumberASTNode -> RValue
+    n258 pascalli::ProcedureCallStatementASTNode -> RValue
+    n259 pascalli::IdentifierASTNode -> RValue
+    n261 pascalli::BooleanASTNode -> RValue
+    n263 pascalli::StringASTNode -> RValue
+    n265 pascalli::StringASTNode -> RValue
+    n267 pascalli::StringASTNode -> RValue
+    n269 pascalli::NumberASTNode -> RValue
+    n271 pascalli::ProcedureCallStatementASTNode -> RValue
+    n272 pascalli::IdentifierASTNode -> RValue
+  constValue:
+    n55 pascalli::NumberASTNode -> Int(1)
+    n56 pascalli::NumberASTNode -> Int(2)
+    n98 pascalli::NumberASTNode -> Int(2)
+    n110 pascalli::NumberASTNode -> Int(7)
+    n127 pascalli::StringASTNode -> String("show ")
+    n172 pascalli::NumberASTNode -> Int(2)
+    n185 pascalli::NumberASTNode -> Int(2)
+    n199 pascalli::NumberASTNode -> Int(5)
+    n201 pascalli::StringASTNode -> String(" ")
+    n206 pascalli::NumberASTNode -> Int(6)
+    n208 pascalli::StringASTNode -> String(" ")
+    n212 pascalli::StringASTNode -> String(" ")
+    n216 pascalli::NumberASTNode -> Int(1)
+    n247 pascalli::NumberASTNode -> Int(10)
+    n256 pascalli::NumberASTNode -> Int(3)
+    n261 pascalli::BooleanASTNode -> Bool(true)
+    n263 pascalli::StringASTNode -> String(" ")
+    n265 pascalli::StringASTNode -> String("c")
+    n267 pascalli::StringASTNode -> String(" ")
+    n269 pascalli::NumberASTNode -> Real(1.500000)
+  resolvedCall:
+    n124 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y31 runtimeIntrinsic=false
+    n193 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y31 runtimeIntrinsic=false
+    n222 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y31 runtimeIntrinsic=false
+    n239 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y31 runtimeIntrinsic=false
+    n258 pascalli::ProcedureCallStatementASTNode -> builtin=Write callee=y32 runtimeIntrinsic=false
+    n271 pascalli::ProcedureCallStatementASTNode -> builtin=WriteLn callee=y31 runtimeIntrinsic=false

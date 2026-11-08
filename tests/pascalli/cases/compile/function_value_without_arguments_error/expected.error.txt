@@ -1,0 +1,18 @@
+<repo>\tests\pascalli\cases\compile\function_value_without_arguments_error\main.pas:33:14: error: call to 'f' expects 1 argument(s), but 0 provided
+  Through := f
+-------------^
+<repo>\tests\pascalli\cases\compile\function_value_without_arguments_error\main.pas:37:8: error: call to 'fv' expects 1 argument(s), but 0 provided
+  i := fv;
+-------^
+<repo>\tests\pascalli\cases\compile\function_value_without_arguments_error\main.pas:38:8: error: call to 'sum' expects 2 argument(s), but 0 provided
+  i := sum;
+-------^
+<repo>\tests\pascalli\cases\compile\function_value_without_arguments_error\main.pas:40:14: error: type mismatch: cannot assign 'function' to 'integer'
+  i := holder.g;
+-------------^
+<repo>\tests\pascalli\cases\compile\function_value_without_arguments_error\main.pas:41:14: error: type mismatch: cannot assign 'function' to 'integer'
+  i := holder.f;
+-------------^
+<repo>\tests\pascalli\cases\compile\function_value_without_arguments_error\main.pas:42:13: error: type mismatch: cannot assign 'function' to 'integer'
+  i := table[1];
+------------^

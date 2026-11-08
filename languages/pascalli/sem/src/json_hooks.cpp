@@ -503,8 +503,14 @@ static const ::bucle::sem::Type* assignment_type(
         destinationType->kind == ::bucle::sem::TypeKind::Function)
       return declared;
   }
+  // PASCALLI/LOWER-FIX-4: only a name is a call of its function value. A field
+  // or an element of a function type stays the function, which lowering never
+  // calls, so `i := holder.g` stored the function's address.
+  const bool named =
+      symbolIt != sem.resolvedSymbol.end() && symbolIt->second != nullptr;
   const auto* type = resolved_type(sem, node);
-  if (!destination && type && type->kind == ::bucle::sem::TypeKind::Function &&
+  if (!destination && named && type &&
+      type->kind == ::bucle::sem::TypeKind::Function &&
       (!destinationType ||
        destinationType->kind != ::bucle::sem::TypeKind::Function) &&
       !type->params.empty())
@@ -578,6 +584,42 @@ static bool is_readable_type(const ::bucle::sem::Type* type) {
   using TK = ::bucle::sem::TypeKind;
   return is_integer_storage_type(type) || type->kind == TK::Real ||
          type->kind == TK::Char || ::bucle::sem::helpers::isStringLike(type);
+}
+
+// PASCALLI/LOWER-FIX-4: the kinds the language has a writer for: every
+// readable kind, boolean and an enumeration.
+static bool is_writable_type(const ::bucle::sem::Type* type) {
+  if (!type) return false;
+  using TK = ::bucle::sem::TypeKind;
+  return is_readable_type(type) || type->kind == TK::Boolean ||
+         type->kind == TK::Enum;
+}
+
+// PASCALLI/LOWER-FIX-4: a function variable or parameter is a call of its value
+// wherever no function value is expected, so one whose type takes parameters
+// cannot be named alone there. It keeps its function type, which an assignment
+// and Write took as the call's result, and lowering called it with no
+// arguments. A function's own name is typed as its result and is refused by
+// hook_pascalli_check_function_name_arguments.
+static bool refuse_function_value_without_arguments(
+    ::bucle::sem::SemOpState& s, const ::bucle::ast::BaseASTNode* node) {
+  const auto* type = resolved_type(s.sem, node);
+  if (!type || type->kind != ::bucle::sem::TypeKind::Function ||
+      type->params.size() < 2)
+    return false;
+  auto symbolIt = s.sem.resolvedSymbol.find(node);
+  if (symbolIt == s.sem.resolvedSymbol.end() || !symbolIt->second) return false;
+  const auto* symbol = symbolIt->second;
+  if (symbol->kind != ::bucle::sem::SymbolKind::Variable &&
+      symbol->kind != ::bucle::sem::SymbolKind::Parameter)
+    return false;
+  ::bucle::sem::helpers::addDiagnostic(s.sem, node,
+      "call to '" + symbol->name + "' expects " +
+          std::to_string(type->params.size() - 1) +
+          " argument(s), but 0 provided");
+  s.sem.resolvedType[node] =
+      ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+  return true;
 }
 
 static std::vector<const ::bucle::ast::BaseASTNode*> sequence_items(
@@ -893,6 +935,10 @@ void hook_validate_assignment(::bucle::sem::SemOpState& _s) {
       destination->kind == ::bucle::sem::TypeKind::Error ||
       source->kind == ::bucle::sem::TypeKind::Error)
     return;
+  if (destination->kind != ::bucle::sem::TypeKind::Function &&
+      destination->kind != ::bucle::sem::TypeKind::Procedure &&
+      refuse_function_value_without_arguments(_s, rhs))
+    return;
   // PASCALLI/SEM-FIX-2: a function variable assigned to another is the value
   // itself, so it keeps its function type rather than its call's result.
   // PASCALLI/LOWER-FIX-2: so is a function's name, `g := Half`, which
@@ -972,6 +1018,28 @@ void hook_validate_fixed_string_call(::bucle::sem::SemOpState& _s) {
           ::bucle::sem::helpers::addDiagnostic(
               _s.sem, arg,
               name + " cannot read a value of type '" + type_name(type) + "'");
+      }
+      return;
+    }
+    // PASCALLI/LOWER-FIX-4: Write and WriteLn print each argument with the
+    // writer for its kind, and lowering skipped an argument of any other kind
+    // without a word: a routine, a record, an array, a set, a pointer and nil
+    // printed nothing (SG1). A function variable named alone is its call, typed
+    // as its result unless it takes arguments; a field or element of a function
+    // type is not called, so it has no writer.
+    if (builtin == Bk::Write || builtin == Bk::WriteLn) {
+      const std::string name = builtin == Bk::Write ? "Write" : "WriteLn";
+      for (const auto* arg : args) {
+        const auto* type = resolved_type(_s.sem, arg);
+        if (!type || type->kind == ::bucle::sem::TypeKind::Error ||
+            refuse_function_value_without_arguments(_s, arg) ||
+            is_writable_type(type))
+          continue;
+        ::bucle::sem::helpers::addDiagnostic(
+            _s.sem, arg,
+            name + " cannot write a value of type '" + describe_type(type) + "'");
+        _s.sem.resolvedType[arg] =
+            ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
       }
       return;
     }

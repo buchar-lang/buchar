@@ -1,0 +1,184 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
+      %4 = op.ptr()
+      %5 = op.ptr()
+      %6 = op.ptr()
+      %7 = op.ptr()
+      %34 = op.ptr()
+      %35 = gep.struct.struct record(%1)
+      store.ptr(%35, %34)
+      %36 = op.ptr()
+      %37 = gep.struct.struct record(%1)
+      store.ptr(%37, %36)
+      %38 = op.ptr()
+      %39 = const.i64 2
+      %40 = const.i64 2
+      %41 = const.i64 1
+      %42 = sub.i64 %40, %41
+      %43 = gep.ptr(%2, %42)
+      store.ptr(%43, %38)
+      %44 = gep.struct.struct record(%1)
+      %45 = load.ptr(%44)
+      store.ptr(%3, %45)
+      %46 = const.i64 2
+      %47 = const.i64 2
+      %48 = const.i64 1
+      %49 = sub.i64 %47, %48
+      %50 = gep.ptr(%2, %49)
+      %51 = load.ptr(%50)
+      store.ptr(%4, %51)
+      %52 = gep.struct.struct record(%1)
+      %53 = load.ptr(%52)
+      store.ptr(%5, %53)
+      %54 = load.ptr(%3)
+      %55 = const.i64 5
+      %56 = load.ptr(%3)
+      %57 = op.fn(i64) -> i64(%56, %55)
+      call void @write_i64(%57)
+      %58 = const.cstr " "
+      %59 = const.i64 1
+      %60 = call ptr @pascal_string_from_literal(%58, %59)
+      call void @write_cstr(%60)
+      %61 = load.ptr(%4)
+      %62 = const.i64 6
+      %63 = load.ptr(%4)
+      %64 = op.fn(i64) -> i64(%63, %62)
+      call void @write_i64(%64)
+      %65 = const.cstr " "
+      %66 = const.i64 1
+      %67 = call ptr @pascal_string_from_literal(%65, %66)
+      call void @write_cstr(%67)
+      %68 = load.ptr(%5)
+      %69 = op.fn() -> i64(%68)
+      call void @write_i64(%69)
+      %70 = const.cstr " "
+      %71 = const.i64 1
+      %72 = call ptr @pascal_string_from_literal(%70, %71)
+      call void @write_cstr(%72)
+      %73 = load.ptr(%5)
+      %74 = op.fn() -> i64(%73)
+      %75 = const.i64 1
+      %76 = add.i64 %74, %75
+      call void @write_i64(%76)
+      call void @write_newline()
+      arc.release(%72)
+      arc.release(%67)
+      arc.release(%60)
+      %77 = load.ptr(%5)
+      %78 = op.fn() -> i64(%77)
+      store.i64(%7, %78)
+      %79 = load.i64(%7)
+      call void @write_i64(%79)
+      call void @write_newline()
+      %80 = load.ptr(%3)
+      %81 = gep.struct.struct record(%1)
+      %82 = gep.struct.struct record(%1)
+      %83 = load.ptr(%82)
+      store.ptr(%3, %83)
+      %84 = load.ptr(%3)
+      %85 = const.i64 10
+      %86 = load.ptr(%3)
+      %87 = call i64 @__bucle.src.5.apply(%86, %85)
+      call void @write_i64(%87)
+      call void @write_newline()
+      %88 = op.ptr()
+      store.ptr(%6, %88)
+      %89 = load.ptr(%6)
+      %90 = const.i64 3
+      op.fn(i64) -> void(%89, %90)
+      %91 = const.i64 1
+      call void @write_bool(%91)
+      %92 = const.cstr " "
+      %93 = const.i64 1
+      %94 = call ptr @pascal_string_from_literal(%92, %93)
+      call void @write_cstr(%94)
+      %95 = const.cstr "c"
+      %96 = const.i64 1
+      %97 = call ptr @pascal_string_from_literal(%95, %96)
+      call void @write_cstr(%97)
+      %98 = const.cstr " "
+      %99 = const.i64 1
+      %100 = call ptr @pascal_string_from_literal(%98, %99)
+      call void @write_cstr(%100)
+      %101 = const.f64 1.5
+      call void @write_f64(%101)
+      arc.release(%100)
+      arc.release(%97)
+      arc.release(%94)
+      call void @write_newline()
+      %102 = const.i64 0
+      ret.i32 %102
+  }
+  func pascal_strings_init(): void {
+  }
+  func __bucle.src.5.twice(): i64 {
+    entry:
+      %8 = arg 0
+      %9 = alloca.ptr()
+      store.i64(%9, %8)
+      %10 = alloca.ptr()
+      %11 = load.i64(%9)
+      %12 = const.i64 2
+      %13 = mul.i64 %11, %12
+      store.i64(%10, %13)
+      %14 = load.i64(%10)
+      ret.i64 %14
+  }
+  func __bucle.src.5.seven(): i64 {
+    entry:
+      %15 = alloca.ptr()
+      %16 = const.i64 7
+      store.i64(%15, %16)
+      %17 = load.i64(%15)
+      ret.i64 %17
+  }
+  func __bucle.src.4.show(): void {
+    entry:
+      %18 = arg 0
+      %19 = alloca.ptr()
+      store.i64(%19, %18)
+      %20 = const.cstr "show "
+      %21 = const.i64 5
+      %22 = call ptr @pascal_string_from_literal(%20, %21)
+      call void @write_cstr(%22)
+      %23 = load.i64(%19)
+      call void @write_i64(%23)
+      call void @write_newline()
+      arc.release(%22)
+      ret.void
+  }
+  func __bucle.src.5.apply(): i64 {
+    entry:
+      %24 = arg 0
+      %25 = alloca.ptr()
+      store.ptr(%25, %24)
+      %26 = arg 1
+      %27 = alloca.ptr()
+      store.i64(%27, %26)
+      %28 = alloca.ptr()
+      %29 = load.ptr(%25)
+      %30 = load.i64(%27)
+      %31 = load.ptr(%25)
+      %32 = op.fn(i64) -> i64(%31, %30)
+      store.i64(%28, %32)
+      %33 = load.i64(%28)
+      ret.i64 %33
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+  func write_bool(): void {
+  }
+  func write_f64(): void {
+  }
+}

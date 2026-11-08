@@ -8327,7 +8327,15 @@ void impl_lower_call_stmt(LoweringContext& C,
         for (const auto& [tn, fn] : writeFns)
           if (tn == writeTy->name) { writeFnName = fn; break; }
       }
-      if (writeFnName.empty()) continue;
+      // PASCALLI/LOWER-FIX-4: an argument of a kind with no writer is a
+      // semantic error. Skipping it without a word printed nothing for a
+      // routine, a record or a set (SG1).
+      if (writeFnName.empty()) {
+        set_lower_error(C, argNode,
+            "internal: no writer for a write argument of type '" + typeName +
+            "'");
+        return;
+      }
       Type* argBirTy = writeTy &&
           writeTy->kind == ::bucle::sem::TypeKind::FixedString
               ? C.B.typePtr(C.B.typeI8()) : bir_type(C, writeTy);

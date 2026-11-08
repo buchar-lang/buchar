@@ -177,6 +177,30 @@ the next line. `Read(s)` consuming that newline differs from Pascal, where the
 next `Read(s)` would find an empty line. It was left as it was: aligning it
 changes what any program reading a string with `Read` sees.
 
+## Writing output - DG-LOWER-FIX-4-A
+
+`Write` and `WriteLn` take a value of a kind there is a writer for: an integer
+kind or subrange, `real`, `boolean`, `char`, an enumeration and both string
+kinds. Any other argument is a located error, as an unreadable `Read` argument
+is. Lowering skipped an argument with no writer without a word, so a
+procedure, a routine variable, a record, an array, a set, a pointer and `nil`
+printed nothing. Refusing only a routine, the case first reported, was
+rejected: every other kind with no writer failed the same way for the same
+reason, and a half-applied rule would leave them silent.
+
+## Function values in fields and elements - DG-LOWER-FIX-4-B
+
+Only a name is a call of its function value. A field or an element of a
+function type named where no function value is expected stays the function,
+so `i := holder.g` is a type mismatch and `WriteLn(table[1])` has no writer.
+To call one, copy it into a routine variable: `g := holder.g; i := g`.
+Semantics typed it as its call's result but lowering never called it, so the
+assignment stored the function's address and `WriteLn` failed IR verification.
+Calling it implicitly, as a parameterless function variable is called, was
+rejected: the grammar cannot call a field or an element with arguments either,
+so implicit calls would serve only parameterless ones and need an indirect call
+through a selector in both lowering modes.
+
 ## A one-character literal - DG-CHAR-LITERAL-A
 
 A one-character quoted literal is the `char` it spells wherever a `char` or an
