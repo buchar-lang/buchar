@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-40 - Schedule the phases that remove knucleotide's measured costs
 
-**Commit:** pending (2026-11-08)
+**Commit:** `14edfaef` (2026-11-08)
 
 knucleotide is the cross-language benchmark where BUCHAR trails C++ most:
 2.67x at 100 000 bases and 2.14x at 1 000 000 on the record machine. An
