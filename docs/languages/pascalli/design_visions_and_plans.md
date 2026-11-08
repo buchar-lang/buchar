@@ -234,6 +234,24 @@ rejected, and so was refusing it for `char` alone: an enumeration reached
 integer arithmetic through the same rows, and leaving it would have half-applied
 the rule.
 
+## Narrow integers and subranges as numbers - DG-SEM-FIX-6-A
+
+A `byte`, `shortint`, `word`, `longword` and an integer subrange are numbers
+wherever an `integer` is. They combine with a `real` under `+`, `-`, `*` and the
+comparisons, give a `real` under `/`, and take a sign, `not` and the bitwise
+operators. A sign, `not` and every bitwise operator give an `integer`, as the
+arithmetic rows already did, so `-b` of a `byte` is negative. Before, each of
+these was refused as an operator not defined for the type, because the shared
+`numeric`, `scalar` and `integer` categories match only the `integer` and
+`real` kinds and the ordinal rows covered only `+`, `-`, `*`, `div`, `mod` and
+the comparisons between ordinals. The rule extends DG-CHAR-LITERAL-B: the
+missing operators gain `ordinal` rows, and PASCALLI's operator hooks refuse a
+`char` or an enumeration under them and beside a `real`. A new core category
+for the integer kinds was rejected: it would put a second mechanism beside the
+ordinal rows, or reopen DG-CHAR-LITERAL-B to replace them. Widening `numeric`
+and `scalar` was rejected because BUCHAR shares them and its unsigned types
+take the same kind as `longword`.
+
 ## Ordinal positions - DG-CHAR-LITERAL-C
 
 A case selector and a `for` control variable are ordinals, and every case

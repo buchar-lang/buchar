@@ -129,6 +129,21 @@
         "operator": "not",
         "operandType": "integer",
         "resultType": "integer"
+      },
+      {
+        "operator": "+",
+        "operandType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "-",
+        "operandType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "not",
+        "operandType": "ordinal",
+        "resultType": "integer"
       }
     ],
     "binaryOperatorTyping": [
@@ -365,6 +380,174 @@
         "lhsType": "ordinal",
         "rhsType": "ordinal",
         "resultType": "boolean"
+      },
+      {
+        "operator": "+",
+        "lhsType": "ordinal",
+        "rhsType": "real",
+        "resultType": "real"
+      },
+      {
+        "operator": "+",
+        "lhsType": "real",
+        "rhsType": "ordinal",
+        "resultType": "real"
+      },
+      {
+        "operator": "-",
+        "lhsType": "ordinal",
+        "rhsType": "real",
+        "resultType": "real"
+      },
+      {
+        "operator": "-",
+        "lhsType": "real",
+        "rhsType": "ordinal",
+        "resultType": "real"
+      },
+      {
+        "operator": "*",
+        "lhsType": "ordinal",
+        "rhsType": "real",
+        "resultType": "real"
+      },
+      {
+        "operator": "*",
+        "lhsType": "real",
+        "rhsType": "ordinal",
+        "resultType": "real"
+      },
+      {
+        "operator": "/",
+        "lhsType": "ordinal",
+        "rhsType": "real",
+        "resultType": "real"
+      },
+      {
+        "operator": "/",
+        "lhsType": "real",
+        "rhsType": "ordinal",
+        "resultType": "real"
+      },
+      {
+        "operator": "/",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "real"
+      },
+      {
+        "operator": "=",
+        "lhsType": "ordinal",
+        "rhsType": "real",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "=",
+        "lhsType": "real",
+        "rhsType": "ordinal",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<>",
+        "lhsType": "ordinal",
+        "rhsType": "real",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<>",
+        "lhsType": "real",
+        "rhsType": "ordinal",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<",
+        "lhsType": "ordinal",
+        "rhsType": "real",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<",
+        "lhsType": "real",
+        "rhsType": "ordinal",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<=",
+        "lhsType": "ordinal",
+        "rhsType": "real",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "<=",
+        "lhsType": "real",
+        "rhsType": "ordinal",
+        "resultType": "boolean"
+      },
+      {
+        "operator": ">",
+        "lhsType": "ordinal",
+        "rhsType": "real",
+        "resultType": "boolean"
+      },
+      {
+        "operator": ">",
+        "lhsType": "real",
+        "rhsType": "ordinal",
+        "resultType": "boolean"
+      },
+      {
+        "operator": ">=",
+        "lhsType": "ordinal",
+        "rhsType": "real",
+        "resultType": "boolean"
+      },
+      {
+        "operator": ">=",
+        "lhsType": "real",
+        "rhsType": "ordinal",
+        "resultType": "boolean"
+      },
+      {
+        "operator": "and",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "or",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "xor",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "shl",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "shr",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": "<<",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
+      },
+      {
+        "operator": ">>",
+        "lhsType": "ordinal",
+        "rhsType": "ordinal",
+        "resultType": "integer"
       },
       {
         "operator": "in",

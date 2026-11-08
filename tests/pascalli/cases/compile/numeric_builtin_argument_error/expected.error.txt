@@ -1,0 +1,66 @@
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:56:16: error: call to 'f' expects 1 argument(s), but 0 provided
+  writeln(sqrt(f))
+---------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:60:14: error: Trunc requires a numeric argument, not 'set of subrange'
+  x := trunc(s);
+-------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:61:14: error: Round requires a numeric argument, not 'pointer'
+  x := round(p);
+-------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:62:16: error: call to 'fv' expects 1 argument(s), but 0 provided
+  writeln(sqrt(fv));
+---------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:63:12: error: Abs requires a numeric argument, not 'record'
+  r := abs(r);
+-----------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:64:15: error: Sqr requires a numeric argument, not 'record'
+  writeln(sqr(r));
+--------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:65:16: error: Abs requires a numeric argument, not 'record'
+  x := abs(abs(r));
+---------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:66:14: error: Trunc requires a numeric argument, not 'array'
+  x := trunc(a);
+-------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:67:13: error: Sqrt requires a numeric argument, not 'pointer'
+  y := sqrt(nil);
+------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:68:12: error: Abs requires a numeric argument, not 'char'
+  x := abs(c);
+-----------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:69:12: error: Sqr requires a numeric argument, not 'boolean'
+  x := sqr(b);
+-----------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:70:14: error: Round requires a numeric argument, not 'string'
+  x := round(t);
+-------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:71:14: error: Trunc requires a numeric argument, not 'enum'
+  x := trunc(e);
+-------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:72:13: error: Sqrt requires a numeric argument, not 'procedure'
+  y := sqrt(Show);
+------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:73:13: error: Sqrt requires a numeric argument, not 'procedure'
+  y := sqrt(pv);
+------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:75:19: error: Sqrt requires a numeric argument, not 'function'
+  y := sqrt(holder.f);
+------------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:76:11: error: Abs expects 1 argument(s)
+  x := abs(1, 2);
+----------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:77:11: error: Sqr expects 1 argument(s)
+  x := sqr(3, 4);
+----------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:78:13: error: Trunc expects 1 argument(s)
+  x := trunc(1.7, 2.7);
+------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:79:13: error: Round expects 1 argument(s)
+  x := round(1.7, 2.7);
+------------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:80:12: error: Sqrt expects 1 argument(s)
+  y := sqrt(4.0, 9.0)
+-----------^
+<repo>\tests\pascalli\cases\compile\numeric_builtin_argument_error\main.pas:74:13: error: call to 'Twice' expects 1 argument(s), but 0 provided
+  y := sqrt(Twice);
+------------^

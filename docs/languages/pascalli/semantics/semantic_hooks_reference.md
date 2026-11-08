@@ -21,7 +21,7 @@ They are registered as semantic-state hooks for language key `pascalli`.
 | `hook_resolve_unary_operator_type` | unary operator typing | Resolve supported operators and diagnose an unsupported operand type. |
 | `hook_resolve_binary_operator_type` | binary operator typing | Handle set-specific operations, fall back to normal typing, and diagnose an unsupported operand pair. |
 | `hook_validate_assignment` | post-resolution contract validation | Apply PASCALLI assignment conversions, function-result typing, and fixed-string capacity checks; type a function's name assigned to a routine as the function; refuse a function variable or parameter that takes arguments named alone. |
-| `hook_validate_fixed_string_call` | call validation | Check the arguments of `Read`, `ReadLn`, `Write`, `WriteLn`, `Ord`, `Succ`, `Pred`, `Chr`, `ParamStr` and the string built-ins, and fixed-string literal capacities of a routine's arguments. |
+| `hook_validate_fixed_string_call` | call validation | Check the arguments of `Read`, `ReadLn`, `Write`, `WriteLn`, `Ord`, `Succ`, `Pred`, `Chr`, `Abs`, `Sqr`, `Trunc`, `Round`, `Sqrt`, `ParamStr` and the string built-ins, and fixed-string literal capacities of a routine's arguments. |
 | `hook_forward_decl_mark` | procedure/function declaration collection | Mark `forward` declarations and preserve the declaration used for later consistency checks. |
 | `hook_procedure_decl_type` | procedure declaration type resolution | Build and attach the semantic procedure type. |
 | `hook_function_decl_type` | function declaration type resolution | Build and attach the semantic function type and return type. |
@@ -57,8 +57,10 @@ rule to prefix operators.
 
 A one-character literal compared with a `char`, or tested with `in`, is typed
 `char` first. `in` requires an element of the set's base, and `+`, `-` and `*`
-two sets of one base. `+`, `-`, `*`, `div` and `mod` refuse a `char` or an
-enumeration operand, which the ordinal typing rows would otherwise admit.
+two sets of one base. `+`, `-`, `*`, `/`, `div`, `mod` and the bitwise
+operators refuse a `char` or an enumeration operand, and a comparison refuses
+one beside a `real`, which the ordinal typing rows would otherwise admit. The
+unary hook refuses a sign or `not` of either for the same reason.
 
 ## `hook_validate_assignment`
 

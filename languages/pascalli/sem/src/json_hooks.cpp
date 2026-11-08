@@ -883,9 +883,22 @@ void hook_resolve_binary_operator_type(::bucle::sem::SemOpState& _s) {
   const auto is_char_or_enum = [](const ::bucle::sem::Type* t) {
     return t && (t->kind == TK::Char || t->kind == TK::Enum);
   };
-  if ((oper == "+" || oper == "-" || oper == "*" || oper == "div" ||
-       oper == "mod") &&
+  // PASCALLI/SEM-FIX-6 (DG-SEM-FIX-6-A): so are `/` and the bitwise
+  // operators, which the ordinal rows admit for the same reason, and a
+  // comparison of either with a real.
+  const auto is_real = [](const ::bucle::sem::Type* t) {
+    return t && t->kind == TK::Real;
+  };
+  if ((oper == "+" || oper == "-" || oper == "*" || oper == "/" ||
+       oper == "div" || oper == "mod" || oper == "and" || oper == "or" ||
+       oper == "xor" || oper == "shl" || oper == "shr" || oper == "<<" ||
+       oper == ">>") &&
       (is_char_or_enum(lhsType) || is_char_or_enum(rhsType))) {
+    refuse(lhsType, rhsType);
+    return;
+  }
+  if (relational && ((is_char_or_enum(lhsType) && is_real(rhsType)) ||
+                     (is_real(lhsType) && is_char_or_enum(rhsType)))) {
     refuse(lhsType, rhsType);
     return;
   }
@@ -905,14 +918,24 @@ void hook_resolve_unary_operator_type(::bucle::sem::SemOpState& _s) {
   const ::bucle::ast::BaseASTNode* operand = nullptr;
   _s.currentNode->getField("OPERAND", operand);
   const auto* operandType = resolved_type(_s.sem, operand);
-  ::bucle::sem::ops::impl_sem_apply_unary_operator_typing(
-      _s, "oper", "OPERAND", "unaryOperatorTyping");
+  std::string oper;
+  _s.currentNode->getFieldStr("oper", oper);
+  // PASCALLI/SEM-FIX-6 (DG-SEM-FIX-6-A): the ordinal rows give a byte, a word
+  // and a subrange their sign and bitwise `not`, and admit a char and an
+  // enumeration value with them, which take neither.
+  const bool charOrEnum =
+      operandType && (operandType->kind == ::bucle::sem::TypeKind::Char ||
+                      operandType->kind == ::bucle::sem::TypeKind::Enum);
+  if (!charOrEnum)
+    ::bucle::sem::ops::impl_sem_apply_unary_operator_typing(
+        _s, "oper", "OPERAND", "unaryOperatorTyping");
+  else
+    _s.sem.resolvedType[_s.currentNode] =
+        ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
   const auto* resultType = resolved_type(_s.sem, _s.currentNode);
   if (!resultType || resultType->kind != ::bucle::sem::TypeKind::Error ||
       !operandType || operandType->kind == ::bucle::sem::TypeKind::Error)
     return;
-  std::string oper;
-  _s.currentNode->getFieldStr("oper", oper);
   ::bucle::sem::helpers::addDiagnostic(
       _s.sem, _s.currentNode,
       "operator '" + oper + "' is not defined for '" +
@@ -1070,6 +1093,38 @@ void hook_validate_fixed_string_call(::bucle::sem::SemOpState& _s) {
               describe_type(type) + "'");
       // Succ and Pred are typed as their argument, so the refused call would
       // be reported again wherever its string result is used.
+      _s.sem.resolvedType[_s.currentNode] =
+          ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
+      return;
+    }
+    // PASCALLI/SEM-FIX-6: Abs, Sqr, Trunc, Round and Sqrt take one integer or
+    // real. Any other argument reached lowering as the wrong type, so a set,
+    // a pointer and a function value failed IR verification, and a second
+    // argument was dropped without a word (SG1).
+    if (builtin == Bk::Abs || builtin == Bk::Sqr || builtin == Bk::Trunc ||
+        builtin == Bk::Round || builtin == Bk::Sqrt) {
+      const std::string name = builtin == Bk::Abs     ? "Abs"
+                               : builtin == Bk::Sqr   ? "Sqr"
+                               : builtin == Bk::Trunc ? "Trunc"
+                               : builtin == Bk::Round ? "Round"
+                                                      : "Sqrt";
+      if (args.size() != 1) {
+        ::bucle::sem::helpers::addDiagnostic(
+            _s.sem, _s.currentNode, name + " expects 1 argument(s)");
+        return;
+      }
+      const auto* type = resolved_type(_s.sem, args[0]);
+      if (!type || type->kind == ::bucle::sem::TypeKind::Error ||
+          is_integer_storage_type(type) ||
+          type->kind == ::bucle::sem::TypeKind::Real)
+        return;
+      if (!refuse_function_value_without_arguments(_s, args[0]))
+        ::bucle::sem::helpers::addDiagnostic(
+            _s.sem, args[0],
+            name + " requires a numeric argument, not '" +
+                describe_type(type) + "'");
+      // Abs and Sqr are typed as their argument, so the refused call would be
+      // reported again wherever its result is used.
       _s.sem.resolvedType[_s.currentNode] =
           ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
       return;

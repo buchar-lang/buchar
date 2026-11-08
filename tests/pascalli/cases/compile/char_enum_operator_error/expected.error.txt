@@ -1,0 +1,45 @@
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:25:10: error: operator '/' is not defined for 'char' and 'integer'
+  r := c / 2;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:26:10: error: operator '/' is not defined for 'integer' and 'enum'
+  r := 2 / e;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:27:10: error: operator 'and' is not defined for 'char' and 'integer'
+  i := c and 1;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:28:10: error: operator 'or' is not defined for 'enum' and 'integer'
+  i := e or 1;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:29:10: error: operator 'xor' is not defined for 'char' and 'integer'
+  i := c xor 1;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:30:10: error: operator 'shl' is not defined for 'enum' and 'integer'
+  i := e shl 1;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:31:10: error: operator 'shr' is not defined for 'char' and 'integer'
+  i := c shr 1;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:32:10: error: operator '+' is not defined for 'char' and 'real'
+  r := c + r;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:33:10: error: operator '*' is not defined for 'real' and 'enum'
+  r := r * e;
+---------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:34:11: error: operator '<' is not defined for 'char' and 'real'
+  ok := c < r;
+----------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:35:11: error: operator '=' is not defined for 'real' and 'enum'
+  ok := r = e;
+----------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:36:8: error: operator '-' is not defined for 'char'
+  i := -c;
+-------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:37:8: error: operator '+' is not defined for 'enum'
+  i := +e;
+-------^
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:38:8: error: operator 'not' is not defined for 'char'
+  i := not c;
+-------^~~
+<repo>\tests\pascalli\cases\compile\char_enum_operator_error\main.pas:39:8: error: operator 'not' is not defined for 'enum'
+  i := not e
+-------^~~
