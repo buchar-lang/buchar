@@ -963,9 +963,23 @@ static std::vector<ValueId> collect_call_args(
           Type* fnPtrTy = bir_type(C, argSym->declaredType);
           fnPtrV = C.B.load_ty(fnPtrTy, slot);
         }
+      } else {
+        // PASCALLI/LOWER-FIX-5: a field or an element of a routine type -
+        // `holder.f`, `table[2]`, `outer.inner.f` - names no symbol. Its access
+        // loads the routine pointer as its value, as `fv := holder.f` reads it,
+        // so that value is the argument. Before, nothing was pushed and the call
+        // was emitted one argument short of its signature.
+        if (evalPerArg && C.lowerExprCallback) C.lowerExprCallback(arg);
+        auto vit = C.val.find(arg);
+        if (vit != C.val.end()) fnPtrV = vit->second;
       }
-      if (fnPtrV != kNoValue)
-        callArgs.push_back(fnPtrV);
+      if (fnPtrV == kNoValue) {
+        set_lower_error(C, arg,
+            "internal: no routine value was lowered for an argument passed to "
+            "a routine parameter");
+        return callArgs;
+      }
+      callArgs.push_back(fnPtrV);
     } else {
       if (evalPerArg && C.lowerExprCallback) C.lowerExprCallback(arg);
       // FS-7 / 5-12B (Model B): a non-fixed argument (literal/ARC) passed where the
@@ -8080,8 +8094,22 @@ void impl_lower_assign(LoweringContext& C,
        lhsSym->declaredType &&
        (lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Procedure ||
         lhsSym->declaredType->kind == ::bucle::sem::TypeKind::Function));
+  // PASCALLI/LOWER-FIX-6: `Pick := f` in a function whose result is of a
+  // routine type assigns a routine value to the result variable, as `p := f`
+  // assigns one to a routine variable. Before, the source was lowered as an
+  // implicit call: a routine variable of a type with parameters produced no
+  // value, so nothing was stored and the function returned its uninitialised
+  // result slot.
+  const bool isProcResultLhs =
+      (lhsSym && lhsSym->kind == ::bucle::sem::SymbolKind::Function &&
+       C.resultSlot != kNoValue && C.resultType &&
+       (C.resultType->kind == ::bucle::sem::TypeKind::Procedure ||
+        C.resultType->kind == ::bucle::sem::TypeKind::Function));
+  const ::bucle::sem::Type* procVarTy =
+      isProcVarLhs ? lhsSym->declaredType
+                   : (isProcResultLhs ? C.resultType : nullptr);
 
-  if (isProcVarLhs) {
+  if (procVarTy) {
     // RHS is one of:
     // (a) Named Function sym — zero-arg-call idiom would be wrong; emit FnAddr.
     // (b) Named Procedure sym — evaluate normally; impl_load_symbol_value emits FnAddr.
@@ -8092,7 +8120,7 @@ void impl_lower_assign(LoweringContext& C,
     if (rhsSym && rhsSym->kind == ::bucle::sem::SymbolKind::Function) {
       auto fnIt = C.symToFn.find(rhsSym);
       if (fnIt != C.symToFn.end()) {
-        Type* fnPtrTy = bir_type(C, lhsSym->declaredType);
+        Type* fnPtrTy = bir_type(C, procVarTy);
         C.val[rhsNode] = C.B.fn_addr(fnIt->second->name, fnPtrTy);
       } else {
         // BUCLE/CALLBIND-1: the proc-var would have kept whatever it held.

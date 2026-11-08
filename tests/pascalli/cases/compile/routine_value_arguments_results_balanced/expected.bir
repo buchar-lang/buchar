@@ -1,0 +1,482 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
+      %4 = op.ptr()
+      %5 = op.ptr()
+      %6 = op.ptr()
+      %7 = op.ptr()
+      %8 = op.ptr()
+      %9 = op.ptr()
+      %10 = op.ptr()
+      %11 = op.ptr()
+      %117 = op.ptr()
+      %118 = gep.struct.struct record(%1)
+      store.ptr(%118, %117)
+      %119 = op.ptr()
+      %120 = gep.struct.struct record(%1)
+      store.ptr(%120, %119)
+      %121 = op.ptr()
+      %122 = const.i64 2
+      %123 = const.i64 2
+      %124 = const.i64 1
+      %125 = sub.i64 %123, %124
+      %126 = gep.ptr(%3, %125)
+      store.ptr(%126, %121)
+      %127 = op.ptr()
+      %128 = const.i64 1
+      %129 = const.i64 1
+      %130 = const.i64 1
+      %131 = sub.i64 %129, %130
+      %132 = gep.ptr(%4, %131)
+      store.ptr(%132, %127)
+      %133 = op.ptr()
+      %134 = const.i64 2
+      %135 = const.i64 2
+      %136 = const.i64 1
+      %137 = sub.i64 %135, %136
+      %138 = gep.ptr(%5, %137)
+      %139 = load.struct record(%138)
+      %140 = gep.struct.struct record(%138)
+      store.ptr(%140, %133)
+      %141 = op.ptr()
+      %142 = gep.struct.struct record(%2)
+      %143 = gep.struct.struct record(%142)
+      store.ptr(%143, %141)
+      %144 = op.ptr()
+      %145 = gep.struct.struct record(%2)
+      %146 = gep.struct.struct record(%145)
+      store.ptr(%146, %144)
+      %147 = op.ptr()
+      %148 = gep.struct.struct record(%2)
+      %149 = load.i64(%148)
+      %150 = const.i64 1
+      %151 = const.i64 1
+      %152 = const.i64 1
+      %153 = sub.i64 %151, %152
+      %154 = gep.ptr(%148, %153)
+      store.ptr(%154, %147)
+      %155 = op.ptr()
+      store.ptr(%6, %155)
+      %156 = op.ptr()
+      store.ptr(%8, %156)
+      %157 = op.ptr()
+      store.ptr(%10, %157)
+      %158 = op.ptr()
+      store.ptr(%11, %158)
+      %159 = load.ptr(%6)
+      %160 = const.i64 10
+      %161 = load.ptr(%6)
+      %162 = call i64 @__bucle.src.5.apply(%161, %160)
+      call void @write_i64(%162)
+      call void @write_newline()
+      %163 = gep.struct.struct record(%1)
+      %164 = load.ptr(%163)
+      %165 = const.i64 11
+      %166 = call i64 @__bucle.src.5.apply(%164, %165)
+      call void @write_i64(%166)
+      call void @write_newline()
+      %167 = const.i64 2
+      %168 = const.i64 2
+      %169 = const.i64 1
+      %170 = sub.i64 %168, %169
+      %171 = gep.ptr(%3, %170)
+      %172 = load.ptr(%171)
+      %173 = const.i64 12
+      %174 = call i64 @__bucle.src.5.apply(%172, %173)
+      call void @write_i64(%174)
+      call void @write_newline()
+      %175 = gep.struct.struct record(%2)
+      %176 = gep.struct.struct record(%175)
+      %177 = load.ptr(%176)
+      %178 = const.i64 13
+      %179 = call i64 @__bucle.src.5.apply(%177, %178)
+      call void @write_i64(%179)
+      call void @write_newline()
+      %180 = gep.struct.struct record(%2)
+      %181 = load.i64(%180)
+      %182 = const.i64 1
+      %183 = const.i64 1
+      %184 = const.i64 1
+      %185 = sub.i64 %183, %184
+      %186 = gep.ptr(%180, %185)
+      %187 = load.ptr(%186)
+      %188 = const.i64 14
+      %189 = call i64 @__bucle.src.5.apply(%187, %188)
+      call void @write_i64(%189)
+      call void @write_newline()
+      %190 = const.i64 2
+      %191 = const.i64 2
+      %192 = const.i64 1
+      %193 = sub.i64 %191, %192
+      %194 = gep.ptr(%5, %193)
+      %195 = load.struct record(%194)
+      %196 = gep.struct.struct record(%194)
+      %197 = load.ptr(%196)
+      %198 = const.i64 15
+      %199 = call i64 @__bucle.src.5.apply(%197, %198)
+      call void @write_i64(%199)
+      call void @write_newline()
+      %200 = load.ptr(%10)
+      %201 = gep.struct.struct record(%1)
+      %202 = load.ptr(%201)
+      %203 = const.i64 16
+      %204 = load.ptr(%10)
+      %205 = op.fn(ptr, i64) -> i64(%204, %202, %203)
+      call void @write_i64(%205)
+      call void @write_newline()
+      %206 = gep.struct.struct record(%1)
+      %207 = load.ptr(%206)
+      %208 = const.i64 1
+      call void @__bucle.src.3.run(%207, %208)
+      %209 = const.i64 1
+      %210 = const.i64 1
+      %211 = const.i64 1
+      %212 = sub.i64 %210, %211
+      %213 = gep.ptr(%4, %212)
+      %214 = load.ptr(%213)
+      %215 = const.i64 2
+      call void @__bucle.src.3.run(%214, %215)
+      %216 = gep.struct.struct record(%2)
+      %217 = gep.struct.struct record(%216)
+      %218 = load.ptr(%217)
+      %219 = const.i64 3
+      call void @__bucle.src.3.run(%218, %219)
+      %220 = load.ptr(%11)
+      %221 = gep.struct.struct record(%1)
+      %222 = load.ptr(%221)
+      %223 = const.i64 4
+      op.fn(ptr, i64) -> void(%220, %222, %223)
+      %224 = gep.struct.struct record(%1)
+      %225 = load.ptr(%224)
+      %226 = const.i64 17
+      call void @__bucle.src.4.runf(%225, %226)
+      %227 = gep.struct.struct record(%2)
+      %228 = load.i64(%227)
+      %229 = const.i64 1
+      %230 = const.i64 1
+      %231 = const.i64 1
+      %232 = sub.i64 %230, %231
+      %233 = gep.ptr(%227, %232)
+      %234 = load.ptr(%233)
+      %235 = const.i64 18
+      call void @__bucle.src.4.runf(%234, %235)
+      %236 = load.ptr(%6)
+      %237 = load.ptr(%6)
+      %238 = call ptr @__bucle.src.7.through(%237)
+      store.ptr(%7, %238)
+      %239 = load.ptr(%7)
+      %240 = const.i64 19
+      %241 = load.ptr(%7)
+      %242 = op.fn(i64) -> i64(%241, %240)
+      call void @write_i64(%242)
+      call void @write_newline()
+      %243 = const.i64 0
+      %244 = call ptr @__bucle.src.7.pickvar(%243)
+      store.ptr(%7, %244)
+      %245 = load.ptr(%7)
+      %246 = const.i64 20
+      %247 = load.ptr(%7)
+      %248 = op.fn(i64) -> i64(%247, %246)
+      call void @write_i64(%248)
+      call void @write_newline()
+      %249 = const.i64 0
+      %250 = call ptr @__bucle.src.8.pickname(%249)
+      store.ptr(%7, %250)
+      %251 = load.ptr(%7)
+      %252 = const.i64 21
+      %253 = load.ptr(%7)
+      %254 = op.fn(i64) -> i64(%253, %252)
+      call void @write_i64(%254)
+      call void @write_newline()
+      %255 = const.i64 0
+      %256 = call ptr @__bucle.src.9.pickfield(%255)
+      store.ptr(%7, %256)
+      %257 = load.ptr(%7)
+      %258 = const.i64 22
+      %259 = load.ptr(%7)
+      %260 = op.fn(i64) -> i64(%259, %258)
+      call void @write_i64(%260)
+      call void @write_newline()
+      %261 = const.i64 0
+      %262 = call ptr @__bucle.src.8.pickelem(%261)
+      store.ptr(%7, %262)
+      %263 = load.ptr(%7)
+      %264 = const.i64 23
+      %265 = load.ptr(%7)
+      %266 = op.fn(i64) -> i64(%265, %264)
+      call void @write_i64(%266)
+      call void @write_newline()
+      %267 = load.ptr(%6)
+      %268 = load.ptr(%6)
+      %269 = call ptr @__bucle.src.8.pickcall(%268)
+      store.ptr(%7, %269)
+      %270 = load.ptr(%7)
+      %271 = const.i64 24
+      %272 = load.ptr(%7)
+      %273 = op.fn(i64) -> i64(%272, %271)
+      call void @write_i64(%273)
+      call void @write_newline()
+      %274 = gep.struct.struct record(%1)
+      %275 = load.ptr(%274)
+      %276 = call ptr @__bucle.src.7.through(%275)
+      store.ptr(%7, %276)
+      %277 = load.ptr(%7)
+      %278 = const.i64 25
+      %279 = load.ptr(%7)
+      %280 = op.fn(i64) -> i64(%279, %278)
+      call void @write_i64(%280)
+      call void @write_newline()
+      %281 = op.ptr()
+      %282 = op.ptr()
+      %283 = call ptr @__bucle.src.8.pickproc(%282)
+      store.ptr(%9, %283)
+      %284 = load.ptr(%9)
+      %285 = const.i64 5
+      op.fn(i64) -> void(%284, %285)
+      %286 = const.i64 0
+      %287 = call ptr @__bucle.src.12.pickprocname(%286)
+      store.ptr(%9, %287)
+      %288 = load.ptr(%9)
+      %289 = const.i64 6
+      op.fn(i64) -> void(%288, %289)
+      %290 = const.i64 0
+      %291 = call ptr @__bucle.src.9.picknoarg(%290)
+      store.ptr(%8, %291)
+      %292 = load.ptr(%8)
+      %293 = op.fn() -> i64(%292)
+      call void @write_i64(%293)
+      call void @write_newline()
+      %294 = const.i64 0
+      %295 = call ptr @__bucle.src.13.picknoargname(%294)
+      store.ptr(%8, %295)
+      %296 = load.ptr(%8)
+      %297 = op.fn() -> i64(%296)
+      call void @write_i64(%297)
+      call void @write_newline()
+      %298 = const.i64 0
+      ret.i32 %298
+  }
+  func pascal_strings_init(): void {
+  }
+  func __bucle.src.5.twice(): i64 {
+    entry:
+      %12 = arg 0
+      %13 = alloca.ptr()
+      store.i64(%13, %12)
+      %14 = alloca.ptr()
+      %15 = load.i64(%13)
+      %16 = const.i64 2
+      %17 = mul.i64 %15, %16
+      store.i64(%14, %17)
+      %18 = load.i64(%14)
+      ret.i64 %18
+  }
+  func __bucle.src.5.seven(): i64 {
+    entry:
+      %19 = alloca.ptr()
+      %20 = const.i64 7
+      store.i64(%19, %20)
+      %21 = load.i64(%19)
+      ret.i64 %21
+  }
+  func __bucle.src.4.show(): void {
+    entry:
+      %22 = arg 0
+      %23 = alloca.ptr()
+      store.i64(%23, %22)
+      %24 = const.cstr "show "
+      %25 = const.i64 5
+      %26 = call ptr @pascal_string_from_literal(%24, %25)
+      call void @write_cstr(%26)
+      %27 = load.i64(%23)
+      call void @write_i64(%27)
+      call void @write_newline()
+      arc.release(%26)
+      ret.void
+  }
+  func __bucle.src.5.apply(): i64 {
+    entry:
+      %28 = arg 0
+      %29 = alloca.ptr()
+      store.ptr(%29, %28)
+      %30 = arg 1
+      %31 = alloca.ptr()
+      store.i64(%31, %30)
+      %32 = alloca.ptr()
+      %33 = load.ptr(%29)
+      %34 = load.i64(%31)
+      %35 = load.ptr(%29)
+      %36 = op.fn(i64) -> i64(%35, %34)
+      store.i64(%32, %36)
+      %37 = load.i64(%32)
+      ret.i64 %37
+  }
+  func __bucle.src.3.run(): void {
+    entry:
+      %38 = arg 0
+      %39 = alloca.ptr()
+      store.ptr(%39, %38)
+      %40 = arg 1
+      %41 = alloca.ptr()
+      store.i64(%41, %40)
+      %42 = load.ptr(%39)
+      %43 = load.i64(%41)
+      op.fn(i64) -> void(%42, %43)
+      ret.void
+  }
+  func __bucle.src.4.runf(): void {
+    entry:
+      %44 = arg 0
+      %45 = alloca.ptr()
+      store.ptr(%45, %44)
+      %46 = arg 1
+      %47 = alloca.ptr()
+      store.i64(%47, %46)
+      %48 = const.cstr "runf "
+      %49 = const.i64 5
+      %50 = call ptr @pascal_string_from_literal(%48, %49)
+      call void @write_cstr(%50)
+      %51 = load.ptr(%45)
+      %52 = load.i64(%47)
+      %53 = load.ptr(%45)
+      %54 = op.fn(i64) -> i64(%53, %52)
+      call void @write_i64(%54)
+      call void @write_newline()
+      arc.release(%50)
+      ret.void
+  }
+  func __bucle.src.7.through(): ptr {
+    entry:
+      %55 = arg 0
+      %56 = alloca.ptr()
+      store.ptr(%56, %55)
+      %57 = alloca.ptr()
+      %58 = load.ptr(%56)
+      store.ptr(%57, %58)
+      %59 = load.ptr(%57)
+      ret.ptr %59
+  }
+  func __bucle.src.7.pickvar(): ptr {
+    entry:
+      %60 = arg 0
+      %61 = alloca.ptr()
+      store.i64(%61, %60)
+      %62 = alloca.ptr()
+      %63 = op.ptr()
+      %64 = load.ptr(%63)
+      store.ptr(%62, %64)
+      %65 = load.ptr(%62)
+      ret.ptr %65
+  }
+  func __bucle.src.8.pickname(): ptr {
+    entry:
+      %66 = arg 0
+      %67 = alloca.ptr()
+      store.i64(%67, %66)
+      %68 = alloca.ptr()
+      %69 = op.ptr()
+      store.ptr(%68, %69)
+      %70 = load.ptr(%68)
+      ret.ptr %70
+  }
+  func __bucle.src.9.pickfield(): ptr {
+    entry:
+      %71 = arg 0
+      %72 = alloca.ptr()
+      store.i64(%72, %71)
+      %73 = alloca.ptr()
+      %74 = op.ptr()
+      %75 = gep.struct.struct record(%74)
+      %76 = load.ptr(%75)
+      store.ptr(%73, %76)
+      %77 = load.ptr(%73)
+      ret.ptr %77
+  }
+  func __bucle.src.8.pickelem(): ptr {
+    entry:
+      %78 = arg 0
+      %79 = alloca.ptr()
+      store.i64(%79, %78)
+      %80 = alloca.ptr()
+      %81 = op.ptr()
+      %82 = const.i64 2
+      %83 = const.i64 2
+      %84 = const.i64 1
+      %85 = sub.i64 %83, %84
+      %86 = gep.ptr(%81, %85)
+      %87 = load.ptr(%86)
+      store.ptr(%80, %87)
+      %88 = load.ptr(%80)
+      ret.ptr %88
+  }
+  func __bucle.src.8.pickcall(): ptr {
+    entry:
+      %89 = arg 0
+      %90 = alloca.ptr()
+      store.ptr(%90, %89)
+      %91 = alloca.ptr()
+      %92 = load.ptr(%90)
+      %93 = load.ptr(%90)
+      %94 = call ptr @__bucle.src.7.through(%93)
+      store.ptr(%91, %94)
+      %95 = load.ptr(%91)
+      ret.ptr %95
+  }
+  func __bucle.src.8.pickproc(): ptr {
+    entry:
+      %96 = arg 0
+      %97 = alloca.ptr()
+      store.ptr(%97, %96)
+      %98 = alloca.ptr()
+      %99 = load.ptr(%97)
+      store.ptr(%98, %99)
+      %100 = load.ptr(%98)
+      ret.ptr %100
+  }
+  func __bucle.src.12.pickprocname(): ptr {
+    entry:
+      %101 = arg 0
+      %102 = alloca.ptr()
+      store.i64(%102, %101)
+      %103 = alloca.ptr()
+      %104 = op.ptr()
+      store.ptr(%103, %104)
+      %105 = load.ptr(%103)
+      ret.ptr %105
+  }
+  func __bucle.src.9.picknoarg(): ptr {
+    entry:
+      %106 = arg 0
+      %107 = alloca.ptr()
+      store.i64(%107, %106)
+      %108 = alloca.ptr()
+      %109 = op.ptr()
+      %110 = load.ptr(%109)
+      store.ptr(%108, %110)
+      %111 = load.ptr(%108)
+      ret.ptr %111
+  }
+  func __bucle.src.13.picknoargname(): ptr {
+    entry:
+      %112 = arg 0
+      %113 = alloca.ptr()
+      store.i64(%113, %112)
+      %114 = alloca.ptr()
+      %115 = op.ptr()
+      store.ptr(%114, %115)
+      %116 = load.ptr(%114)
+      ret.ptr %116
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+}
