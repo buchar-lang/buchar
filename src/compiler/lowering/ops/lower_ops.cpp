@@ -1063,6 +1063,22 @@ static std::vector<ValueId> collect_call_args(
               impl_widen_to_complex(C, paramTy, argTy, vit->second));
           continue;
         }
+        // PASCALLI/ARC-FIX-2: a record a call returns by value holds its leaves
+        // at +1 and nothing names it. The callee copies a value parameter in,
+        // so the caller drains the result with the statement, as a field read
+        // off a called record result does in impl_lower_field_access. The
+        // classifier is the one a record assignment moves by.
+        if (argTy && C.currentFn && !C.addr.count(arg) &&
+            !impl_source_is_borrowed_lvalue(C, arg) &&
+            (argTy->kind == ::bucle::sem::TypeKind::Record ||
+             argTy->kind == ::bucle::sem::TypeKind::Tuple) &&
+            ::bucle::sem::helpers::transitivelyOwnsArc(argTy)) {
+          Type* aggTy = bir_type(C, argTy);
+          ValueId spill = C.B.alloca_ty_hoisted(
+              aggTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+          C.B.store_ty(aggTy, spill, vit->second);
+          C.noteArcAggregateTemp(spill, argTy);
+        }
         // PASCALLI/ARRAY-BOUNDS: a value argument is an assignment to its
         // parameter, so a subrange parameter checks it here, at the caller.
         callArgs.push_back(
@@ -1376,6 +1392,36 @@ static void emit_arc_global_release(LoweringContext& C, Global* g,
     emit_aggregate_arc_walk(C, semTy, addr, AggArcOp::Destroy);
 }
 
+// PASCALLI/ARC-FIX-2: a value parameter of an aggregate holding ARC leaves
+// arrives as a bitwise copy of the caller's, so its leaves are the caller's
+// references. Copy them in on entry, as a by-value string parameter retains,
+// and own the parameter, so a write releases only its own reference and scope
+// exit releases what it holds. Before, `b.s := 'x'` released the caller's
+// string and nothing released 'x'. A `const` record is a bitwise copy too, and
+// retains for the reason a `const` string does (BUCLE/STR-APPEND-1): `r.s :=
+// r.s + 'x'` during the call freed the string `b.s` still read. A `const`
+// inline array never reaches here; its slot is the caller's own storage. The
+// copy-in arms are release_scope_slots' own, so a parameter is owned exactly
+// when its release will be emitted.
+static void copyin_value_aggregate_param(LoweringContext& C,
+                                         const ::bucle::sem::Symbol* sym,
+                                         ValueId local) {
+  const auto* semTy = sym->declaredType;
+  if ((sym->paramMode != ::bucle::sem::ParamMode::Value &&
+       sym->paramMode != ::bucle::sem::ParamMode::Const) ||
+      ::bucle::sem::helpers::isArcOwning(semTy) ||
+      !::bucle::sem::helpers::transitivelyOwnsArc(semTy))
+    return;
+  if (Function* w = aggregate_witness_if_defined(C, semTy))
+    call_aggregate_witness(C, w, kWitnessCopyin, local);
+  else if (semTy->kind != ::bucle::sem::TypeKind::StaticArray &&
+           ::bucle::sem::helpers::arcLeavesAllString(semTy))
+    emit_aggregate_arc_walk(C, semTy, local, AggArcOp::Copyin);
+  else
+    return;
+  C.ownedValueParams.insert(sym);
+}
+
 // emit_scope_releases (the ARC scope-exit release walk) is now a public op in
 // the enclosing named namespace, defined just below this anonymous block so it
 // can still reach the witness helpers above. See its definition after
@@ -1441,6 +1487,7 @@ static void lower_subroutine_body(
           ValueId local = C.B.alloca_ty(aggTy);
           C.B.memcpy(local, argAddress, C.B.size_of_ty(aggTy));
           C.slots[sym] = local;
+          copyin_value_aggregate_param(C, sym, local);
         } else {
           C.slots[sym] = argAddress;
         }
@@ -1494,6 +1541,7 @@ static void lower_subroutine_body(
         ValueId slot   = C.B.alloca_ty(paramTy);
         C.slots[sym]   = slot;
         C.B.store_ty(paramTy, slot, argVal);
+        copyin_value_aggregate_param(C, sym, slot);
       }
     }
   }
@@ -2283,8 +2331,19 @@ void impl_load_symbol_value(LoweringContext& C,
         // out of an array's base was both wrong and dead code.
         C.val[&node] = C.resultSlot;
         C.addr[&node] = C.resultSlot;
-      } else
+      } else {
         C.val[&node] = C.B.load_ty(bir_type(C, C.resultType), C.resultSlot);
+        // PASCALLI/ARC-FIX-2: a record result is a place, as a record variable
+        // is, so it publishes its address for a copy to read from.
+        if (C.resultType &&
+            (C.resultType->kind == ::bucle::sem::TypeKind::Record ||
+             C.resultType->kind == ::bucle::sem::TypeKind::Tuple))
+          C.addr[&node] = C.resultSlot;
+      }
+      // PASCALLI/ARC-FIX-2: the result variable keeps what it holds, so an
+      // aggregate read out of it is borrowed. Before, `t := F` in F's body
+      // moved the result's strings into `t`, and both released them.
+      C.borrowedStorage.insert(&node);
     } else if (!isCurrentFn && fnIt != C.symToFn.end()) {
       std::string role;
       node.getFieldStr(roleField, role);

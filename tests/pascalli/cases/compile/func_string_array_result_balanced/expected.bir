@@ -1,192 +1,192 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      %296 = alloca.ptr()
+      %310 = alloca.ptr()
       call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
       %3 = op.ptr()
       %4 = op.ptr()
-      %293 = op.ptr()
-      store.ptr(%3, %293)
-      %294 = const.i64 1
-      %295 = const.i64 3
-      store.i64(%296, %295)
-      store.i64(%4, %294)
+      %307 = op.ptr()
+      store.ptr(%3, %307)
+      %308 = const.i64 1
+      %309 = const.i64 3
+      store.i64(%310, %309)
+      store.i64(%4, %308)
       br for.header0
     for.header0:
-      %297 = load.i64(%4)
-      %298 = load.i64(%296)
-      %299 = icmp.sle.i1 %297, %298
-      condbr %299, for.body1, for.exit3
+      %311 = load.i64(%4)
+      %312 = load.i64(%310)
+      %313 = icmp.sle.i1 %311, %312
+      condbr %313, for.body1, for.exit3
     for.body1:
-      %300 = load.i64(%4)
-      %301 = alloca.ptr()
-      call void @__bucle.src.8.elements(%301, %300)
-      %302 = const.i64 0
-      %303 = gep.ptr(%1, %302)
-      %304 = load.ptr(%303)
-      arc.release(%304)
-      %305 = const.i64 1
-      %306 = gep.ptr(%1, %305)
-      %307 = load.ptr(%306)
-      arc.release(%307)
-      %308 = sizeof.array()
-      memcpy %1, %301, %308
-      %309 = load.i64(%1)
+      %314 = load.i64(%4)
+      %315 = alloca.ptr()
+      call void @__bucle.src.8.elements(%315, %314)
+      %316 = const.i64 0
+      %317 = gep.ptr(%1, %316)
+      %318 = load.ptr(%317)
+      arc.release(%318)
+      %319 = const.i64 1
+      %320 = gep.ptr(%1, %319)
+      %321 = load.ptr(%320)
+      arc.release(%321)
+      %322 = sizeof.array()
+      memcpy %1, %315, %322
+      %323 = load.i64(%1)
       call void @__bucle.src.4.show(%1)
-      %310 = load.i64(%4)
-      %311 = alloca.ptr()
-      call void @__bucle.src.5.whole(%311, %310)
-      %312 = const.i64 0
-      %313 = gep.ptr(%1, %312)
-      %314 = load.ptr(%313)
-      arc.release(%314)
-      %315 = const.i64 1
-      %316 = gep.ptr(%1, %315)
-      %317 = load.ptr(%316)
-      arc.release(%317)
-      %318 = sizeof.array()
-      memcpy %1, %311, %318
-      %319 = load.i64(%1)
-      call void @__bucle.src.4.show(%1)
-      %320 = load.i64(%4)
-      %321 = alloca.ptr()
-      call void @__bucle.src.8.elements(%321, %320)
-      call void @__bucle.src.4.show(%321)
-      %322 = const.i64 0
-      %323 = gep.ptr(%321, %322)
-      %324 = load.ptr(%323)
-      arc.release(%324)
-      %325 = const.i64 1
-      %326 = gep.ptr(%321, %325)
-      %327 = load.ptr(%326)
-      arc.release(%327)
-      %328 = alloca.ptr()
-      call void @__bucle.src.14.elementsnoargs(%328)
-      %329 = const.i64 0
-      %330 = gep.ptr(%2, %329)
+      %324 = load.i64(%4)
+      %325 = alloca.ptr()
+      call void @__bucle.src.5.whole(%325, %324)
+      %326 = const.i64 0
+      %327 = gep.ptr(%1, %326)
+      %328 = load.ptr(%327)
+      arc.release(%328)
+      %329 = const.i64 1
+      %330 = gep.ptr(%1, %329)
       %331 = load.ptr(%330)
       arc.release(%331)
-      %332 = const.i64 1
-      %333 = gep.ptr(%2, %332)
-      %334 = load.ptr(%333)
-      arc.release(%334)
-      %335 = sizeof.array()
-      memcpy %2, %328, %335
-      %336 = load.i64(%2)
+      %332 = sizeof.array()
+      memcpy %1, %325, %332
+      %333 = load.i64(%1)
+      call void @__bucle.src.4.show(%1)
+      %334 = load.i64(%4)
+      %335 = alloca.ptr()
+      call void @__bucle.src.8.elements(%335, %334)
+      call void @__bucle.src.4.show(%335)
+      %336 = const.i64 0
+      %337 = gep.ptr(%335, %336)
+      %338 = load.ptr(%337)
+      arc.release(%338)
+      %339 = const.i64 1
+      %340 = gep.ptr(%335, %339)
+      %341 = load.ptr(%340)
+      arc.release(%341)
+      %342 = alloca.ptr()
+      call void @__bucle.src.14.elementsnoargs(%342)
+      %343 = const.i64 0
+      %344 = gep.ptr(%2, %343)
+      %345 = load.ptr(%344)
+      arc.release(%345)
+      %346 = const.i64 1
+      %347 = gep.ptr(%2, %346)
+      %348 = load.ptr(%347)
+      arc.release(%348)
+      %349 = sizeof.array()
+      memcpy %2, %342, %349
+      %350 = load.i64(%2)
       call void @__bucle.src.4.show(%2)
-      %337 = alloca.ptr()
-      call void @__bucle.src.11.wholenoargs(%337)
-      %338 = const.i64 0
-      %339 = gep.ptr(%2, %338)
-      %340 = load.ptr(%339)
-      arc.release(%340)
-      %341 = const.i64 1
-      %342 = gep.ptr(%2, %341)
-      %343 = load.ptr(%342)
-      arc.release(%343)
-      %344 = sizeof.array()
-      memcpy %2, %337, %344
-      %345 = load.i64(%2)
-      call void @__bucle.src.4.show(%2)
-      %346 = alloca.ptr()
-      call void @__bucle.src.11.wholenoargs(%346)
-      call void @__bucle.src.4.show(%346)
-      %347 = const.i64 0
-      %348 = gep.ptr(%346, %347)
-      %349 = load.ptr(%348)
-      arc.release(%349)
-      %350 = const.i64 1
-      %351 = gep.ptr(%346, %350)
-      %352 = load.ptr(%351)
-      arc.release(%352)
-      %353 = load.ptr(%3)
-      %354 = alloca.ptr()
-      op.fn(ptr) -> void(%353, %354)
-      %355 = const.i64 0
-      %356 = gep.ptr(%1, %355)
+      %351 = alloca.ptr()
+      call void @__bucle.src.11.wholenoargs(%351)
+      %352 = const.i64 0
+      %353 = gep.ptr(%2, %352)
+      %354 = load.ptr(%353)
+      arc.release(%354)
+      %355 = const.i64 1
+      %356 = gep.ptr(%2, %355)
       %357 = load.ptr(%356)
       arc.release(%357)
-      %358 = const.i64 1
-      %359 = gep.ptr(%1, %358)
-      %360 = load.ptr(%359)
-      arc.release(%360)
-      %361 = sizeof.array()
-      memcpy %1, %354, %361
-      %362 = const.i64 0
-      %363 = gep.ptr(%1, %362)
-      %364 = load.ptr(%363)
-      %365 = arc.retain.ptr(%364)
-      %366 = const.i64 1
-      %367 = gep.ptr(%1, %366)
-      %368 = load.ptr(%367)
-      %369 = arc.retain.ptr(%368)
-      %370 = const.i64 0
-      %371 = gep.ptr(%354, %370)
-      %372 = load.ptr(%371)
-      arc.release(%372)
-      %373 = const.i64 1
-      %374 = gep.ptr(%354, %373)
-      %375 = load.ptr(%374)
-      arc.release(%375)
-      %376 = load.i64(%1)
+      %358 = sizeof.array()
+      memcpy %2, %351, %358
+      %359 = load.i64(%2)
+      call void @__bucle.src.4.show(%2)
+      %360 = alloca.ptr()
+      call void @__bucle.src.11.wholenoargs(%360)
+      call void @__bucle.src.4.show(%360)
+      %361 = const.i64 0
+      %362 = gep.ptr(%360, %361)
+      %363 = load.ptr(%362)
+      arc.release(%363)
+      %364 = const.i64 1
+      %365 = gep.ptr(%360, %364)
+      %366 = load.ptr(%365)
+      arc.release(%366)
+      %367 = load.ptr(%3)
+      %368 = alloca.ptr()
+      op.fn(ptr) -> void(%367, %368)
+      %369 = const.i64 0
+      %370 = gep.ptr(%1, %369)
+      %371 = load.ptr(%370)
+      arc.release(%371)
+      %372 = const.i64 1
+      %373 = gep.ptr(%1, %372)
+      %374 = load.ptr(%373)
+      arc.release(%374)
+      %375 = sizeof.array()
+      memcpy %1, %368, %375
+      %376 = const.i64 0
+      %377 = gep.ptr(%1, %376)
+      %378 = load.ptr(%377)
+      %379 = arc.retain.ptr(%378)
+      %380 = const.i64 1
+      %381 = gep.ptr(%1, %380)
+      %382 = load.ptr(%381)
+      %383 = arc.retain.ptr(%382)
+      %384 = const.i64 0
+      %385 = gep.ptr(%368, %384)
+      %386 = load.ptr(%385)
+      arc.release(%386)
+      %387 = const.i64 1
+      %388 = gep.ptr(%368, %387)
+      %389 = load.ptr(%388)
+      arc.release(%389)
+      %390 = load.i64(%1)
       call void @__bucle.src.4.show(%1)
-      %377 = load.ptr(%3)
-      %378 = alloca.ptr()
-      op.fn(ptr) -> void(%377, %378)
-      call void @__bucle.src.4.show(%378)
-      %379 = const.i64 0
-      %380 = gep.ptr(%378, %379)
-      %381 = load.ptr(%380)
-      arc.release(%381)
-      %382 = const.i64 1
-      %383 = gep.ptr(%378, %382)
-      %384 = load.ptr(%383)
-      arc.release(%384)
-      %385 = alloca.ptr()
-      call void @__bucle.src.10.unassigned(%385)
-      %386 = const.i64 0
-      %387 = gep.ptr(%1, %386)
-      %388 = load.ptr(%387)
-      arc.release(%388)
-      %389 = const.i64 1
-      %390 = gep.ptr(%1, %389)
-      %391 = load.ptr(%390)
-      arc.release(%391)
-      %392 = sizeof.array()
-      memcpy %1, %385, %392
-      %393 = load.i64(%1)
+      %391 = load.ptr(%3)
+      %392 = alloca.ptr()
+      op.fn(ptr) -> void(%391, %392)
+      call void @__bucle.src.4.show(%392)
+      %393 = const.i64 0
+      %394 = gep.ptr(%392, %393)
+      %395 = load.ptr(%394)
+      arc.release(%395)
+      %396 = const.i64 1
+      %397 = gep.ptr(%392, %396)
+      %398 = load.ptr(%397)
+      arc.release(%398)
+      %399 = alloca.ptr()
+      call void @__bucle.src.10.unassigned(%399)
+      %400 = const.i64 0
+      %401 = gep.ptr(%1, %400)
+      %402 = load.ptr(%401)
+      arc.release(%402)
+      %403 = const.i64 1
+      %404 = gep.ptr(%1, %403)
+      %405 = load.ptr(%404)
+      arc.release(%405)
+      %406 = sizeof.array()
+      memcpy %1, %399, %406
+      %407 = load.i64(%1)
       call void @__bucle.src.4.show(%1)
       call void @__bucle.src.5.local()
       br for.step2
     for.step2:
-      %394 = load.i64(%4)
-      %395 = const.i64 1
-      %396 = add.i64 %394, %395
-      store.i64(%4, %396)
+      %408 = load.i64(%4)
+      %409 = const.i64 1
+      %410 = add.i64 %408, %409
+      store.i64(%4, %410)
       br for.header0
     for.exit3:
-      %397 = op.ptr()
-      %398 = const.i64 0
-      %399 = gep.ptr(%397, %398)
-      %400 = load.ptr(%399)
-      arc.release(%400)
-      %401 = const.i64 1
-      %402 = gep.ptr(%397, %401)
-      %403 = load.ptr(%402)
-      arc.release(%403)
-      %404 = op.ptr()
-      %405 = const.i64 0
-      %406 = gep.ptr(%404, %405)
-      %407 = load.ptr(%406)
-      arc.release(%407)
-      %408 = const.i64 1
-      %409 = gep.ptr(%404, %408)
-      %410 = load.ptr(%409)
-      arc.release(%410)
-      %411 = const.i64 0
-      ret.i32 %411
+      %411 = op.ptr()
+      %412 = const.i64 0
+      %413 = gep.ptr(%411, %412)
+      %414 = load.ptr(%413)
+      arc.release(%414)
+      %415 = const.i64 1
+      %416 = gep.ptr(%411, %415)
+      %417 = load.ptr(%416)
+      arc.release(%417)
+      %418 = op.ptr()
+      %419 = const.i64 0
+      %420 = gep.ptr(%418, %419)
+      %421 = load.ptr(%420)
+      arc.release(%421)
+      %422 = const.i64 1
+      %423 = gep.ptr(%418, %422)
+      %424 = load.ptr(%423)
+      arc.release(%424)
+      %425 = const.i64 0
+      ret.i32 %425
   }
   func pascal_strings_init(): void {
   }
@@ -530,79 +530,95 @@ module bucle-module {
       %243 = alloca.ptr()
       %244 = sizeof.array()
       memcpy %243, %242, %244
-      %245 = const.cstr "["
-      %246 = const.i64 1
-      %247 = call ptr @pascal_string_from_literal(%245, %246)
-      call void @write_cstr(%247)
-      %248 = const.i64 1
+      %245 = const.i64 0
+      %246 = gep.ptr(%243, %245)
+      %247 = load.ptr(%246)
+      %248 = arc.retain.ptr(%247)
       %249 = const.i64 1
-      %250 = const.i64 1
-      %251 = sub.i64 %249, %250
-      %252 = gep.ptr(%243, %251)
-      %253 = load.ptr(%252)
-      call void @write_cstr(%253)
-      %254 = const.cstr "|"
-      %255 = const.i64 1
-      %256 = call ptr @pascal_string_from_literal(%254, %255)
-      call void @write_cstr(%256)
-      %257 = const.i64 2
-      %258 = const.i64 2
-      %259 = const.i64 1
-      %260 = sub.i64 %258, %259
-      %261 = gep.ptr(%243, %260)
-      %262 = load.ptr(%261)
-      call void @write_cstr(%262)
-      %263 = const.cstr "]"
-      %264 = const.i64 1
-      %265 = call ptr @pascal_string_from_literal(%263, %264)
-      call void @write_cstr(%265)
+      %250 = gep.ptr(%243, %249)
+      %251 = load.ptr(%250)
+      %252 = arc.retain.ptr(%251)
+      %253 = const.cstr "["
+      %254 = const.i64 1
+      %255 = call ptr @pascal_string_from_literal(%253, %254)
+      call void @write_cstr(%255)
+      %256 = const.i64 1
+      %257 = const.i64 1
+      %258 = const.i64 1
+      %259 = sub.i64 %257, %258
+      %260 = gep.ptr(%243, %259)
+      %261 = load.ptr(%260)
+      call void @write_cstr(%261)
+      %262 = const.cstr "|"
+      %263 = const.i64 1
+      %264 = call ptr @pascal_string_from_literal(%262, %263)
+      call void @write_cstr(%264)
+      %265 = const.i64 2
+      %266 = const.i64 2
+      %267 = const.i64 1
+      %268 = sub.i64 %266, %267
+      %269 = gep.ptr(%243, %268)
+      %270 = load.ptr(%269)
+      call void @write_cstr(%270)
+      %271 = const.cstr "]"
+      %272 = const.i64 1
+      %273 = call ptr @pascal_string_from_literal(%271, %272)
+      call void @write_cstr(%273)
       call void @write_newline()
-      arc.release(%265)
-      arc.release(%256)
-      arc.release(%247)
+      arc.release(%273)
+      arc.release(%264)
+      arc.release(%255)
+      %274 = const.i64 0
+      %275 = gep.ptr(%243, %274)
+      %276 = load.ptr(%275)
+      arc.release(%276)
+      %277 = const.i64 1
+      %278 = gep.ptr(%243, %277)
+      %279 = load.ptr(%278)
+      arc.release(%279)
       ret.void
   }
   func __bucle.src.5.local(): void {
     entry:
-      %266 = const.i64 2
-      %267 = alloca.ptr(%266)
-      %268 = const.i64 0
-      %269 = sizeof.array()
-      memset %267, %268, %269
-      %270 = const.i64 2
-      %271 = alloca.ptr()
-      call void @__bucle.src.5.whole(%271, %270)
-      %272 = const.i64 0
-      %273 = gep.ptr(%267, %272)
-      %274 = load.ptr(%273)
-      arc.release(%274)
-      %275 = const.i64 1
-      %276 = gep.ptr(%267, %275)
-      %277 = load.ptr(%276)
-      arc.release(%277)
-      %278 = sizeof.array()
-      memcpy %267, %271, %278
-      %279 = load.i64(%267)
-      call void @__bucle.src.4.show(%267)
-      %280 = alloca.ptr()
-      call void @__bucle.src.14.elementsnoargs(%280)
-      call void @__bucle.src.4.show(%280)
-      %281 = const.i64 0
-      %282 = gep.ptr(%280, %281)
-      %283 = load.ptr(%282)
-      arc.release(%283)
-      %284 = const.i64 1
-      %285 = gep.ptr(%280, %284)
-      %286 = load.ptr(%285)
-      arc.release(%286)
-      %287 = const.i64 0
-      %288 = gep.ptr(%267, %287)
-      %289 = load.ptr(%288)
-      arc.release(%289)
-      %290 = const.i64 1
-      %291 = gep.ptr(%267, %290)
-      %292 = load.ptr(%291)
-      arc.release(%292)
+      %280 = const.i64 2
+      %281 = alloca.ptr(%280)
+      %282 = const.i64 0
+      %283 = sizeof.array()
+      memset %281, %282, %283
+      %284 = const.i64 2
+      %285 = alloca.ptr()
+      call void @__bucle.src.5.whole(%285, %284)
+      %286 = const.i64 0
+      %287 = gep.ptr(%281, %286)
+      %288 = load.ptr(%287)
+      arc.release(%288)
+      %289 = const.i64 1
+      %290 = gep.ptr(%281, %289)
+      %291 = load.ptr(%290)
+      arc.release(%291)
+      %292 = sizeof.array()
+      memcpy %281, %285, %292
+      %293 = load.i64(%281)
+      call void @__bucle.src.4.show(%281)
+      %294 = alloca.ptr()
+      call void @__bucle.src.14.elementsnoargs(%294)
+      call void @__bucle.src.4.show(%294)
+      %295 = const.i64 0
+      %296 = gep.ptr(%294, %295)
+      %297 = load.ptr(%296)
+      arc.release(%297)
+      %298 = const.i64 1
+      %299 = gep.ptr(%294, %298)
+      %300 = load.ptr(%299)
+      arc.release(%300)
+      %301 = const.i64 0
+      %302 = gep.ptr(%281, %301)
+      %303 = load.ptr(%302)
+      arc.release(%303)
+      %304 = const.i64 1
+      %305 = gep.ptr(%281, %304)
+      %306 = load.ptr(%305)
+      arc.release(%306)
       ret.void
   }
   func pascal_string_from_literal(): ptr {
