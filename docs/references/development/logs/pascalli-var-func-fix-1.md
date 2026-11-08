@@ -3,7 +3,7 @@
 
 # PASCALLI/VAR-FUNC-FIX-1 - a function named as a function-value argument is passed as its address
 
-**Commit:** pending (2026-11-08)
+**Commit:** `3ac9cbe3` (2026-11-08)
 
 `Apply(Half, 10)`, with `Half` a function of one parameter passed to a
 function-typed parameter, failed `BIR verification failed: ... call to

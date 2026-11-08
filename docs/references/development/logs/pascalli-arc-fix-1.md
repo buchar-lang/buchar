@@ -3,7 +3,7 @@
 
 # PASCALLI/ARC-FIX-1 - `new` starts an ARC pointee null and `dispose` releases it
 
-**Commit:** pending (2026-11-08)
+**Commit:** `fa4704a4` (2026-11-08)
 
 `new(p)` of a pointer whose pointee owns strings now nulls every string leaf
 of the fresh block, and `dispose(p)` releases them before freeing it. Before,
