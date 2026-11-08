@@ -1192,16 +1192,22 @@ void impl_sem_resolve_field_access_type(SemOpState& s,
     return;
   }
 
+  // PASCALLI/SEM-FIX-4: a field the base does not have is reported at its name
+  // (SG1). Typed `error` and unreported, `r.nosuch := v` stored nothing and a
+  // read reached lowering. A base already `error` was reported where it failed.
   const Type* fieldType = errorType;
-  if (recordType && recordType->kind == TypeKind::Record) {
-    const auto* fieldNameNode = child_field_node(*s.currentNode, fieldNameField);
-    if (fieldNameNode) {
-      std::string fieldName;
-      if (extract_identifier_like_text(*fieldNameNode, fieldName)) {
-        const Type* ft = helpers::getRecordFieldType(recordType, fieldName);
-        if (ft) fieldType = ft;
-      }
-    }
+  const auto* fieldNameNode = child_field_node(*s.currentNode, fieldNameField);
+  std::string fieldName;
+  if (recordType && recordType->kind != TypeKind::Error && fieldNameNode &&
+      extract_identifier_like_text(*fieldNameNode, fieldName)) {
+    const Type* ft = recordType->kind == TypeKind::Record
+                         ? helpers::getRecordFieldType(recordType, fieldName)
+                         : nullptr;
+    if (ft)
+      fieldType = ft;
+    else
+      helpers::addDiagnostic(s.sem, fieldNameNode,
+          "a value of type '" + recordType->name + "' has no field '" + fieldName + "'");
   }
 
   s.sem.resolvedType[s.currentNode] = fieldType;
