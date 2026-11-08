@@ -110,6 +110,30 @@ static const Symbol* chain_call_callee(const Context& sem,
   return nullptr;
 }
 
+// PASCALLI/LOWER-FIX-3: what a named symbol is, for a diagnostic. An
+// enumeration value is a constant whose ordinal names it in its own type, which
+// a constant of that type initialized from another value does not.
+static std::string symbol_noun(const Context& sem, const Symbol& sym) {
+  switch (sym.kind) {
+    case SymbolKind::Variable:  return "variable";
+    case SymbolKind::Parameter: return "parameter";
+    case SymbolKind::Procedure: return "procedure";
+    case SymbolKind::Function:  return "function";
+    case SymbolKind::TypeName:  return "type";
+    case SymbolKind::Label:     return "label";
+    case SymbolKind::Builtin:   return "built-in routine";
+    case SymbolKind::Constant:  break;
+  }
+  const Type* ty = sym.declaredType;
+  auto cvIt = sem.constValue.find(sym.declNode);
+  if (ty && ty->kind == TypeKind::Enum && cvIt != sem.constValue.end() &&
+      cvIt->second.kind == ConstValue::Kind::Int && cvIt->second.intValue >= 0 &&
+      static_cast<std::size_t>(cvIt->second.intValue) < ty->enumValues.size() &&
+      ty->enumValues[static_cast<std::size_t>(cvIt->second.intValue)] == sym.name)
+    return "enumeration value";
+  return "constant";
+}
+
 } // namespace
 
 // ============================================================
@@ -1240,8 +1264,28 @@ void impl_sem_resolve_address_of_type(SemOpState& s, const std::string& varField
   const Type* varType = errorType;
   if (varNode) {
     auto symIt = s.sem.resolvedSymbol.find(varNode);
-    if (symIt != s.sem.resolvedSymbol.end() && symIt->second && symIt->second->declaredType)
-      varType = symIt->second->declaredType;
+    const Symbol* sym = symIt != s.sem.resolvedSymbol.end() ? symIt->second : nullptr;
+    // PASCALLI/LOWER-FIX-3: only a variable has storage to point at. Anything
+    // else is refused here, typed `error` so no later check repeats it, rather
+    // than reaching lowering, which can take only a variable's address. It is
+    // reported at the name, which carries the operand's source position. A
+    // name bound to nothing is reported as unknown by the language, so it is
+    // typed `error` too, not a pointer that an assignment would refuse again.
+    if (!sym) {
+      s.sem.resolvedType[s.currentNode] = errorType;
+      helpers::setValueCategory(s.sem, s.currentNode, ValueCategory::RValue);
+      return;
+    }
+    if (sym->kind != SymbolKind::Variable && sym->kind != SymbolKind::Parameter) {
+      helpers::addDiagnostic(s.sem, varNode,
+          "cannot take the address of " + symbol_noun(s.sem, *sym) + " '" +
+          sym->name + "'; only a variable has an address");
+      s.sem.resolvedType[s.currentNode] = errorType;
+      helpers::setValueCategory(s.sem, s.currentNode, ValueCategory::RValue);
+      return;
+    }
+    if (sym->declaredType)
+      varType = sym->declaredType;
   }
   s.sem.resolvedType[s.currentNode] = helpers::createPointerType(s.sem, varType);
   helpers::setValueCategory(s.sem, s.currentNode, ValueCategory::RValue);
