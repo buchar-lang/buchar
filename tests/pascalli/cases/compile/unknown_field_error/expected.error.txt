@@ -1,0 +1,54 @@
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:29:5: error: a value of type 'record' has no field 'nosuch'
+  e.nosuch := 1;
+----^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:30:16: error: a value of type 'record' has no field 'missing'
+  i := e.inner.missing
+---------------^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:35:8: error: a value of type 'record' has no field 'nosuch'
+  Make.nosuch := 'm'
+-------^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:39:5: error: a value of type 'record' has no field 'nosuch'
+  r.nosuch := 'x';
+----^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:40:10: error: a value of type 'record' has no field 'nosuch'
+  s := r.nosuch;
+---------^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:41:11: error: a value of type 'record' has no field 'nosuch'
+  r.inner.nosuch := 1;
+----------^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:42:19: error: a value of type 'record' has no field 'nosuch'
+  writeln(r.inner.nosuch);
+------------------^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:44:6: error: a value of type 'record' has no field 'nosuch'
+  p^.nosuch := 'y';
+-----^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:45:17: error: a value of type 'record' has no field 'missing'
+  i := p^.inner.missing;
+----------------^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:46:8: error: a value of type 'record' has no field 'nosuch'
+  a[1].nosuch := 'z';
+-------^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:47:13: error: a value of type 'record' has no field 'nosuch'
+  s := a[2].nosuch;
+------------^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:48:16: error: a value of type 'record' has no field 'nosuch'
+  writeln(Make.nosuch);
+---------------^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:49:5: error: a value of type 'integer' has no field 'name'
+  i.name := 2;
+----^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:50:13: error: a value of type 'integer' has no field 'name'
+  writeln(i.name);
+------------^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:51:13: error: a value of type 'integer' has no field 'w'
+  r.inner.v.w := 1;
+------------^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:52:5: error: a value of type 'pointer' has no field 'name'
+  p.name := 'q';
+----^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:53:5: error: a value of type 'record' has no field 'nosuch'
+  r.nosuch.deeper := 1;
+----^
+<repo>\tests\pascalli\cases\compile\unknown_field_error\main.pas:54:3: error: unknown identifier 'zz'
+  zz.x := 1;
+--^
