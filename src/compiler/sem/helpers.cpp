@@ -8,6 +8,7 @@
 
 #include <bucle/compiler/sem/helpers.hpp>
 
+#include <bucle/compiler/frontend/ast/ast_kernel.hpp>
 #include <bucle/compiler/sem/names.hpp>
 #include <bucle/compiler/sem/numeric_domain.hpp>
 
@@ -702,6 +703,27 @@ const Scope* scopeByOwner(const Context& sem,
     if (scope && scope->owner == owner) return scope.get();
   }
   return nullptr;
+}
+
+bool insideOwnRoutine(const Context& sem,
+                      const ::bucle::ast::BaseASTNode* node,
+                      const Symbol* fn) {
+  auto scopeIt = sem.owningScope.find(node);
+  const Scope* scope = scopeIt != sem.owningScope.end() ? scopeIt->second : nullptr;
+  while (scope && scope->kind != ScopeKind::Routine) scope = scope->parent;
+  if (!scope || !scope->owner) return false;
+  for (const auto& fd : scope->owner->getFieldDescriptors()) {
+    ::bucle::ast::FieldRole role = fd.role;
+    if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny)
+      role = ::bucle::ast::FieldRole::Child;
+    if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
+    void* raw = nullptr;
+    if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(scope->owner), raw) || !raw)
+      continue;
+    auto symIt = sem.resolvedSymbol.find(static_cast<const ::bucle::ast::BaseASTNode*>(raw));
+    if (symIt != sem.resolvedSymbol.end() && symIt->second == fn) return true;
+  }
+  return false;
 }
 
 void setOwningScope(Context& sem,

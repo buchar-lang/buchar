@@ -42,13 +42,16 @@ static void register_pascalli_language() {
     bucle::passes::registerAstPassAlias(
       "pascalli", "validate-contracts", "PascalliValidateContractsAST");
     bucle::passes::registerAstPassAlias(
+      "pascalli", "validate-function-names", "PascalliValidateFunctionNamesAST");
+    bucle::passes::registerAstPassAlias(
       "pascalli", "resolve-uses", "PascalliModuleResolutionAST");
     bucle::passes::registerAstPassAlias(
       "pascalli", "wire-uses", "PascalliResolveNamesAST");
 
     bucle::passes::registerDefaultAstPassPlan("pascalli",
         { "resolve-uses", "build-scopes", "collect-decls", "resolve-names",
-          "resolve-builtins", "resolve-types", "validate-contracts" });
+          "resolve-builtins", "resolve-types", "validate-contracts",
+          "validate-function-names" });
 }
 
 } // namespace

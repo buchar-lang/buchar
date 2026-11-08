@@ -2672,6 +2672,55 @@
         }
       ],
       "postconditions": []
+    },
+    {
+      "name": "validate_function_names",
+      "kind": "validation",
+      "requires": [
+        "validate_contracts"
+      ],
+      "reads": [
+        "resolvedSymbol",
+        "resolvedType",
+        "owningScope"
+      ],
+      "writes": [
+        "resolvedType"
+      ],
+      "traversal": {
+        "strategy": "walk",
+        "order": "postorder",
+        "roots": [
+          {
+            "kind": "root"
+          }
+        ]
+      },
+      "rules": [
+        {
+          "name": "validate_function_name_arguments",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "IdentifierASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_check_function_name_arguments"
+              }
+            }
+          ],
+          "control": "continue"
+        }
+      ],
+      "postconditions": []
     }
   ]
 }

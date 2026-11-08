@@ -223,3 +223,20 @@ integer. Nothing was checked before: `case c of 1:` never matched,
 lowering as its address, which printed a pointer or failed IR verification.
 Fixing the char literal alone in those positions was rejected, because the
 integer label under a char selector is the same defect.
+
+## The operand of `@` - DG-LOWER-FIX-3-A
+
+`@` takes the address of a variable, and of nothing else: a function, a
+procedure, a constant, an enumeration value or a type name under `@` is refused
+where it is written. A routine is a value by its bare name where a function
+value is expected (*Parameterless function values*), so `g := Half` is the one
+spelling of a routine value. Before, semantics typed `@Name` as a pointer to the
+symbol's declared type whatever the symbol was; an assignment refused it with a
+misleading `cannot assign 'pointer' to 'function'`, and a comparison or a
+pointer argument let it reach lowering, which can take only a variable's
+address and failed BIR or LLVM verification. Making `@F` the routine value, as
+Free Pascal's `objfpc` mode does, was rejected: it adds a second spelling of
+`g := F` and needs routine-value comparison PASCALLI has never had, and it can
+still be added later without breaking a program the refusal accepts. Making
+`@F` an untyped pointer, as Turbo Pascal and Delphi do, was rejected because it
+needs an untyped `pointer` type the language does not have.

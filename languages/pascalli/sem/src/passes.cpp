@@ -576,6 +576,37 @@ static bool pascalli_validate_contracts_walk(
   return true;
 }
 
+static bool pascalli_validate_function_names_process(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  const auto& pkg = get_pascalli_semantic_package();
+  ::bucle::sem::SemOpState _s{pkg, sem, &node, encl};
+  (void)_s; (void)encl;
+  // rule: validate_function_name_arguments
+  if (nmatch(node, "IdentifierASTNode")) {
+      hook_pascalli_check_function_name_arguments(_s);
+  }
+  return true;
+}
+
+static bool pascalli_validate_function_names_walk(
+    const ::bucle::ast::BaseASTNode& node,
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Scope* encl) {
+  if (encl && sem.owningScope.find(&node) == sem.owningScope.end())
+    sem.owningScope[&node] = encl;
+  const ::bucle::sem::Scope* childScope = encl;
+  auto _scit = sem.owningScope.find(&node);
+  if (_scit != sem.owningScope.end()) childScope = _scit->second;
+  std::vector<const ::bucle::ast::BaseASTNode*> _ch;
+  collect_children(node, _ch);
+  for (const auto* c : _ch)
+    if (c && !pascalli_validate_function_names_walk(*c, sem, childScope)) return false;
+  if (!pascalli_validate_function_names_process(node, sem, encl)) return false;
+  return true;
+}
+
 class PascalliBuildScopesAST final : public ::bucle::passes::ASTPass {
 public:
   const char* name() const override { return "PascalliBuildScopesAST"; }
@@ -666,6 +697,21 @@ public:
   }
 };
 
+class PascalliValidateFunctionNamesAST final : public ::bucle::passes::ASTPass {
+public:
+  const char* name() const override { return "PascalliValidateFunctionNamesAST"; }
+  bool run(::bucle::ast::BaseASTNode& root,
+           ::bucle::passes::ASTPassContext& ctx) override {
+    if (!ctx.sem) return true;
+    auto& sem = *ctx.sem;
+    sem.languageKey = "pascalli";
+    const auto& pkg = get_pascalli_semantic_package();
+    for (const auto& bt : pkg.builtinTypes)
+      ::bucle::sem::helpers::ensureBuiltinType(sem, bt);
+    return pascalli_validate_function_names_walk(root, sem, nullptr);
+  }
+};
+
 } // namespace
 
 void register_pascalli_semantic_passes() {
@@ -687,6 +733,9 @@ void register_pascalli_semantic_passes() {
   ::bucle::passes::registerAstPassFactory(
     "PascalliValidateContractsAST",
     []() { return std::make_unique<PascalliValidateContractsAST>(); });
+  ::bucle::passes::registerAstPassFactory(
+    "PascalliValidateFunctionNamesAST",
+    []() { return std::make_unique<PascalliValidateFunctionNamesAST>(); });
 }
 
 } // namespace bucle::langs::pascalli::sem

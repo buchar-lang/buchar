@@ -332,7 +332,7 @@ facts:
     n81 pascalli::StringASTNode -> t5
     n83 pascalli::IdentifierASTNode -> t5
     n87 pascalli::IdentifierASTNode -> t13
-    n88 pascalli::IdentifierASTNode -> t5
+    n88 pascalli::IdentifierASTNode -> t13
     n91 pascalli::IdentifierASTNode -> t2
     n92 pascalli::NumberASTNode -> t2
     n93 pascalli::NumberASTNode -> t2

@@ -343,7 +343,7 @@ facts:
     n132 pascalli::IdentifierASTNode -> t0
     n134 pascalli::IdentifierASTNode -> t5
     n137 pascalli::IdentifierASTNode -> t15
-    n138 pascalli::IdentifierASTNode -> t2
+    n138 pascalli::IdentifierASTNode -> t15
     n140 pascalli::ProcedureCallStatementASTNode -> t1
     n141 pascalli::IdentifierASTNode -> t0
     n143 pascalli::FunctionCallASTNode -> t2

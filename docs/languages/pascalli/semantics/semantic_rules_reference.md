@@ -107,7 +107,9 @@ symbol takes precedence.
 
 `validate_contracts` then checks function and procedure argument contracts and
 PASCALLI assignment compatibility after all routine signatures and expression
-types have been established.
+types have been established. `validate_function_names` last refuses a function
+that takes arguments named without them, wherever no function value is
+expected.
 
 ## Editing Rule
 

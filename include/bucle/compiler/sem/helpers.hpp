@@ -115,6 +115,13 @@ bool needsDrop(const Type* type);
 const Scope* scopeByOwner(const Context& sem,
                           const ::bucle::ast::BaseASTNode* owner);
 
+// Whether `node` lies in the body of `fn` itself, not of a routine nested in
+// it: its nearest routine scope is owned by a declaration with a child bound to
+// `fn`, as a forward declaration and its definition both are.
+bool insideOwnRoutine(const Context& sem,
+                      const ::bucle::ast::BaseASTNode* node,
+                      const Symbol* fn);
+
 void setOwningScope(Context& sem,
                     const ::bucle::ast::BaseASTNode* target,
                     const ::bucle::ast::BaseASTNode* owner);

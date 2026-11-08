@@ -21,6 +21,7 @@
 | `resolve-builtins` | `PascalliResolveBuiltinsAST` | Bind builtin calls and builtin value identifiers. |
 | `resolve-types` | `PascalliResolveTypesAST` | Resolve types, constants, value categories, calls, and operators. |
 | `validate-contracts` | `PascalliValidateContractsAST` | Validate call arguments and assignment compatibility after type resolution. |
+| `validate-function-names` | `PascalliValidateFunctionNamesAST` | Refuse a function that takes arguments named without them. |
 | `wire-uses` | `PascalliResolveNamesAST` | Compatibility alias. |
 
 ## `resolve-uses`
@@ -122,7 +123,16 @@ counts before validating individual arguments, and applies PASCALLI assignment
 compatibility. Function-name result assignments are checked against the
 declared return type here, after every routine signature is available.
 
-Pascalli has six JSON semantic passes (`build_scopes`, `collect_decls`,
-`resolve_names`, `resolve_builtins`, `resolve_types`, and
-`validate_contracts`) plus the handwritten `resolve-uses` bridge pass. The
-bridge is not a JSON pass.
+## `validate-function-names`
+
+This generated postorder pass runs after `validate-contracts`, which types a
+function's name as the function itself where a function value is expected:
+a routine argument and the source of an assignment to a routine. Anywhere
+else a bare function name is a call of it, so a function that takes
+arguments, named alone as a value or a pointer base, is reported as a call
+without its arguments. Inside its own body the name is the result variable.
+
+Pascalli has seven JSON semantic passes (`build_scopes`, `collect_decls`,
+`resolve_names`, `resolve_builtins`, `resolve_types`, `validate_contracts`,
+and `validate_function_names`) plus the handwritten `resolve-uses` bridge
+pass. The bridge is not a JSON pass.

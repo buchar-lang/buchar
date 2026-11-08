@@ -20,7 +20,7 @@ They are registered as semantic-state hooks for language key `pascalli`.
 | `hook_resolve_set_type_for_decl` | parameter and variable declaration typing | Resolve set type specs when declaration propagation needs their concrete type. |
 | `hook_resolve_unary_operator_type` | unary operator typing | Resolve supported operators and diagnose an unsupported operand type. |
 | `hook_resolve_binary_operator_type` | binary operator typing | Handle set-specific operations, fall back to normal typing, and diagnose an unsupported operand pair. |
-| `hook_validate_assignment` | post-resolution contract validation | Apply PASCALLI assignment conversions, function-result typing, and fixed-string capacity checks. |
+| `hook_validate_assignment` | post-resolution contract validation | Apply PASCALLI assignment conversions, function-result typing, and fixed-string capacity checks; type a function's name assigned to a routine as the function. |
 | `hook_forward_decl_mark` | procedure/function declaration collection | Mark `forward` declarations and preserve the declaration used for later consistency checks. |
 | `hook_procedure_decl_type` | procedure declaration type resolution | Build and attach the semantic procedure type. |
 | `hook_function_decl_type` | function declaration type resolution | Build and attach the semantic function type and return type. |
@@ -29,6 +29,7 @@ They are registered as semantic-state hooks for language key `pascalli`.
 | `hook_pascalli_set_literal_elements` | set constructor typing | Type one-character elements `char`; require every element to be an ordinal of the first element's type. |
 | `hook_pascalli_validate_case_labels` | case statement validation | Require an ordinal selector and labels of its type. |
 | `hook_pascalli_validate_for_bounds` | `for` statement validation | Require an ordinal control variable and bounds of its type. |
+| `hook_pascalli_check_function_name_arguments` | function name validation | Refuse a function that takes arguments named alone as a value or a pointer base, outside its own body and where no function value is expected. |
 
 ## `hook_resolve_set_type_for_decl`
 
