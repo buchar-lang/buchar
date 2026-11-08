@@ -1,0 +1,15 @@
+<repo>\tests\pascalli\cases\compile\routine_value_call_result_mismatch_error\main.pas:50:12: error: type mismatch: cannot assign 'function: procedure(var integer)' to 'function(integer): integer'
+  other := GetProc;
+-----------^
+<repo>\tests\pascalli\cases\compile\routine_value_call_result_mismatch_error\main.pas:51:12: error: type mismatch: cannot assign 'function(integer): function(integer): integer' to 'function(integer): integer'
+  other := Make;
+-----------^
+<repo>\tests\pascalli\cases\compile\routine_value_call_result_mismatch_error\main.pas:52:12: error: type mismatch: cannot assign 'function: procedure(var integer)' to 'function(integer): integer'
+  other := mp;
+-----------^
+<repo>\tests\pascalli\cases\compile\routine_value_call_result_mismatch_error\main.pas:53:8: error: type mismatch: cannot assign 'function(integer): integer' to 'procedure(var integer)'
+  p := Twice;
+-------^
+<repo>\tests\pascalli\cases\compile\routine_value_call_result_mismatch_error\main.pas:54:17: error: argument 1 type mismatch: 'GetProc' does not have the signature of its 'function' parameter
+  writeln(Apply(GetProc, 1))
+----------------^

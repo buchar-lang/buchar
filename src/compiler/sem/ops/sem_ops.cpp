@@ -1569,7 +1569,15 @@ void impl_sem_validate_call_arguments(SemOpState& s,
         resolved_type_for_node(s.sem, argNode) != argSym->declaredType;
     const bool takesRoutine = paramType && (paramType->kind == TypeKind::Function ||
                                             paramType->kind == TypeKind::Procedure);
-    if (calledValue && takesRoutine)
+    // PASCALLI/SEM-FIX-7 (DG-SEM-FIX-7-A): a called value stays its call when
+    // only the call's result has the parameter's type, so `Apply(mk, 5)` of a
+    // `mk: function: TFunc` passes what mk returns.
+    const bool resultTakesRoutine =
+        calledValue && takesRoutine &&
+        !helpers::areTypesStructurallyEquivalent(paramType, argSym->declaredType) &&
+        helpers::areTypesStructurallyEquivalent(
+            paramType, parameterless_result(argSym->declaredType));
+    if (calledValue && takesRoutine && !resultTakesRoutine)
       s.sem.resolvedType[argNode] = argSym->declaredType;
 
     // --- LValue check for var/out ---

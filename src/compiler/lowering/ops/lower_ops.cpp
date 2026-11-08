@@ -932,7 +932,18 @@ static std::vector<ValueId> collect_call_args(
             + argSym->name + "' before it was passed as an argument");
         return callArgs;
       }
-      if (argSym && argSym->kind == ::bucle::sem::SymbolKind::Function) {
+      // PASCALLI/SEM-FIX-7: a parameterless function or function variable that
+      // semantics typed as its call's result passes what the call returns.
+      const auto* argTy = resolved_type(C, arg);
+      const bool argCalled =
+          argSym && argSym->declaredType &&
+          argSym->declaredType->kind == ::bucle::sem::TypeKind::Function &&
+          argTy && argTy != argSym->declaredType;
+      if (argCalled) {
+        if (evalPerArg && C.lowerExprCallback) C.lowerExprCallback(arg);
+        auto vit = C.val.find(arg);
+        if (vit != C.val.end()) fnPtrV = vit->second;
+      } else if (argSym && argSym->kind == ::bucle::sem::SymbolKind::Function) {
         // Named function sym: emit fn_addr using the expected parameter type.
         auto fnIt = C.symToFn.find(argSym);
         if (fnIt != C.symToFn.end()) {
@@ -8116,8 +8127,18 @@ void impl_lower_assign(LoweringContext& C,
     // (c) Variable/Parameter with Function/Procedure type (proc-var copy: p := f) —
     //     Change 2: load the pointer directly, bypassing lowerExprCallback so that
     //     Change 1 in impl_load_symbol_value does not fire and call through f.
+    // PASCALLI/SEM-FIX-7: a parameterless function or function variable that
+    // semantics typed as its call's result is called, and its result is the
+    // routine stored. Before, `p := GetProc` stored GetProc itself.
     const auto* rhsSym = resolved_symbol(C, rhsNode);
-    if (rhsSym && rhsSym->kind == ::bucle::sem::SymbolKind::Function) {
+    const auto* rhsTy = resolved_type(C, rhsNode);
+    const bool rhsCalled =
+        rhsSym && rhsSym->declaredType &&
+        rhsSym->declaredType->kind == ::bucle::sem::TypeKind::Function &&
+        rhsTy && rhsTy != rhsSym->declaredType;
+    if (rhsCalled) {
+      if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
+    } else if (rhsSym && rhsSym->kind == ::bucle::sem::SymbolKind::Function) {
       auto fnIt = C.symToFn.find(rhsSym);
       if (fnIt != C.symToFn.end()) {
         Type* fnPtrTy = bir_type(C, procVarTy);

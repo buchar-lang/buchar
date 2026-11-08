@@ -453,14 +453,42 @@ static bool retype_char_literal(::bucle::sem::Context& sem,
   return true;
 }
 
+static bool is_routine_type(const ::bucle::sem::Type* type) {
+  return type && (type->kind == ::bucle::sem::TypeKind::Function ||
+                  type->kind == ::bucle::sem::TypeKind::Procedure);
+}
+
+// PASCALLI/SEM-FIX-7 (DG-SEM-FIX-7-A): a routine named alone where a routine
+// is expected is the routine itself when its own type is the one expected, and
+// a call of it when it takes no parameters and its result is. No type is both:
+// a function whose type were its own result would need a recursive type. Any
+// other routine keeps its own type, so the place that expected one refuses it.
+// Before, `other := PickVar` of a `function PickVar: TFunc` was refused, and
+// `p := GetProc` of a `function GetProc: TProc` stored GetProc itself.
+static const ::bucle::sem::Type* routine_value_type(
+    const ::bucle::sem::Type* declared, const ::bucle::sem::Type* expected) {
+  if (::bucle::sem::helpers::areTypesStructurallyEquivalent(expected, declared))
+    return declared;
+  const auto* result = declared && declared->kind == ::bucle::sem::TypeKind::Function &&
+                               declared->params.size() == 1
+                           ? declared->params.front()
+                           : nullptr;
+  if (is_routine_type(result) &&
+      ::bucle::sem::helpers::areTypesStructurallyEquivalent(expected, result))
+    return result;
+  return declared;
+}
+
 // PASCALLI/VAR-FUNC-FIX-1: a function's bare name is its call's result
 // everywhere but where a function value is expected (DG-SEM-FIX-2-A). Passed to
-// a function parameter it is the function itself, and lowering reads that type
+// a routine parameter it is the function itself, and lowering reads that type
 // to take its address. Typed as the result, `Apply(Half, 10)` was lowered as a
 // call of `Half` with no arguments, which BIR verification refused, and a
-// parameterless `Apply0(Seven)` ran `Seven` once for nothing.
+// parameterless `Apply0(Seven)` ran `Seven` once for nothing. It is still its
+// call when only that call's result is the parameter's type (DG-SEM-FIX-7-A).
 static void retype_function_name(::bucle::sem::Context& sem,
-                                 const ::bucle::ast::BaseASTNode* node) {
+                                 const ::bucle::ast::BaseASTNode* node,
+                                 const ::bucle::sem::Type* parameter) {
   if (!node) return;
   std::string nodeType;
   ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node->nodeTypeId(), nodeType);
@@ -471,7 +499,7 @@ static void retype_function_name(::bucle::sem::Context& sem,
   if (symbol->kind != ::bucle::sem::SymbolKind::Function || !symbol->declaredType ||
       symbol->declaredType->kind != ::bucle::sem::TypeKind::Function)
     return;
-  sem.resolvedType[node] = symbol->declaredType;
+  sem.resolvedType[node] = routine_value_type(symbol->declaredType, parameter);
 }
 
 static const ::bucle::sem::Type* assignment_type(
@@ -488,20 +516,16 @@ static const ::bucle::sem::Type* assignment_type(
         declared && declared->kind == ::bucle::sem::TypeKind::Function &&
         !declared->params.empty())
       return declared->params.front();
-    if (!destination && destinationType && declared &&
-        ((destinationType->kind == ::bucle::sem::TypeKind::Function &&
-          symbol->kind == ::bucle::sem::SymbolKind::Function) ||
-         (destinationType->kind == ::bucle::sem::TypeKind::Procedure &&
-          symbol->kind == ::bucle::sem::SymbolKind::Procedure)))
-      return declared;
     // PASCALLI/SEM-FIX-2: a function variable is typed as its call's result,
-    // except where a function value is expected - `p := g`.
-    if (!destination && destinationType && declared &&
-        (symbol->kind == ::bucle::sem::SymbolKind::Variable ||
-         symbol->kind == ::bucle::sem::SymbolKind::Parameter) &&
-        declared->kind == ::bucle::sem::TypeKind::Function &&
-        destinationType->kind == ::bucle::sem::TypeKind::Function)
-      return declared;
+    // except where a function value is expected - `p := g`. A routine's name
+    // there is the routine or its call (DG-SEM-FIX-7-A).
+    if (!destination && is_routine_type(destinationType) &&
+        is_routine_type(declared) &&
+        (symbol->kind == ::bucle::sem::SymbolKind::Function ||
+         symbol->kind == ::bucle::sem::SymbolKind::Procedure ||
+         symbol->kind == ::bucle::sem::SymbolKind::Variable ||
+         symbol->kind == ::bucle::sem::SymbolKind::Parameter))
+      return routine_value_type(declared, destinationType);
   }
   // PASCALLI/LOWER-FIX-4: only a name is a call of its function value. A field
   // or an element of a function type stays the function, which lowering never
@@ -553,6 +577,30 @@ static std::string describe_type(const ::bucle::sem::Type* type) {
   if (type && type->kind == ::bucle::sem::TypeKind::Set)
     return "set of " + type_name(type->elementType);
   return type_name(type);
+}
+
+// A routine type as it is declared, `function(var integer; real): string`,
+// with each parameter's mode and a routine parameter or result spelled alike.
+static std::string describe_signature(const ::bucle::sem::Type* type) {
+  if (!is_routine_type(type)) return describe_type(type);
+  using PM = ::bucle::sem::ParamMode;
+  const bool function = type->kind == ::bucle::sem::TypeKind::Function;
+  const std::size_t offset = function ? 1U : 0U;
+  std::string text = function ? "function" : "procedure";
+  for (std::size_t i = offset; i < type->params.size(); ++i) {
+    text += i == offset ? "(" : "; ";
+    const std::size_t index = i - offset;
+    const PM mode =
+        index < type->paramModes.size() ? type->paramModes[index] : PM::Value;
+    if (mode == PM::Reference) text += "var ";
+    else if (mode == PM::Const) text += "const ";
+    else if (mode == PM::Out) text += "out ";
+    text += describe_signature(type->params[i]);
+  }
+  if (type->params.size() > offset) text += ")";
+  if (function && !type->params.empty())
+    text += ": " + describe_signature(type->params.front());
+  return text;
 }
 
 // A reference Read can store through: a mutable variable or parameter, an
@@ -966,9 +1014,9 @@ void hook_validate_assignment(::bucle::sem::SemOpState& _s) {
   // itself, so it keeps its function type rather than its call's result.
   // PASCALLI/LOWER-FIX-2: so is a function's name, `g := Half`, which
   // hook_pascalli_check_function_name_arguments would otherwise refuse as a
-  // call without its arguments.
-  if (source->kind == ::bucle::sem::TypeKind::Function &&
-      destination->kind == ::bucle::sem::TypeKind::Function) {
+  // call without its arguments. PASCALLI/SEM-FIX-7: and a routine's call whose
+  // result is the routine assigned, which lowering reads to call it.
+  if (is_routine_type(source) && is_routine_type(destination)) {
     auto sourceIt = _s.sem.resolvedSymbol.find(rhs);
     if (sourceIt != _s.sem.resolvedSymbol.end() && sourceIt->second)
       _s.sem.resolvedType[rhs] = source;
@@ -988,9 +1036,16 @@ void hook_validate_assignment(::bucle::sem::SemOpState& _s) {
     return;
   }
   if (!assignment_compatible(destination, source)) {
-    std::string message = "type mismatch: cannot assign '" +
-                          describe_type(source) + "' to '" +
-                          describe_type(destination) + "'";
+    // PASCALLI/SEM-FIX-7: two routine types are both named `function` or
+    // `procedure`, so their signatures tell them apart.
+    const bool routines =
+        is_routine_type(source) && is_routine_type(destination);
+    std::string message =
+        "type mismatch: cannot assign '" +
+        (routines ? describe_signature(source) : describe_type(source)) +
+        "' to '" +
+        (routines ? describe_signature(destination) : describe_type(destination)) +
+        "'";
     if (is_integer_storage_type(destination) &&
         source->kind == ::bucle::sem::TypeKind::Real)
       message += " without explicit conversion";
@@ -1236,9 +1291,8 @@ void hook_pascalli_char_literal_arguments(::bucle::sem::SemOpState& _s) {
     if (param && param->kind == TK::Char && mode != PM::Reference &&
         mode != PM::Out)
       retype_char_literal(_s.sem, args[i]);
-    if (param && param->kind == TK::Function && mode != PM::Reference &&
-        mode != PM::Out)
-      retype_function_name(_s.sem, args[i]);
+    if (is_routine_type(param) && mode != PM::Reference && mode != PM::Out)
+      retype_function_name(_s.sem, args[i], param);
   }
 }
 

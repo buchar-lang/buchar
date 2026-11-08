@@ -117,7 +117,7 @@ variable is checked at loop entry: when the loop runs at all, both values must
 lie in its range, so the program stops before the first iteration, and an
 empty loop is not checked (`PASCALLI/FOR-BOUND`).
 
-## Parameterless function values - DG-SEM-FIX-2-A, -B
+## Parameterless function values - DG-SEM-FIX-2-A, -B, DG-SEM-FIX-7-A
 
 A parameterless function named where a value is expected is a call of it,
 whether it is a function or a variable or parameter of a parameterless function
@@ -138,6 +138,20 @@ hook was rejected because the subscript base is typed by a shared operation
 that a hook could not reach without an unconditional core change; and checking
 each consumer of a value separately was rejected because it never closes the
 set of value positions, which is how the defect arose.
+
+Where a routine is expected, the name is the routine itself only when its own
+type is the one expected. A parameterless function, or a variable or parameter
+of a parameterless function type, whose call returns the expected routine is
+called: with `function PickVar: TFunc`, `other := PickVar` stores what PickVar
+returns, and so does passing it to a `TFunc` parameter or assigning it to a
+`TFunc` result (DG-SEM-FIX-7-A). This is the Delphi and Turbo Pascal reading.
+It cannot be ambiguous, because a function whose type were its own result
+would need a recursive type, which cannot be declared. Any other routine is
+refused, and the message spells both signatures, since every routine type is
+named `function` or `procedure`. Refusing the call with a clearer message was
+rejected: `PickVar()` does not parse, so no spelling of the call would have
+remained. Accepting that empty argument list as well was rejected as a grammar
+change beyond the defect.
 
 ## Selector chains - DG-FIELD-INDEX-A, -B
 
