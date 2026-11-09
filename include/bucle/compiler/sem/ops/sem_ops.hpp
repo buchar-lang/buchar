@@ -141,12 +141,20 @@ void impl_sem_set_type_from_callee_return_type(SemOpState& s,
 // diagnoseArity: when true, reports a source-located diagnostic when the actual
 //   and formal argument counts differ. Off by default for languages that own a
 //   more specific arity diagnostic in a language hook.
+// elementBaseField / fieldBaseField / dereferenceField: AST field names of a
+//   subscript's base, a field selection's base and a dereference's pointer.
+//   When given, a var/out argument that is a selector chain reaching a mutable
+//   variable's storage, or a dereference, is a variable too; a chain rooted in
+//   a call's result, or selecting a string's character, is not. Empty skips it.
 void impl_sem_validate_call_arguments(SemOpState& s,
                                        const std::string& calleeField,
                                        const std::string& argumentsField,
                                        const std::string& argumentItemField = "ITEM",
                                        bool allowNumericWidening = false,
-                                       bool diagnoseArity = false);
+                                       bool diagnoseArity = false,
+                                       const std::string& elementBaseField = "",
+                                       const std::string& fieldBaseField = "",
+                                       const std::string& dereferenceField = "");
 
 // lhsField: AST field name of the assignment left-hand-side child.
 // If the LHS symbol has paramMode == Const, emits a diagnostic and marks as error.

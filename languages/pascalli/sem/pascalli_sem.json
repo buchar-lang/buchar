@@ -2705,7 +2705,10 @@
               "args": {
                 "calleeField": "CALLEE",
                 "argumentsField": "ARGUMENTS",
-                "diagnoseArity": true
+                "diagnoseArity": true,
+                "elementBaseField": "ARRAY_VAR",
+                "fieldBaseField": "RECORD_VAR",
+                "dereferenceField": "POINTER"
               }
             },
             {
@@ -2747,7 +2750,10 @@
               "args": {
                 "calleeField": "CALLEE",
                 "argumentsField": "ARGUMENTS",
-                "diagnoseArity": true
+                "diagnoseArity": true,
+                "elementBaseField": "ARRAY_VAR",
+                "fieldBaseField": "RECORD_VAR",
+                "dereferenceField": "POINTER"
               }
             },
             {
