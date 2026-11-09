@@ -3,7 +3,7 @@
 
 # BUCHAR/5-42 - the knucleotide lookup against its counterfactual
 
-**Commit:** pending (2026-11-09)
+**Commit:** `91baf244` (2026-11-09)
 
 After `BUCLE/ARC-UPGRADE-1` knucleotide's per-k sums at 1 000 000 bases were
 21% above the all-six counterfactual measured beside them, and its k = 1 to 6
