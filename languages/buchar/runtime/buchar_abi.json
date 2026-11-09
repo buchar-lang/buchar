@@ -285,6 +285,21 @@
       "doc": "Return the value slot for an existing key and terminate when the key is absent; tries the slot the last contains found with one key comparison before probing through the key witness lowering names."
     },
     {
+      "name": "assoc_value_addr_paired",
+      "legacyName": "buchar_assoc_value_addr_paired",
+      "domain": "assoc",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {"name": "self", "type": "handle:BucharAssoc"},
+        {"name": "key", "type": "ptr"},
+        {"name": "key_witness", "type": "ptr"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "assoc_value_addr for a key lowering proved to be the immutable binding the last contains probed with: the slot that contains found is taken when the 8-byte key word matches the one it recorded, without comparing the key; otherwise it is assoc_value_addr."
+    },
+    {
       "name": "dynarray_mark_assoc",
       "legacyName": "buchar_dynarray_mark_assoc",
       "domain": "dynarray",

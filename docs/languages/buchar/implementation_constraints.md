@@ -344,6 +344,19 @@ key in place for the duration of the call. A position that keeps its key -
 `buchar_materialize_key_view`, and a consumer that reads a string as a C string
 or retains it never receives one (BUCHAR/5-41).
 
+**A paired subscript trusts a key word, so its proof must stay lexical.**
+`buchar_assoc_value_addr_paired` takes the slot the last `contains` found when
+the 8-byte key word matches the one that `contains` recorded, and never compares
+the key (DG-5-42-A). The match means "the same key" only while the key is one
+immutable binding alive since that `contains`: a dead string's payload address
+is reused, and the next string there carries a different key.
+`assoc_subscript_paired_with_contains` admits only a subscript in the
+then-branch of `if m.contains(k):`, with `k` an immutable `let` or by-value
+parameter and every use of `m` in the branch the table of a subscript or of a
+member access. A widening of those rules must keep both properties, and a
+runtime change that moves a key's slot or empties it clears `memo`
+(BUCHAR/5-42).
+
 ## Runtime
 
 **The `dynarray` header's integers are `dynarray_header_int`, never `int64_t`**

@@ -425,6 +425,7 @@ void registerBucharRuntime() {
        "buchar_assoc_rehash",           "buchar_assoc_insert",
        "buchar_assoc_put",              "buchar_assoc_contains",
        "buchar_assoc_remove",           "buchar_assoc_value_addr",
+       "buchar_assoc_value_addr_paired",
        "buchar_assoc_clear",            "buchar_assoc_clone",
        "buchar_assoc_reserve",          "buchar_assoc_assign",
        // BUCLE/RUNTIME-13. The `.bud` reshape thunk BUCHAR/1-18B added, found

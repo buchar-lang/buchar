@@ -105,10 +105,16 @@ this one: a string is one heap block, its bytes inside its own ARC object, and
 every small block comes from BUCLE's own size-class allocator rather than from
 the CRT heap. That took the lane to 0.52x C++ at 1 000 000 and 0.90x at
 100 000, and its per-k sums to 138 and 32 ms, against 115 and 29 ms for all six
-edits measured beside them. The allocator is 2% of the profile now. What still
-separates the lane from those edits is the lookup itself: the k = 1 to 6
-tables, which allocate nothing at all, run 30 to 45% slower than the
-hand-edited lookup did.
+edits measured beside them. The allocator is 2% of the profile now.
+
+What still separated the lane from those edits was the lookup itself: the
+k = 1 to 6 tables, which allocate nothing at all, ran 30 to 45% slower than the
+hand-edited lookup. Editing the IR again found one cost. `[key]` after
+`contains` checked the slot found with a comparison of the key, a C runtime
+`memcmp` call, which the hand edit had skipped. `BUCHAR/5-42` skips it when the
+key is one unchanging binding, so the slot cannot hold another key, and compares
+short keys inline everywhere else. The per-k sums at 1 000 000 bases fell to
+within 2% of the edits'.
 
 The sequence repeats every 139 968 bases, which is why the longer input is
 mostly lookups and the shorter mostly insertions - and why the allocator hands

@@ -4543,6 +4543,36 @@ one. The options were:
 - **(C) A language-level insert-or-update.** A new surface, and the benchmark
   lane, which counts the way the language ordinarily does, would have to change.
 
+**DG-5-42-A - how `m[k]` after `m.contains(k)` skips its comparison. Resolved
+(BUCHAR/5-42): a pairing lowering proves, an identity the memo records, and
+key bytes compared inline.** After 5-41 and `BUCLE/ARC-UPGRADE-1` the lane's
+per-k sums at 1 000 000 bases were 21% above the counterfactual's. Editing the
+IR priced the gap: the memo's one comparison - a length test and a C runtime
+`memcmp` call - was nearly all of it. Dropping the comparison brought the sums
+within 1% of the counterfactual; comparing the bytes inline, 11%; checking an
+identity word in its place, 8%; both of the last two, 2%. `contains` now
+records the probed key's word for an 8-byte key - a string's payload pointer,
+an integer's value - and a subscript in the then-branch of `if m.contains(k):`,
+whose `k` is an immutable binding and whose branch uses `m` only as the table
+of a subscript or member access, calls `buchar_assoc_value_addr_paired`. That
+call takes the memo's slot when the words match. While `k` is alive and
+unchanged, a key with its word is `k`, so the match cannot name another key's
+slot. Lowering's proof covers the identity, because a payload address can be
+reused once its string dies. A `contains` of another key, a rehash or a
+`remove` in between leaves another word or no memo, and the lookup is the
+ordinary one. `buchar_string_eq` compares a word at a time in place of
+`memcmp`. The options were:
+
+- **(A) Pairing with an identity memo.** It serves every spelling that guards
+  a subscript with `contains` on the same two names; it costs a lowering
+  analysis and a runtime entry.
+- **(B) Fuse the idiom in lowering.** The fastest, but sound only when nothing
+  before the subscript can reach the table, and DG-5-41-B refused it for
+  serving one spelling.
+- **(C) Inline comparison alone.** Runtime-only and a gain for every string
+  comparison, but 11% above the counterfactual, outside the phase's target.
+- **(D) A and C, chosen.** 2% above the counterfactual.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were
