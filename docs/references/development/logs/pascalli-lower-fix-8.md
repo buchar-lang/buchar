@@ -3,7 +3,7 @@
 
 # PASCALLI/LOWER-FIX-8 - a pointer type names a type declared after it
 
-**Commit:** pending (2026-11-09)
+**Commit:** `050f327b` (2026-11-09)
 
 `type PNode = ^TNode; TNode = record v: integer; next: PNode; end;` and the
 self-referential `next: ^TNode` inside `TNode` failed `type 'TNode' is used

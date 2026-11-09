@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-16 - a block from the wrong allocator fails loudly
 
-**Commit:** pending (2026-11-09)
+**Commit:** `9bf317e4` (2026-11-09)
 
 `BUCLE/ARC-UPGRADE-1`'s program allocator reads the page address of every block
 it frees from a sixteen-byte header before the block. A block the C runtime
