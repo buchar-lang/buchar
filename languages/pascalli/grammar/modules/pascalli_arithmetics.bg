@@ -85,17 +85,33 @@
     ;
 
 // PASCALLI/FIELD-INDEX: one selector after a field, an element or a
-// dereference - `.f` or `[i]` - each wrapping the node below it in a new outer
-// node, so a chain mixes them in any order: `r.name[1]`, `a[1].x`, `p.inner.x`,
-// `a[i][j]`, `p^[i]`, `p^.name`. The base keeps the role it was given where it
-// was created, since only the outermost link of an assignment target is
-// promoted to an lvalue (<lhs_after_subscript> / <lhs_after_field> in the
-// statement grammar). A dereference base stays an rvalue that publishes the
-// pointee's address, as it does for `p^ := v`.
+// dereference - `.f`, `[i]` or `^` - each wrapping the node below it in a new
+// outer node, so a chain mixes them in any order: `r.name[1]`, `a[1].x`,
+// `p.inner.x`, `a[i][j]`, `p^[i]`, `p^.name`, `c^.next^.v`. The base keeps the
+// role it was given where it was created, since only the outermost link of an
+// assignment target is promoted to an lvalue (<lhs_after_subscript> /
+// <lhs_after_field> / <lhs_after_deref> in the statement grammar). A
+// dereference base stays an rvalue that publishes the pointee's address, as it
+// does for `p^ := v`.
 <selector_continuation> =
     <subscript_continuation>
     ,
     <field_access_continuation>
+    ,
+    <deref_continuation>
+    ;
+
+// PASCALLI/GRAMMAR-FIX-1: one dereference: '^' wraps the current node in a
+// DereferenceASTNode (a pointer reached through a field c^.next^, an element
+// a[i]^ or another dereference p^^).
+<deref_continuation> =
+    '^' : {
+                POP RA;                                // RA = inner field/element/deref (pointer)
+                CREATE RB DereferenceASTNode;
+                SETNODEB POINTER RA;
+                SETB role 'deref_rhs';                 // initial role; overridden by assignment ctx
+                PUSH RB                                // [new_deref]
+            }
     ;
 
 // One field selector: '.' wraps the current node in a FieldAccessASTNode

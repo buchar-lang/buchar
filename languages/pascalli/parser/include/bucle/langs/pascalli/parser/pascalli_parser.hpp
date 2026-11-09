@@ -144,6 +144,7 @@ private:
   int parse_identifier();
   int parse_subscript_continuation();
   int parse_field_access_continuation();
+  int parse_deref_continuation();
   int parse_set_element();
   int parse_set_element_list();
   int parse_set_literal();
@@ -208,6 +209,7 @@ private:
   int parse_after_deref_statement_forking();
   int parse_lhs_after_subscript();
   int parse_lhs_after_field();
+  int parse_lhs_after_deref();
   int parse_compound_statement_end_forking();
   int parse_compound_stmt_continuation();
   int parse_string_capacity_opt();

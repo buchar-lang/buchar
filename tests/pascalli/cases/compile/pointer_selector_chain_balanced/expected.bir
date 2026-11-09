@@ -1,0 +1,442 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
+      %4 = op.ptr()
+      %5 = op.ptr()
+      %6 = op.ptr()
+      %7 = op.ptr()
+      %8 = op.ptr()
+      %9 = op.ptr()
+      %14 = new.struct record()
+      %15 = ptr.null.ptr()
+      %16 = icmp.eq.i1 %14, %15
+      condbr %16, oom.err0, oom.ok1
+    oom.err0:
+      %17 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%17)
+      br oom.ok1
+    oom.ok1:
+      %18 = const.i64 0
+      %19 = sizeof.struct record()
+      memset %14, %18, %19
+      store.ptr(%1, %14)
+      %20 = new.struct record()
+      %21 = ptr.null.ptr()
+      %22 = icmp.eq.i1 %20, %21
+      condbr %22, oom.err2, oom.ok3
+    oom.err2:
+      %23 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%23)
+      br oom.ok3
+    oom.ok3:
+      %24 = const.i64 0
+      %25 = sizeof.struct record()
+      memset %20, %24, %25
+      store.ptr(%2, %20)
+      %26 = new.struct record()
+      %27 = ptr.null.ptr()
+      %28 = icmp.eq.i1 %26, %27
+      condbr %28, oom.err4, oom.ok5
+    oom.err4:
+      %29 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%29)
+      br oom.ok5
+    oom.ok5:
+      %30 = const.i64 0
+      %31 = sizeof.struct record()
+      memset %26, %30, %31
+      store.ptr(%3, %26)
+      %32 = const.i64 1
+      %33 = load.ptr(%1)
+      %34 = load.struct record(%33)
+      %35 = gep.struct.struct record(%33)
+      store.i64(%35, %32)
+      %36 = load.ptr(%2)
+      %37 = load.ptr(%1)
+      %38 = load.struct record(%37)
+      %39 = gep.struct.struct record(%37)
+      store.ptr(%39, %36)
+      %40 = const.i64 2
+      %41 = load.ptr(%1)
+      %42 = load.struct record(%41)
+      %43 = gep.struct.struct record(%41)
+      %44 = load.ptr(%43)
+      %45 = load.struct record(%44)
+      %46 = gep.struct.struct record(%44)
+      store.i64(%46, %40)
+      %47 = const.cstr "middle"
+      %48 = const.i64 6
+      %49 = call ptr @pascal_string_from_literal(%47, %48)
+      %50 = load.ptr(%1)
+      %51 = load.struct record(%50)
+      %52 = gep.struct.struct record(%50)
+      %53 = load.ptr(%52)
+      %54 = load.struct record(%53)
+      %55 = gep.struct.struct record(%53)
+      %56 = arc.retain.ptr(%49)
+      %57 = load.ptr(%55)
+      arc.release(%57)
+      store.ptr(%55, %56)
+      arc.release(%49)
+      %58 = load.ptr(%3)
+      %59 = load.ptr(%1)
+      %60 = load.struct record(%59)
+      %61 = gep.struct.struct record(%59)
+      %62 = load.ptr(%61)
+      %63 = load.struct record(%62)
+      %64 = gep.struct.struct record(%62)
+      store.ptr(%64, %58)
+      %65 = const.i64 3
+      %66 = load.ptr(%1)
+      %67 = load.struct record(%66)
+      %68 = gep.struct.struct record(%66)
+      %69 = load.ptr(%68)
+      %70 = load.struct record(%69)
+      %71 = gep.struct.struct record(%69)
+      %72 = load.ptr(%71)
+      %73 = load.struct record(%72)
+      %74 = gep.struct.struct record(%72)
+      store.i64(%74, %65)
+      %75 = const.cstr "tail"
+      %76 = const.i64 4
+      %77 = call ptr @pascal_string_from_literal(%75, %76)
+      %78 = load.ptr(%1)
+      %79 = load.struct record(%78)
+      %80 = gep.struct.struct record(%78)
+      %81 = load.ptr(%80)
+      %82 = load.struct record(%81)
+      %83 = gep.struct.struct record(%81)
+      %84 = load.ptr(%83)
+      %85 = load.struct record(%84)
+      %86 = gep.struct.struct record(%84)
+      %87 = arc.retain.ptr(%77)
+      %88 = load.ptr(%86)
+      arc.release(%88)
+      store.ptr(%86, %87)
+      arc.release(%77)
+      %89 = ptr.null.ptr()
+      %90 = load.ptr(%1)
+      %91 = load.struct record(%90)
+      %92 = gep.struct.struct record(%90)
+      %93 = load.ptr(%92)
+      %94 = load.struct record(%93)
+      %95 = gep.struct.struct record(%93)
+      %96 = load.ptr(%95)
+      %97 = load.struct record(%96)
+      %98 = gep.struct.struct record(%96)
+      store.ptr(%98, %89)
+      %99 = load.ptr(%1)
+      %100 = load.struct record(%99)
+      %101 = gep.struct.struct record(%99)
+      %102 = load.i64(%101)
+      call void @write_i64(%102)
+      %103 = const.cstr " "
+      %104 = const.i64 1
+      %105 = call ptr @pascal_string_from_literal(%103, %104)
+      call void @write_cstr(%105)
+      %106 = load.ptr(%1)
+      %107 = load.struct record(%106)
+      %108 = gep.struct.struct record(%106)
+      %109 = load.ptr(%108)
+      %110 = load.struct record(%109)
+      %111 = gep.struct.struct record(%109)
+      %112 = load.i64(%111)
+      call void @write_i64(%112)
+      %113 = const.cstr " "
+      %114 = const.i64 1
+      %115 = call ptr @pascal_string_from_literal(%113, %114)
+      call void @write_cstr(%115)
+      %116 = load.ptr(%1)
+      %117 = load.struct record(%116)
+      %118 = gep.struct.struct record(%116)
+      %119 = load.ptr(%118)
+      %120 = load.struct record(%119)
+      %121 = gep.struct.struct record(%119)
+      %122 = load.ptr(%121)
+      %123 = load.struct record(%122)
+      %124 = gep.struct.struct record(%122)
+      %125 = load.i64(%124)
+      call void @write_i64(%125)
+      call void @write_newline()
+      arc.release(%115)
+      arc.release(%105)
+      %126 = load.ptr(%1)
+      %127 = load.struct record(%126)
+      %128 = gep.struct.struct record(%126)
+      %129 = load.ptr(%128)
+      %130 = load.struct record(%129)
+      %131 = gep.struct.struct record(%129)
+      %132 = load.ptr(%131)
+      call void @write_cstr(%132)
+      %133 = const.cstr " "
+      %134 = const.i64 1
+      %135 = call ptr @pascal_string_from_literal(%133, %134)
+      call void @write_cstr(%135)
+      %136 = load.ptr(%1)
+      %137 = load.struct record(%136)
+      %138 = gep.struct.struct record(%136)
+      %139 = load.ptr(%138)
+      %140 = load.struct record(%139)
+      %141 = gep.struct.struct record(%139)
+      %142 = load.ptr(%141)
+      %143 = load.struct record(%142)
+      %144 = gep.struct.struct record(%142)
+      %145 = load.ptr(%144)
+      call void @write_cstr(%145)
+      call void @write_newline()
+      arc.release(%135)
+      %146 = load.ptr(%1)
+      %147 = load.struct record(%146)
+      %148 = gep.struct.struct record(%146)
+      %149 = load.ptr(%148)
+      %150 = load.struct record(%149)
+      %151 = gep.struct.struct record(%149)
+      %152 = load.i64(%151)
+      call void @__bucle.src.4.bump(%151)
+      %153 = load.ptr(%2)
+      %154 = load.struct record(%153)
+      %155 = gep.struct.struct record(%153)
+      %156 = load.i64(%155)
+      call void @write_i64(%156)
+      call void @write_newline()
+      %157 = load.ptr(%3)
+      %158 = load.struct record(%157)
+      %159 = load.ptr(%1)
+      %160 = load.struct record(%159)
+      %161 = gep.struct.struct record(%159)
+      %162 = load.ptr(%161)
+      %163 = gep.struct.struct record(%162)
+      %164 = gep.struct.struct record(%162)
+      %165 = load.ptr(%164)
+      arc.release(%165)
+      %166 = gep.struct.struct record(%162)
+      %167 = sizeof.struct record()
+      memcpy %162, %157, %167
+      %168 = gep.struct.struct record(%162)
+      %169 = gep.struct.struct record(%162)
+      %170 = load.ptr(%169)
+      %171 = arc.retain.ptr(%170)
+      %172 = gep.struct.struct record(%162)
+      %173 = load.ptr(%2)
+      %174 = load.struct record(%173)
+      %175 = gep.struct.struct record(%173)
+      %176 = load.i64(%175)
+      call void @write_i64(%176)
+      %177 = const.cstr " "
+      %178 = const.i64 1
+      %179 = call ptr @pascal_string_from_literal(%177, %178)
+      call void @write_cstr(%179)
+      %180 = load.ptr(%2)
+      %181 = load.struct record(%180)
+      %182 = gep.struct.struct record(%180)
+      %183 = load.ptr(%182)
+      call void @write_cstr(%183)
+      %184 = const.cstr " "
+      %185 = const.i64 1
+      %186 = call ptr @pascal_string_from_literal(%184, %185)
+      call void @write_cstr(%186)
+      %187 = load.ptr(%2)
+      %188 = load.struct record(%187)
+      %189 = gep.struct.struct record(%187)
+      %190 = load.ptr(%189)
+      %191 = ptr.null.ptr()
+      %192 = icmp.eq.i1 %190, %191
+      call void @write_bool(%192)
+      call void @write_newline()
+      arc.release(%186)
+      arc.release(%179)
+      %193 = new.i64()
+      %194 = ptr.null.ptr()
+      %195 = icmp.eq.i1 %193, %194
+      condbr %195, oom.err6, oom.ok7
+    oom.err6:
+      %196 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%196)
+      br oom.ok7
+    oom.ok7:
+      store.ptr(%6, %193)
+      %197 = load.ptr(%6)
+      %198 = const.i64 1
+      %199 = const.i64 1
+      %200 = const.i64 1
+      %201 = sub.i64 %199, %200
+      %202 = gep.ptr(%4, %201)
+      store.ptr(%202, %197)
+      %203 = const.i64 4
+      %204 = const.i64 1
+      %205 = const.i64 1
+      %206 = const.i64 1
+      %207 = sub.i64 %205, %206
+      %208 = gep.ptr(%4, %207)
+      %209 = load.ptr(%208)
+      store.i64(%209, %203)
+      %210 = const.i64 1
+      %211 = const.i64 1
+      %212 = const.i64 1
+      %213 = sub.i64 %211, %212
+      %214 = gep.ptr(%4, %213)
+      %215 = load.ptr(%214)
+      %216 = load.i64(%215)
+      %217 = const.i64 1
+      %218 = add.i64 %216, %217
+      %219 = const.i64 1
+      %220 = const.i64 1
+      %221 = const.i64 1
+      %222 = sub.i64 %220, %221
+      %223 = gep.ptr(%4, %222)
+      %224 = load.ptr(%223)
+      store.i64(%224, %218)
+      %225 = const.i64 1
+      %226 = const.i64 1
+      %227 = const.i64 1
+      %228 = sub.i64 %226, %227
+      %229 = gep.ptr(%4, %228)
+      %230 = load.ptr(%229)
+      %231 = load.i64(%230)
+      call void @write_i64(%231)
+      %232 = const.cstr " "
+      %233 = const.i64 1
+      %234 = call ptr @pascal_string_from_literal(%232, %233)
+      call void @write_cstr(%234)
+      %235 = load.ptr(%6)
+      %236 = load.i64(%235)
+      call void @write_i64(%236)
+      call void @write_newline()
+      arc.release(%234)
+      %237 = new.i64()
+      %238 = ptr.null.ptr()
+      %239 = icmp.eq.i1 %237, %238
+      condbr %239, oom.err8, oom.ok9
+    oom.err8:
+      %240 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%240)
+      br oom.ok9
+    oom.ok9:
+      store.ptr(%7, %237)
+      %241 = load.ptr(%7)
+      %242 = gep.struct.struct record(%5)
+      store.ptr(%242, %241)
+      %243 = const.i64 6
+      %244 = gep.struct.struct record(%5)
+      %245 = load.ptr(%244)
+      store.i64(%245, %243)
+      %246 = gep.struct.struct record(%5)
+      %247 = load.ptr(%246)
+      %248 = load.i64(%247)
+      %249 = const.i64 2
+      %250 = mul.i64 %248, %249
+      call void @write_i64(%250)
+      call void @write_newline()
+      %251 = new.i64()
+      %252 = ptr.null.ptr()
+      %253 = icmp.eq.i1 %251, %252
+      condbr %253, oom.err10, oom.ok11
+    oom.err10:
+      %254 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%254)
+      br oom.ok11
+    oom.ok11:
+      store.ptr(%8, %251)
+      %255 = new.ptr()
+      %256 = ptr.null.ptr()
+      %257 = icmp.eq.i1 %255, %256
+      condbr %257, oom.err12, oom.ok13
+    oom.err12:
+      %258 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%258)
+      br oom.ok13
+    oom.ok13:
+      store.ptr(%9, %255)
+      %259 = load.ptr(%8)
+      %260 = load.ptr(%9)
+      store.ptr(%260, %259)
+      %261 = const.i64 7
+      %262 = load.ptr(%9)
+      %263 = load.ptr(%262)
+      store.i64(%263, %261)
+      %264 = load.ptr(%9)
+      %265 = load.ptr(%264)
+      %266 = load.i64(%265)
+      %267 = load.ptr(%8)
+      %268 = load.i64(%267)
+      %269 = add.i64 %266, %268
+      call void @write_i64(%269)
+      call void @write_newline()
+      %270 = load.ptr(%9)
+      dispose(%270)
+      %271 = load.ptr(%8)
+      dispose(%271)
+      %272 = load.ptr(%7)
+      dispose(%272)
+      %273 = load.ptr(%6)
+      dispose(%273)
+      %274 = load.ptr(%3)
+      %275 = ptr.null.ptr()
+      %276 = icmp.eq.i1 %274, %275
+      condbr %276, dispose.done15, dispose.release14
+    dispose.release14:
+      %277 = gep.struct.struct record(%274)
+      %278 = gep.struct.struct record(%274)
+      %279 = load.ptr(%278)
+      arc.release(%279)
+      %280 = gep.struct.struct record(%274)
+      br dispose.done15
+    dispose.done15:
+      dispose(%274)
+      %281 = load.ptr(%2)
+      %282 = ptr.null.ptr()
+      %283 = icmp.eq.i1 %281, %282
+      condbr %283, dispose.done17, dispose.release16
+    dispose.release16:
+      %284 = gep.struct.struct record(%281)
+      %285 = gep.struct.struct record(%281)
+      %286 = load.ptr(%285)
+      arc.release(%286)
+      %287 = gep.struct.struct record(%281)
+      br dispose.done17
+    dispose.done17:
+      dispose(%281)
+      %288 = load.ptr(%1)
+      %289 = ptr.null.ptr()
+      %290 = icmp.eq.i1 %288, %289
+      condbr %290, dispose.done19, dispose.release18
+    dispose.release18:
+      %291 = gep.struct.struct record(%288)
+      %292 = gep.struct.struct record(%288)
+      %293 = load.ptr(%292)
+      arc.release(%293)
+      %294 = gep.struct.struct record(%288)
+      br dispose.done19
+    dispose.done19:
+      dispose(%288)
+      %295 = const.i64 0
+      ret.i32 %295
+  }
+  func pascal_strings_init(): void {
+  }
+  func __bucle.src.4.bump(): void {
+    entry:
+      %10 = arg 0
+      %11 = load.i64(%10)
+      %12 = const.i64 10
+      %13 = add.i64 %11, %12
+      store.i64(%10, %13)
+      ret.void
+  }
+  func bucle_rt_out_of_memory(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_i64(): void {
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+  func write_bool(): void {
+  }
+}
