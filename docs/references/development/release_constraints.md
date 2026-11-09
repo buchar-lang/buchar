@@ -100,9 +100,11 @@ these constraints on any change to the image:
 The `OTHER/LICENCE` campaign is delivered; its specification is archived at
 `docs/references/development/logs/other-licence.spec.md`.
 
-- **`ROADMAP.md` goes stale unless a phase updates it.** A phase that changes
-  what works or what is missing updates it, because the queue it was derived
-  from is withheld from the published tree.
+- **`ROADMAP.md` states milestones, not features.** It names the release
+  status, the milestone and where the current state is kept; a phase updates it
+  only when one of those changes. It carries no feature list and no list of
+  open work: those restate the generated language guide and the withheld
+  queue, and drifted from both within weeks.
 - **A user-visible diagnostic names no internal phase code.**
 - **A file that joins the target sysroot or `licenses/` needs a component
   group** in `tests/runtime/check_license_notices.py` and a line in its notice,

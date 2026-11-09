@@ -183,8 +183,8 @@ python tests/harness/test.py run buchar compile --strategy parity --build stable
   what it computes and closing with its expected output.
 - [`docs/readme.md`](docs/readme.md) is the documentation map: the CLI pages,
   the architecture references, and the how-to guides.
-- [`ROADMAP.md`](ROADMAP.md) says what works today and what is known to be
-  missing.
+- [`ROADMAP.md`](ROADMAP.md) says where the project is and what milestone it
+  is working towards.
 
 ## Editor support
 
