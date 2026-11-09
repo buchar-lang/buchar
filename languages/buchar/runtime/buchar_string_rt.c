@@ -82,10 +82,10 @@ void buchar_strings_init(void) {
   kBucharStringTypeId = bucle_arc_register_type((void*)&kBucharStringDesc);
 }
 
-/* The BucleArcTypeDesc::destructor slot: the payload owns its data buffer and
- * ARC owns the payload. */
+/* The BucleArcTypeDesc::destructor slot: ARC owns the block, and the payload
+ * owns its bytes only once growth has moved them out of it (ARC-UPGRADE-1). */
 void buchar_string_arc_destructor(void* payload) {
-  bucle_rt_free(payload_of(payload)->data);
+  bucle_rt_string_free_bytes(payload_of(payload));
 }
 
 /* Not called by generated code - every producer below reaches it - but
@@ -95,12 +95,8 @@ void buchar_string_arc_destructor(void* payload) {
  * ABI audit reads has always contained. */
 BucharString* buchar_string_alloc(int64_t capacity) {
   buchar_strings_init();
-  BucleString* s = bucle_arc_alloc_checked(kBucharStringTypeId, "string");
-  s->len  = 0;
-  s->cap  = capacity;
-  s->data = bucle_rt_alloc_checked(capacity + 1, "string");
-  s->data[0] = 0;
-  return (BucharString*)s;
+  return (BucharString*)bucle_rt_string_new(kBucharStringTypeId, capacity,
+                                            "string");
 }
 
 /* ── construction ───────────────────────────────────────────────────────── */
@@ -226,9 +222,7 @@ void* buchar_string_reserve(BucharString* s, int64_t capacity, void* source) {
   BucleString* p = payload_of(s);
   if ((uint64_t)capacity <= (uint64_t)p->cap) return source;
   const int aliases_data = ((char*)source == p->data);
-  char* resized = bucle_rt_realloc_checked(p->data, capacity + 1, 1, "string");
-  p->data = resized;
-  p->cap  = capacity;
+  char* resized = bucle_rt_string_grow(p, capacity, "string");
   return aliases_data ? (void*)resized : source;
 }
 

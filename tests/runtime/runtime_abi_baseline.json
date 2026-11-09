@@ -1823,6 +1823,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_arc_alloc_sized",
+   "sig": "ptr(i32, i64)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_arc_alloc_zeroed",
    "sig": "ptr(i32, i64)"
   },
@@ -2465,6 +2470,26 @@
    "owner": "bucle",
    "name": "bucle_net_shutdown_send",
    "sig": "i32(i64, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_pool_calloc",
+   "sig": "ptr(i64, i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_pool_free",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_pool_malloc",
+   "sig": "ptr(i64)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_pool_realloc",
+   "sig": "ptr(ptr, i64)"
   },
   {
    "owner": "bucle",

@@ -66,6 +66,19 @@ void installHeapTracking(llvm::Module& module,
 void installAllocationFaultInjection(llvm::Module& module,
                                     std::int64_t failAt);
 
+// The program allocator (BUCLE/ARC-UPGRADE-1, DG-ARC-UPGRADE-1-B). Renames every
+// remaining call of `malloc`, `calloc`, `realloc` and `free` to the size-class
+// allocator in `bucle_pool_rt`, except inside that allocator's own bodies, and
+// declares what it renames to. materializeBuiltinRuntime links the allocator
+// into any module that holds one of the four names, so a runtime module and a
+// standalone emission define what a program module only declares.
+//
+// Call on EVERY module of a program build and on a standalone emission, ALWAYS -
+// a block must never cross from one allocator to the other - and LAST, after
+// installHeapTracking and installAllocationFaultInjection, so that both regimes
+// still key on the C names and their own wrappers are bound with the rest.
+void bindProgramAllocator(llvm::Module& module);
+
 // Register a language-specific runtime materializer.  The callback is called
 // by materializeBuiltinRuntime after the generic write/read helpers and before
 // the ARC runtime, so declared ARC function stubs are visible.

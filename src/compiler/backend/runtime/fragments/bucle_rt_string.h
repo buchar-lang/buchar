@@ -13,6 +13,8 @@
  * door to the ARC object model. This is neither a door nor a runtime: it is one
  * layout, stated once, so that two languages holding the same three fields
  * cannot drift apart by accident and a third cannot invent a fourth spelling.
+ * Since BUCLE/ARC-UPGRADE-1 it also carries the three always_inline writers of
+ * that layout, because where the bytes live became part of it.
  *
  * PASCALLI wrote `struct PascalString` and BUCHAR emitted `BucharString`, both
  * `{ i64 len, i64 cap, i8* data }`, defined independently as an interim measure
@@ -49,6 +51,9 @@
 
 #include <stdint.h>
 
+#include "bucle_rt_arc.h"
+#include "bucle_rt_alloc.h"
+
 /* ── payload layout ─────────────────────────────────────────────────────────
  *
  * The payload of an ARC-managed heap string: a language runtime holds a pointer
@@ -60,6 +65,10 @@
  *     to a CRT string function without copying.
  *   - `cap` counts usable bytes excluding that NUL, so a buffer for `cap`
  *     bytes of content is allocated as `cap + 1`.
+ *   - `data` points either into the payload's own ARC block, immediately
+ *     after these three fields, or at a buffer of its own that the payload
+ *     owns (BUCLE/ARC-UPGRADE-1). Only the one-block helpers below tell the two
+ *     apart; a reader of `data` never needs to.
  *
  * The fields are bytes, not characters. Nothing here assigns an encoding; a
  * language that wants one owns that decision along with its own type.
@@ -69,6 +78,77 @@ typedef struct BucleString {
   int64_t cap;
   char*   data;
 } BucleString;
+
+/* ── one block (BUCLE/ARC-UPGRADE-1, DG-ARC-UPGRADE-1-A, option A) ──────────
+ *
+ * A heap string used to be two allocations - the ARC object, then a separate
+ * buffer for its bytes - and two frees when it died. It is now one: the bytes
+ * follow the payload inside the ARC block, and `data` points at them, so every
+ * reader of `data` and the struct type the backend emits are unchanged. Taking
+ * it measured knucleotide's per-k sums from 629 to 448 ms on its own.
+ *
+ * What changed is every WRITER of `data`, and these helpers are all of them, so
+ * that three runtimes building the same layout cannot disagree about it:
+ *
+ *   bucle_rt_string_new         construct, with the bytes in the block
+ *   bucle_rt_string_grow        make room, moving the bytes OUT of the block
+ *                               the first time - the inline bytes are part of
+ *                               the ARC object and can never be realloc'd
+ *   bucle_rt_string_free_bytes  the destructor's half: free `data` only when
+ *                               it is a buffer of its own
+ *
+ * The slack policy (DG-ARC-UPGRADE-1-A part C) is the allocator's rounding,
+ * taken as capacity: a block is served whole to the next grain, so a short
+ * append into those bytes grows in place. No language exposes a string's
+ * capacity, so the rounding is invisible to every program. */
+
+BUCLE_RT_INLINE char* bucle_rt_string_inline_bytes(BucleString* s) {
+  return (char*)(s + 1);
+}
+
+/* An empty string of at least `capacity` content bytes, as one ARC object of
+ * the language's own string type. A negative or unrepresentable capacity is
+ * reported as the extent it is. */
+BUCLE_RT_INLINE BucleString* bucle_rt_string_new(uint32_t type_id,
+                                                 int64_t capacity,
+                                                 const char* site) {
+  const uint64_t fixed = sizeof(BucleArcHeader) + sizeof(BucleString) + 1;
+  if (capacity < 0 || (uint64_t)capacity > (uint64_t)INT64_MAX - fixed -
+                                               BUCLE_RT_ALLOC_GRAIN)
+    bucle_rt_extent_error(site, capacity);
+  const uint64_t block = bucle_rt_alloc_usable(fixed + (uint64_t)capacity);
+  const int64_t payload = (int64_t)(block - sizeof(BucleArcHeader));
+  BucleString* s = bucle_arc_alloc_sized_checked(type_id, payload, site);
+  s->len  = 0;
+  s->cap  = payload - (int64_t)sizeof(BucleString) - 1;
+  s->data = bucle_rt_string_inline_bytes(s);
+  s->data[0] = 0;
+  return s;
+}
+
+/* Make room for `capacity` content bytes, keeping the first `len` and the NUL,
+ * and return the (possibly new) bytes. The caller has already decided growth is
+ * needed and how much; the allocator's rounding is still taken as slack. */
+BUCLE_RT_INLINE char* bucle_rt_string_grow(BucleString* s, int64_t capacity,
+                                           const char* site) {
+  if (capacity < 0 || capacity > INT64_MAX - (int64_t)BUCLE_RT_ALLOC_GRAIN)
+    bucle_rt_extent_error(site, capacity);
+  const uint64_t bytes = bucle_rt_alloc_usable((uint64_t)capacity + 1);
+  char* data;
+  if (s->data == bucle_rt_string_inline_bytes(s)) {
+    data = (char*)bucle_rt_alloc_checked((int64_t)bytes, site);
+    bucle_rt_copy(data, s->data, (size_t)s->len + 1);
+  } else {
+    data = (char*)bucle_rt_realloc_checked(s->data, (int64_t)bytes, 1, site);
+  }
+  s->data = data;
+  s->cap  = (int64_t)bytes - 1;
+  return data;
+}
+
+BUCLE_RT_INLINE void bucle_rt_string_free_bytes(BucleString* s) {
+  if (s->data != bucle_rt_string_inline_bytes(s)) bucle_rt_free(s->data);
+}
 
 /* ── fixed-string storage ───────────────────────────────────────────────────
  *

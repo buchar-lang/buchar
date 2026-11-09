@@ -27,6 +27,7 @@
 #include "embedded_bucle_net_rt.hpp"
 #include "embedded_bucle_proc_rt.hpp"
 #include "embedded_bucle_console_rt.hpp"
+#include "embedded_bucle_pool_rt.hpp"
 
 #include <llvm/ADT/SmallVector.h>
 #include <llvm/ADT/StringRef.h>
@@ -765,6 +766,18 @@ void registerCoreRuntimeFragments() {
         fragments::kBucleConsoleRuntimeBitcode,
         fragments::kBucleConsoleRuntimeBitcode_size,
         {"bucle_read_char", "bucle_read_skip_line"}});
+
+    // BUCLE/ARC-UPGRADE-1 (DG-ARC-UPGRADE-1-B). The program allocator, BUCLE's
+    // for the reason bucle_oom_rt is: every language allocates through it and
+    // no language adapter owns it. Nothing declares these four until
+    // materializeBuiltinRuntime finds a C allocator name in the module and
+    // declares them for the third fragment pass, which is what links it.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_pool_rt",
+        fragments::kBuclePoolRuntimeBitcode,
+        fragments::kBuclePoolRuntimeBitcode_size,
+        {"bucle_pool_malloc", "bucle_pool_calloc", "bucle_pool_realloc",
+         "bucle_pool_free"}});
   });
 }
 

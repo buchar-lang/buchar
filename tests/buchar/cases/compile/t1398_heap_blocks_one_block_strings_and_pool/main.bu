@@ -1,0 +1,86 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1398_heap_blocks_one_block_strings_and_pool\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCLE/ARC-UPGRADE-1 (DG-ARC-UPGRADE-1-A, -B): a heap string is one block, and
+# a program's small blocks come from BUCLE's own size-class allocator.
+#
+# A string's bytes live in its own block until it grows past the capacity that
+# block was rounded up to; then they move to a buffer of their own, and every
+# copy made before keeps its text. Strings of every size class and beyond the
+# largest, a list whose storage grows across that boundary, and tables freed
+# whole and built again all leave the heap balanced.
+
+# Appends grow in place while the block's slack lasts, then move out of it.
+def grow(start: string, steps: int) -> string:
+    var text: string = start;
+    for i in range(steps):
+        text += str(i % 10);
+    ::
+    return text;
+::
+
+# A table and a list of its keys, built, read back and freed on return.
+def table(count: int, width: int) -> int:
+    var m: assoc[string, int];
+    var names: list[string] = [];
+    for i in range(count):
+        let key: string = str(i * width) + "-" + str(i);
+        m.put(key, i);
+        names.append(key);
+    ::
+    var total: int = 0;
+    for name in names:
+        total += m[name];
+    ::
+    return total + m.len;
+::
+
+# One string of each length below `limit` that is a multiple of `step`.
+def sizes(limit: int, step: int) -> int:
+    var pieces: list[string] = [];
+    for n in range(limit):
+        if n % step == 0:
+            pieces.append(grow("", n));
+        ::
+    ::
+    var bytes: int = 0;
+    for piece in pieces:
+        bytes += piece.len;
+    ::
+    return bytes;
+::
+
+let short: string = grow("a", 5);
+let long: string = grow("b", 400);
+print(short, short.len);
+print(long.len, string[0..9](long), string[long.len - 5..](long));
+
+var moving: string = "abc";
+let before: string = moving;
+var kept: list[string] = [];
+kept.append(moving);
+for i in range(40):
+    insert("xy", ref moving, 2);
+::
+print(before, kept[0], moving.len, string[0..5](moving));
+delete(ref moving, 2, 70);
+print(moving.len, moving);
+
+for pass_no in range(3):
+    print(table(3000, pass_no + 1), table(500, 7), sizes(300, 7));
+::
+
+var numbers: list[int] = [];
+for i in range(1000):
+    numbers.append(i * 3);
+::
+var sum: int = 0;
+for x in numbers:
+    sum += x;
+::
+print(numbers.len, sum);

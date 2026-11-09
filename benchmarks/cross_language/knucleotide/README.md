@@ -99,10 +99,24 @@ bytes it slices, and only `insert` copies it into a string. `[key]` after
 alias the table's storage; and the probes call the key witness directly. On the
 record machine that took this lane from 2.1x C++ to 0.66x at 1 000 000 bases,
 and from 2.7x to 1.6x at 100 000, where most long k-mers are new keys.
-The recorded results above predate it. What remains at 100 000 is the cost
-of a new key: a string of two heap blocks, each from the CRT heap. The
-sequence repeats every 139 968 bases, which is why the longer input is mostly
-lookups and the shorter mostly insertions.
+
+`BUCLE/ARC-UPGRADE-1` removed the other two, for every program rather than for
+this one: a string is one heap block, its bytes inside its own ARC object, and
+every small block comes from BUCLE's own size-class allocator rather than from
+the CRT heap. That took the lane to 0.52x C++ at 1 000 000 and 0.90x at
+100 000, and its per-k sums to 138 and 32 ms, against 115 and 29 ms for all six
+edits measured beside them. The allocator is 2% of the profile now. What still
+separates the lane from those edits is the lookup itself: the k = 1 to 6
+tables, which allocate nothing at all, run 30 to 45% slower than the
+hand-edited lookup did.
+
+The sequence repeats every 139 968 bases, which is why the longer input is
+mostly lookups and the shorter mostly insertions - and why the allocator hands
+out 64 KiB pages and lays a page out afresh once its last block is freed. Its
+first version kept one free list per size class, which gave k = 18's keys the
+blocks of k = 12's dead table in that table's hash order; k = 18's lookups walk
+its keys in insertion order, so every one of them missed the cache, and that k
+took 95 ms instead of 49.
 
 ## Layout
 

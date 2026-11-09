@@ -756,6 +756,9 @@ static int finalize_program_runtime(
   if (opt.fault_alloc >= 0)
     ::bucle::runtime::installAllocationFaultInjection(*module, opt.fault_alloc);
 
+  // BUCLE/ARC-UPGRADE-1: last, so both regimes above still saw the C names.
+  ::bucle::runtime::bindProgramAllocator(*module);
+
   // A program that calls no runtime function at all needs no runtime object.
   if (!::bucle::runtime::runtimeModuleHasDefinitions(*module)) return 0;
 
@@ -1074,6 +1077,11 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   // so the injected NULL reaches the heaptrc wrapper's own non-null test.
   if (opt.fault_alloc >= 0)
     ::bucle::runtime::installAllocationFaultInjection(*llmod, opt.fault_alloc);
+
+  // BUCLE/ARC-UPGRADE-1: every module of a program, and a standalone emission,
+  // is bound to the program allocator - last, so both regimes above still saw
+  // the C names. A program module only declares what its runtime module defines.
+  ::bucle::runtime::bindProgramAllocator(*llmod);
 
   if (outModule) {
     if (opt.verify_llvm && llvm::verifyModule(*llmod, &llvm::errs())) {
