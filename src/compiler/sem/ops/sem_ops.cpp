@@ -1289,6 +1289,17 @@ void impl_sem_resolve_deref_type(SemOpState& s,
   const Type* pointeeType = errorType;
   if (pointerType && pointerType->kind == TypeKind::Pointer)
     pointeeType = helpers::getPointeeType(pointerType);
+  // PASCALLI/SEM-FIX-8: only a pointer can be dereferenced. Anything else is
+  // reported here, at the '^', and typed `error` so no later check repeats it,
+  // rather than reaching lowering with no writer or store for the result. An
+  // operand already `error`, or with no type, was reported where it failed. A
+  // function stands for its call's result, which the language's call rules
+  // type and check, so `Cell^` of a function missing its arguments is
+  // reported once, there.
+  else if (pointerType && pointerType->kind != TypeKind::Error &&
+           pointerType->kind != TypeKind::Function)
+    helpers::addDiagnostic(s.sem, s.currentNode,
+        "a value of type '" + pointerType->name + "' cannot be dereferenced");
   if (!pointeeType) pointeeType = errorType;
 
   s.sem.resolvedType[s.currentNode] = pointeeType;
@@ -1626,6 +1637,9 @@ void impl_sem_validate_call_arguments(SemOpState& s,
     if (pm == ParamMode::Reference || pm == ParamMode::Out) {
       auto catIt = s.sem.valueCategory.find(argNode);
       const Type* argTy = resolved_type_for_node(s.sem, argNode);
+      // PASCALLI/SEM-FIX-8: an argument already `error` was reported where it
+      // failed, as `Bump(n^)` of an integer `n` is at its '^'.
+      if (argTy && argTy->kind == TypeKind::Error) continue;
       const bool isLValue = ((catIt != s.sem.valueCategory.end() &&
                               catIt->second == ValueCategory::LValue) &&
                              !(calledValue && !takesRoutine)) ||
