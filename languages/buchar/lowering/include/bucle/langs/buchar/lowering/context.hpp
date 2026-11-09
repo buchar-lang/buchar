@@ -122,6 +122,14 @@ struct Context : public ::bucle::lower::LoweringContext {
     // and materialise a real string first. A symbol names one declaration, so
     // the set needs no per-function save and restore.
     std::unordered_set<const ::bucle::sem::Symbol*> keyViews;
+
+    // BUCHAR/5-42 (DG-5-42-A): child-to-parent edges of the subtree a scope
+    // owner roots, built on the first `m[k]` whose key that scope declares and
+    // kept for the rest of the lowering - the AST does not change under it.
+    // `m[k]` walks them up to the `if m.contains(k):` it may pair with.
+    std::unordered_map<const ::bucle::ast::BaseASTNode*,
+        std::unordered_map<const ::bucle::ast::BaseASTNode*,
+                           const ::bucle::ast::BaseASTNode*>> scopeParents;
 };
 
 // Map a BUCHAR type name to its BIR type.

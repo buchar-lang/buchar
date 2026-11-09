@@ -1,0 +1,155 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1399_assoc_subscript_paired_with_contains\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-42 (DG-5-42-A): `m[k]` inside `if m.contains(k):` reuses the slot
+# `contains` found without comparing the key again, when `k` is an immutable
+# binding and the branch cannot rebind `m`.
+#
+# Another `contains`, a removal, a rehash and a loop inside the branch must
+# still reach the right slot, for `string` and `int` keys alike. A key that can
+# change, a table the branch rebinds, a condition that is more than the call,
+# and a table reached through a field keep the ordinary lookup, with the same
+# results.
+
+type Holder = record:
+    m: assoc[string, int];
+::
+
+# The knucleotide loop: every key is a view over the parameter, paired with
+# the `contains` that guards it.
+def kmers(seq: string, k: int) -> assoc[string, int]:
+    var counts: assoc[string, int];
+    for i in range(seq.len - k + 1):
+        let key: string = string[i..i + k - 1](seq);
+        if counts.contains(key):
+            counts[key] += 1;
+        else:
+            counts.insert(key, 1);
+        ::
+    ::
+    return counts;
+::
+
+# A parameter key, read, assigned and compound-assigned after `contains`.
+def bump(word: string) -> int:
+    var m: assoc[string, int];
+    m.insert(word, 4);
+    if m.contains(word):
+        print(m[word]);
+        m[word] = 9;
+    ::
+    if m.contains(word):
+        m[word] += 1;
+    ::
+    return m[word];
+::
+
+# Between `contains` and the subscript: a `contains` of another key, a removal
+# of another key, a removal and re-insertion of the key itself, a rehash, and a
+# loop that subscripts more than once.
+def between() -> void:
+    var m: assoc[string, int];
+    m.insert("a", 1);
+    m.insert("b", 2);
+    m.insert("c", 3);
+    let a: string = "a";
+    let b: string = "b";
+    let c: string = "c";
+    if m.contains(a):
+        if m.contains(b):
+            m[b] += 10;
+        ::
+        m[a] += 100;
+    ::
+    if m.contains(a):
+        print(m.contains(b));
+        m[a] += 1000;
+    ::
+    print(m[a], m[b]);
+    if m.contains(a):
+        m.remove(c);
+        m[a] += 1;
+    ::
+    if m.contains(b):
+        m.remove(b);
+        m.insert(b, 20);
+        m[b] += 1;
+    ::
+    if m.contains(a):
+        for n in range(64):
+            m.insert(str(n), n);
+        ::
+        m[a] += 1;
+    ::
+    if m.contains(b):
+        for n in range(3):
+            m[b] += 1;
+        ::
+    ::
+    print(m[a], m[b], m.contains(c), m.len);
+::
+
+# The same for `int` keys, including a second binding of the same value.
+def int_keys() -> void:
+    var m: assoc[int, int];
+    for n in range(20):
+        m.insert(n, n * n);
+    ::
+    let i: int = 7;
+    let j: int = 7;
+    if m.contains(i):
+        m[i] += 1;
+    ::
+    if m.contains(i):
+        print(m.contains(3));
+        m[i] += 1;
+    ::
+    if m.contains(j):
+        m[i] += 1;
+    ::
+    print(m[i], m[j], m[3]);
+::
+
+# Shapes that keep the ordinary lookup: a key that changes, a table the branch
+# rebinds, a condition that is more than the call, and a table in a field.
+def unpaired() -> void:
+    var m: assoc[string, int];
+    m.insert("a", 1);
+    m.insert("b", 2);
+    var k: string = "a";
+    if m.contains(k):
+        k = "b";
+        m[k] += 10;
+    ::
+    print(m["a"], m["b"]);
+    var other: assoc[string, int];
+    other.insert("a", 50);
+    let a: string = "a";
+    if m.contains(a):
+        m = other;
+        m[a] += 1;
+    ::
+    print(m[a], m.len);
+    let flag: bool = true;
+    if m.contains(a) and flag:
+        m[a] += 1;
+    ::
+    print(m[a]);
+    var h: Holder = Holder(m);
+    if h.m.contains(a):
+        h.m[a] += 1;
+    ::
+    print(h.m[a]);
+::
+
+let counts: assoc[string, int] = kmers("GGTATTTTAATTTATAGT" + "GGT", 3);
+print(counts.len, counts["GGT"], counts["TTT"], counts["TAG"]);
+print(bump("w" + "ord"));
+between();
+int_keys();
+unpaired();

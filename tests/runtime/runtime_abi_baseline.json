@@ -228,6 +228,11 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_assoc_value_addr_paired",
+   "sig": "ptr(ptr, ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_bud_reshape_dynarray",
    "sig": "i64(ptr, ptr, i64, i64, i64, i64, ptr, ptr, ptr)"
   },

@@ -166,6 +166,12 @@ struct BucharAssoc {
    * of a second hash and probe - and every operation that moves or vacates a
    * slot clears it. It is a hint, never a proof: the comparison decides. */
   int64_t  memo;
+  /* BUCHAR/5-42 (DG-5-42-A): the key word that `contains` probed with, for an
+   * 8-byte key - a string's payload pointer, an integer's value. Only
+   * `value_addr_paired` reads it, and only lowering's proof that its key is
+   * that same immutable binding, alive since the `contains`, makes a match
+   * stand in for the comparison. */
+  uint64_t memoKey;
 };
 
 #define BUCHAR_SET_EMPTY      0
@@ -1790,6 +1796,7 @@ int64_t buchar_assoc_contains(BucharAssoc* self, void* key,
   const int64_t hash = witness(BUCHAR_SET_KEY_OP_HASH, key, 0);
   const int64_t found = assoc_find_with(self, key, hash, witness);
   self->memo = found;
+  if (self->keySize == 8) bucle_rt_copy(&self->memoKey, key, 8);
   return found >= 0;
 }
 
@@ -1823,6 +1830,41 @@ void* buchar_assoc_value_addr(BucharAssoc* self, void* key,
   const int64_t found = assoc_find_with(self, key, hash, witness);
   if (found < 0) assoc_missing_error();
   return assoc_value(self, found);
+}
+
+/* BUCHAR/5-42 (DG-5-42-A): `m[k]` inside `if m.contains(k):`, where lowering
+ * has proved `k` one immutable binding, alive and unchanged since that
+ * `contains`, and `m` not rebound in between. Any key word equal to `k`'s in
+ * that interval is then `k` itself - a payload no other string can occupy
+ * while `k` holds it, or the same integer - so the memo's slot is taken on
+ * the word alone, without comparing the key's bytes. A `contains` on another
+ * key in between leaves another word, and a rehash, `remove` or `clear` leaves
+ * no memo; either way this is the ordinary lookup, comparison and all.
+ *
+ * That lookup is out of line and cold, as `list_grow` is (DG-6-13-A): inlined
+ * here, it made the word test too large to inline into the loop that pairs. */
+static void* value_addr_unpaired(BucharAssoc* self, void* key,
+                                 void* key_witness)
+    __attribute__((noinline, cold));
+
+static void* value_addr_unpaired(BucharAssoc* self, void* key,
+                                 void* key_witness) {
+  return buchar_assoc_value_addr(self, key, key_witness);
+}
+
+void* buchar_assoc_value_addr_paired(BucharAssoc* self, void* key,
+                                     void* key_witness) {
+  const int64_t memo = self->memo;
+  if (memo >= 0 && memo < self->cap && self->keySize == 8
+      && self->states[memo] == BUCHAR_ASSOC_OCCUPIED) {
+    uint64_t word;
+    bucle_rt_copy(&word, key, 8);
+    if (word == self->memoKey) {
+      self->memo = -1;
+      return assoc_value(self, memo);
+    }
+  }
+  return value_addr_unpaired(self, key, key_witness);
 }
 
 void buchar_assoc_clear(BucharAssoc* self) {

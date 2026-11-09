@@ -132,11 +132,29 @@ int64_t buchar_string_length(BucharString* s) {
   return payload_of(s)->len;
 }
 
+/* BUCHAR/5-42 (DG-5-42-A): equal bytes, a word at a time and inline. The
+ * strings an assoc probe compares are short - a k-mer, a name - and the C
+ * runtime's `memcmp` call cost more than the bytes it compared: knucleotide's
+ * tables of one- to six-letter keys spent a tenth of their time in it. */
+static int bytes_equal(const char* a, const char* b, int64_t length) {
+  int64_t i = 0;
+  for (; i + 8 <= length; i += 8) {
+    uint64_t x;
+    uint64_t y;
+    bucle_rt_copy(&x, a + i, 8);
+    bucle_rt_copy(&y, b + i, 8);
+    if (x != y) return 0;
+  }
+  for (; i < length; ++i)
+    if (a[i] != b[i]) return 0;
+  return 1;
+}
+
 int64_t buchar_string_eq(BucharString* a, BucharString* b) {
   const BucleString* x = payload_of(a);
   const BucleString* y = payload_of(b);
   if (x->len != y->len) return 0;
-  return bucle_rt_equal(x->data, y->data, (size_t)x->len) ? 1 : 0;
+  return bytes_equal(x->data, y->data, x->len) ? 1 : 0;
 }
 
 /* FNV-1a over 64 bits. Here rather than in buchar_rt.c beside the other

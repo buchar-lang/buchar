@@ -14617,6 +14617,136 @@ static ValueId buchar_materialize_key_view(Context& C,
   return tmp;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/5-42 (DG-5-42-A) - `m[k]` paired with the `contains` that guards it
+//
+// After `m.contains(k)` the table remembers the slot it found (DG-5-41-B), and
+// `m[k]` takes that slot after one comparison of `k` with the key stored there.
+// That comparison is all the second lookup still costs, and when `k` is one
+// immutable binding alive since the `contains` it can only succeed: the subscript
+// then calls `buchar_assoc_value_addr_paired`, which takes the slot when the key
+// word `contains` recorded is `k`'s. The proof is lexical and refuses rather
+// than guesses:
+//
+//   - the subscript lies in the then-branch of `if m.contains(k):`, the whole
+//     condition, with no function definition in between;
+//   - `k` is an identifier naming an immutable `let` or a parameter no write
+//     reaches, so its bytes and its payload stay as they were;
+//   - `m` is an identifier naming a local or a by-value parameter, and inside the
+//     branch every use of it is the table of a subscript or of a member access,
+//     so nothing in the branch can rebind it to another table, whose memo could
+//     name a key from before `k` existed.
+//
+// Everything else the branch may do to the table - another `contains`, a
+// rehash, a `remove` - the runtime sees: the word no longer matches or the memo
+// is gone, and the lookup is the ordinary one.
+// ─────────────────────────────────────────────────────────────────────────────
+
+static const ::bucle::sem::Symbol* resolved_symbol_of(
+    Context& C, const ::bucle::ast::BaseASTNode* n) {
+  if (!C.S || !n || !node_type_is(*n, "IdentifierASTNode")) return nullptr;
+  auto it = C.S->resolvedSymbol.find(n);
+  return it == C.S->resolvedSymbol.end() ? nullptr : it->second;
+}
+
+static const std::unordered_map<const ::bucle::ast::BaseASTNode*,
+                                const ::bucle::ast::BaseASTNode*>&
+scope_parent_edges(Context& C, const ::bucle::ast::BaseASTNode& owner) {
+  auto found = C.scopeParents.find(&owner);
+  if (found != C.scopeParents.end()) return found->second;
+  struct Edges : ::bucle::ast::BaseASTNode::IVisitor {
+    std::unordered_map<const ::bucle::ast::BaseASTNode*,
+                       const ::bucle::ast::BaseASTNode*> parent;
+    void edge(const ::bucle::ast::BaseASTNode& n, std::string_view,
+              const ::bucle::ast::BaseASTNode& child, int) override {
+      parent[&child] = &n;
+    }
+  } edges;
+  owner.traverse(edges);
+  return C.scopeParents.emplace(&owner, std::move(edges.parent)).first->second;
+}
+
+// Whether `cond` is exactly `m.contains(k)` for these two symbols.
+static bool is_contains_of(Context& C, const ::bucle::ast::BaseASTNode* cond,
+                           const ::bucle::sem::Symbol* table,
+                           const ::bucle::sem::Symbol* key) {
+  if (!cond || !node_type_is(*cond, "MemberExprASTNode")) return false;
+  std::string member;
+  cond->getField("member_name", member);
+  if (member != "contains") return false;
+  if (resolved_symbol_of(C, child_field(*cond, "OBJECT")) != table) return false;
+  const auto* arg = child_field(*cond, "ARGS");
+  if (!arg || !node_type_is(*arg, "ArgItemASTNode")
+      || child_field(*arg, "NAME") || child_field(*arg, "NEXT"))
+    return false;
+  return resolved_symbol_of(C, child_field(*arg, "VALUE")) == key;
+}
+
+// Whether every use of `table` inside `body` is the table of a subscript or of a
+// member access - the positions that read or update it in place.
+static bool table_only_accessed_in(
+    Context& C, const ::bucle::ast::BaseASTNode& body,
+    const ::bucle::sem::Symbol* table,
+    const std::unordered_map<const ::bucle::ast::BaseASTNode*,
+                             const ::bucle::ast::BaseASTNode*>& parent) {
+  struct Uses : ::bucle::ast::BaseASTNode::IVisitor {
+    const ::bucle::sem::Context* S = nullptr;
+    const ::bucle::sem::Symbol* table = nullptr;
+    std::vector<const ::bucle::ast::BaseASTNode*> found;
+    ::bucle::ast::BaseASTNode::VisitCtl::Action pre(
+        const ::bucle::ast::BaseASTNode& n, int) override {
+      auto it = S->resolvedSymbol.find(&n);
+      if (it != S->resolvedSymbol.end() && it->second == table)
+        found.push_back(&n);
+      return ::bucle::ast::BaseASTNode::VisitCtl::Continue;
+    }
+  } uses;
+  uses.S = C.S;
+  uses.table = table;
+  body.traverse(uses);
+  for (const auto* use : uses.found) {
+    if (!node_type_is(*use, "IdentifierASTNode")) return false;
+    auto it = parent.find(use);
+    if (it == parent.end() || !it->second) return false;
+    const ::bucle::ast::BaseASTNode& holder = *it->second;
+    if (!node_type_is(holder, "SubscriptASTNode")
+        && !node_type_is(holder, "MemberExprASTNode"))
+      return false;
+    if (child_field(holder, "OBJECT") != use) return false;
+  }
+  return true;
+}
+
+static bool assoc_subscript_paired_with_contains(
+    Context& C, const ::bucle::ast::BaseASTNode& subscript,
+    const ::bucle::ast::BaseASTNode* objNode,
+    const ::bucle::ast::BaseASTNode* keyNode) {
+  const ::bucle::sem::Symbol* table = resolved_symbol_of(C, objNode);
+  const ::bucle::sem::Symbol* key = resolved_symbol_of(C, keyNode);
+  if (!table || !key || table == key) return false;
+  auto byValue = [](const ::bucle::sem::Symbol* s) {
+    return (s->kind == ::bucle::sem::SymbolKind::Variable
+            || s->kind == ::bucle::sem::SymbolKind::Parameter)
+        && s->paramMode != ::bucle::sem::ParamMode::Reference
+        && s->paramMode != ::bucle::sem::ParamMode::Out;
+  };
+  if (key->isMutable || !byValue(key)) return false;
+  if (!byValue(table) || C.symToGlobal.count(table)) return false;
+  if (!key->scope || !key->scope->owner) return false;
+
+  const auto& parent = scope_parent_edges(C, *key->scope->owner);
+  const ::bucle::ast::BaseASTNode* from = &subscript;
+  for (auto it = parent.find(from); it != parent.end() && it->second;
+       from = it->second, it = parent.find(from)) {
+    const ::bucle::ast::BaseASTNode& n = *it->second;
+    if (node_type_is(n, "DefFunctionDeclASTNode")) return false;
+    if (node_type_is(n, "IfASTNode") && child_field(n, "THEN_BODY") == from
+        && is_contains_of(C, child_field(n, "COND"), table, key))
+      return table_only_accessed_in(C, *from, table, parent);
+  }
+  return false;
+}
+
 // impl_buchar_lower_string_slice — `string[a..b](s)` (BUCHAR/1-37).
 // Omitted bounds default to 0 and `len - 1`, as a view's do; the kernel checks
 // both against the length and returns a fresh +1 string, which no symbol names
@@ -14922,8 +15052,12 @@ static void buchar_lower_subscript_impl(
     if (indexItems.size() != 1) return;
     ValueId key = emit_set_elem_to_ptr(C, objSemTy->params[0], indexItems[0]);
     if (key == kNoValue) return;
+    const char* addrFn =
+        assoc_subscript_paired_with_contains(C, node, objNode, indexItems[0])
+            ? "buchar_assoc_value_addr_paired"
+            : "buchar_assoc_value_addr";
     ValueId valueAddr = dynarray_rt_call(
-        C, "buchar_assoc_value_addr", ptrTy, {ptrTy, ptrTy, ptrTy},
+        C, addrFn, ptrTy, {ptrTy, ptrTy, ptrTy},
         {assoc, key, assoc_key_witness(C, objSemTy->params[0])});
     C.addr[&node] = valueAddr;
     if (is_inline_aggregate_elem(valueTy))
