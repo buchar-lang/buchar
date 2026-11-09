@@ -110,6 +110,41 @@ static const Symbol* chain_call_callee(const Context& sem,
   return nullptr;
 }
 
+// PASCALLI/LOWER-FIX-6: whether a selector chain names a variable's storage -
+// an element or a field reached from a mutable variable, or what a pointer
+// points at. A link bound as a call, a character of a string, which has no
+// storage of its own, and a root that is no mutable variable are refused, as a
+// bare name of each is. Each link's base is under `elementBaseField` or
+// `fieldBaseField`, whichever the link has; a link with `dereferenceField` is a
+// dereference.
+static bool selector_names_variable(const Context& sem,
+                                    const ::bucle::ast::BaseASTNode* node,
+                                    const std::string& elementBaseField,
+                                    const std::string& fieldBaseField,
+                                    const std::string& dereferenceField) {
+  bool selected = false;
+  while (node) {
+    auto callIt = sem.resolvedCall.find(node);
+    if (callIt != sem.resolvedCall.end() && callIt->second.calleeSymbol) return false;
+    if (sem.resolvedSymbol.count(node)) {
+      auto catIt = sem.valueCategory.find(node);
+      return selected && catIt != sem.valueCategory.end() &&
+             catIt->second == ValueCategory::LValue;
+    }
+    if (!dereferenceField.empty() && child_field_node(*node, dereferenceField))
+      return true;
+    const auto* base = elementBaseField.empty()
+                           ? nullptr : child_field_node(*node, elementBaseField);
+    if (!base && !fieldBaseField.empty())
+      base = child_field_node(*node, fieldBaseField);
+    if (!base || helpers::isStringLike(resolved_type_for_node(sem, base)))
+      return false;
+    selected = true;
+    node = base;
+  }
+  return false;
+}
+
 // PASCALLI/LOWER-FIX-3: what a named symbol is, for a diagnostic. An
 // enumeration value is a constant whose ordinal names it in its own type, which
 // a constant of that type initialized from another value does not.
@@ -1518,7 +1553,10 @@ void impl_sem_validate_call_arguments(SemOpState& s,
                                        const std::string& argumentsField,
                                        const std::string& argumentItemField,
                                        bool allowNumericWidening,
-                                       bool diagnoseArity) {
+                                       bool diagnoseArity,
+                                       const std::string& elementBaseField,
+                                       const std::string& fieldBaseField,
+                                       const std::string& dereferenceField) {
   if (!s.currentNode) return;
   // Skip builtin calls — they have no paramModes
   if (s.sem.resolvedCall.count(s.currentNode)) return;
@@ -1581,11 +1619,19 @@ void impl_sem_validate_call_arguments(SemOpState& s,
       s.sem.resolvedType[argNode] = argSym->declaredType;
 
     // --- LValue check for var/out ---
+    // PASCALLI/LOWER-FIX-6: an element or a field of a variable, and what a
+    // pointer points at, are variables too. Their reads are RValues, so `IncI(a[1])`,
+    // `IncI(r.n)` and `IncI(p^)` were refused; lowering already passes the
+    // address each access records.
     if (pm == ParamMode::Reference || pm == ParamMode::Out) {
       auto catIt = s.sem.valueCategory.find(argNode);
-      const bool isLValue = (catIt != s.sem.valueCategory.end() &&
-                             catIt->second == ValueCategory::LValue) &&
-                            !(calledValue && !takesRoutine);
+      const Type* argTy = resolved_type_for_node(s.sem, argNode);
+      const bool isLValue = ((catIt != s.sem.valueCategory.end() &&
+                              catIt->second == ValueCategory::LValue) &&
+                             !(calledValue && !takesRoutine)) ||
+                            (!argSym && argTy && argTy->kind != TypeKind::Error &&
+                             selector_names_variable(s.sem, argNode, elementBaseField,
+                                                     fieldBaseField, dereferenceField));
       if (!isLValue) {
         const char* modeStr = (pm == ParamMode::Reference) ? "var" : "out";
         helpers::addDiagnostic(s.sem, argNode,

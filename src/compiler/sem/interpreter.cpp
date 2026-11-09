@@ -371,7 +371,10 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
         args.value("argumentsField",    ""),
         args.value("argumentItemField", "ITEM"),
         args.value("allowNumericWidening", false),
-        args.value("diagnoseArity", false));
+        args.value("diagnoseArity", false),
+        args.value("elementBaseField", ""),
+        args.value("fieldBaseField", ""),
+        args.value("dereferenceField", ""));
     return true;
   }
 

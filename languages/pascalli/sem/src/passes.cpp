@@ -529,14 +529,14 @@ static bool pascalli_validate_contracts_process(
       ::bucle::sem::ops::impl_sem_set_type_from_callee_return_type(_s, "CALLEE");
       ::bucle::sem::ops::impl_sem_set_type_from_builtin_call_table(_s, "builtinReturnTypes", "ARGUMENTS");
       hook_pascalli_char_literal_arguments(_s);
-      ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM", false, true);
+      ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM", false, true, "ARRAY_VAR", "RECORD_VAR", "POINTER");
       hook_validate_fixed_string_call(_s);
       hook_pascalli_proc_call_validate(_s);
   }
   // rule: validate_procedure_call
   if (nmatch(node, "ProcedureCallStatementASTNode")) {
       hook_pascalli_char_literal_arguments(_s);
-      ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM", false, true);
+      ::bucle::sem::ops::impl_sem_validate_call_arguments(_s, "CALLEE", "ARGUMENTS", "ITEM", false, true, "ARRAY_VAR", "RECORD_VAR", "POINTER");
       ::bucle::sem::ops::impl_sem_validate_callee_is_procedure(_s, "CALLEE");
       hook_validate_fixed_string_call(_s);
   }
