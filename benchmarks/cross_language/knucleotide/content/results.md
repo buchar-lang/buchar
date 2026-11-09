@@ -4,7 +4,7 @@
 
 | length | BUCHAR | C++ | Python | Counter (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 000 | 82.4 ms (2.6x) | 32.2 ms | 57.1 ms (1.8x) | 55.0 ms |
-| 1 000 000 | 555 ms (2.4x) | 233 ms | 522 ms (2.2x) | 507 ms |
+| 100 000 | 34.4 ms (1.0x) | 33.9 ms | 64.8 ms (1.9x) | 60.8 ms |
+| 1 000 000 | 146 ms (0.53x) | 279 ms | 563 ms (2.0x) | 548 ms |
 
 Smallest of 10 trials. The ratio in brackets is to C++. Counter is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.

@@ -1,8 +1,5 @@
-allocations 7
+allocations 4
 N=1 trapped runtime error: out of memory in 'string'
 N=2 trapped runtime error: out of memory in 'string'
-N=3 trapped runtime error: out of memory in 'string'
+N=3 trapped runtime error: out of memory in 'string.concat'
 N=4 trapped runtime error: out of memory in 'string'
-N=5 trapped runtime error: out of memory in 'string.concat'
-N=6 trapped runtime error: out of memory in 'string'
-N=7 trapped runtime error: out of memory in 'string'

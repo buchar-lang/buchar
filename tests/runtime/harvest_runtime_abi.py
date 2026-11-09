@@ -124,6 +124,11 @@ _ATTRS = {
     # carried `ptr dead_on_unwind writable sret(...)` where the description can
     # only say `ptr`, so a `status` return could never be described at all.
     "dead_on_unwind", "writable",
+    # BUCLE/ARC-UPGRADE-1: the program allocator's `free` and `realloc` name the
+    # block they release `allocptr`, so the optimizer still knows them for what
+    # malloc's family is once their calls no longer read `free` and `realloc`.
+    # An optimization fact like `noalias`, not a part of the calling convention.
+    "allocptr",
 }
 # `sret(T)` is dropped rather than normalised: T is the result struct, and the
 # same kernel harvests as `sret(%struct.bucle_rt_status)` from a module that

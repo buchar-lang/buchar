@@ -55,14 +55,16 @@ The report is integers, so every lane's must equal the reference's exactly.
 Python is unusually close to the compiled lanes here because its `dict` and its
 string slicing are C, and the loop around them is all the interpreter runs.
 
-BUCHAR's strings are reference-counted objects on the heap. A k-mer bound by
-`let` and used only as a table key is not one: it borrows the bytes of the
-sequence it was cut from, and only `insert` copies it into a string of its own,
-so a k-mer already counted costs no allocation. The results above were recorded
-before BUCHAR worked this way, when every k-mer it cut was an allocation and a
-free. C++'s standard library keeps a string of up to 22 bytes inside the
-`std::string` itself, so cutting an 18-mer allocates nothing and only a newly
-inserted key costs a node.
+BUCHAR's strings are reference-counted objects on the heap, one block each,
+served by the program's own small-object allocator rather than by the C
+runtime's heap. A k-mer bound by `let` and used only as a table key is not one:
+it borrows the bytes of the sequence it was cut from, and only `insert` copies
+it into a string of its own, so a k-mer already counted costs no allocation and
+a new one costs one. Before BUCHAR worked this way, every k-mer it cut was two
+allocations and two frees from the C runtime's heap, and the lane ran about
+2.5 times as long as C++'s. C++'s standard library keeps a string of up to 22
+bytes inside the `std::string` itself, so cutting an 18-mer allocates nothing
+and only a newly inserted key costs a node.
 
 ## The BUCHAR lane
 

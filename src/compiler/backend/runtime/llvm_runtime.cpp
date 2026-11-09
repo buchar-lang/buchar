@@ -357,8 +357,18 @@ static void defineBucleArcAllocBodyIfNeeded(llvm::Module& M) {
 // calloc, and a large block can come from pages nothing has to touch. A negative
 // size, or one the 16-byte header would overflow, answers null like an invalid
 // id - the arc_alloc contract - so the checked caller reports it.
-static void defineBucleArcAllocZeroedBodyIfNeeded(llvm::Module& M) {
-  llvm::Function* W = M.getFunction("bucle_arc_alloc_zeroed");
+//
+// bucle_arc_alloc_sized(i32 type_id, i64 payload_size) -> ptr
+//
+// BUCLE/ARC-UPGRADE-1 (DG-ARC-UPGRADE-1-A): the same object again, uninitialized
+// past the header. A heap string is one block - its payload and then its bytes -
+// and the bytes are copied in by the constructor at once, so zero-filling them
+// first would write every byte twice. `malloc` by name for the reason above.
+// The flags word is stored explicitly, because nothing else clears it: HEAPTRC's
+// over-release stamp lives in bit 31 and a fresh block must read live.
+static void defineBucleArcAllocSizedBody(llvm::Module& M, const char* name,
+                                         bool zeroed) {
+  llvm::Function* W = M.getFunction(name);
   if (!W || !W->empty()) return;
   auto& C = M.getContext();
   auto* i32Ty   = llvm::Type::getInt32Ty(C);
@@ -368,7 +378,6 @@ static void defineBucleArcAllocZeroedBodyIfNeeded(llvm::Module& M) {
   auto* regG    = getOrCreateArcRegistry(M, C);
   auto* countG  = getOrCreateArcCount(M, C);
   auto* arrTy   = llvm::ArrayType::get(ptrTy, kArcRegistryCapacity);
-  auto* callocF = getOrCreateStrFn(M, C, "calloc", ptrTy, {i64Ty, i64Ty});
   auto* zero32  = llvm::ConstantInt::get(i32Ty, 0);
   auto* nullPtr = llvm::ConstantPointerNull::get(ptrTy);
   auto* entryBB  = llvm::BasicBlock::Create(C, "entry", W);
@@ -395,13 +404,19 @@ static void defineBucleArcAllocZeroedBodyIfNeeded(llvm::Module& M) {
 
   B.SetInsertPoint(allocBB);
   auto* total = B.CreateAdd(llvm::ConstantInt::get(i64Ty, 16), pSize, "total");
-  auto* hdr   = B.CreateCall(callocF, {llvm::ConstantInt::get(i64Ty, 1), total},
-                             "hdr");
+  llvm::Value* hdr = nullptr;
+  if (zeroed) {
+    auto* callocF = getOrCreateStrFn(M, C, "calloc", ptrTy, {i64Ty, i64Ty});
+    hdr = B.CreateCall(callocF, {llvm::ConstantInt::get(i64Ty, 1), total}, "hdr");
+  } else {
+    hdr = B.CreateCall(getOrCreateMalloc(M, C), {total}, "hdr");
+  }
   B.CreateCondBr(B.CreateICmpEQ(hdr, nullPtr), failBB, initBB);
 
   B.SetInsertPoint(initBB);
   B.CreateStore(llvm::ConstantInt::get(i64Ty, 1), B.CreateStructGEP(hdrTy, hdr, 0));
   B.CreateStore(type_id,                           B.CreateStructGEP(hdrTy, hdr, 1));
+  if (!zeroed) B.CreateStore(zero32, B.CreateStructGEP(hdrTy, hdr, 2));
   auto* payload = B.CreateGEP(llvm::Type::getInt8Ty(C), hdr,
                               {llvm::ConstantInt::get(i64Ty, 16)}, "payload");
   B.CreateRet(payload);
@@ -1215,7 +1230,148 @@ static llvm::Function* defineFaultAllocReport(llvm::Module& M,
   return W;
 }
 
+// ---- The program allocator (BUCLE/ARC-UPGRADE-1, DG-ARC-UPGRADE-1-B) --------
+//
+// A program's blocks come from bucle_pool_rt.c, a size-class allocator in its
+// runtime module, rather than from the C runtime heap, whose two calls were 55%
+// of knucleotide's samples. Nothing that allocates was rewritten to say so. The
+// runtime, the ARC definers and core lowering keep spelling the four C names,
+// for the reason bucle_rt_platform.h gives: the two diagnostic regimes are
+// module passes keyed on those names. bindProgramAllocator then renames what is
+// left of them, after both regimes have run, so their wrappers are bound too
+// and the chain reads heaptrc -> faultalloc -> pool -> CRT. Each regime still
+// sees every logical allocation, and what it sees is served by the allocator a
+// program ships with rather than by one that stood aside for the diagnosis.
+//
+// The four pool functions are the only bodies left calling the C names after
+// the bind - for chunks and for blocks above the largest class - so all three
+// passes skip them. A block cannot cross from one allocator to the other: every
+// module of the program is bound, and no runtime frees memory the C runtime
+// allocated for it.
+struct ProgramAllocatorEntry {
+  const char* crt;
+  const char* pool;
+};
+
+constexpr ProgramAllocatorEntry kProgramAllocator[] = {
+    {"malloc",  "bucle_pool_malloc"},
+    {"calloc",  "bucle_pool_calloc"},
+    {"realloc", "bucle_pool_realloc"},
+    {"free",    "bucle_pool_free"},
+};
+
+bool isProgramAllocatorFunction(const llvm::Function& F) {
+  if (!F.hasName()) return false;
+  const llvm::StringRef name = F.getName();
+  for (const ProgramAllocatorEntry& entry : kProgramAllocator)
+    if (name == entry.pool) return true;
+  return false;
+}
+
+// The pool function standing for `entry`, declared with the C function's own
+// type and with what LLVM knows of that function stated as attributes: the
+// optimizer recognises `malloc` by name, and a renamed call would otherwise lose
+// its `noalias` result and stop being an allocation the optimizer may delete.
+// The family keeps the two apart - a pool block is never `free`d by the CRT.
+llvm::Function* getOrDeclareProgramAllocator(llvm::Module& M,
+                                             const ProgramAllocatorEntry& entry) {
+  auto& C = M.getContext();
+  auto* i64Ty  = llvm::Type::getInt64Ty(C);
+  auto* ptrTy  = llvm::PointerType::get(C, 0);
+  auto* voidTy = llvm::Type::getVoidTy(C);
+
+  const llvm::StringRef crt = entry.crt;
+  llvm::FunctionType* FT = nullptr;
+  llvm::AllocFnKind kind = llvm::AllocFnKind::Unknown;
+  if (crt == "malloc") {
+    FT = llvm::FunctionType::get(ptrTy, {i64Ty}, false);
+    kind = llvm::AllocFnKind::Alloc | llvm::AllocFnKind::Uninitialized;
+  } else if (crt == "calloc") {
+    FT = llvm::FunctionType::get(ptrTy, {i64Ty, i64Ty}, false);
+    kind = llvm::AllocFnKind::Alloc | llvm::AllocFnKind::Zeroed;
+  } else if (crt == "realloc") {
+    FT = llvm::FunctionType::get(ptrTy, {ptrTy, i64Ty}, false);
+    kind = llvm::AllocFnKind::Realloc;
+  } else {
+    FT = llvm::FunctionType::get(voidTy, {ptrTy}, false);
+    kind = llvm::AllocFnKind::Free;
+  }
+
+  llvm::Function* F = M.getFunction(entry.pool);
+  if (!F)
+    F = llvm::Function::Create(FT, llvm::GlobalValue::ExternalLinkage,
+                               entry.pool, &M);
+
+  F->addFnAttr(llvm::Attribute::getWithAllocKind(C, kind));
+  F->addFnAttr("alloc-family", "bucle_pool");
+  if (crt == "malloc") {
+    F->addRetAttr(llvm::Attribute::NoAlias);
+    F->addFnAttr(llvm::Attribute::getWithAllocSizeArgs(C, 0, std::nullopt));
+  } else if (crt == "calloc") {
+    F->addRetAttr(llvm::Attribute::NoAlias);
+    F->addFnAttr(llvm::Attribute::getWithAllocSizeArgs(C, 0, 1u));
+  } else if (crt == "realloc") {
+    F->addRetAttr(llvm::Attribute::NoAlias);
+    F->addFnAttr(llvm::Attribute::getWithAllocSizeArgs(C, 1, std::nullopt));
+    F->addParamAttr(0, llvm::Attribute::AllocatedPointer);
+  } else {
+    F->addParamAttr(0, llvm::Attribute::AllocatedPointer);
+  }
+  return F;
+}
+
+// Declare the pool functions a module will be bound to, so that the fragment
+// link which follows brings the allocator in. Asked of the C names a module
+// holds after every materializer has run, which is the only complete answer:
+// the ARC definers add `malloc` and `free` after both earlier fragment links.
+bool declareProgramAllocator(llvm::Module& M) {
+  bool any = false;
+  for (const ProgramAllocatorEntry& entry : kProgramAllocator) {
+    if (!M.getFunction(entry.crt)) continue;
+    any = true;
+  }
+  if (!any) return false;
+  // All four, whichever C name was present: the pool's own bodies call each
+  // other, and a bound module may reach any of them through its wrappers.
+  for (const ProgramAllocatorEntry& entry : kProgramAllocator)
+    getOrDeclareProgramAllocator(M, entry);
+  return true;
+}
+
+// What LLVM states of the C function it stands for, minus what only a
+// declaration may say. A program or unit module declares the allocator, and
+// there its calls touch nothing the module can reach - which is what lets the
+// optimizer carry a value across an allocation, as it does across `malloc`.
+// The definition is never told so: its body writes the allocator's own
+// globals, and a body that touches memory its effects rule out is undefined.
+void markProgramAllocatorDeclaration(llvm::Function& F, llvm::StringRef crt) {
+  if (!F.isDeclaration()) return;
+  F.addFnAttr(llvm::Attribute::NoUnwind);
+  F.addFnAttr(llvm::Attribute::WillReturn);
+  F.addFnAttr(llvm::Attribute::MustProgress);
+  if (crt == "malloc" || crt == "calloc") {
+    F.addFnAttr(llvm::Attribute::NoFree);
+    F.setMemoryEffects(llvm::MemoryEffects::inaccessibleMemOnly());
+  } else {
+    F.setMemoryEffects(llvm::MemoryEffects::inaccessibleOrArgMemOnly());
+  }
+}
+
 } // namespace
+
+void bindProgramAllocator(llvm::Module& module) {
+  for (const ProgramAllocatorEntry& entry : kProgramAllocator) {
+    llvm::Function* raw = module.getFunction(entry.crt);
+    if (!raw) continue;
+    llvm::Function* pool = getOrDeclareProgramAllocator(module, entry);
+    markProgramAllocatorDeclaration(*pool, entry.crt);
+    raw->replaceUsesWithIf(pool, [](llvm::Use& use) {
+      auto* inst = llvm::dyn_cast<llvm::Instruction>(use.getUser());
+      return !(inst && isProgramAllocatorFunction(*inst->getFunction()));
+    });
+    if (raw->isDeclaration() && raw->use_empty()) raw->eraseFromParent();
+  }
+}
 
 void registerLanguageRuntime(const std::string& langKey,
                              std::function<void(llvm::Module&)> materializer) {
@@ -1272,7 +1428,8 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   // function declaration made by language string alloc/init chains is visible.
   defineBucleArcRegisterTypeBodyIfNeeded(module);
   defineBucleArcAllocBodyIfNeeded(module);
-  defineBucleArcAllocZeroedBodyIfNeeded(module);
+  defineBucleArcAllocSizedBody(module, "bucle_arc_alloc_zeroed", /*zeroed=*/true);
+  defineBucleArcAllocSizedBody(module, "bucle_arc_alloc_sized",  /*zeroed=*/false);
   defineBucleArcRetainBodyIfNeeded(module);
   defineBucleArcReleaseBodyIfNeeded(module);
   defineBucleArcTypeIdBodyIfNeeded(module);
@@ -1287,6 +1444,13 @@ void materializeBuiltinRuntime(llvm::Module& module) {
   // without being parsed, and in practice bucle_oom_rt was already linked by
   // the first pass, because every collection and string runtime reaches it
   // through the checked doors in bucle_rt_alloc.h.
+  //
+  // BUCLE/ARC-UPGRADE-1: the program allocator rides this pass. Every body that
+  // allocates is in the module by now, so the C names it holds are the complete
+  // answer to whether the allocator is needed - including a `malloc` seeded from
+  // a program module's requirements, which is how PASCALLI's `new` in a unit
+  // reaches a runtime module that allocates nothing of its own.
+  declareProgramAllocator(module);
   linkRequiredRuntimeFragments(module);
 
   // Every fragment that is going to be linked has been, so the linkage
@@ -1353,7 +1517,9 @@ void installHeapTracking(llvm::Module& module, HeapTrackMode mode) {
   // wrappers themselves are skipped so their calls keep hitting the real CRT.
   if (!redirect.empty()) {
     for (auto& F : module) {
-      if (isWrapper.count(&F)) continue;
+      // The program allocator's own calls are its chunks and its large blocks,
+      // not allocations of the program's (BUCLE/ARC-UPGRADE-1).
+      if (isWrapper.count(&F) || isProgramAllocatorFunction(F)) continue;
       for (auto& BB : F) {
         for (auto& I : BB) {
           auto* CI = llvm::dyn_cast<llvm::CallInst>(&I);
@@ -1438,7 +1604,9 @@ void installAllocationFaultInjection(llvm::Module& module,
   // step can ask a question about a free rather than about an allocation.
   if (!redirect.empty()) {
     for (auto& F : module) {
-      if (isWrapper.count(&F)) continue;
+      // The program allocator's own calls are its chunks and its large blocks,
+      // not allocations of the program's (BUCLE/ARC-UPGRADE-1).
+      if (isWrapper.count(&F) || isProgramAllocatorFunction(F)) continue;
       for (auto& BB : F) {
         for (auto& I : BB) {
           auto* CI = llvm::dyn_cast<llvm::CallInst>(&I);

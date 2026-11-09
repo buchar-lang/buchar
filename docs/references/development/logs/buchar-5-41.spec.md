@@ -8,9 +8,10 @@ Authoring rules: `docs/references/development/work_tracking_contract.md`.
 
 **Status: closed 2026-11-08.** The first of two phases that remove every cost
 the k-nucleotide analysis measured. Its successor, `BUCLE/ARC-UPGRADE-1`
-(`docs/references/phases/bucle-arc-upgrade-1.md`), owns the string block and the
-allocator; this phase owned everything between a BUCHAR `assoc` operation and
-the table. DG-5-41-A and -B were resolved for option (A) each, and their
+(`docs/references/development/logs/bucle-arc-upgrade-1.spec.md`), owns the
+string block and the allocator; this phase owned everything between a BUCHAR
+`assoc` operation and the table. DG-5-41-A and -B were resolved for option (A)
+each, and their
 analysis is in `docs/languages/buchar/design_visions_and_plans.md`.
 
 ## Origin: what the analysis measured

@@ -207,6 +207,36 @@ it.** `tests/runtime/runtime_abi_baseline.json` is harvested rather than
 authored, so its merge is a re-run of `harvest_runtime_abi.py --write-baseline`
 on the merged tree, not a hand resolution.
 
+**A program's blocks come from the program allocator, and nothing names it.**
+`bucle_pool_rt.c` serves every allocation a program makes (DG-ARC-UPGRADE-1-B),
+but runtime source, IRBuilder definers and core lowering keep calling `malloc`,
+`calloc`, `realloc` and `free`: HEAPTRC and `--fault-alloc` are keyed on those
+names. `bindProgramAllocator` renames what remains after both regimes have run,
+and it must run on every module of a program build and on a standalone emission.
+A block that crosses from one allocator to the other is a crash, not a leak - a
+pool `free` of a C runtime block reads a header that is not there, and
+`BUCLE/ARC-UPGRADE-1`'s counterfactual relink that renamed a module's remaining
+calls back to the C runtime, leaving the allocator inlined into it, died with an
+access violation. So a new emission path calls the bind, and code inside
+the allocator calls the C runtime only from its four exported functions, which
+every pass skips by name; a helper there is `BUCLE_RT_INLINE`, or its page
+allocations are counted as the program's. A runtime that takes memory from a C
+runtime function other than those four - one that returns a buffer for the
+caller to free - may not hand it to `free`. The bind restores what the optimizer
+knew of `malloc` by name as attributes, but the memory effects only on a
+declaration: the allocator's own body writes its globals, so a definition
+carrying `malloc`'s effects is undefined behaviour the optimizer may act on.
+
+**A heap string's bytes may live in its own ARC block.** A `BucleString`'s `data`
+points either just past its three fields, inside the block, or at a buffer the
+payload owns (DG-ARC-UPGRADE-1-A). Readers cannot tell and need not. Writers
+must: construct with `bucle_rt_string_new`, grow with `bucle_rt_string_grow`,
+and free with `bucle_rt_string_free_bytes`, all in `bucle_rt_string.h`. A
+`realloc` or `free` of `data` written by hand corrupts the heap whenever the
+bytes are still inline, and nothing in the harness tells the two layouts apart
+until a string grows. A payload built elsewhere - BUCHAR/5-41's stack key view -
+owns nothing and is never destroyed, so it needs neither.
+
 ## Grammars and the program lexer
 
 **Every reader of a grammar merges its `#lexer` lines before it maps a lexer

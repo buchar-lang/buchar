@@ -81,8 +81,10 @@ void pascal_strings_init(void) {
   kPascalStringTypeId = bucle_arc_register_type((void*)&kPascalStringDesc);
 }
 
+/* ARC owns the block; the payload owns its bytes only once growth has moved
+ * them out of it (BUCLE/ARC-UPGRADE-1). */
 void pascal_string_arc_destructor(void* payload) {
-  bucle_rt_free(((BucleString*)payload)->data);
+  bucle_rt_string_free_bytes((BucleString*)payload);
 }
 
 /* Not called by generated code - lowering reaches strings only through the
@@ -92,12 +94,7 @@ void pascal_string_arc_destructor(void* payload) {
  * IR the runtime ABI audit reads has always contained. */
 PascalString* pascal_string_alloc(int64_t cap) {
   pascal_strings_init();
-  BucleString* s = bucle_arc_alloc_checked(kPascalStringTypeId, "string");
-  s->len  = 0;
-  s->cap  = cap;
-  s->data = bucle_rt_alloc_checked(cap + 1, "string");
-  s->data[0] = 0;
-  return (PascalString*)s;
+  return (PascalString*)bucle_rt_string_new(kPascalStringTypeId, cap, "string");
 }
 
 /* ── construction and lifetime ──────────────────────────────────────────── */
@@ -188,8 +185,7 @@ void* bucle_string_arc_from_bytes(const char* bytes, int64_t length) {
 void bucle_string_arc_reserve(void* s, int64_t capacity) {
   BucleString* p = payload_of(s);
   if ((uint64_t)capacity <= (uint64_t)p->cap) return;
-  p->data = bucle_rt_realloc_checked(p->data, capacity + 1, 1, "string");
-  p->cap  = capacity;
+  (void)bucle_rt_string_grow(p, capacity, "string");
 }
 
 /* ── derivation ─────────────────────────────────────────────────────────── */
@@ -248,11 +244,8 @@ void pascal_string_insert(PascalString* sub, PascalString* s, int64_t pos) {
   const int64_t at1 = (at0 < 0) ? 0 : at0;
   const int64_t at  = (at1 > slen) ? slen : at1;
 
-  if (newlen >= dst->cap) {
-    const int64_t newcap = newlen + 16;
-    dst->data = bucle_rt_realloc_checked(dst->data, newcap, 1, "string.insert");
-    dst->cap  = newcap;
-  }
+  if (newlen >= dst->cap)
+    (void)bucle_rt_string_grow(dst, newlen + 16, "string.insert");
 
   bucle_rt_move(dst->data + at + sublen, dst->data + at, (size_t)(slen - at));
   bucle_rt_copy(dst->data + at, string_data(sub), (size_t)sublen);

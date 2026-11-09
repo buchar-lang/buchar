@@ -77,6 +77,11 @@ void* bucle_arc_alloc(std::uint32_t type_id);
 // large for the header to be added, or calloc fails.
 void* bucle_arc_alloc_zeroed(std::uint32_t type_id, std::int64_t payload_size);
 
+// The same object, uninitialized past the header (BUCLE/ARC-UPGRADE-1): for a
+// payload its constructor fills at once, as a one-block heap string does.
+// Returns null under the same conditions, with malloc in place of calloc.
+void* bucle_arc_alloc_sized(std::uint32_t type_id, std::int64_t payload_size);
+
 // Increment the reference count of userPtr.
 // Null-safe: if userPtr is null, returns null immediately.
 // Returns userPtr for assignment chaining.

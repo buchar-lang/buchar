@@ -66,6 +66,22 @@
 #include "bucle_rt_platform.h"
 #include "bucle_rt_abi.h"
 
+/* -- the program allocator's geometry (BUCLE/ARC-UPGRADE-1) -----------------
+ *
+ * bucle_pool_rt.c serves a block of up to BUCLE_RT_ALLOC_SMALL_LIMIT bytes from
+ * a size class, and the classes are BUCLE_RT_ALLOC_GRAIN bytes apart; the C
+ * runtime's own heap rounds to the same sixteen. Stated here rather than in the
+ * allocator because a caller that sizes its own block can use the rounding: a
+ * request is served whole, so the bytes up to the next grain are already paid
+ * for. bucle_rt_alloc_usable answers how many that is, and DG-ARC-UPGRADE-1-A's
+ * slack policy is a heap string taking them as capacity. */
+#define BUCLE_RT_ALLOC_GRAIN       16u
+#define BUCLE_RT_ALLOC_SMALL_LIMIT 256u
+
+BUCLE_RT_INLINE uint64_t bucle_rt_alloc_usable(uint64_t bytes) {
+  return (bytes + BUCLE_RT_ALLOC_GRAIN - 1) & ~(uint64_t)(BUCLE_RT_ALLOC_GRAIN - 1);
+}
+
 /* Turn a signed element count and an element size into a byte count, or do not
  * return. Shared by every counted door below so the two tests are stated once.
  * A zero-size request becomes one byte, per the note above. */
@@ -152,6 +168,17 @@ BUCLE_RT_INLINE void* bucle_arc_alloc_zeroed_checked(uint32_t type_id,
                                                      const char* site) {
   if (payload_size < 0) bucle_rt_extent_error(site, payload_size);
   void* p = bucle_arc_alloc_zeroed(type_id, payload_size);
+  if (!p) bucle_rt_out_of_memory(site);
+  return p;
+}
+
+/* The same, uninitialized past the ARC header (BUCLE/ARC-UPGRADE-1): for a
+ * payload its constructor fills at once, as a one-block heap string does. */
+BUCLE_RT_INLINE void* bucle_arc_alloc_sized_checked(uint32_t type_id,
+                                                    int64_t payload_size,
+                                                    const char* site) {
+  if (payload_size < 0) bucle_rt_extent_error(site, payload_size);
+  void* p = bucle_arc_alloc_sized(type_id, payload_size);
   if (!p) bucle_rt_out_of_memory(site);
   return p;
 }

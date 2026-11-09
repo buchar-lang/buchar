@@ -1372,7 +1372,20 @@ bucle_add_runtime_fragment(bucle_console_rt
   SYMBOL    "kBucleConsoleRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
-# runtime_fragment.cpp registers all fourteen, so the fragment mechanism's own
+# BUCLE/ARC-UPGRADE-1 (DG-ARC-UPGRADE-1-B, option A) - the program allocator: a
+# size-class allocator BUCLE owns, serving every small block a program
+# allocates. No source names it; bindProgramAllocator renames the C allocator
+# calls a module holds to it, after HEAPTRC and --fault-alloc have run. A
+# fragment of its own on DG-RT-B's closure rule: it is linked into every program
+# that allocates and must stay four symbols over the platform's allocator doors.
+#
+# No TARGET argument: a free list vectorizes nothing.
+bucle_add_runtime_fragment(bucle_pool_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_pool_rt.c"
+  SYMBOL    "kBuclePoolRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
+# runtime_fragment.cpp registers all fifteen, so the fragment mechanism's own
 # translation unit is the consumer here rather than a language provider adapter.
 # They are BUCLE's, so they register with no language in the picture.
 target_include_directories(bucle_runtime PRIVATE "${_BUCLE_FRAGMENT_DIR}")
@@ -1389,7 +1402,8 @@ add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_args_rt
                                bucle_fragment_bucle_net_rt
                                bucle_fragment_bucle_proc_rt
-                               bucle_fragment_bucle_console_rt)
+                               bucle_fragment_bucle_console_rt
+                               bucle_fragment_bucle_pool_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #

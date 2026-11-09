@@ -4,8 +4,8 @@
 
 | digits | BUCHAR | C++ | Python | Python int (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 000 | 272 µs (1.3x) | 204 µs | 8.36 ms (41x) | 92.2 µs |
-| 10 000 | 8.56 ms (1.1x) | 7.84 ms | 386 ms (49x) | 4.20 ms |
-| 100 000 | 331 ms (1.1x) | 304 ms | skipped | 164 ms |
+| 1 000 | 226 µs (1.00x) | 227 µs | 8.42 ms (37x) | 92.7 µs |
+| 10 000 | 7.66 ms (0.99x) | 7.73 ms | 402 ms (52x) | 4.23 ms |
+| 100 000 | 352 ms (1.1x) | 322 ms | skipped | 171 ms |
 
 Smallest of 10 trials. The ratio in brackets is to C++. Python int is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.

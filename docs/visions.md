@@ -674,6 +674,64 @@ conversion table in a language's lowering JSON is a cost that grows with every
 language and every op; a small named protocol the language implements is a cost
 that is paid once. Prefer the protocol.
 
+### Where a heap string's bytes live - DG-ARC-UPGRADE-1-A
+
+A `BucleString` was two heap blocks - the ARC object, then its bytes - and two
+frees when it died. knucleotide's analysis priced the second block at 629 to
+448 ms of its per-k sums at 1 000 000 bases.
+
+**Resolved (BUCLE/ARC-UPGRADE-1): option (A), the bytes after the payload with
+`data` pointing into the block, and the allocator's rounding taken as
+capacity.** The options were:
+
+- **(A) After the payload, chosen.** Every reader of `data` - three runtimes,
+  the witnesses, the lowering through `bucle_string_arc_data` - and the struct
+  type `llvm_runtime_helpers.hpp` gives the backend are unchanged. What changes
+  is every writer, and the writers became three helpers in
+  `bucle_rt_string.h`, so the three runtimes that build the layout cannot
+  disagree: construction puts the bytes in the block, growth moves them out the
+  first time, because inline bytes can never be `realloc`'d, and the destructor
+  frees `data` only when it is a buffer of its own.
+- **(B) A true short-string form.** It saves a load as well as an allocation,
+  but every reader branches, and the struct type changes with every LLVM golden
+  that prints it.
+- **(C) Slack: rounded, chosen.** A block is served whole to the allocator's
+  sixteen-byte grain, so its spare bytes are capacity and a short append grows
+  in place. No language exposes a string's capacity, so no program can see it.
+
+### Which allocator a program's blocks come from - DG-ARC-UPGRADE-1-B
+
+Every block a program allocated was a C runtime heap call, and
+`RtlAllocateHeap` with `RtlFreeHeap` were 55% of knucleotide's samples.
+
+**Resolved (BUCLE/ARC-UPGRADE-1): option (A), a BUCLE-owned size-class
+allocator, bound beneath the diagnostic regimes rather than standing aside for
+them.** The options were:
+
+- **(A) A size-class pool in the runtime module, chosen.** `bucle_pool_rt.c`
+  serves blocks up to 256 bytes from sixteen classes and passes larger ones to
+  the C runtime. The instrument question it raised - HEAPTRC and
+  `--fault-alloc` see an allocation only where a call reads `malloc` - is
+  answered by order rather than by either regime giving way: the runtime keeps
+  spelling the C names, both regimes run, and `bindProgramAllocator` then
+  renames what is left, wrappers included. The chain is heaptrc → faultalloc →
+  pool → C runtime, so a diagnostic run counts every logical allocation and is
+  still served by the allocator a program ships with. The sixty-line
+  counterfactual it was measured as kept one free list per class; the shipped
+  allocator gives each class 64 KiB pages and resets a page whose last block is
+  freed, because one list per class handed a rebuilt structure the dead one's
+  blocks in the dead one's order, and knucleotide's k = 18 lookups then missed
+  the cache on every key: 95 ms against 49 ms for that k.
+- **(B) A vendored allocator such as mimalloc.** Faster to obtain, but the
+  runtime is embedded in every compiled program and an attribution licence
+  would give its author an obligation `NOTICE-COMPILED-PROGRAM.txt` promises
+  them they do not have; it would also reach packaging, and leave the
+  instrument question open.
+- **(C) The operating system's segment heap.** No allocator code, and
+  unmeasured; not taken.
+- **(D) Per-type free lists inside ARC.** Narrower: table and list storage
+  would still reach the C runtime.
+
 ### Which lowering reaches the in-place append - DG-STR-APPEND-1-A
 
 DG-6-9-A put the append algorithm in BUCLE's fragment, but the lowering that
