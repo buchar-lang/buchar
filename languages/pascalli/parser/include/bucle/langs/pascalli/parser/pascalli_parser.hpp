@@ -216,6 +216,10 @@ private:
   int parse_subrange_type_spec();
   int parse_bound();
   int parse_field_declaration_item();
+  int parse_record_field_separator();
+  int parse_record_first_field_close();
+  int parse_record_field_list_rest();
+  int parse_record_next_field_close();
   int parse_type_alias_item();
   int parse_lvalue();
   int parse_variables_sequence();

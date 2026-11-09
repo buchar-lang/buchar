@@ -37,7 +37,7 @@ struct _Node_start {
 static const _Node_start g_nodes_start[] = {
   { 2, 0, 1, 2, nullptr, 0, 54, "<program_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2004, -1, -1, nullptr, 0, -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 3, -1, nullptr, 0, 78, "<unit_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 82, "<unit_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2004, -1, -1, nullptr, 0, -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -128,7 +128,7 @@ int PascalliParser::parse_start() {
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 54: mr = this->parse_program_sequence(); break;
-          case 78: mr = this->parse_unit_sequence(); break;
+          case 82: mr = this->parse_unit_sequence(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input

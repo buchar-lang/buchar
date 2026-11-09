@@ -165,11 +165,13 @@
 
 // ---- Record type ----
 
+// One field, without its separator: `;` separates fields and may also stand
+// before `end`, so the field list below reads it, not the field.
 <field_declaration_item> =
     <identifier> ':' : {
             PUSHTOKEN;
         }
-    <type_specification> ';' : {
+    <type_specification> : {
             POP RA;                              // RA = type spec
             POP RB;                              // RB = identifier
             SETB role 'field_name_declaration';
@@ -181,30 +183,86 @@
         }
     ;
 
+// PASCALLI/GRAMMAR-FIX-2: `field { ';' field } [ ';' ] 'end'`. The parser
+// cannot take a `;` back, so after each `;` a rule chooses between `end` and
+// the next field rather than a `[ ]` loop committing to a field. A field is
+// wrapped in its sequence item once its `;` or `end` has been read.
+<record_field_separator> =
+    ';'
+    ;
+
+// A snippet after a rule sees the token that follows it, one after a terminal
+// sees the terminal: the separator is a rule so that a field's sequence item
+// keeps the token it had while each field owned its `;`.
 <record_type_spec> =
     'record' : {
             CREATE RA RecordTypeSpecificationASTNode;
             PUSH RA;
         }
-    <field_declaration_item> : {
-            POP RA;
+    <field_declaration_item>
+    <record_first_field_close>
+    ;
+
+// Stack on entry: [record, field].
+<record_first_field_close> =
+    predict!
+    <record_field_separator> : {
+            POP RA;                              // RA = first field
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
             PUSH RB;
-            DUP
+            DUP                                  // [record, head, tail=head]
         }
-    [ <field_declaration_item> : {
-            POP RA;
+    <record_field_list_rest>
+    ,
+    'end' : {
+            POP RA;                              // RA = only field
+            CREATE RB SequenceItemASTNode;
+            SETNODEB ITEM RA;
+            POP RC;                              // RC = RecordTypeSpecificationASTNode
+            SETNODEC FIELDS RB;
+            ENDTOKENC;                           // record closes at 'end'
+            PUSH RC;
+        }
+    ;
+
+// Stack on entry: [record, head, tail]; a `;` has just been read.
+<record_field_list_rest> =
+    predict!
+    'end' : {
+            POP RB;                              // drop tail
+            POP RA;                              // RA = head seq node
+            POP RB;                              // RB = RecordTypeSpecificationASTNode
+            SETNODEB FIELDS RA;
+            ENDTOKENB;                           // record closes at 'end'
+            PUSH RB;
+        }
+    ,
+    <field_declaration_item>
+    <record_next_field_close>
+    ;
+
+// Stack on entry: [record, head, tail, field].
+<record_next_field_close> =
+    predict!
+    <record_field_separator> : {
+            POP RA;                              // RA = field
             POP RB;                              // RB = tail
             POP RC;                              // RC = head
             CREATE RD SequenceItemASTNode;
             SETNODED ITEM RA;
             SETNODEB NEXT RD;
-            PUSH RC;                             // [head]
-            PUSH RD;                             // [head, newTail]
-        } ]
+            PUSH RC;                             // [record, head]
+            PUSH RD;                             // [record, head, newTail]
+        }
+    <record_field_list_rest>
+    ,
     'end' : {
-            POP RB;                              // drop tail
+            POP RA;                              // RA = last field
+            POP RB;                              // RB = tail
+            CREATE RD SequenceItemASTNode;
+            SETNODED ITEM RA;
+            SETNODEB NEXT RD;
             POP RA;                              // RA = head seq node
             POP RB;                              // RB = RecordTypeSpecificationASTNode
             SETNODEB FIELDS RA;
