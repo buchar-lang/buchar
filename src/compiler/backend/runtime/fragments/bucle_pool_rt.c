@@ -39,8 +39,21 @@
  * WHAT IT DOES NOT DO, deliberately:
  *   - It is not thread-safe. No runtime code starts a thread, and the runtime
  *     module that owns this state is one per program (P5).
- *   - It reports nothing. A null is returned exactly where malloc returns one,
- *     and the checked doors in bucle_rt_alloc.h decide what that means.
+ *   - It reports no allocation failure. A null is returned exactly where malloc
+ *     returns one, and the checked doors in bucle_rt_alloc.h decide what that
+ *     means.
+ *
+ * WHAT IT REFUSES (BUCLE/RUNTIME-16). A block from another allocator - one the
+ * C runtime handed out, through a module that escaped the bind or a foreign
+ * object - has no header, and freeing it would read the sixteen bytes before it
+ * as a page address and write through them. Every block this file hands out is
+ * stamped with POOL_STAMP in its header's second word, which only kept the
+ * payload aligned before, and `free` and `realloc` test the stamp before they
+ * trust the page word. A block without it ends the program in a runtime
+ * diagnostic rather than in silently corrupted memory. The test cannot prove a
+ * block is live and this allocator's - a freed block keeps its stamp, so a
+ * double free passes it - but a C runtime block reads its own heap's header
+ * there, which is not the stamp.
  *
  * HOW A PROGRAM REACHES IT. Nothing calls these four by name. The runtime keeps
  * spelling malloc, calloc, realloc and free - which HEAPTRC and --fault-alloc
@@ -62,6 +75,8 @@
 #define POOL_PAGE          (64u * 1024u)
 #define POOL_PAGE_HEADER   64u     /* sizeof(PoolPage), rounded to a line */
 #define POOL_EMPTY_RESERVE 16u     /* empty pages kept rather than returned */
+/* Every block's header carries it; "BUCLPOOL" read as a little-endian word. */
+#define POOL_STAMP         UINT64_C(0x4C4F4F504C435542)
 
 typedef struct PoolFree {
   struct PoolFree* next;
@@ -82,9 +97,10 @@ typedef struct PoolPage {
   uint32_t         listed;       /* on its class's partial list */
 } PoolPage;
 
+/* A freed small block reuses `page` as its free-list link; `stamp` survives. */
 typedef struct PoolHeader {
   PoolPage* page;          /* the page the block lives in, or null */
-  uint64_t  reserved;      /* keeps the payload sixteen-byte aligned */
+  uint64_t  stamp;         /* POOL_STAMP; also keeps the payload aligned */
 } PoolHeader;
 
 _Static_assert(sizeof(PoolPage) <= POOL_PAGE_HEADER, "page descriptor");
@@ -107,6 +123,27 @@ BUCLE_RT_INLINE uint64_t pool_class_of(uint64_t size) {
 
 BUCLE_RT_INLINE uint64_t pool_block_bytes(uint64_t cls) {
   return POOL_HEADER + cls * BUCLE_RT_ALLOC_GRAIN;
+}
+
+/* `entry` was handed a block it did not allocate. Out of line and cold, as the
+ * reports in bucle_oom_rt.c are, so the stamp test inlines into every free and
+ * the message does not. It calls no allocator, so the passes that skip the four
+ * entry points by name have nothing here to skip. */
+static _Noreturn void pool_foreign_block(const char* entry)
+    __attribute__((noinline, cold));
+
+static _Noreturn void pool_foreign_block(const char* entry) {
+  bucle_rt_print_cstr("runtime error: '");
+  bucle_rt_print_cstr(entry);
+  bucle_rt_print_cstr("' of a block the program allocator did not allocate\n");
+  bucle_rt_exit(1);
+}
+
+/* The header of `block`, once its stamp says this allocator wrote it. */
+BUCLE_RT_INLINE PoolHeader* pool_header_checked(void* block, const char* entry) {
+  PoolHeader* header = (PoolHeader*)block - 1;
+  if (__builtin_expect(header->stamp != POOL_STAMP, 0)) pool_foreign_block(entry);
+  return header;
 }
 
 /* Lay the page out empty: its blocks are bumped from the start again. */
@@ -179,18 +216,20 @@ void* bucle_pool_malloc(uint64_t size) {
     }
     ++page->used;
     header->page = page;
+    header->stamp = POOL_STAMP;
     return header + 1;
   }
   if (size > SIZE_MAX - POOL_HEADER) return 0;
   PoolHeader* header = (PoolHeader*)bucle_rt_alloc(POOL_HEADER + size);
   if (!header) return 0;
   header->page = 0;
+  header->stamp = POOL_STAMP;
   return header + 1;
 }
 
 void bucle_pool_free(void* block) {
   if (!block) return;
-  PoolHeader* header = (PoolHeader*)block - 1;
+  PoolHeader* header = pool_header_checked(block, "free");
   PoolPage* page = header->page;
   if (!page) {
     bucle_rt_free(header);
@@ -234,20 +273,23 @@ void* bucle_pool_calloc(uint64_t count, uint64_t size) {
   PoolHeader* header = (PoolHeader*)bucle_rt_alloc_zeroed(1, POOL_HEADER + bytes);
   if (!header) return 0;
   header->page = 0;
+  header->stamp = POOL_STAMP;
   return header + 1;
 }
 
 /* realloc's own contract: a null block allocates, a zero size frees and answers
- * null, as the C runtime's does, and a failure leaves the block as it was. A
+ * null, as the C runtime's does, and a failure leaves the block as it was. The
+ * stamp is tested before either, so a foreign block is reported as the
+ * `realloc` it was handed to. A moved large block carries its stamp along. A
  * small block that still fits its class is kept where it is, which is what
  * makes a string's slack (DG-ARC-UPGRADE-1-A) an in-place growth. */
 void* bucle_pool_realloc(void* block, uint64_t size) {
   if (!block) return bucle_pool_malloc(size);
+  PoolHeader* header = pool_header_checked(block, "realloc");
   if (size == 0) {
     bucle_pool_free(block);
     return 0;
   }
-  PoolHeader* header = (PoolHeader*)block - 1;
   PoolPage* page = header->page;
   if (!page) {
     if (size > SIZE_MAX - POOL_HEADER) return 0;

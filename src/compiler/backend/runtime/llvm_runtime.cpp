@@ -1247,7 +1247,9 @@ static llvm::Function* defineFaultAllocReport(llvm::Module& M,
 // the bind - for chunks and for blocks above the largest class - so all three
 // passes skip them. A block cannot cross from one allocator to the other: every
 // module of the program is bound, and no runtime frees memory the C runtime
-// allocated for it.
+// allocated for it. BUCLE/RUNTIME-16 makes both halves of that fail loudly: the
+// bind refuses a module it leaves holding a C name, and the allocator stamps its
+// blocks and stops a program that frees one without the stamp.
 struct ProgramAllocatorEntry {
   const char* crt;
   const char* pool;
@@ -1357,9 +1359,33 @@ void markProgramAllocatorDeclaration(llvm::Function& F, llvm::StringRef crt) {
   }
 }
 
+// BUCLE/RUNTIME-16: what the bind leaves of the C names, stated independently
+// of how the rename chose its uses, so a change to that choice cannot hide a
+// survivor. A survivor is a definition or any global of a C name, or a use of
+// a declared one by anything but an instruction inside the allocator's own
+// four bodies. Returns the first, described for a diagnostic, or "".
+std::string describeUnboundAllocatorReference(const llvm::Module& M) {
+  for (const ProgramAllocatorEntry& entry : kProgramAllocator) {
+    const llvm::GlobalValue* raw = M.getNamedValue(entry.crt);
+    if (!raw) continue;
+    const std::string name = std::string("'") + entry.crt + "'";
+    if (!llvm::isa<llvm::Function>(raw) || !raw->isDeclaration())
+      return "defines " + name;
+    for (const llvm::Use& use : raw->uses()) {
+      const auto* inst = llvm::dyn_cast<llvm::Instruction>(use.getUser());
+      if (inst && isProgramAllocatorFunction(*inst->getFunction())) continue;
+      if (inst)
+        return "calls " + name + " in '" +
+               inst->getFunction()->getName().str() + "'";
+      return "takes the address of " + name;
+    }
+  }
+  return {};
+}
+
 } // namespace
 
-void bindProgramAllocator(llvm::Module& module) {
+bool bindProgramAllocator(llvm::Module& module, std::string& unbound) {
   for (const ProgramAllocatorEntry& entry : kProgramAllocator) {
     llvm::Function* raw = module.getFunction(entry.crt);
     if (!raw) continue;
@@ -1371,6 +1397,8 @@ void bindProgramAllocator(llvm::Module& module) {
     });
     if (raw->isDeclaration() && raw->use_empty()) raw->eraseFromParent();
   }
+  unbound = describeUnboundAllocatorReference(module);
+  return unbound.empty();
 }
 
 void registerLanguageRuntime(const std::string& langKey,

@@ -1786,7 +1786,7 @@
       "state": "module",
       "provenance": "source",
       "implementation": "bucle",
-      "doc": "realloc's contract: a null block allocates, a zero size frees and answers null, as the C runtime's does, and a failure leaves the block unchanged. A small block that still fits its class is returned in place. Reached only through bindProgramAllocator's rename of `realloc`."
+      "doc": "realloc's contract: a null block allocates, a zero size frees and answers null, as the C runtime's does, and a failure leaves the block unchanged. A small block that still fits its class is returned in place. A block without the allocator's header stamp ends the program in a runtime diagnostic (BUCLE/RUNTIME-16). Reached only through bindProgramAllocator's rename of `realloc`."
     },
     {
       "name": "pool_free",
@@ -1803,7 +1803,7 @@
       "state": "module",
       "provenance": "source",
       "implementation": "bucle",
-      "doc": "free's contract, for a block any of the three allocating entry points returned. Null-safe. A small block goes onto its class's free list, a large one back to the C runtime. Reached only through bindProgramAllocator's rename of `free`."
+      "doc": "free's contract, for a block any of the three allocating entry points returned. Null-safe. A small block goes onto its class's free list, a large one back to the C runtime. A block without the allocator's header stamp, which every block those three return carries, ends the program in a runtime diagnostic rather than corrupting the heap (BUCLE/RUNTIME-16). Reached only through bindProgramAllocator's rename of `free`."
     },
     {
       "name": "file_init",

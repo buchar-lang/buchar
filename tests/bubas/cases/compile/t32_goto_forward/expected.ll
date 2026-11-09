@@ -15,32 +15,35 @@ $bucle_arc_count = comdat any
 @_ZN17bucle_libm_rt_pow12_GLOBAL__N_19LOG2_R_DDE = internal unnamed_addr constant [128 x %"struct.bucle_libm_rt::NumberPair"] [%"struct.bucle_libm_rt::NumberPair" zeroinitializer, %"struct.bucle_libm_rt::NumberPair" { double 0xBD319B14945CF6BA, double 0x3F872C7BA2100000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD495539356F93DC, double 0x3F9743EE86200000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4ABE0A48F83604, double 0x3FA184B8E4C50000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4635577970E040, double 0x3FA77394C9D90000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2401FBAAA67E3C, double 0x3FAD6EBD1F200000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD45B1799CEAEB51, double 0x3FB1BB32A6008000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D47C407050799BF, double 0x3FB4C560FE688000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4DA6339DA288FC, double 0x3FB7D60496CF8000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4BE4F6F22DBBAD, double 0x3FB960CAF9AB8000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2C760BC9B188C4, double 0x3FBC7B528B710000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D3164E932B2D51C, double 0x3FBF9C95DC1D0000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2924AE921F7ECA, double 0x3FC097E38CE60000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD36D25A5B8A19B2, double 0x3FC22DADC2AB4000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4E50A1644AC794, double 0x3FC3C6FB650CC000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4F34BAA74A7942, double 0x3FC494F863B8C000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD18F7AAC147FDC1, double 0x3FC633A8BF438000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4F84BE19CB9578, double 0x3FC7046031C78000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD166CCCAB240E90, double 0x3FC8A8980ABFC000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD03F7A55CD2AF4C, double 0x3FC97C1CB13C8000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D43458CDE69308C, double 0x3FCB2602497D4000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD3667F21FA8423F, double 0x3FCBFC67A8000000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D0D2FE4574E09B9, double 0x3FCDAC22D3E44000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4367BDE40C5E6D, double 0x3FCE857D3D360000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D1D45DA26510033, double 0x3FD01D9BBCFA6000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD37204F55BBF90D, double 0x3FD08BCE0D960000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD4D4F1B95E0FF45, double 0x3FD169C053640000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D3C20D74C0211BF, double 0x3FD1D982C9D52000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4AD89A083E072A, double 0x3FD249CD2B13C000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4CD0CB4492F1BC, double 0x3FD32BFEE370E000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD02101A9685C779, double 0x3FD39DE8E155A000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D49451CD394FE8D, double 0x3FD4106017C3E000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D3661E393A16B95, double 0x3FD4F6FBB2CEC000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD3C6D8D86531D56, double 0x3FD56B22E6B58000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4C1C885ADB21D3, double 0x3FD5DFDCF1EEA000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D23BB5921006679, double 0x3FD6552B49986000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D41D406DB502403, double 0x3FD6CB0F6865C000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D455A63E278BAD5, double 0x3FD7B89F02CF2000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBCE66AE2A7ADA553, double 0x3FD8304D90C12000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD266CCCAB240E90, double 0x3FD8A8980ABFC000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD262404772A151D, double 0x3FD921800924E000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D3AC9BCA36FD02E, double 0x3FD99B072A96C000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D44BC302FFA76FB, double 0x3FDA8FF971810000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D401FEA1EC47C71, double 0x3FDB0B67F4F46000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD4F20203B3186A6, double 0x3FDB877C57B1C000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD22642415D47384, double 0x3FDC043859E30000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBCDBC76A2753B99B, double 0x3FDC819DC2D46000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD4DA93AE3A5F451, double 0x3FDCFFAE611AE000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD450E785694A8C6, double 0x3FDD7E6C0ABC4000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4C56138C894641, double 0x3FDDFDD89D586000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D45669DF6A2B592, double 0x3FDE7DF5FE538000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBCFEA92D9E0E8AC2, double 0x3FDEFEC61B012000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4A0331AF2E6FEA, double 0x3FDF804AE8D0C000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3CF9518CE032F41D, double 0x3FE0014332BE0000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD3B3B3864C60011, double 0x3FE042BD4B9A8000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2103E8F00D41C8, double 0x3FE08494C66B9000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D465BE75CC3DA17, double 0x3FE0C6CAAF0C5000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D43676289CD3DD4, double 0x3FE1096015DEE000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD441DFC7D7C3321, double 0x3FE14C560FE69000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D3E0CDA8BD74461, double 0x3FE18FADB6E2D000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D32A606046AD444, double 0x3FE1D368296B5000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4F9EA977A639C0, double 0x3FE217868B0C3000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD250520A377C7EC, double 0x3FE25C0A0463C000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D06E3CB71B554E7, double 0x3FE2A0F3C3407000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBCF4275F1035E5E8, double 0x3FE2E644FAC05000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBCF4275F1035E5E8, double 0x3FE2E644FAC05000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD2979A5DB68721D, double 0x3FE32BFEE370F000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D41EE969A95F529, double 0x3FE37222BB707000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4BB4B69336B66E, double 0x3FE3B8B1C68FA000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2D5E6A8A4FB059, double 0x3FE3FFAD4E74F000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D33106E404CABB7, double 0x3FE44716A2C08000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D33106E404CABB7, double 0x3FE44716A2C08000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD49BCAF1AA4168A, double 0x3FE48EEF19318000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D31646B761C48DE, double 0x3FE4D7380DCC4000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D42F0C0BFE9DBEC, double 0x3FE51FF2E3021000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D429904613E33C0, double 0x3FE5692101D9B000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D31D406DB502403, double 0x3FE5B2C3DA197000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D31D406DB502403, double 0x3FE5B2C3DA197000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD3125D6CBCD1095, double 0x3FE5FCDCE2728000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD4BD9B32266D92C, double 0x3FE6476D98ADA000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D354243B21709CE, double 0x3FE6927781D93000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D354243B21709CE, double 0x3FE6927781D93000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD3CE60916E52E91, double 0x3FE6DDFC2A790000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4F1F5AE718F241, double 0x3FE729FD26B70000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD46EB9612E0B4F3, double 0x3FE7767C12968000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD46EB9612E0B4F3, double 0x3FE7767C12968000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4FED21F9CB2CC5, double 0x3FE7C37A9227E000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D47F5DC57266758, double 0x3FE810FA51BF6000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D47F5DC57266758, double 0x3FE810FA51BF6000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D45B338360C2AE2, double 0x3FE85EFD062C6000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD496FC8F4B56502, double 0x3FE8AD846CF37000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD496FC8F4B56502, double 0x3FE8AD846CF37000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD3BDC81C4DB3134, double 0x3FE8FC924C89B000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D436C101EE13440, double 0x3FE94C287492C000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D436C101EE13440, double 0x3FE94C287492C000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D3E41FA0A62E6AE, double 0x3FE99C48BE206000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD1D97EE9124773B, double 0x3FE9ECF50BF44000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD1D97EE9124773B, double 0x3FE9ECF50BF44000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD13F94E00E7D6BC, double 0x3FEA3E2F4AC44000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD46879FA00B120A, double 0x3FEA8FF971811000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD46879FA00B120A, double 0x3FEA8FF971811000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D31659D8E2D7D38, double 0x3FEAE255819F0000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D41E5E0AE0D3F8A, double 0x3FEB35458761D000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D41E5E0AE0D3F8A, double 0x3FEB35458761D000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4484A15BABCF88, double 0x3FEB88CB9A2AB000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D4484A15BABCF88, double 0x3FEB88CB9A2AB000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2871A7610E40BD, double 0x3FEBDCE9DCC96000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD42D90E5EDAECEE, double 0x3FEC31A27DD01000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD42D90E5EDAECEE, double 0x3FEC31A27DD01000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD45DD31D962D373, double 0x3FEC86F7B7EA5000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD45DD31D962D373, double 0x3FEC86F7B7EA5000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD49AD57391924A7, double 0x3FECDCEBD2374000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD33167CCC538261, double 0x3FED338120A6E000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD33167CCC538261, double 0x3FED338120A6E000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2C7A4FF65DDBC9, double 0x3FED8ABA045B0000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D2C7A4FF65DDBC9, double 0x3FED8ABA045B0000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD3F9AB3CF74BABA, double 0x3FEDE298EC0BB000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD3F9AB3CF74BABA, double 0x3FEDE298EC0BB000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D452842C1C1E586, double 0x3FEE3B20546F5000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D452842C1C1E586, double 0x3FEE3B20546F5000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3CF3C6764FC87B4A, double 0x3FEE9452C8A71000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3CF3C6764FC87B4A, double 0x3FEE9452C8A71000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD3A0976C0A2827D, double 0x3FEEEE32E2AED000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD3A0976C0A2827D, double 0x3FEEEE32E2AED000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD4A45314DC4FC42, double 0x3FEF48C34BD1F000 }, %"struct.bucle_libm_rt::NumberPair" { double 0xBD4A45314DC4FC42, double 0x3FEF48C34BD1F000 }, %"struct.bucle_libm_rt::NumberPair" { double 0x3D3EF5D00E390A00, double 0x3FEFA406BD244000 }, %"struct.bucle_libm_rt::NumberPair" { double 0.000000e+00, double 1.000000e+00 }], align 16
 @_ZN17bucle_libm_rt_powL9EXP2_MID1E = internal unnamed_addr constant [64 x %"struct.bucle_libm_rt::fputil::TripleDouble"] [%"struct.bucle_libm_rt::fputil::TripleDouble" { double 0.000000e+00, double 0.000000e+00, double 1.000000e+00 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB919085B0A3D74D5, double 0xBC719083535B085D, double 0x3FF02C9A3E778061 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39105FF94F8D257E, double 0x3C8D73E2A475B465, double 0x3FF059B0D3158574 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39015820D96B414F, double 0x3C6186BE4BB284FF, double 0x3FF0874518759BC8 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB9367C9BD6EBF74C, double 0x3C98A62E4ADC610B, double 0x3FF0B5586CF9890F }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8E5AA76994E9DDB, double 0x3C403A1727C57B53, double 0x3FF0E3EC32D3D1A2 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3929D58B988F562D, double 0xBC96C51039449B3A, double 0x3FF11301D0125B51 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB932FE7BB4C76416, double 0xBC932FBF9AF1369E, double 0x3FF1429AAEA92DE0 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3924F2406AA13FF0, double 0xBC819041B9D78A76, double 0x3FF172B83C7D517B }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390AD36183926AE8, double 0x3C8E5B4C7B4968E4, double 0x3FF1A35BEB6FCB75 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x391EA62D0881B918, double 0x3C9E016E00A2643C, double 0x3FF1D4873168B9AA }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90781DBC16F1EA4, double 0x3C8DC775814A8495, double 0x3FF2063B88628CD6 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB924D89F9AF532E0, double 0x3C99B07EB6C70573, double 0x3FF2387A6E756238 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x391277393A461B77, double 0x3C82BD339940E9D9, double 0x3FF26B4565E27CDD }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390DE54485604690, double 0x3C8612E8AFAD1255, double 0x3FF29E9DF51FDEE1 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB91EE9D8F8CB9307, double 0x3C90024754DB41D5, double 0x3FF2D285A6E4030B }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3917B7B2F09CD0D9, double 0x3C86F46AD23182E4, double 0x3FF306FE0A31B715 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB93406A2EA6CFC6B, double 0x3C932721843659A6, double 0x3FF33C08B26416FF }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39387E3E12516BFA, double 0xBC963AEABF42EAE2, double 0x3FF371A7373AA9CB }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3909B0B1FF17C296, double 0xBC75E436D661F5E3, double 0x3FF3A7DB34E59FF7 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92808BA68FA8FB7, double 0x3C8ADA0911F09EBC, double 0x3FF3DEA64C123422 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8D32B43EAFC6518, double 0xBC5EF3691C309278, double 0x3FF4160A21F72E2A }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8D0AC312DE3D922, double 0x3C489B7A04EF80D0, double 0x3FF44E086061892D }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390E1EEBAE743AC0, double 0x3C73C1A3B69062F0, double 0x3FF486A2B5C13CD0 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38EC06C7745C2B39, double 0x3C7D4397AFEC42E2, double 0x3FF4BFDAD5362A27 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8F1AA1FD7B685CD, double 0xBC94B309D25957E3, double 0x3FF4F9B2769D2CA7 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390FA733951F214C, double 0xBC807ABE1DB13CAD, double 0x3FF5342B569D4F82 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90FF86852A613FF, double 0x3C99BB2C011D93AD, double 0x3FF56F4736B527DA }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92744EE506FDAFE, double 0x3C96324C054647AD, double 0x3FF5AB07DD485429 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB9395F9AB75FA7D6, double 0x3C9BA6F93080E65E, double 0x3FF5E76F15AD2148 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3905D8E757CFB991, double 0xBC9383C17E40B497, double 0x3FF6247EB03A5585 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3934A337F4DC0A3B, double 0xBC9BB60987591C34, double 0x3FF6623882552225 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39357D3E3ADEC175, double 0xBC9BDD3413B26456, double 0x3FF6A09E667F3BCD }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38CA59F88ABBE778, double 0xBC6BBE3A683C88AB, double 0x3FF6DFB23C651A2F }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92269796953A4C3, double 0xBC816E4786887A99, double 0x3FF71F75E8EC5F74 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB938F8E7FA19E5E8, double 0xBC90245957316DD3, double 0x3FF75FEB564267C9 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB8E4217A932D10D4, double 0xBC841577EE04992F, double 0x3FF7A11473EB0187 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38F70A1427F8FCDF, double 0x3C705D02BA15797E, double 0x3FF7E2F336CF4E62 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38F0F6AD65CBBAC1, double 0xBC9D4C1DD41532D8, double 0x3FF82589994CCE13 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92F16F65181D921, double 0xBC9FC6F89BD4F6BA, double 0x3FF868D99B4492ED }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB9130644A7836333, double 0x3C96E9F156864B27, double 0x3FF8ACE5422AA0DB }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38D3BF26D2B85163, double 0x3C85CC13A2E3976C, double 0x3FF8F1AE99157736 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390697E257AC0DB2, double 0xBC675FC781B57EBC, double 0x3FF93737B0CDC5E5 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3937EDB9D7144B6F, double 0xBC9D185B7C1B85D1, double 0x3FF97D829FDE4E50 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3916376B7943085C, double 0x3C7C7C46B071F2BE, double 0x3FF9C49182A3F090 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x392354084551B4FB, double 0xBC9359495D1CD533, double 0x3FFA0C667B5DE565 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90BFD7ADFD63F48, double 0xBC9D2F6EDB8D41E1, double 0x3FFA5503B23E255D }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3928B16AE39E8CB9, double 0x3C90FAC90EF7FD31, double 0x3FFA9E6B5579FDBF }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x393A7FBC3AE675EA, double 0x3C97A1CD345DCC81, double 0x3FFAE89F995AD3AD }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3902BABC0EDDA4D9, double 0xBC62805E3084D708, double 0x3FFB33A2B84F15FB }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x390AA64481E1AB72, double 0xBC75584F7E54AC3B, double 0x3FFB7F76F2FB5E47 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3929A164050E1258, double 0x3C823DD07A2D9E84, double 0x3FFBCC1E904BC1D2 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x39199E51125928DA, double 0x3C811065895048DD, double 0x3FFC199BDD85529C }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92FC44C329D5CB2, double 0x3C92884DFF483CAD, double 0x3FFC67F12E57D14B }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x391D8765566B032E, double 0x3C7503CBD1E949DB, double 0x3FFCB720DCEF9069 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB93E7044039DA0F6, double 0xBC9CBC3743797A9C, double 0x3FFD072D4A07897C }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB90AB053B05531FC, double 0x3C82ED02D75B3707, double 0x3FFD5818DCFBA487 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3937F6246F0EC615, double 0x3C9C2300696DB532, double 0x3FFDA9E603DB3285 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x393B7225A944EFD6, double 0xBC91A5CD4F184B5C, double 0x3FFDFC97337B9B5F }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x3921E92CB3C2D278, double 0x3C839E8980A9CC8F, double 0x3FFE502EE78B3FF6 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB92FC0F242BBF3DE, double 0xBC9E9C23179C2893, double 0x3FFEA4AFA2A490DA }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x393F6DD5D229FF69, double 0x3C9DC7F486A4B6B0, double 0x3FFEFA1BEE615A27 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0xB914019BFFC80EF3, double 0x3C99D3E12DD8A18B, double 0x3FFF50765B6E4540 }, %"struct.bucle_libm_rt::fputil::TripleDouble" { double 0x38FDC060C36F7651, double 0x3C874853F3A5931E, double 0x3FFFA7C1819E90D8 }], align 16
 @.str.19 = private unnamed_addr constant [34 x i8] c"runtime error: out of memory in '\00", align 1
-@.str.2.21 = private unnamed_addr constant [17 x i8] c"runtime error: '\00", align 1
 @.str.3.22 = private unnamed_addr constant [15 x i8] c"' cannot hold \00", align 1
-@.str.5.24 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
 @.str.6.25 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
 @bucle_arc_registry = linkonce_odr local_unnamed_addr global [64 x ptr] zeroinitializer, comdat
 @bucle_arc_count = linkonce_odr local_unnamed_addr global i32 1, comdat
 @.bucle_arc_site = private unnamed_addr constant [18 x i8] c"ARC type registry\00", align 1
 @pool_current_page = internal unnamed_addr global [17 x ptr] zeroinitializer, align 16
+@.str.30 = private unnamed_addr constant [5 x i8] c"free\00", align 1
 @pool_empty_count = internal unnamed_addr global i32 0, align 4
 @pool_empty_pages = internal unnamed_addr global ptr null, align 8
+@.str.1.31 = private unnamed_addr constant [8 x i8] c"realloc\00", align 1
 @pool_partial_pages = internal unnamed_addr global [17 x ptr] zeroinitializer, align 16
+@.str.2.32 = private unnamed_addr constant [17 x i8] c"runtime error: '\00", align 1
+@.str.4.34 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
 @str = private unnamed_addr constant [2 x i8] c"'\00", align 1
-@str.38 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
+@str.43 = private unnamed_addr constant [10 x i8] c" elements\00", align 1
+@str.44 = private unnamed_addr constant [52 x i8] c"' of a block the program allocator did not allocate\00", align 1
 
 ; Function Attrs: nounwind uwtable
 define noundef i32 @main() local_unnamed_addr #0 {
 common.ret:
-  tail call void @srand(i32 noundef 42) #23
-  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef 4.200000e+01) #23
+  tail call void @srand(i32 noundef 42) #24
+  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef 4.200000e+01) #24
   %putchar.i.peel7 = tail call i32 @putchar(i32 10)
   ret i32 0
 }
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @bubas_print_number(double noundef %0) local_unnamed_addr #1 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %0) #23
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.3, double noundef %0) #24
   ret void
 }
 
@@ -61,7 +64,7 @@ define dso_local void @bubas_print_tab() local_unnamed_addr #1 {
 
 ; Function Attrs: nounwind uwtable
 define dso_local void @bubas_rng_init() local_unnamed_addr #3 {
-  tail call void @srand(i32 noundef 42) #23
+  tail call void @srand(i32 noundef 42) #24
   ret void
 }
 
@@ -145,7 +148,7 @@ declare void @llvm.memcpy.p0.p0.i64(ptr noalias writeonly captures(none), ptr no
 define dso_local void @bubas_print_string(ptr noundef readonly captures(none) %0) local_unnamed_addr #1 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 8
   %3 = load ptr, ptr %2, align 8, !tbaa !36
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.24, ptr noundef %3) #23
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.34, ptr noundef %3) #24
   ret void
 }
 
@@ -489,28 +492,28 @@ declare i64 @llvm.cttz.i64(i64, i1 immarg) #14
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr #15 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.24, ptr noundef nonnull @.str.19) #23
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.24, ptr noundef %0) #23
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.34, ptr noundef nonnull @.str.19) #24
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.34, ptr noundef %0) #24
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str)
-  tail call void @exit(i32 noundef 1) #24
+  tail call void @exit(i32 noundef 1) #25
   unreachable
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) local_unnamed_addr #15 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.24, ptr noundef nonnull @.str.2.21) #23
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.24, ptr noundef %0) #23
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.24, ptr noundef nonnull @.str.3.22) #23
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.25, i64 noundef %1) #23
-  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.38)
-  tail call void @exit(i32 noundef 1) #24
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.34, ptr noundef nonnull @.str.2.32) #24
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.34, ptr noundef %0) #24
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.34, ptr noundef nonnull @.str.3.22) #24
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.6.25, i64 noundef %1) #24
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.43)
+  tail call void @exit(i32 noundef 1) #25
   unreachable
 }
 
 ; Function Attrs: mustprogress nofree nounwind willreturn allockind("alloc,uninitialized") allocsize(0) memory(readwrite, target_mem0: none, target_mem1: none) uwtable
 define dso_local noalias ptr @bucle_pool_malloc(i64 noundef %0) local_unnamed_addr #16 {
   %2 = icmp ult i64 %0, 257
-  br i1 %2, label %3, label %88
+  br i1 %2, label %3, label %87
 
 3:                                                ; preds = %1
   %4 = add nuw nsw i64 %0, 15
@@ -588,9 +591,9 @@ define dso_local noalias ptr @bucle_pool_malloc(i64 noundef %0) local_unnamed_ad
   br label %57
 
 51:                                               ; preds = %44
-  %52 = tail call dereferenceable_or_null(65536) ptr @malloc(i64 noundef 65536) #25
+  %52 = tail call dereferenceable_or_null(65536) ptr @malloc(i64 noundef 65536) #26
   %53 = icmp eq ptr %52, null
-  br i1 %53, label %96, label %54
+  br i1 %53, label %98, label %54
 
 54:                                               ; preds = %51
   %55 = getelementptr inbounds nuw i8, ptr %52, i64 65536
@@ -655,164 +658,188 @@ define dso_local noalias ptr @bucle_pool_malloc(i64 noundef %0) local_unnamed_ad
   %86 = add i32 %85, 1
   store i32 %86, ptr %84, align 8, !tbaa !60
   store ptr %82, ptr %83, align 8, !tbaa !63
-  %87 = getelementptr inbounds nuw i8, ptr %83, i64 16
-  br label %96
+  br label %94
 
-88:                                               ; preds = %1
-  %89 = icmp ugt i64 %0, -17
-  br i1 %89, label %96, label %90
+87:                                               ; preds = %1
+  %88 = icmp ugt i64 %0, -17
+  br i1 %88, label %98, label %89
 
-90:                                               ; preds = %88
-  %91 = add nuw i64 %0, 16
-  %92 = tail call ptr @malloc(i64 noundef range(i64 273, 0) %91) #25
-  %93 = icmp eq ptr %92, null
-  br i1 %93, label %96, label %94
+89:                                               ; preds = %87
+  %90 = add nuw i64 %0, 16
+  %91 = tail call ptr @malloc(i64 noundef range(i64 273, 0) %90) #26
+  %92 = icmp eq ptr %91, null
+  br i1 %92, label %98, label %93
 
-94:                                               ; preds = %90
-  store ptr null, ptr %92, align 8, !tbaa !63
-  %95 = getelementptr inbounds nuw i8, ptr %92, i64 16
-  br label %96
+93:                                               ; preds = %89
+  store ptr null, ptr %91, align 8, !tbaa !63
+  br label %94
 
-96:                                               ; preds = %51, %94, %90, %88, %81
-  %97 = phi ptr [ null, %88 ], [ null, %90 ], [ %87, %81 ], [ %95, %94 ], [ null, %51 ]
-  ret ptr %97
+94:                                               ; preds = %81, %93
+  %95 = phi ptr [ %91, %93 ], [ %83, %81 ]
+  %96 = getelementptr inbounds nuw i8, ptr %95, i64 8
+  store i64 5498700876338124098, ptr %96, align 8, !tbaa !65
+  %97 = getelementptr inbounds nuw i8, ptr %95, i64 16
+  br label %98
+
+98:                                               ; preds = %94, %51, %89, %87
+  %99 = phi ptr [ null, %87 ], [ null, %89 ], [ null, %51 ], [ %97, %94 ]
+  ret ptr %99
 }
 
-; Function Attrs: mustprogress nounwind willreturn allockind("free") memory(readwrite, target_mem0: none, target_mem1: none) uwtable
+; Function Attrs: nounwind allockind("free") uwtable
 define dso_local void @bucle_pool_free(ptr allocptr noundef %0) local_unnamed_addr #17 {
   %2 = icmp eq ptr %0, null
-  br i1 %2, label %59, label %3
+  br i1 %2, label %64, label %3
 
 3:                                                ; preds = %1
-  %4 = getelementptr inbounds i8, ptr %0, i64 -16
-  %5 = load ptr, ptr %4, align 8, !tbaa !63
-  %6 = icmp eq ptr %5, null
-  br i1 %6, label %7, label %8
+  %4 = getelementptr inbounds i8, ptr %0, i64 -8
+  %5 = load i64, ptr %4, align 8, !tbaa !65
+  %6 = icmp eq i64 %5, 5498700876338124098
+  br i1 %6, label %8, label %7, !prof !66
 
 7:                                                ; preds = %3
-  tail call void @free(ptr noundef nonnull %4)
-  br label %59
+  tail call fastcc void @pool_foreign_block(ptr noundef nonnull @.str.30) #27
+  unreachable
 
 8:                                                ; preds = %3
-  %9 = getelementptr inbounds nuw i8, ptr %5, i64 16
-  %10 = load ptr, ptr %9, align 8, !tbaa !51
-  store ptr %10, ptr %4, align 8, !tbaa !61
-  store ptr %4, ptr %9, align 8, !tbaa !51
-  %11 = getelementptr inbounds nuw i8, ptr %5, i64 40
-  %12 = load i32, ptr %11, align 8, !tbaa !60
-  %13 = add i32 %12, -1
-  store i32 %13, ptr %11, align 8, !tbaa !60
-  %14 = getelementptr inbounds nuw i8, ptr %5, i64 44
-  %15 = load i32, ptr %14, align 4, !tbaa !58
-  %16 = zext i32 %15 to i64
-  %17 = getelementptr inbounds nuw ptr, ptr @pool_current_page, i64 %16
-  %18 = load ptr, ptr %17, align 8, !tbaa !49
-  %19 = icmp eq ptr %5, %18
-  %20 = icmp eq i32 %13, 0
-  br i1 %19, label %21, label %25
+  %9 = getelementptr inbounds i8, ptr %0, i64 -16
+  %10 = load ptr, ptr %9, align 8, !tbaa !63
+  %11 = icmp eq ptr %10, null
+  br i1 %11, label %12, label %13
 
-21:                                               ; preds = %8
-  br i1 %20, label %22, label %59
+12:                                               ; preds = %8
+  tail call void @free(ptr noundef nonnull %9)
+  br label %64
 
-22:                                               ; preds = %21
-  store ptr null, ptr %9, align 8, !tbaa !51
-  %23 = getelementptr inbounds nuw i8, ptr %5, i64 64
-  %24 = getelementptr inbounds nuw i8, ptr %5, i64 24
-  store ptr %23, ptr %24, align 8, !tbaa !55
-  store i32 0, ptr %11, align 8, !tbaa !60
-  br label %59
+13:                                               ; preds = %8
+  %14 = getelementptr inbounds nuw i8, ptr %10, i64 16
+  %15 = load ptr, ptr %14, align 8, !tbaa !51
+  store ptr %15, ptr %9, align 8, !tbaa !61
+  store ptr %9, ptr %14, align 8, !tbaa !51
+  %16 = getelementptr inbounds nuw i8, ptr %10, i64 40
+  %17 = load i32, ptr %16, align 8, !tbaa !60
+  %18 = add i32 %17, -1
+  store i32 %18, ptr %16, align 8, !tbaa !60
+  %19 = getelementptr inbounds nuw i8, ptr %10, i64 44
+  %20 = load i32, ptr %19, align 4, !tbaa !58
+  %21 = zext i32 %20 to i64
+  %22 = getelementptr inbounds nuw ptr, ptr @pool_current_page, i64 %21
+  %23 = load ptr, ptr %22, align 8, !tbaa !49
+  %24 = icmp eq ptr %10, %23
+  %25 = icmp eq i32 %18, 0
+  br i1 %24, label %26, label %30
 
-25:                                               ; preds = %8
-  %26 = getelementptr inbounds nuw i8, ptr %5, i64 48
-  %27 = load i32, ptr %26, align 8, !tbaa !59
-  %28 = icmp eq i32 %27, 0
-  br i1 %20, label %29, label %50
+26:                                               ; preds = %13
+  br i1 %25, label %27, label %64
 
-29:                                               ; preds = %25
-  br i1 %28, label %43, label %30
+27:                                               ; preds = %26
+  store ptr null, ptr %14, align 8, !tbaa !51
+  %28 = getelementptr inbounds nuw i8, ptr %10, i64 64
+  %29 = getelementptr inbounds nuw i8, ptr %10, i64 24
+  store ptr %28, ptr %29, align 8, !tbaa !55
+  store i32 0, ptr %16, align 8, !tbaa !60
+  br label %64
 
-30:                                               ; preds = %29
-  %31 = getelementptr inbounds nuw i8, ptr %5, i64 8
-  %32 = load ptr, ptr %31, align 8, !tbaa !56
-  %33 = icmp eq ptr %32, null
-  %34 = load ptr, ptr %5, align 8, !tbaa !57
-  br i1 %33, label %36, label %35
+30:                                               ; preds = %13
+  %31 = getelementptr inbounds nuw i8, ptr %10, i64 48
+  %32 = load i32, ptr %31, align 8, !tbaa !59
+  %33 = icmp eq i32 %32, 0
+  br i1 %25, label %34, label %55
 
-35:                                               ; preds = %30
-  store ptr %34, ptr %32, align 8, !tbaa !57
-  br label %38
+34:                                               ; preds = %30
+  br i1 %33, label %48, label %35
 
-36:                                               ; preds = %30
-  %37 = getelementptr inbounds nuw ptr, ptr @pool_partial_pages, i64 %16
-  store ptr %34, ptr %37, align 8, !tbaa !49
-  br label %38
+35:                                               ; preds = %34
+  %36 = getelementptr inbounds nuw i8, ptr %10, i64 8
+  %37 = load ptr, ptr %36, align 8, !tbaa !56
+  %38 = icmp eq ptr %37, null
+  %39 = load ptr, ptr %10, align 8, !tbaa !57
+  br i1 %38, label %41, label %40
 
-38:                                               ; preds = %36, %35
-  %39 = icmp eq ptr %34, null
-  br i1 %39, label %42, label %40
-
-40:                                               ; preds = %38
-  %41 = getelementptr inbounds nuw i8, ptr %34, i64 8
-  store ptr %32, ptr %41, align 8, !tbaa !56
-  br label %42
-
-42:                                               ; preds = %38, %40
-  store i32 0, ptr %26, align 8, !tbaa !59
-  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %5, i8 0, i64 16, i1 false)
+40:                                               ; preds = %35
+  store ptr %39, ptr %37, align 8, !tbaa !57
   br label %43
 
-43:                                               ; preds = %42, %29
-  %44 = load i32, ptr @pool_empty_count, align 4, !tbaa !23
-  %45 = icmp ugt i32 %44, 15
-  br i1 %45, label %46, label %47
+41:                                               ; preds = %35
+  %42 = getelementptr inbounds nuw ptr, ptr @pool_partial_pages, i64 %21
+  store ptr %39, ptr %42, align 8, !tbaa !49
+  br label %43
 
-46:                                               ; preds = %43
-  tail call void @free(ptr noundef nonnull %5)
-  br label %59
+43:                                               ; preds = %41, %40
+  %44 = icmp eq ptr %39, null
+  br i1 %44, label %47, label %45
 
-47:                                               ; preds = %43
-  %48 = load ptr, ptr @pool_empty_pages, align 8, !tbaa !49
-  store ptr %48, ptr %5, align 8, !tbaa !57
-  store ptr %5, ptr @pool_empty_pages, align 8, !tbaa !49
-  %49 = add nuw nsw i32 %44, 1
-  store i32 %49, ptr @pool_empty_count, align 4, !tbaa !23
-  br label %59
+45:                                               ; preds = %43
+  %46 = getelementptr inbounds nuw i8, ptr %39, i64 8
+  store ptr %37, ptr %46, align 8, !tbaa !56
+  br label %47
 
-50:                                               ; preds = %25
-  br i1 %28, label %51, label %59
+47:                                               ; preds = %43, %45
+  store i32 0, ptr %31, align 8, !tbaa !59
+  tail call void @llvm.memset.p0.i64(ptr noundef nonnull align 8 dereferenceable(16) %10, i8 0, i64 16, i1 false)
+  br label %48
 
-51:                                               ; preds = %50
-  %52 = getelementptr inbounds nuw ptr, ptr @pool_partial_pages, i64 %16
-  %53 = load ptr, ptr %52, align 8, !tbaa !49
-  %54 = getelementptr inbounds nuw i8, ptr %5, i64 8
-  store ptr null, ptr %54, align 8, !tbaa !56
-  store ptr %53, ptr %5, align 8, !tbaa !57
-  %55 = icmp eq ptr %53, null
-  br i1 %55, label %58, label %56
+48:                                               ; preds = %47, %34
+  %49 = load i32, ptr @pool_empty_count, align 4, !tbaa !23
+  %50 = icmp ugt i32 %49, 15
+  br i1 %50, label %51, label %52
 
-56:                                               ; preds = %51
-  %57 = getelementptr inbounds nuw i8, ptr %53, i64 8
-  store ptr %5, ptr %57, align 8, !tbaa !56
-  br label %58
+51:                                               ; preds = %48
+  tail call void @free(ptr noundef nonnull %10)
+  br label %64
 
-58:                                               ; preds = %51, %56
-  store ptr %5, ptr %52, align 8, !tbaa !49
-  store i32 1, ptr %26, align 8, !tbaa !59
-  br label %59
+52:                                               ; preds = %48
+  %53 = load ptr, ptr @pool_empty_pages, align 8, !tbaa !49
+  store ptr %53, ptr %10, align 8, !tbaa !57
+  store ptr %10, ptr @pool_empty_pages, align 8, !tbaa !49
+  %54 = add nuw nsw i32 %49, 1
+  store i32 %54, ptr @pool_empty_count, align 4, !tbaa !23
+  br label %64
 
-59:                                               ; preds = %7, %50, %58, %21, %22, %47, %46, %1
+55:                                               ; preds = %30
+  br i1 %33, label %56, label %64
+
+56:                                               ; preds = %55
+  %57 = getelementptr inbounds nuw ptr, ptr @pool_partial_pages, i64 %21
+  %58 = load ptr, ptr %57, align 8, !tbaa !49
+  %59 = getelementptr inbounds nuw i8, ptr %10, i64 8
+  store ptr null, ptr %59, align 8, !tbaa !56
+  store ptr %58, ptr %10, align 8, !tbaa !57
+  %60 = icmp eq ptr %58, null
+  br i1 %60, label %63, label %61
+
+61:                                               ; preds = %56
+  %62 = getelementptr inbounds nuw i8, ptr %58, i64 8
+  store ptr %10, ptr %62, align 8, !tbaa !56
+  br label %63
+
+63:                                               ; preds = %56, %61
+  store ptr %10, ptr %57, align 8, !tbaa !49
+  store i32 1, ptr %31, align 8, !tbaa !59
+  br label %64
+
+64:                                               ; preds = %12, %55, %63, %26, %27, %52, %51, %1
   ret void
 }
 
+; Function Attrs: cold nofree noinline noreturn nounwind optsize uwtable
+define internal fastcc void @pool_foreign_block(ptr noundef %0) unnamed_addr #18 {
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.34, ptr noundef nonnull @.str.2.32) #24
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.34, ptr noundef %0) #24
+  %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.44)
+  tail call void @exit(i32 noundef 1) #25
+  unreachable
+}
+
 ; Function Attrs: mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(readwrite, target_mem0: none, target_mem1: none) uwtable
-define dso_local noalias ptr @bucle_pool_calloc(i64 noundef %0, i64 noundef %1) local_unnamed_addr #18 {
+define dso_local noalias ptr @bucle_pool_calloc(i64 noundef %0, i64 noundef %1) local_unnamed_addr #19 {
   %3 = icmp eq i64 %1, 0
   br i1 %3, label %7, label %4
 
 4:                                                ; preds = %2
   %5 = tail call { i64, i1 } @llvm.umul.with.overflow.i64(i64 %1, i64 %0)
   %6 = extractvalue { i64, i1 } %5, 1
-  br i1 %6, label %22, label %7
+  br i1 %6, label %23, label %7
 
 7:                                                ; preds = %4, %2
   %8 = mul i64 %1, %0
@@ -822,101 +849,115 @@ define dso_local noalias ptr @bucle_pool_calloc(i64 noundef %0, i64 noundef %1) 
 10:                                               ; preds = %7
   %11 = tail call ptr @bucle_pool_malloc(i64 noundef %8)
   %12 = icmp eq ptr %11, null
-  br i1 %12, label %22, label %13
+  br i1 %12, label %23, label %13
 
 13:                                               ; preds = %10
   tail call void @llvm.memset.p0.i64(ptr nonnull align 1 %11, i8 0, i64 range(i64 0, 257) %8, i1 false)
-  br label %22
+  br label %23
 
 14:                                               ; preds = %7
   %15 = icmp ugt i64 %8, -17
-  br i1 %15, label %22, label %16
+  br i1 %15, label %23, label %16
 
 16:                                               ; preds = %14
   %17 = add nuw i64 %8, 16
-  %18 = tail call ptr @calloc(i64 noundef 1, i64 noundef range(i64 273, 0) %17) #26
+  %18 = tail call ptr @calloc(i64 noundef 1, i64 noundef range(i64 273, 0) %17) #28
   %19 = icmp eq ptr %18, null
-  %20 = getelementptr inbounds nuw i8, ptr %18, i64 16
-  %21 = select i1 %19, ptr null, ptr %20
-  br label %22
+  br i1 %19, label %23, label %20
 
-22:                                               ; preds = %16, %13, %10, %14, %4
-  %23 = phi ptr [ null, %4 ], [ null, %14 ], [ null, %10 ], [ %11, %13 ], [ %21, %16 ]
-  ret ptr %23
+20:                                               ; preds = %16
+  %21 = getelementptr inbounds nuw i8, ptr %18, i64 8
+  store i64 5498700876338124098, ptr %21, align 8, !tbaa !65
+  %22 = getelementptr inbounds nuw i8, ptr %18, i64 16
+  br label %23
+
+23:                                               ; preds = %13, %10, %14, %16, %20, %4
+  %24 = phi ptr [ null, %4 ], [ null, %14 ], [ null, %10 ], [ %11, %13 ], [ %22, %20 ], [ null, %16 ]
+  ret ptr %24
 }
 
 ; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
 declare { i64, i1 } @llvm.umul.with.overflow.i64(i64, i64) #9
 
 ; Function Attrs: mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(inaccessiblemem: readwrite)
-declare dso_local noalias noundef ptr @calloc(i64 noundef, i64 noundef) local_unnamed_addr #19
+declare dso_local noalias noundef ptr @calloc(i64 noundef, i64 noundef) local_unnamed_addr #20
 
-; Function Attrs: mustprogress nounwind willreturn allockind("realloc") allocsize(1) memory(readwrite, target_mem0: none, target_mem1: none) uwtable
-define dso_local noalias ptr @bucle_pool_realloc(ptr allocptr noundef %0, i64 noundef %1) local_unnamed_addr #20 {
+; Function Attrs: nounwind allockind("realloc") allocsize(1) uwtable
+define dso_local noalias ptr @bucle_pool_realloc(ptr allocptr noundef %0, i64 noundef %1) local_unnamed_addr #21 {
   %3 = icmp eq ptr %0, null
   br i1 %3, label %4, label %6
 
 4:                                                ; preds = %2
   %5 = tail call ptr @bucle_pool_malloc(i64 noundef %1)
-  br label %31
+  br label %36
 
 6:                                                ; preds = %2
-  %7 = icmp eq i64 %1, 0
-  br i1 %7, label %8, label %9
+  %7 = getelementptr inbounds i8, ptr %0, i64 -8
+  %8 = load i64, ptr %7, align 8, !tbaa !65
+  %9 = icmp eq i64 %8, 5498700876338124098
+  br i1 %9, label %11, label %10, !prof !66
 
-8:                                                ; preds = %6
+10:                                               ; preds = %6
+  tail call fastcc void @pool_foreign_block(ptr noundef nonnull @.str.1.31) #27
+  unreachable
+
+11:                                               ; preds = %6
+  %12 = getelementptr inbounds i8, ptr %0, i64 -16
+  %13 = icmp eq i64 %1, 0
+  br i1 %13, label %14, label %15
+
+14:                                               ; preds = %11
   tail call void @bucle_pool_free(ptr noundef nonnull %0)
-  br label %31
+  br label %36
 
-9:                                                ; preds = %6
-  %10 = getelementptr inbounds i8, ptr %0, i64 -16
-  %11 = load ptr, ptr %10, align 8, !tbaa !63
-  %12 = icmp eq ptr %11, null
-  br i1 %12, label %13, label %21
+15:                                               ; preds = %11
+  %16 = load ptr, ptr %12, align 8, !tbaa !63
+  %17 = icmp eq ptr %16, null
+  br i1 %17, label %18, label %26
 
-13:                                               ; preds = %9
-  %14 = icmp ugt i64 %1, -17
-  br i1 %14, label %31, label %15
+18:                                               ; preds = %15
+  %19 = icmp ugt i64 %1, -17
+  br i1 %19, label %36, label %20
 
-15:                                               ; preds = %13
-  %16 = add nuw i64 %1, 16
-  %17 = tail call ptr @realloc(ptr noundef nonnull %10, i64 noundef range(i64 17, 0) %16) #27
-  %18 = icmp eq ptr %17, null
-  %19 = getelementptr inbounds nuw i8, ptr %17, i64 16
-  %20 = select i1 %18, ptr null, ptr %19
-  br label %31
+20:                                               ; preds = %18
+  %21 = add nuw i64 %1, 16
+  %22 = tail call ptr @realloc(ptr noundef nonnull %12, i64 noundef range(i64 17, 0) %21) #29
+  %23 = icmp eq ptr %22, null
+  %24 = getelementptr inbounds nuw i8, ptr %22, i64 16
+  %25 = select i1 %23, ptr null, ptr %24
+  br label %36
 
-21:                                               ; preds = %9
-  %22 = getelementptr inbounds nuw i8, ptr %11, i64 44
-  %23 = load i32, ptr %22, align 4, !tbaa !58
-  %24 = zext i32 %23 to i64
-  %25 = shl nuw nsw i64 %24, 4
-  %26 = icmp ugt i64 %1, %25
-  br i1 %26, label %27, label %31
+26:                                               ; preds = %15
+  %27 = getelementptr inbounds nuw i8, ptr %16, i64 44
+  %28 = load i32, ptr %27, align 4, !tbaa !58
+  %29 = zext i32 %28 to i64
+  %30 = shl nuw nsw i64 %29, 4
+  %31 = icmp ugt i64 %1, %30
+  br i1 %31, label %32, label %36
 
-27:                                               ; preds = %21
-  %28 = tail call ptr @bucle_pool_malloc(i64 noundef %1)
-  %29 = icmp eq ptr %28, null
-  br i1 %29, label %31, label %30
+32:                                               ; preds = %26
+  %33 = tail call ptr @bucle_pool_malloc(i64 noundef %1)
+  %34 = icmp eq ptr %33, null
+  br i1 %34, label %36, label %35
 
-30:                                               ; preds = %27
-  tail call void @llvm.memcpy.p0.p0.i64(ptr nonnull align 1 %28, ptr nonnull align 1 %0, i64 range(i64 0, 68719476721) %25, i1 false)
+35:                                               ; preds = %32
+  tail call void @llvm.memcpy.p0.p0.i64(ptr nonnull align 1 %33, ptr nonnull align 1 %0, i64 range(i64 0, 68719476721) %30, i1 false)
   tail call void @bucle_pool_free(ptr noundef nonnull %0)
-  br label %31
+  br label %36
 
-31:                                               ; preds = %15, %13, %30, %27, %21, %8, %4
-  %32 = phi ptr [ null, %8 ], [ %5, %4 ], [ null, %13 ], [ %20, %15 ], [ %0, %21 ], [ %28, %30 ], [ null, %27 ]
-  ret ptr %32
+36:                                               ; preds = %14, %26, %32, %35, %18, %20, %4
+  %37 = phi ptr [ %5, %4 ], [ null, %14 ], [ null, %18 ], [ %25, %20 ], [ %0, %26 ], [ %33, %35 ], [ null, %32 ]
+  ret ptr %37
 }
 
 ; Function Attrs: mustprogress nounwind willreturn allockind("realloc") allocsize(1) memory(argmem: readwrite, inaccessiblemem: readwrite)
-declare dso_local noalias noundef ptr @realloc(ptr allocptr noundef captures(none), i64 noundef) local_unnamed_addr #21
+declare dso_local noalias noundef ptr @realloc(ptr allocptr noundef captures(none), i64 noundef) local_unnamed_addr #22
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #22
+declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #23
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @puts(ptr noundef readonly captures(none)) local_unnamed_addr #22
+declare noundef i32 @puts(ptr noundef readonly captures(none)) local_unnamed_addr #23
 
 attributes #0 = { nounwind uwtable }
 attributes #1 = { nofree nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
@@ -935,17 +976,19 @@ attributes #13 = { mustprogress nofree noinline norecurse nosync nounwind willre
 attributes #14 = { mustprogress nocallback nofree nosync nounwind speculatable willreturn memory(none) }
 attributes #15 = { cold nofree noreturn nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #16 = { mustprogress nofree nounwind willreturn allockind("alloc,uninitialized") allocsize(0) memory(readwrite, target_mem0: none, target_mem1: none) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #17 = { mustprogress nounwind willreturn allockind("free") memory(readwrite, target_mem0: none, target_mem1: none) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #18 = { mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(readwrite, target_mem0: none, target_mem1: none) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #19 = { mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #20 = { mustprogress nounwind willreturn allockind("realloc") allocsize(1) memory(readwrite, target_mem0: none, target_mem1: none) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #21 = { mustprogress nounwind willreturn allockind("realloc") allocsize(1) memory(argmem: readwrite, inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #22 = { nofree nounwind }
-attributes #23 = { nounwind }
-attributes #24 = { cold noreturn nounwind }
-attributes #25 = { allocsize(0) }
-attributes #26 = { allocsize(0,1) }
-attributes #27 = { allocsize(1) }
+attributes #17 = { nounwind allockind("free") uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #18 = { cold nofree noinline noreturn nounwind optsize uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #19 = { mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(readwrite, target_mem0: none, target_mem1: none) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #20 = { mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #21 = { nounwind allockind("realloc") allocsize(1) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #22 = { mustprogress nounwind willreturn allockind("realloc") allocsize(1) memory(argmem: readwrite, inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #23 = { nofree nounwind }
+attributes #24 = { nounwind }
+attributes #25 = { cold noreturn nounwind }
+attributes #26 = { allocsize(0) }
+attributes #27 = { cold noreturn }
+attributes #28 = { allocsize(0,1) }
+attributes #29 = { allocsize(1) }
 
 !llvm.dbg.cu = !{!0, !2, !4, !6, !8, !10, !12, !14, !16, !18, !20}
 !llvm.ident = !{!22}
@@ -1017,3 +1060,5 @@ attributes #27 = { allocsize(1) }
 !62 = !{!"PoolFree", !53, i64 0}
 !63 = !{!64, !50, i64 0}
 !64 = !{!"PoolHeader", !50, i64 0, !38, i64 8}
+!65 = !{!64, !38, i64 8}
+!66 = !{!"branch_weights", !"expected", i32 2000, i32 1}

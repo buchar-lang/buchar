@@ -757,7 +757,13 @@ static int finalize_program_runtime(
     ::bucle::runtime::installAllocationFaultInjection(*module, opt.fault_alloc);
 
   // BUCLE/ARC-UPGRADE-1: last, so both regimes above still saw the C names.
-  ::bucle::runtime::bindProgramAllocator(*module);
+  // BUCLE/RUNTIME-16: a module the bind could not wholly bind is refused.
+  std::string unbound;
+  if (!::bucle::runtime::bindProgramAllocator(*module, unbound)) {
+    std::cerr << "error: the program runtime module " << unbound
+              << " after binding to the program allocator\n";
+    return 9;
+  }
 
   // A program that calls no runtime function at all needs no runtime object.
   if (!::bucle::runtime::runtimeModuleHasDefinitions(*module)) return 0;
@@ -1081,7 +1087,14 @@ static int run_pipeline_on_ast(const bucle::ast::BaseASTNode& root,
   // BUCLE/ARC-UPGRADE-1: every module of a program, and a standalone emission,
   // is bound to the program allocator - last, so both regimes above still saw
   // the C names. A program module only declares what its runtime module defines.
-  ::bucle::runtime::bindProgramAllocator(*llmod);
+  // BUCLE/RUNTIME-16: a module the bind could not wholly bind is refused, since
+  // a block it frees could have come from the C runtime.
+  std::string unbound;
+  if (!::bucle::runtime::bindProgramAllocator(*llmod, unbound)) {
+    std::cerr << "error: the module of '" << baseInputPath << "' " << unbound
+              << " after binding to the program allocator\n";
+    return 9;
+  }
 
   if (outModule) {
     if (opt.verify_llvm && llvm::verifyModule(*llmod, &llvm::errs())) {

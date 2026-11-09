@@ -217,12 +217,19 @@ A block that crosses from one allocator to the other is a crash, not a leak - a
 pool `free` of a C runtime block reads a header that is not there, and
 `BUCLE/ARC-UPGRADE-1`'s counterfactual relink that renamed a module's remaining
 calls back to the C runtime, leaving the allocator inlined into it, died with an
-access violation. So a new emission path calls the bind, and code inside
-the allocator calls the C runtime only from its four exported functions, which
-every pass skips by name; a helper there is `BUCLE_RT_INLINE`, or its page
+access violation. So a new emission path calls the bind and refuses the module
+when the bind returns false, which it does when a C name survives outside the
+allocator's own bodies (`BUCLE/RUNTIME-16`). Code inside the allocator calls the
+C allocator only from its four exported functions, which every pass skips by
+name; a helper there that allocates is `BUCLE_RT_INLINE`, or its page
 allocations are counted as the program's. A runtime that takes memory from a C
 runtime function other than those four - one that returns a buffer for the
-caller to free - may not hand it to `free`. The bind restores what the optimizer
+caller to free - may not hand it to `free`. Every block the allocator hands out
+carries `POOL_STAMP` in its header's second word, and `free` and `realloc` stop
+the program with a runtime diagnostic when it is missing. That catches a
+foreign block at the call that would corrupt the heap; it does not catch a
+double free, because a freed block keeps its stamp. A new path that writes a
+block header writes the stamp too. The bind restores what the optimizer
 knew of `malloc` by name as attributes, but the memory effects only on a
 declaration: the allocator's own body writes its globals, so a definition
 carrying `malloc`'s effects is undefined behaviour the optimizer may act on.
