@@ -537,14 +537,28 @@ bool arcLeavesAllString(const Type* type) {
   }
 }
 
-bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
+// PASCALLI/LOWER-FIX-8: two pointer types whose targets are being compared,
+// innermost first. A type graph is cyclic only through a pointer, as a record
+// whose field points at the record itself is, so a pair met again while its
+// targets are compared is taken as equivalent: nothing below it can tell the two
+// apart that the comparison in progress will not.
+namespace {
+struct OpenPointerPair {
+  const Type* lhs;
+  const Type* rhs;
+  const OpenPointerPair* outer;
+};
+} // namespace
+
+static bool equivalentUnder(const Type* lhs, const Type* rhs,
+                            const OpenPointerPair* open) {
   if (lhs == rhs) return true;
   if (!lhs || !rhs || lhs->kind != rhs->kind) return false;
 
   const auto paramsEquivalent = [&]() {
     if (lhs->params.size() != rhs->params.size()) return false;
     for (std::size_t i = 0; i < lhs->params.size(); ++i) {
-      if (!areTypesStructurallyEquivalent(lhs->params[i], rhs->params[i]))
+      if (!equivalentUnder(lhs->params[i], rhs->params[i], open))
         return false;
     }
     return true;
@@ -556,7 +570,7 @@ bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
     case TypeKind::Array:
       return lhs->lowBound == rhs->lowBound
           && lhs->highBound == rhs->highBound
-          && areTypesStructurallyEquivalent(lhs->elementType, rhs->elementType);
+          && equivalentUnder(lhs->elementType, rhs->elementType, open);
     case TypeKind::StaticArray:
       return lhs->arrayDims == rhs->arrayDims && paramsEquivalent();
     case TypeKind::Record:
@@ -564,22 +578,26 @@ bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
           || lhs->fieldTypes.size() != rhs->fieldTypes.size())
         return false;
       for (std::size_t i = 0; i < lhs->fieldTypes.size(); ++i) {
-        if (!areTypesStructurallyEquivalent(lhs->fieldTypes[i], rhs->fieldTypes[i]))
+        if (!equivalentUnder(lhs->fieldTypes[i], rhs->fieldTypes[i], open))
           return false;
       }
       return true;
-    case TypeKind::Pointer:
-      return areTypesStructurallyEquivalent(lhs->pointeeType, rhs->pointeeType);
+    case TypeKind::Pointer: {
+      for (const OpenPointerPair* pair = open; pair; pair = pair->outer)
+        if (pair->lhs == lhs && pair->rhs == rhs) return true;
+      const OpenPointerPair inner{lhs, rhs, open};
+      return equivalentUnder(lhs->pointeeType, rhs->pointeeType, &inner);
+    }
     case TypeKind::Enum:
       return lhs->enumValues == rhs->enumValues;
     case TypeKind::Subrange:
       return lhs->subrangeLow == rhs->subrangeLow
           && lhs->subrangeHigh == rhs->subrangeHigh
-          && areTypesStructurallyEquivalent(lhs->subrangeBase, rhs->subrangeBase);
+          && equivalentUnder(lhs->subrangeBase, rhs->subrangeBase, open);
     case TypeKind::Set:
       return lhs->lowBound == rhs->lowBound
           && lhs->highBound == rhs->highBound
-          && areTypesStructurallyEquivalent(lhs->elementType, rhs->elementType);
+          && equivalentUnder(lhs->elementType, rhs->elementType, open);
     case TypeKind::HashSet:   // BUCHAR set[T]: equal iff element types match
     case TypeKind::HashMap:   // associative storage: key and value must match
       return paramsEquivalent();
@@ -624,6 +642,10 @@ bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
       return true;
   }
   return false;
+}
+
+bool areTypesStructurallyEquivalent(const Type* lhs, const Type* rhs) {
+  return equivalentUnder(lhs, rhs, nullptr);
 }
 
 bool isAddressOnly(const Type* type) {

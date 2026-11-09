@@ -9,9 +9,9 @@
 // PASCALLI/SEM-FIX-5: a type name that names no type is reported where it is
 // written, in an alias, an array element, a field, a set base, a pointer
 // target, a variable, a parameter and a function result. `pointer`, `void` and
-// `error` are no PASCALLI types, a variable is no type, and a type is not
-// known before its declaration. `w: TBad` reports nothing more, since `TBad`
-// was reported at `foo`; `tok` is `TOk` in any case.
+// `error` are no PASCALLI types and a variable is no type. A pointer's target
+// may follow it in its section (PASCALLI/LOWER-FIX-8). `w: TBad` reports
+// nothing more, since `TBad` was reported at `foo`; `tok` is `TOk` anyway.
 program UnknownTypeNameError;
 const
   Limit = 3;

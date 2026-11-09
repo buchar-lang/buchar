@@ -149,6 +149,18 @@ static ValueId slot_for(const LoweringContext& C, const ::bucle::sem::Symbol* sy
 static Type* bir_type_inline(LoweringContext& C, const ::bucle::sem::Type* ty);
 static Type* inline_storage_type(LoweringContext& C, const ::bucle::sem::Type* ty);
 
+// PASCALLI/LOWER-FIX-8: the pointer types whose targets bir_type is mapping,
+// innermost first. A pointer reaches itself through its target when a record's
+// field points at the record (`next: ^TNode`), and BIR types are built, not
+// interned, so that walk would never end.
+namespace {
+struct OpenPointerType {
+  const ::bucle::sem::Type* type;
+  const OpenPointerType* outer;
+};
+thread_local const OpenPointerType* openPointerTypes = nullptr;
+} // namespace
+
 // PASCALLI/SEM-FIX-1B: the return types the callee hands back through a hidden
 // caller-provided destination pointer instead of a register. `FixedString` has
 // taken this route since FS-7. `Array` joins it for the sharper of the two
@@ -197,8 +209,18 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
         fieldBirTypes.push_back(bir_type_inline(C, ft));
       return C.B.typeStruct(ty->name, fieldBirTypes);
     }
-    case ::bucle::sem::TypeKind::Pointer:
-      return C.B.typePtr(bir_type(C, ty->pointeeType));
+    case ::bucle::sem::TypeKind::Pointer: {
+      // A BIR pointer's element type never reaches LLVM, whose pointers are
+      // opaque, so the walk stops at a pointer it is already inside and every
+      // acyclic pointer maps as before.
+      for (const OpenPointerType* open = openPointerTypes; open; open = open->outer)
+        if (open->type == ty) return C.B.typePtr(C.B.typeI8());
+      const OpenPointerType inner{ty, openPointerTypes};
+      openPointerTypes = &inner;
+      Type* pointeeTy = bir_type(C, ty->pointeeType);
+      openPointerTypes = inner.outer;
+      return C.B.typePtr(pointeeTy);
+    }
     case ::bucle::sem::TypeKind::Enum:
     case ::bucle::sem::TypeKind::Char:
     case ::bucle::sem::TypeKind::Byte:

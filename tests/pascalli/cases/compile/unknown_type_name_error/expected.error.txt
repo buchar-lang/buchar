@@ -10,12 +10,6 @@
 <repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:22:17: error: unknown type 'qset'
   TSet = set of qset;
 ----------------^
-<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:23:12: error: type 'TNode' is used before its declaration
-  PNode = ^TNode;
------------^
-<repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:24:37: error: type 'TNode' is used before its declaration
-  TNode = record v: integer; next: ^TNode; end;
-------------------------------------^
 <repo>\tests\pascalli\cases\compile\unknown_type_name_error\main.pas:27:6: error: unknown type 'foo'
   q: foo;
 -----^

@@ -819,6 +819,79 @@ static bool completes_routine_heading(const ::bucle::sem::Context& sem,
          !routine_is_heading(*decls[1]);
 }
 
+// PASCALLI/LOWER-FIX-8: whether `node` was built as `expected`, read as nmatch
+// in the generated passes reads it.
+static bool node_is(const ::bucle::ast::BaseASTNode& node, const char* expected) {
+  std::string typeName;
+  ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(node.nodeTypeId(), typeName);
+  if (typeName == expected) return true;
+  const std::string needle = std::string("::") + expected;
+  return typeName.size() >= needle.size() &&
+         typeName.compare(typeName.size() - needle.size(), needle.size(),
+                          needle) == 0;
+}
+
+// The first node at or below `node`, in pre-order, that `match` accepts. A
+// `match` that accepts none visits every node.
+template <typename Match>
+static const ::bucle::ast::BaseASTNode* find_node_below(
+    const ::bucle::ast::BaseASTNode* node, const Match& match) {
+  if (!node) return nullptr;
+  if (match(*node)) return node;
+  for (const auto& fd : node->getFieldDescriptors()) {
+    ::bucle::ast::FieldRole role = fd.role;
+    if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny)
+      role = ::bucle::ast::FieldRole::Child;
+    if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
+    void* raw = nullptr;
+    if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(node), raw) || !raw)
+      continue;
+    if (const auto* found = find_node_below(
+            static_cast<const ::bucle::ast::BaseASTNode*>(raw), match))
+      return found;
+  }
+  return nullptr;
+}
+
+// Whether the type section `section` declares the type whose name is `ident`.
+static bool section_declares(const ::bucle::ast::BaseASTNode& section,
+                             const ::bucle::ast::BaseASTNode* ident) {
+  const ::bucle::ast::BaseASTNode* cur = nullptr;
+  section.getField("ALIASES", cur);
+  while (cur) {
+    const ::bucle::ast::BaseASTNode* item = nullptr;
+    const ::bucle::ast::BaseASTNode* next = nullptr;
+    const ::bucle::ast::BaseASTNode* declared = nullptr;
+    cur->getField("ITEM", item);
+    cur->getField("NEXT", next);
+    if (item && item->getField("IDENT", declared) && declared == ident) return true;
+    cur = next;
+  }
+  return false;
+}
+
+// Pascal lets a pointer type name a type declared later in the same type
+// section, and no other type: it is how a linked structure is declared. Whether
+// `target`, a type name written before `symbol`'s type is resolved, is the
+// target of a pointer type in the section declaring `symbol`.
+// hook_pascalli_resolve_forward_pointers gives it its type once that section is
+// resolved.
+static bool is_forward_pointer_target(const ::bucle::ast::BaseASTNode& target,
+                                      const ::bucle::sem::Symbol& symbol) {
+  if (!symbol.scope || !symbol.scope->owner || !symbol.declNode) return false;
+  const auto* section = find_node_below(
+      symbol.scope->owner, [&symbol](const ::bucle::ast::BaseASTNode& node) {
+        return node_is(node, "TypeAliasDeclarationBlockASTNode") &&
+               section_declares(node, symbol.declNode);
+      });
+  return section &&
+         find_node_below(section, [&target](const ::bucle::ast::BaseASTNode& node) {
+           const ::bucle::ast::BaseASTNode* element = nullptr;
+           return node_is(node, "PointerTypeASTNode") &&
+                  node.getField("ELEMENT_TYPE", element) && element == &target;
+         });
+}
+
 } // namespace
 
 bool evaluateConstExpression(const ::bucle::ast::BaseASTNode* node,
@@ -1723,8 +1796,10 @@ void hook_pascalli_check_function_name_arguments(::bucle::sem::SemOpState& _s) {
 // use reached lowering untyped. Runs after set_type_from_scalar_field, which
 // leaves `error` for a name it cannot resolve and the builtin `void` for
 // `void`, which PASCALLI cannot spell either. A type declared later is not yet
-// resolved here, so `^TNode` before `TNode` is reported too. An alias whose own
-// type failed is typed `error` by resolve_type_alias and reported no further.
+// resolved here and is reported, except as the target of a pointer type in its
+// own section (PASCALLI/LOWER-FIX-8), which is left `error` for
+// hook_pascalli_resolve_forward_pointers. An alias whose own type failed is
+// typed `error` by resolve_type_alias and reported no further.
 void hook_pascalli_check_type_name(::bucle::sem::SemOpState& _s) {
   if (!_s.currentNode) return;
   using TK = ::bucle::sem::TypeKind;
@@ -1756,7 +1831,8 @@ void hook_pascalli_check_type_name(::bucle::sem::SemOpState& _s) {
     message = word == "name" ? "'" + name + "' is not a type"
                              : "'" + name + "' is a " + word + ", not a type";
   } else if (!symbol->declaredType) {
-    message = "type '" + name + "' is used before its declaration";
+    if (!is_forward_pointer_target(*_s.currentNode, *symbol))
+      message = "type '" + name + "' is used before its declaration";
   } else if (symbol->declaredType->kind != TK::Error) {
     // A type the program names `void` is its own, not the builtin.
     _s.sem.resolvedType[_s.currentNode] = symbol->declaredType;
@@ -1766,6 +1842,45 @@ void hook_pascalli_check_type_name(::bucle::sem::SemOpState& _s) {
     ::bucle::sem::helpers::addDiagnostic(_s.sem, _s.currentNode, message);
   _s.sem.resolvedType[_s.currentNode] =
       ::bucle::sem::helpers::ensureBuiltinType(_s.sem, "error");
+}
+
+// PASCALLI/LOWER-FIX-8: once a type section is resolved, gives each pointer
+// type in it the target hook_pascalli_check_type_name left `error` for want of
+// a type. The pointer type is completed in place, so every alias, field and
+// variable that already holds it sees the target, and a record whose field
+// points at the record itself becomes the cycle record - pointer - record.
+// A target whose own type failed was reported where it failed and stays
+// `error`.
+void hook_pascalli_resolve_forward_pointers(::bucle::sem::SemOpState& _s) {
+  if (!_s.currentNode) return;
+  using TK = ::bucle::sem::TypeKind;
+  const ::bucle::ast::BaseASTNode& section = *_s.currentNode;
+  find_node_below(&section, [&_s, &section](const ::bucle::ast::BaseASTNode& node) {
+    const ::bucle::ast::BaseASTNode* target = nullptr;
+    if (!node_is(node, "PointerTypeASTNode") ||
+        !node.getField("ELEMENT_TYPE", target) || !target)
+      return false;
+    const auto* pointer = resolved_type(_s.sem, &node);
+    const auto* left = resolved_type(_s.sem, target);
+    std::string name;
+    if (!pointer || pointer->kind != TK::Pointer || !left ||
+        left->kind != TK::Error || !target->getFieldStr("tname", name) ||
+        name.empty())
+      return false;
+    // The scope hook_pascalli_check_type_name looked the name up in.
+    auto scopeIt = _s.sem.owningScope.find(target);
+    const ::bucle::sem::Symbol* symbol =
+        scopeIt != _s.sem.owningScope.end() && scopeIt->second
+            ? ::bucle::sem::helpers::lookupSymbol(scopeIt->second, name, _s.package)
+            : nullptr;
+    if (!symbol || symbol->kind != ::bucle::sem::SymbolKind::TypeName ||
+        !symbol->declaredType || symbol->declaredType->kind == TK::Error ||
+        !section_declares(section, symbol->declNode))
+      return false;
+    _s.sem.resolvedType[target] = symbol->declaredType;
+    const_cast<::bucle::sem::Type*>(pointer)->pointeeType = symbol->declaredType;
+    return false;
+  });
 }
 
 void registerPascalliSemExtensions() {
@@ -1841,6 +1956,10 @@ void registerPascalliSemExtensions() {
     ::bucle::sem::registerSemStateHook("pascalli",
         "hook_pascalli_check_type_name",
         &::bucle::langs::pascalli::sem::hook_pascalli_check_type_name);
+    // PASCALLI/LOWER-FIX-8 - a pointer type naming a type declared after it
+    ::bucle::sem::registerSemStateHook("pascalli",
+        "hook_pascalli_resolve_forward_pointers",
+        &::bucle::langs::pascalli::sem::hook_pascalli_resolve_forward_pointers);
 
 }
 

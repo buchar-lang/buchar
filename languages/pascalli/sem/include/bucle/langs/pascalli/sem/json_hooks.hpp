@@ -124,6 +124,10 @@ void hook_pascalli_check_function_name_arguments(::bucle::sem::SemOpState& _s);
 // declaration. An alias whose own type failed is not reported again.
 void hook_pascalli_check_type_name(::bucle::sem::SemOpState& _s);
 
+// PASCALLI/LOWER-FIX-8 - gives each pointer type in a resolved type section
+// the target declared after it in that section.
+void hook_pascalli_resolve_forward_pointers(::bucle::sem::SemOpState& _s);
+
 } // namespace bucle::langs::pascalli::sem
 
 #endif // BUCLE_LANGS_PASCALLI_SEM_JSON_HOOKS_HPP
