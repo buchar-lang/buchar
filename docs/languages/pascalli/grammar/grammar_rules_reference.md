@@ -596,13 +596,37 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
 
 <field_declaration_item> =
     <identifier> ':' 
-    <type_specification> ';' 
+    <type_specification>
+    ;
+
+<record_field_separator> =
+    ';'
     ;
 
 <record_type_spec> =
     'record' 
-    <field_declaration_item> 
-    [ <field_declaration_item>  ]
+    <field_declaration_item>
+    <record_first_field_close>
+    ;
+
+<record_first_field_close> =
+    <record_field_separator>
+    <record_field_list_rest>
+    ,
+    'end'
+    ;
+
+<record_field_list_rest> =
+    'end'
+    ,
+    <field_declaration_item>
+    <record_next_field_close>
+    ;
+
+<record_next_field_close> =
+    <record_field_separator>
+    <record_field_list_rest>
+    ,
     'end' 
     ;
 
@@ -1037,12 +1061,25 @@ Translation conventions:
     <type_specification> 
     
 <field_declaration_item> ::= <identifier> ':' 
-    <type_specification> ';' 
+    <type_specification>
+
+<record_field_separator> ::= ';'
     
 <record_type_spec> ::= 'record' 
-    <field_declaration_item> 
-    [ <field_declaration_item>  ]
-    'end' 
+    <field_declaration_item>
+    <record_first_field_close>
+
+<record_first_field_close> ::= <record_field_separator>
+    <record_field_list_rest>
+    | 'end'
+
+<record_field_list_rest> ::= 'end'
+    | <field_declaration_item>
+    <record_next_field_close>
+
+<record_next_field_close> ::= <record_field_separator>
+    <record_field_list_rest>
+    | 'end'
     
 <enum_type_spec> ::= '(' <identifier> 
     [ ',' <identifier>  ]

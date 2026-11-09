@@ -44,8 +44,8 @@ static const _Node_statement g_nodes_statement[] = {
   { 2, 0, -1, 5, nullptr, 0, 29, "<goto_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 6, nullptr, 0, 31, "<if_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 7, nullptr, 0, 8, "<case_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 8, nullptr, 0, 85, "<while_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 9, nullptr, 0, 58, "<repeat_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 8, nullptr, 0, 89, "<while_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 9, nullptr, 0, 62, "<repeat_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 10, nullptr, 0, 44, "<loop_control_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 11, nullptr, 0, 26, "<for_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 12, nullptr, 0, 46, "<new_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
@@ -144,8 +144,8 @@ int PascalliParser::parse_statement() {
           case 29: mr = this->parse_goto_statement(); break;
           case 31: mr = this->parse_if_statement(); break;
           case 8: mr = this->parse_case_statement(); break;
-          case 85: mr = this->parse_while_statement(); break;
-          case 58: mr = this->parse_repeat_statement(); break;
+          case 89: mr = this->parse_while_statement(); break;
+          case 62: mr = this->parse_repeat_statement(); break;
           case 44: mr = this->parse_loop_control_statement(); break;
           case 26: mr = this->parse_for_statement(); break;
           case 46: mr = this->parse_new_statement(); break;
@@ -1037,26 +1037,26 @@ struct _Node_after_ident_statement_forking {
 static const _Node_after_ident_statement_forking g_nodes_after_ident_statement_forking[] = {
   { 1, 2058, 1, 3, g_code_after_ident_statement_forking_0, (int)(sizeof(g_code_after_ident_statement_forking_0)/sizeof(g_code_after_ident_statement_forking_0[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_0 },
   { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_2, (int)(sizeof(g_code_after_ident_statement_forking_2)/sizeof(g_code_after_ident_statement_forking_2[0])), 60, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_2 },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_2, (int)(sizeof(g_code_after_ident_statement_forking_2)/sizeof(g_code_after_ident_statement_forking_2[0])), 64, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_2 },
   { 1, 2000, 4, 7, g_code_after_ident_statement_forking_3, (int)(sizeof(g_code_after_ident_statement_forking_3)/sizeof(g_code_after_ident_statement_forking_3[0])), -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_3 },
   { 2, 0, 5, 5, g_code_after_ident_statement_forking_4, (int)(sizeof(g_code_after_ident_statement_forking_4)/sizeof(g_code_after_ident_statement_forking_4[0])), 3, "<argument_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_4 },
   { 0, 0, 6, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_6 },
   { 1, 2034, 8, 9, g_code_after_ident_statement_forking_7, (int)(sizeof(g_code_after_ident_statement_forking_7)/sizeof(g_code_after_ident_statement_forking_7[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_7 },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_8, (int)(sizeof(g_code_after_ident_statement_forking_8)/sizeof(g_code_after_ident_statement_forking_8[0])), 68, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_8 },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_8, (int)(sizeof(g_code_after_ident_statement_forking_8)/sizeof(g_code_after_ident_statement_forking_8[0])), 72, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_8 },
   { 1, 2002, 10, 16, g_code_after_ident_statement_forking_9, (int)(sizeof(g_code_after_ident_statement_forking_9)/sizeof(g_code_after_ident_statement_forking_9[0])), -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_9 },
   { 2, 0, 11, -1, nullptr, 0, 20, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2003, 12, -1, g_code_after_ident_statement_forking_11, (int)(sizeof(g_code_after_ident_statement_forking_11)/sizeof(g_code_after_ident_statement_forking_11[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_11 },
   { 2, 0, 13, -1, nullptr, 0, 43, "<lhs_after_subscript>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2058, 14, -1, g_code_after_ident_statement_forking_13, (int)(sizeof(g_code_after_ident_statement_forking_13)/sizeof(g_code_after_ident_statement_forking_13[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_13 },
   { 3, 0, 15, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_15, (int)(sizeof(g_code_after_ident_statement_forking_15)/sizeof(g_code_after_ident_statement_forking_15[0])), 60, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_15 },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_15, (int)(sizeof(g_code_after_ident_statement_forking_15)/sizeof(g_code_after_ident_statement_forking_15[0])), 64, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_15 },
   { 1, 2004, 17, 22, g_code_after_ident_statement_forking_16, (int)(sizeof(g_code_after_ident_statement_forking_16)/sizeof(g_code_after_ident_statement_forking_16[0])), -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_after_ident_statement_forking_16 },
   { 2, 0, 18, -1, g_code_after_ident_statement_forking_17, (int)(sizeof(g_code_after_ident_statement_forking_17)/sizeof(g_code_after_ident_statement_forking_17[0])), 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_17 },
   { 2, 0, 19, -1, nullptr, 0, 42, "<lhs_after_field>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2058, 20, -1, g_code_after_ident_statement_forking_19, (int)(sizeof(g_code_after_ident_statement_forking_19)/sizeof(g_code_after_ident_statement_forking_19[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_19 },
   { 3, 0, 21, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_after_ident_statement_forking_21, (int)(sizeof(g_code_after_ident_statement_forking_21)/sizeof(g_code_after_ident_statement_forking_21[0])), 60, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_21 },
+  { 2, 0, -1, -1, g_code_after_ident_statement_forking_21, (int)(sizeof(g_code_after_ident_statement_forking_21)/sizeof(g_code_after_ident_statement_forking_21[0])), 64, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_21 },
   { 1, 2005, 23, 24, g_code_after_ident_statement_forking_22, (int)(sizeof(g_code_after_ident_statement_forking_22)/sizeof(g_code_after_ident_statement_forking_22[0])), -1, "'^'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_22 },
   { 2, 0, -1, -1, nullptr, 0, 0, "<after_deref_statement_forking>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 0, 0, -1, -1, g_code_after_ident_statement_forking_24, (int)(sizeof(g_code_after_ident_statement_forking_24)/sizeof(g_code_after_ident_statement_forking_24[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_ident_statement_forking_24 },
@@ -1148,9 +1148,9 @@ int PascalliParser::parse_after_ident_statement_forking() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 60: mr = this->parse_rvalue(); break;
+          case 64: mr = this->parse_rvalue(); break;
           case 3: mr = this->parse_argument_list(); break;
-          case 68: mr = this->parse_statement(); break;
+          case 72: mr = this->parse_statement(); break;
           case 20: mr = this->parse_expression(); break;
           case 43: mr = this->parse_lhs_after_subscript(); break;
           case 30: mr = this->parse_identifier(); break;
@@ -2131,19 +2131,19 @@ struct _Node_after_deref_statement_forking {
 static const _Node_after_deref_statement_forking g_nodes_after_deref_statement_forking[] = {
   { 1, 2058, 1, 3, g_code_after_deref_statement_forking_0, (int)(sizeof(g_code_after_deref_statement_forking_0)/sizeof(g_code_after_deref_statement_forking_0[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_0 },
   { 3, 0, 2, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_after_deref_statement_forking_2, (int)(sizeof(g_code_after_deref_statement_forking_2)/sizeof(g_code_after_deref_statement_forking_2[0])), 60, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_2 },
+  { 2, 0, -1, -1, g_code_after_deref_statement_forking_2, (int)(sizeof(g_code_after_deref_statement_forking_2)/sizeof(g_code_after_deref_statement_forking_2[0])), 64, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_2 },
   { 1, 2002, 4, 10, g_code_after_deref_statement_forking_3, (int)(sizeof(g_code_after_deref_statement_forking_3)/sizeof(g_code_after_deref_statement_forking_3[0])), -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_3 },
   { 2, 0, 5, -1, nullptr, 0, 20, "<expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2003, 6, -1, g_code_after_deref_statement_forking_5, (int)(sizeof(g_code_after_deref_statement_forking_5)/sizeof(g_code_after_deref_statement_forking_5[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_5 },
   { 2, 0, 7, -1, nullptr, 0, 43, "<lhs_after_subscript>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2058, 8, -1, g_code_after_deref_statement_forking_7, (int)(sizeof(g_code_after_deref_statement_forking_7)/sizeof(g_code_after_deref_statement_forking_7[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_7 },
   { 3, 0, 9, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_after_deref_statement_forking_9, (int)(sizeof(g_code_after_deref_statement_forking_9)/sizeof(g_code_after_deref_statement_forking_9[0])), 60, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_9 },
+  { 2, 0, -1, -1, g_code_after_deref_statement_forking_9, (int)(sizeof(g_code_after_deref_statement_forking_9)/sizeof(g_code_after_deref_statement_forking_9[0])), 64, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_9 },
   { 2, 0, 11, 15, nullptr, 0, 23, "<field_access_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 12, -1, nullptr, 0, 42, "<lhs_after_field>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2058, 13, -1, g_code_after_deref_statement_forking_12, (int)(sizeof(g_code_after_deref_statement_forking_12)/sizeof(g_code_after_deref_statement_forking_12[0])), -1, "':='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_12 },
   { 3, 0, 14, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_after_deref_statement_forking_14, (int)(sizeof(g_code_after_deref_statement_forking_14)/sizeof(g_code_after_deref_statement_forking_14[0])), 60, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_14 },
+  { 2, 0, -1, -1, g_code_after_deref_statement_forking_14, (int)(sizeof(g_code_after_deref_statement_forking_14)/sizeof(g_code_after_deref_statement_forking_14[0])), 64, "<rvalue>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_after_deref_statement_forking_14 },
   { 2, 0, 16, -1, nullptr, 0, 17, "<deref_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 0, "<after_deref_statement_forking>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -2234,7 +2234,7 @@ int PascalliParser::parse_after_deref_statement_forking() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 60: mr = this->parse_rvalue(); break;
+          case 64: mr = this->parse_rvalue(); break;
           case 20: mr = this->parse_expression(); break;
           case 43: mr = this->parse_lhs_after_subscript(); break;
           case 23: mr = this->parse_field_access_continuation(); break;
@@ -2331,7 +2331,7 @@ struct _Node_lhs_after_subscript {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_lhs_after_subscript g_nodes_lhs_after_subscript[] = {
-  { 2, 0, 1, 2, nullptr, 0, 73, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, 2, nullptr, 0, 77, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 43, "<lhs_after_subscript>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 3, 4, nullptr, 0, 23, "<field_access_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 42, "<lhs_after_field>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
@@ -2426,7 +2426,7 @@ int PascalliParser::parse_lhs_after_subscript() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 73: mr = this->parse_subscript_continuation(); break;
+          case 77: mr = this->parse_subscript_continuation(); break;
           case 43: mr = this->parse_lhs_after_subscript(); break;
           case 23: mr = this->parse_field_access_continuation(); break;
           case 42: mr = this->parse_lhs_after_field(); break;
@@ -2524,7 +2524,7 @@ struct _Node_lhs_after_field {
 static const _Node_lhs_after_field g_nodes_lhs_after_field[] = {
   { 2, 0, 1, 2, nullptr, 0, 23, "<field_access_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 42, "<lhs_after_field>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 3, 4, nullptr, 0, 73, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, 4, nullptr, 0, 77, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 43, "<lhs_after_subscript>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 5, 6, nullptr, 0, 17, "<deref_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 41, "<lhs_after_deref>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
@@ -2619,7 +2619,7 @@ int PascalliParser::parse_lhs_after_field() {
         switch (N.calleeTag) {
           case 23: mr = this->parse_field_access_continuation(); break;
           case 42: mr = this->parse_lhs_after_field(); break;
-          case 73: mr = this->parse_subscript_continuation(); break;
+          case 77: mr = this->parse_subscript_continuation(); break;
           case 43: mr = this->parse_lhs_after_subscript(); break;
           case 17: mr = this->parse_deref_continuation(); break;
           case 41: mr = this->parse_lhs_after_deref(); break;
@@ -2715,7 +2715,7 @@ struct _Node_lhs_after_deref {
 static const _Node_lhs_after_deref g_nodes_lhs_after_deref[] = {
   { 2, 0, 1, 2, nullptr, 0, 17, "<deref_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 41, "<lhs_after_deref>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 3, 4, nullptr, 0, 73, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, 4, nullptr, 0, 77, "<subscript_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 43, "<lhs_after_subscript>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 5, 6, nullptr, 0, 23, "<field_access_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 42, "<lhs_after_field>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
@@ -2810,7 +2810,7 @@ int PascalliParser::parse_lhs_after_deref() {
         switch (N.calleeTag) {
           case 17: mr = this->parse_deref_continuation(); break;
           case 41: mr = this->parse_lhs_after_deref(); break;
-          case 73: mr = this->parse_subscript_continuation(); break;
+          case 77: mr = this->parse_subscript_continuation(); break;
           case 43: mr = this->parse_lhs_after_subscript(); break;
           case 23: mr = this->parse_field_access_continuation(); break;
           case 42: mr = this->parse_lhs_after_field(); break;
@@ -2999,7 +2999,7 @@ struct _Node_compound_statement_end_forking {
 };
 static const _Node_compound_statement_end_forking g_nodes_compound_statement_end_forking[] = {
   { 1, 2039, -1, 1, g_code_compound_statement_end_forking_0, (int)(sizeof(g_code_compound_statement_end_forking_0)/sizeof(g_code_compound_statement_end_forking_0[0])), -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_statement_end_forking_0 },
-  { 2, 0, 2, -1, g_code_compound_statement_end_forking_1, (int)(sizeof(g_code_compound_statement_end_forking_1)/sizeof(g_code_compound_statement_end_forking_1[0])), 68, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_statement_end_forking_1 },
+  { 2, 0, 2, -1, g_code_compound_statement_end_forking_1, (int)(sizeof(g_code_compound_statement_end_forking_1)/sizeof(g_code_compound_statement_end_forking_1[0])), 72, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_statement_end_forking_1 },
   { 1, 2035, 3, 4, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 2, -1, nullptr, 0, 12, "<compound_stmt_continuation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
@@ -3092,7 +3092,7 @@ int PascalliParser::parse_compound_statement_end_forking() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 68: mr = this->parse_statement(); break;
+          case 72: mr = this->parse_statement(); break;
           case 12: mr = this->parse_compound_stmt_continuation(); break;
           default: mr = 1; break;
         }
@@ -3208,7 +3208,7 @@ struct _Node_compound_stmt_continuation {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_compound_stmt_continuation g_nodes_compound_stmt_continuation[] = {
-  { 2, 0, -1, 1, g_code_compound_stmt_continuation_0, (int)(sizeof(g_code_compound_stmt_continuation_0)/sizeof(g_code_compound_stmt_continuation_0[0])), 68, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_stmt_continuation_0 },
+  { 2, 0, -1, 1, g_code_compound_stmt_continuation_0, (int)(sizeof(g_code_compound_stmt_continuation_0)/sizeof(g_code_compound_stmt_continuation_0[0])), 72, "<statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_compound_stmt_continuation_0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -3298,7 +3298,7 @@ int PascalliParser::parse_compound_stmt_continuation() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 68: mr = this->parse_statement(); break;
+          case 72: mr = this->parse_statement(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input

@@ -1,0 +1,5 @@
+tests/pascalli/cases/frontend/errors/record_fields_missing_separator/main.pas:12:3: error: Unexpected token. Expected one of { ';', 'end' }, got 'y'. While matching rule: record_first_field_close.
+  y: integer
+--^
+  got token: id=<id>, lexeme='y'
+Failed to parse: tests/pascalli/cases/frontend/errors/record_fields_missing_separator/main.pas

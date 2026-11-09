@@ -1,0 +1,5 @@
+tests/pascalli/cases/frontend/errors/record_fields_double_semicolon/main.pas:11:14: error: Unexpected token. Expected one of { <identifier>, 'end' }, got ';'. While matching rule: record_field_list_rest.
+  x: integer;;
+-------------^
+  got token: id=<id>, lexeme=';'
+Failed to parse: tests/pascalli/cases/frontend/errors/record_fields_double_semicolon/main.pas

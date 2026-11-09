@@ -1092,8 +1092,8 @@ struct _Node_cvalue {
 };
 static const _Node_cvalue g_nodes_cvalue[] = {
   { 2, 0, -1, 1, nullptr, 0, 47, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 2, nullptr, 0, 70, "<string>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 75, "<true>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 2, nullptr, 0, 74, "<string>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 3, nullptr, 0, 79, "<true>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 22, "<false>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -1184,8 +1184,8 @@ int PascalliParser::parse_cvalue() {
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 47: mr = this->parse_number(); break;
-          case 70: mr = this->parse_string(); break;
-          case 75: mr = this->parse_true(); break;
+          case 74: mr = this->parse_string(); break;
+          case 79: mr = this->parse_true(); break;
           case 22: mr = this->parse_false(); break;
           default: mr = 1; break;
         }

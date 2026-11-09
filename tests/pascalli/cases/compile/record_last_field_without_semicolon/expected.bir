@@ -1,0 +1,119 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
+      %4 = op.ptr()
+      %5 = op.ptr()
+      %6 = const.i64 1
+      %7 = gep.struct.struct record(%1)
+      store.i64(%7, %6)
+      %8 = const.i64 2
+      %9 = gep.struct.struct record(%2)
+      store.i64(%9, %8)
+      %10 = const.i64 3
+      %11 = gep.struct.struct record(%2)
+      store.i64(%11, %10)
+      %12 = const.i64 4
+      %13 = gep.struct.struct record(%3)
+      store.i64(%13, %12)
+      %14 = const.i64 5
+      %15 = gep.struct.struct record(%3)
+      store.i64(%15, %14)
+      %16 = const.i64 6
+      %17 = gep.struct.struct record(%4)
+      %18 = gep.struct.struct record(%17)
+      store.i64(%18, %16)
+      %19 = const.i64 7
+      %20 = gep.struct.struct record(%4)
+      store.i64(%20, %19)
+      %21 = const.cstr "eight"
+      %22 = const.i64 5
+      %23 = call ptr @pascal_string_from_literal(%21, %22)
+      %24 = gep.struct.struct record(%5)
+      %25 = arc.retain.ptr(%23)
+      %26 = load.ptr(%24)
+      arc.release(%26)
+      store.ptr(%24, %25)
+      arc.release(%23)
+      %27 = gep.struct.struct record(%1)
+      %28 = load.i64(%27)
+      call void @write_i64(%28)
+      %29 = const.cstr " "
+      %30 = const.i64 1
+      %31 = call ptr @pascal_string_from_literal(%29, %30)
+      call void @write_cstr(%31)
+      %32 = gep.struct.struct record(%2)
+      %33 = load.i64(%32)
+      call void @write_i64(%33)
+      %34 = const.cstr " "
+      %35 = const.i64 1
+      %36 = call ptr @pascal_string_from_literal(%34, %35)
+      call void @write_cstr(%36)
+      %37 = gep.struct.struct record(%2)
+      %38 = load.i64(%37)
+      call void @write_i64(%38)
+      %39 = const.cstr " "
+      %40 = const.i64 1
+      %41 = call ptr @pascal_string_from_literal(%39, %40)
+      call void @write_cstr(%41)
+      %42 = gep.struct.struct record(%3)
+      %43 = load.i64(%42)
+      call void @write_i64(%43)
+      %44 = const.cstr " "
+      %45 = const.i64 1
+      %46 = call ptr @pascal_string_from_literal(%44, %45)
+      call void @write_cstr(%46)
+      %47 = gep.struct.struct record(%3)
+      %48 = load.i64(%47)
+      call void @write_i64(%48)
+      %49 = const.cstr " "
+      %50 = const.i64 1
+      %51 = call ptr @pascal_string_from_literal(%49, %50)
+      call void @write_cstr(%51)
+      %52 = gep.struct.struct record(%4)
+      %53 = gep.struct.struct record(%52)
+      %54 = load.i64(%53)
+      call void @write_i64(%54)
+      %55 = const.cstr " "
+      %56 = const.i64 1
+      %57 = call ptr @pascal_string_from_literal(%55, %56)
+      call void @write_cstr(%57)
+      %58 = gep.struct.struct record(%4)
+      %59 = load.i64(%58)
+      call void @write_i64(%59)
+      %60 = const.cstr " "
+      %61 = const.i64 1
+      %62 = call ptr @pascal_string_from_literal(%60, %61)
+      call void @write_cstr(%62)
+      %63 = gep.struct.struct record(%5)
+      %64 = load.ptr(%63)
+      call void @write_cstr(%64)
+      call void @write_newline()
+      arc.release(%62)
+      arc.release(%57)
+      arc.release(%51)
+      arc.release(%46)
+      arc.release(%41)
+      arc.release(%36)
+      arc.release(%31)
+      %65 = op.ptr()
+      %66 = gep.struct.struct record(%65)
+      %67 = load.ptr(%66)
+      arc.release(%67)
+      %68 = const.i64 0
+      ret.i32 %68
+  }
+  func pascal_strings_init(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_i64(): void {
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+}

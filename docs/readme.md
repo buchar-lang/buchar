@@ -164,5 +164,5 @@ For current planned, ongoing, and completed work, see:
 * [`todo.md`](./todo.md)
 
 `todo.md` is the working queue and is not part of a published release. The
-public statement of what works and what is missing is
-[`ROADMAP.md`](../ROADMAP.md) at the repository root.
+public statement of where the project is and which milestone it is working
+towards is [`ROADMAP.md`](../ROADMAP.md) at the repository root.

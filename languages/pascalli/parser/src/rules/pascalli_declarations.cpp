@@ -37,8 +37,8 @@ struct _Node_declaration {
 static const _Node_declaration g_nodes_declaration[] = {
   { 2, 0, -1, 1, nullptr, 0, 40, "<label_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 2, nullptr, 0, 13, "<const_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 76, "<type_alias_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 4, nullptr, 0, 82, "<var_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 3, nullptr, 0, 80, "<type_alias_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 4, nullptr, 0, 86, "<var_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 5, nullptr, 0, 52, "<procedure_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 27, "<function_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -131,8 +131,8 @@ int PascalliParser::parse_declaration() {
         switch (N.calleeTag) {
           case 40: mr = this->parse_label_declaration(); break;
           case 13: mr = this->parse_const_declaration(); break;
-          case 76: mr = this->parse_type_alias_declaration(); break;
-          case 82: mr = this->parse_var_declaration(); break;
+          case 80: mr = this->parse_type_alias_declaration(); break;
+          case 86: mr = this->parse_var_declaration(); break;
           case 52: mr = this->parse_procedure_declaration(); break;
           case 27: mr = this->parse_function_declaration(); break;
           default: mr = 1; break;
@@ -1161,7 +1161,7 @@ struct _Node_program_sequence {
 };
 static const _Node_program_sequence g_nodes_program_sequence[] = {
   { 2, 0, 1, -1, nullptr, 0, 55, "<program_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_program_sequence_0 },
-  { 2, 0, 1, 2, g_code_program_sequence_1, (int)(sizeof(g_code_program_sequence_1)/sizeof(g_code_program_sequence_1[0])), 81, "<uses_clause>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_program_sequence_1 },
+  { 2, 0, 1, 2, g_code_program_sequence_1, (int)(sizeof(g_code_program_sequence_1)/sizeof(g_code_program_sequence_1[0])), 85, "<uses_clause>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_program_sequence_1 },
   { 0, 0, 3, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 54, "<program_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_program_sequence_3 },
 };
@@ -1253,7 +1253,7 @@ int PascalliParser::parse_program_sequence() {
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 55: mr = this->parse_program_declaration(); break;
-          case 81: mr = this->parse_uses_clause(); break;
+          case 85: mr = this->parse_uses_clause(); break;
           case 54: mr = this->parse_program_body(); break;
           default: mr = 1; break;
         }
@@ -1866,7 +1866,7 @@ static const _Node_interface_func_header g_nodes_interface_func_header[] = {
   { 1, 2045, 1, -1, g_code_interface_func_header_0, (int)(sizeof(g_code_interface_func_header_0)/sizeof(g_code_interface_func_header_0[0])), -1, "'function'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_interface_func_header_0 },
   { 2, 0, 2, -1, nullptr, 0, 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 3, -1, nullptr, 0, 28, "<function_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 78, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, nullptr, 0, 82, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2035, -1, -1, g_code_interface_func_header_4, (int)(sizeof(g_code_interface_func_header_4)/sizeof(g_code_interface_func_header_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_interface_func_header_4 },
 };
 
@@ -1958,7 +1958,7 @@ int PascalliParser::parse_interface_func_header() {
         switch (N.calleeTag) {
           case 30: mr = this->parse_identifier(); break;
           case 28: mr = this->parse_function_param_list(); break;
-          case 78: mr = this->parse_type_specification(); break;
+          case 82: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -2024,8 +2024,8 @@ struct _Node_interface_declaration {
 static const _Node_interface_declaration g_nodes_interface_declaration[] = {
   { 2, 0, -1, 1, nullptr, 0, 40, "<label_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 2, nullptr, 0, 13, "<const_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 3, nullptr, 0, 76, "<type_alias_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 4, nullptr, 0, 82, "<var_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 3, nullptr, 0, 80, "<type_alias_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 4, nullptr, 0, 86, "<var_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, 5, nullptr, 0, 38, "<interface_proc_header>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 37, "<interface_func_header>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -2118,8 +2118,8 @@ int PascalliParser::parse_interface_declaration() {
         switch (N.calleeTag) {
           case 40: mr = this->parse_label_declaration(); break;
           case 13: mr = this->parse_const_declaration(); break;
-          case 76: mr = this->parse_type_alias_declaration(); break;
-          case 82: mr = this->parse_var_declaration(); break;
+          case 80: mr = this->parse_type_alias_declaration(); break;
+          case 86: mr = this->parse_var_declaration(); break;
           case 38: mr = this->parse_interface_proc_header(); break;
           case 37: mr = this->parse_interface_func_header(); break;
           default: mr = 1; break;
@@ -3790,8 +3790,8 @@ struct _Node_unit_sequence {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_unit_sequence g_nodes_unit_sequence[] = {
-  { 2, 0, 1, -1, nullptr, 0, 79, "<unit_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unit_sequence_0 },
-  { 2, 0, 1, 2, g_code_unit_sequence_1, (int)(sizeof(g_code_unit_sequence_1)/sizeof(g_code_unit_sequence_1[0])), 81, "<uses_clause>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unit_sequence_1 },
+  { 2, 0, 1, -1, nullptr, 0, 83, "<unit_declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unit_sequence_0 },
+  { 2, 0, 1, 2, g_code_unit_sequence_1, (int)(sizeof(g_code_unit_sequence_1)/sizeof(g_code_unit_sequence_1[0])), 85, "<uses_clause>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unit_sequence_1 },
   { 0, 0, 3, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 4, -1, g_code_unit_sequence_3, (int)(sizeof(g_code_unit_sequence_3)/sizeof(g_code_unit_sequence_3[0])), 39, "<interface_section>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unit_sequence_3 },
   { 2, 0, 5, -1, g_code_unit_sequence_4, (int)(sizeof(g_code_unit_sequence_4)/sizeof(g_code_unit_sequence_4[0])), 33, "<implementation_section>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unit_sequence_4 },
@@ -3888,8 +3888,8 @@ int PascalliParser::parse_unit_sequence() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 79: mr = this->parse_unit_declaration(); break;
-          case 81: mr = this->parse_uses_clause(); break;
+          case 83: mr = this->parse_unit_declaration(); break;
+          case 85: mr = this->parse_uses_clause(); break;
           case 39: mr = this->parse_interface_section(); break;
           case 33: mr = this->parse_implementation_section(); break;
           case 34: mr = this->parse_initialization_section(); break;
