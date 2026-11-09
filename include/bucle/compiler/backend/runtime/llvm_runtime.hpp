@@ -77,7 +77,13 @@ void installAllocationFaultInjection(llvm::Module& module,
 // a block must never cross from one allocator to the other - and LAST, after
 // installHeapTracking and installAllocationFaultInjection, so that both regimes
 // still key on the C names and their own wrappers are bound with the rest.
-void bindProgramAllocator(llvm::Module& module);
+//
+// Returns false when, after the rename, the module still holds one of the four
+// C names outside the allocator's own bodies - a definition of one, or a use the
+// rename did not reach - and describes the first such reference in `unbound`.
+// The caller must refuse such a module (BUCLE/RUNTIME-16): a block it frees
+// could have come from the other allocator.
+bool bindProgramAllocator(llvm::Module& module, std::string& unbound);
 
 // Register a language-specific runtime materializer.  The callback is called
 // by materializeBuiltinRuntime after the generic write/read helpers and before

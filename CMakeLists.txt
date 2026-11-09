@@ -1377,7 +1377,8 @@ bucle_add_runtime_fragment(bucle_console_rt
 # allocates. No source names it; bindProgramAllocator renames the C allocator
 # calls a module holds to it, after HEAPTRC and --fault-alloc have run. A
 # fragment of its own on DG-RT-B's closure rule: it is linked into every program
-# that allocates and must stay four symbols over the platform's allocator doors.
+# that allocates and must stay four symbols over the platform's allocator doors,
+# and the output and exit doors of its foreign-block report (BUCLE/RUNTIME-16).
 #
 # No TARGET argument: a free list vectorizes nothing.
 bucle_add_runtime_fragment(bucle_pool_rt
