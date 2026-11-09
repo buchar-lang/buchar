@@ -1,0 +1,57 @@
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:42:12: error: a value of type 'integer' cannot be dereferenced
+  writeln(v^);
+-----------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:43:4: error: a value of type 'integer' cannot be dereferenced
+  w^ := v
+---^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:51:4: error: a value of type 'integer' cannot be dereferenced
+  n^ := 1;
+---^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:52:12: error: a value of type 'integer' cannot be dereferenced
+  writeln(n^);
+-----------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:53:12: error: a value of type 'integer' cannot be dereferenced
+  writeln(n^);
+-----------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:54:9: error: a value of type 'integer' cannot be dereferenced
+  Bump(n^);
+--------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:55:12: error: a value of type 'integer' cannot be dereferenced
+  writeln(K^);
+-----------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:56:12: error: a value of type 'string' cannot be dereferenced
+  writeln(s^);
+-----------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:57:4: error: a value of type 'record' cannot be dereferenced
+  r^.v := 2;
+---^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:58:6: error: a value of type 'integer' cannot be dereferenced
+  r.v^ := 3;
+-----^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:59:7: error: a value of type 'integer' cannot be dereferenced
+  a[1]^ := 4;
+------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:60:15: error: a value of type 'integer' cannot be dereferenced
+  writeln(a[2]^);
+--------------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:61:7: error: a value of type 'integer' cannot be dereferenced
+  c^.v^ := 5;
+------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:62:15: error: a value of type 'integer' cannot be dereferenced
+  writeln(c^.v^);
+--------------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:63:5: error: a value of type 'integer' cannot be dereferenced
+  p^^ := 6;
+----^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:64:12: error: a value of type 'integer' cannot be dereferenced
+  Bump(c^.v^);
+-----------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:65:4: error: a value of type 'integer' cannot be dereferenced
+  n^^ := 7;
+---^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:67:12: error: a value of type 'procedure' cannot be dereferenced
+  n := Bump^;
+-----------^
+<repo>\tests\pascalli\cases\compile\dereference_non_pointer_error\main.pas:66:3: error: unknown identifier 'zz'
+  zz^ := 8;
+--^

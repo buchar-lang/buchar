@@ -83,6 +83,6 @@ follows any selector, in statement and expression position.
   it was on an identifier: `n^ := 1` is accepted, and `writeln(n^)` fails in
   lowering with `internal: no writer for a write argument of type 'error'`,
   the first such error differing between the modes. Baseline Stable behaves
-  the same. Queued as `PASCALLI/GRAMMAR-FIX-3`.
+  the same. Queued as `PASCALLI/SEM-FIX-8`.
 - **`new` and `dispose` still take only an identifier**, so `new(c^.next)`
-  needs a temporary. Queued as `PASCALLI/SEM-FIX-8`.
+  needs a temporary. Queued as `PASCALLI/GRAMMAR-FIX-3`.
