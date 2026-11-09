@@ -3,7 +3,7 @@
 
 # BUCLE/ARC-UPGRADE-1 - one-block ARC strings and a small-object allocator
 
-**Commit:** pending (2026-11-09)
+**Commit:** `d980018f` (2026-11-09)
 
 After `BUCHAR/5-41`, what knucleotide still paid for was what every string and
 every small block costs in every program: a `BucleString` was two heap blocks,

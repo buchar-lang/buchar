@@ -3,7 +3,7 @@
 
 # PASCALLI/LOWER-FIX-6 - an element, a field or a pointer's target is passed as a `var` argument
 
-**Commit:** pending (2026-11-08)
+**Commit:** `8550e2cc` (2026-11-09)
 
 A `var` or `out` argument had to be a bare variable: `IncI(a[1])`, `IncI(r.n)`,
 `IncI(ra[1].n)` and `IncR(ra[1])` each failed `argument 1 must be a variable
