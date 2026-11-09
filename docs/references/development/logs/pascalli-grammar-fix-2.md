@@ -3,7 +3,7 @@
 
 # PASCALLI/GRAMMAR-FIX-2 - a record's last field needs a semicolon
 
-**Commit:** pending (2026-11-09)
+**Commit:** `8a5449b1` (2026-11-09)
 
 `record v: integer end` failed `Expected ';', got 'end'` in
 `field_declaration_item`, in Dev and Stable alike, because each field item

@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-8 - a dereference of a non-pointer is reported at its `^`
 
-**Commit:** pending (2026-11-09)
+**Commit:** `5b6a8925` (2026-11-09)
 
 A `^` after anything but a pointer was typed `error` and never reported, so an
 assignment through it compiled and stored nothing, and a read reached lowering

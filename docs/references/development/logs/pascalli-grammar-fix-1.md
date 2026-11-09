@@ -3,7 +3,7 @@
 
 # PASCALLI/GRAMMAR-FIX-1 - a field's pointer cannot be dereferenced in place
 
-**Commit:** pending (2026-11-09)
+**Commit:** `421754b6` (2026-11-09)
 
 `writeln(c^.next^.v)` failed `Expected <after_ident_statement_forking>, got
 '^'` and `c^.next^.v := 2` failed `Expected ':=', got '^'`, in Dev and Stable

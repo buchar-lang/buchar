@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-41 - `ROADMAP.md` becomes a status page
 
-**Commit:** pending (2026-11-09)
+**Commit:** `3f679a17` (2026-11-09)
 
 `ROADMAP.md` was written on 2026-09-22 by `OTHER/LICENCE-6` as the public
 projection of the withheld queue: what works, what is missing before the
