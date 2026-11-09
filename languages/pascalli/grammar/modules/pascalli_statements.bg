@@ -111,6 +111,11 @@
             SETNODEC RHS RB;
             PUSH RC                              // [assignment_stmt]
         }
+    ,
+    // PASCALLI/GRAMMAR-FIX-1: '^' dereferences the pointee again, `p^^ := v`,
+    // and the outer dereference takes this rule's place.
+    <deref_continuation>
+    <after_deref_statement_forking>
     ;
 
 // After seeing an identifier, the next terminal distinguishes:
@@ -251,15 +256,18 @@
   ;
 
 // PASCALLI/FIELD-INDEX: the rest of an assignment target after a subscript
-// (<lhs_after_subscript>) or a field (<lhs_after_field>). Each selector wraps
-// the node below it, and only the link that ends the chain is assigned, so it
-// alone is promoted to the lvalue role of its own kind. The assembler cannot
-// test a node's kind, so the rule that is active records the kind of the last
-// link. ':=' and its cut stay with the caller.
+// (<lhs_after_subscript>), a field (<lhs_after_field>) or a dereference
+// (<lhs_after_deref>, PASCALLI/GRAMMAR-FIX-1). Each selector wraps the node
+// below it, and only the link that ends the chain is assigned, so it alone is
+// promoted to the lvalue role of its own kind. The assembler cannot test a
+// node's kind, so the rule that is active records the kind of the last link.
+// ':=' and its cut stay with the caller.
 <lhs_after_subscript> =
     <subscript_continuation> <lhs_after_subscript>
     ,
     <field_access_continuation> <lhs_after_field>
+    ,
+    <deref_continuation> <lhs_after_deref>
     ,
     empty : {
             POP RB;                              // RB = outermost array_access
@@ -273,10 +281,26 @@
     ,
     <subscript_continuation> <lhs_after_subscript>
     ,
+    <deref_continuation> <lhs_after_deref>
+    ,
     empty : {
             POP RB;                              // RB = outermost field_access
             SETB role 'field_assignment_lhs';
             PUSH RB                              // [field_access with lhs role]
+        }
+    ;
+
+<lhs_after_deref> =
+    <deref_continuation> <lhs_after_deref>
+    ,
+    <subscript_continuation> <lhs_after_subscript>
+    ,
+    <field_access_continuation> <lhs_after_field>
+    ,
+    empty : {
+            POP RB;                              // RB = outermost deref
+            SETB role 'deref_lhs';
+            PUSH RB                              // [deref with lhs role]
         }
     ;
 
