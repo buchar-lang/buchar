@@ -9,9 +9,10 @@
 // PASCALLI/LOWER-FIX-6: an element or a field passed to a `var` or `out`
 // parameter is refused when it is no variable's storage - selected from a
 // call's result, whose write would be lost, from a `const` parameter, or from
-// a function's own name, which is refused alone - and a string's character,
-// which has no storage of its own. A field of the wrong type is still reported
-// as a type mismatch.
+// a function's own name, which is refused alone. A field of the wrong type is
+// still reported as a type mismatch. PASCALLI/LOWER-FIX-7: a string's character
+// is a variable when its string is, so it is refused from the same three bases,
+// and a character passed as an integer is a type mismatch.
 program VarArgumentSelectorError;
 type
   TEntry = record
@@ -52,10 +53,16 @@ begin
   GetRec := t
 end;
 
-procedure ByConst(const c: TEntry; const q: TArr);
+function GetStr: string;
+begin
+  GetStr := 'g'
+end;
+
+procedure ByConst(const c: TEntry; const q: TArr; const cs: string);
 begin
   IncI(c.n);
-  Zero(q[1])
+  Zero(q[1]);
+  SetC(cs[1])
 end;
 
 function Own: TArr;
@@ -64,10 +71,17 @@ begin
   IncI(Own[1])
 end;
 
+function OwnS: string;
+begin
+  OwnS := 'o';
+  SetC(OwnS[1])
+end;
+
 begin
   s := 'abc';
   IncI(GetArr[1]);
   IncI(GetRec.n);
-  SetC(s[1]);
+  SetC(GetStr[1]);
+  IncI(s[1]);
   IncI(r.s)
 end.

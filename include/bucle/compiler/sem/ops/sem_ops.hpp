@@ -144,8 +144,9 @@ void impl_sem_set_type_from_callee_return_type(SemOpState& s,
 // elementBaseField / fieldBaseField / dereferenceField: AST field names of a
 //   subscript's base, a field selection's base and a dereference's pointer.
 //   When given, a var/out argument that is a selector chain reaching a mutable
-//   variable's storage, or a dereference, is a variable too; a chain rooted in
-//   a call's result, or selecting a string's character, is not. Empty skips it.
+//   variable's storage, or a dereference, is a variable too - a string's
+//   character among them, which lowering passes by copy-in/copy-out; a chain
+//   rooted in a call's result is not. Empty skips it.
 void impl_sem_validate_call_arguments(SemOpState& s,
                                        const std::string& calleeField,
                                        const std::string& argumentsField,

@@ -1,21 +1,30 @@
-<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:57:9: error: argument 1 must be a variable ('var' parameter)
+<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:63:9: error: argument 1 must be a variable ('var' parameter)
   IncI(c.n);
 --------^
-<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:58:9: error: argument 1 must be a variable ('out' parameter)
-  Zero(q[1])
+<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:64:9: error: argument 1 must be a variable ('out' parameter)
+  Zero(q[1]);
 --------^
-<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:64:11: error: argument 1 must be a variable ('var' parameter)
+<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:65:10: error: argument 1 must be a variable ('var' parameter)
+  SetC(cs[1])
+---------^
+<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:71:11: error: argument 1 must be a variable ('var' parameter)
   IncI(Own[1])
 ----------^
-<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:69:14: error: argument 1 must be a variable ('var' parameter)
+<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:77:12: error: argument 1 must be a variable ('var' parameter)
+  SetC(OwnS[1])
+-----------^
+<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:82:14: error: argument 1 must be a variable ('var' parameter)
   IncI(GetArr[1]);
 -------------^
-<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:70:14: error: argument 1 must be a variable ('var' parameter)
+<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:83:14: error: argument 1 must be a variable ('var' parameter)
   IncI(GetRec.n);
 -------------^
-<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:71:9: error: argument 1 must be a variable ('var' parameter)
-  SetC(s[1]);
+<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:84:14: error: argument 1 must be a variable ('var' parameter)
+  SetC(GetStr[1]);
+-------------^
+<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:85:9: error: argument 1 type mismatch: 'char' cannot be passed as 'integer'
+  IncI(s[1]);
 --------^
-<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:72:9: error: argument 1 type mismatch: 'string' cannot be passed as 'integer'
+<repo>\tests\pascalli\cases\compile\var_argument_selector_error\main.pas:86:9: error: argument 1 type mismatch: 'string' cannot be passed as 'integer'
   IncI(r.s)
 --------^

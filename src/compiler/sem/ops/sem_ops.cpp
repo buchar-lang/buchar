@@ -112,11 +112,12 @@ static const Symbol* chain_call_callee(const Context& sem,
 
 // PASCALLI/LOWER-FIX-6: whether a selector chain names a variable's storage -
 // an element or a field reached from a mutable variable, or what a pointer
-// points at. A link bound as a call, a character of a string, which has no
-// storage of its own, and a root that is no mutable variable are refused, as a
-// bare name of each is. Each link's base is under `elementBaseField` or
-// `fieldBaseField`, whichever the link has; a link with `dereferenceField` is a
-// dereference.
+// points at. A link bound as a call and a root that is no mutable variable are
+// refused, as a bare name of each is. Each link's base is under
+// `elementBaseField` or `fieldBaseField`, whichever the link has; a link with
+// `dereferenceField` is a dereference. PASCALLI/LOWER-FIX-7: a string's
+// character is a variable too, when the string is; it has no storage of a
+// char's width, so lowering passes it through a temporary it stores back.
 static bool selector_names_variable(const Context& sem,
                                     const ::bucle::ast::BaseASTNode* node,
                                     const std::string& elementBaseField,
@@ -137,8 +138,7 @@ static bool selector_names_variable(const Context& sem,
                            ? nullptr : child_field_node(*node, elementBaseField);
     if (!base && !fieldBaseField.empty())
       base = child_field_node(*node, fieldBaseField);
-    if (!base || helpers::isStringLike(resolved_type_for_node(sem, base)))
-      return false;
+    if (!base) return false;
     selected = true;
     node = base;
   }

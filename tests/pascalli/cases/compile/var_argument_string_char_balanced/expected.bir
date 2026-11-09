@@ -1,0 +1,655 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %97 = alloca.ptr()
+      %114 = alloca.ptr()
+      %132 = alloca.ptr()
+      %139 = alloca.ptr()
+      %158 = alloca.ptr()
+      %173 = alloca.ptr()
+      %191 = alloca.ptr()
+      %215 = alloca.ptr()
+      %225 = alloca.ptr()
+      %231 = alloca.ptr()
+      %256 = alloca.ptr()
+      %295 = alloca.ptr()
+      %341 = alloca.ptr()
+      %366 = alloca.ptr()
+      %382 = alloca.ptr()
+      %3 = op.ptr()
+      %4 = op.ptr()
+      %5 = op.ptr()
+      %6 = op.ptr()
+      %7 = op.ptr()
+      %8 = op.ptr()
+      %9 = op.ptr()
+      %10 = op.ptr()
+      %86 = const.cstr "abcde"
+      %87 = const.i64 5
+      %88 = call ptr @pascal_string_from_literal(%86, %87)
+      %89 = arc.retain.ptr(%88)
+      %90 = load.ptr(%1)
+      arc.release(%90)
+      store.ptr(%1, %89)
+      arc.release(%88)
+      %91 = const.i64 1
+      %92 = load.ptr(%1)
+      %93 = call ptr @bucle_string_arc_data(%92)
+      %94 = call i64 @bucle_string_arc_length(%92)
+      %95 = const.i64 1
+      %96 = call i64 @bucle_string_view_index(%93, %94, %91, %95)
+      store.i64(%97, %96)
+      call void @__bucle.src.4.setc(%97)
+      %98 = load.i64(%97)
+      %99 = load.ptr(%1)
+      %100 = call ptr @bucle_string_arc_unique(%99)
+      store.ptr(%1, %100)
+      %101 = call ptr @bucle_string_arc_data(%100)
+      %102 = call i64 @bucle_string_arc_length(%100)
+      %103 = const.i64 1
+      call void @bucle_string_view_set_index(%101, %102, %91, %103, %98)
+      %104 = load.ptr(%1)
+      call void @write_cstr(%104)
+      call void @write_newline()
+      %105 = load.ptr(%1)
+      %106 = arc.retain.ptr(%105)
+      %107 = load.ptr(%2)
+      arc.release(%107)
+      store.ptr(%2, %106)
+      %108 = const.i64 2
+      %109 = load.ptr(%1)
+      %110 = call ptr @bucle_string_arc_data(%109)
+      %111 = call i64 @bucle_string_arc_length(%109)
+      %112 = const.i64 1
+      %113 = call i64 @bucle_string_view_index(%110, %111, %108, %112)
+      store.i64(%114, %113)
+      call void @__bucle.src.4.next(%114)
+      %115 = load.i64(%114)
+      %116 = load.ptr(%1)
+      %117 = call ptr @bucle_string_arc_unique(%116)
+      store.ptr(%1, %117)
+      %118 = call ptr @bucle_string_arc_data(%117)
+      %119 = call i64 @bucle_string_arc_length(%117)
+      %120 = const.i64 1
+      call void @bucle_string_view_set_index(%118, %119, %108, %120, %115)
+      %121 = load.ptr(%1)
+      call void @write_cstr(%121)
+      %122 = const.cstr " "
+      %123 = const.i64 1
+      %124 = call ptr @pascal_string_from_literal(%122, %123)
+      call void @write_cstr(%124)
+      %125 = load.ptr(%2)
+      call void @write_cstr(%125)
+      call void @write_newline()
+      arc.release(%124)
+      %126 = const.i64 1
+      %127 = load.ptr(%1)
+      %128 = call ptr @bucle_string_arc_data(%127)
+      %129 = call i64 @bucle_string_arc_length(%127)
+      %130 = const.i64 1
+      %131 = call i64 @bucle_string_view_index(%128, %129, %126, %130)
+      store.i64(%132, %131)
+      %133 = const.i64 5
+      %134 = load.ptr(%1)
+      %135 = call ptr @bucle_string_arc_data(%134)
+      %136 = call i64 @bucle_string_arc_length(%134)
+      %137 = const.i64 1
+      %138 = call i64 @bucle_string_view_index(%135, %136, %133, %137)
+      store.i64(%139, %138)
+      call void @__bucle.src.4.swap(%132, %139)
+      %140 = load.i64(%132)
+      %141 = load.ptr(%1)
+      %142 = call ptr @bucle_string_arc_unique(%141)
+      store.ptr(%1, %142)
+      %143 = call ptr @bucle_string_arc_data(%142)
+      %144 = call i64 @bucle_string_arc_length(%142)
+      %145 = const.i64 1
+      call void @bucle_string_view_set_index(%143, %144, %126, %145, %140)
+      %146 = load.i64(%139)
+      %147 = load.ptr(%1)
+      %148 = call ptr @bucle_string_arc_unique(%147)
+      store.ptr(%1, %148)
+      %149 = call ptr @bucle_string_arc_data(%148)
+      %150 = call i64 @bucle_string_arc_length(%148)
+      %151 = const.i64 1
+      call void @bucle_string_view_set_index(%149, %150, %133, %151, %146)
+      %152 = const.i64 3
+      %153 = load.ptr(%1)
+      %154 = call ptr @bucle_string_arc_data(%153)
+      %155 = call i64 @bucle_string_arc_length(%153)
+      %156 = const.i64 1
+      %157 = call i64 @bucle_string_view_index(%154, %155, %152, %156)
+      store.i64(%158, %157)
+      call void @__bucle.src.5.clear(%158)
+      %159 = load.i64(%158)
+      %160 = load.ptr(%1)
+      %161 = call ptr @bucle_string_arc_unique(%160)
+      store.ptr(%1, %161)
+      %162 = call ptr @bucle_string_arc_data(%161)
+      %163 = call i64 @bucle_string_arc_length(%161)
+      %164 = const.i64 1
+      call void @bucle_string_view_set_index(%162, %163, %152, %164, %159)
+      %165 = load.ptr(%1)
+      call void @write_cstr(%165)
+      call void @write_newline()
+      %166 = const.i64 0
+      store.i64(%9, %166)
+      %167 = call i64 @__bucle.src.4.pick()
+      %168 = load.ptr(%1)
+      %169 = call ptr @bucle_string_arc_data(%168)
+      %170 = call i64 @bucle_string_arc_length(%168)
+      %171 = const.i64 1
+      %172 = call i64 @bucle_string_view_index(%169, %170, %167, %171)
+      store.i64(%173, %172)
+      call void @__bucle.src.4.next(%173)
+      %174 = load.i64(%173)
+      %175 = load.ptr(%1)
+      %176 = call ptr @bucle_string_arc_unique(%175)
+      store.ptr(%1, %176)
+      %177 = call ptr @bucle_string_arc_data(%176)
+      %178 = call i64 @bucle_string_arc_length(%176)
+      %179 = const.i64 1
+      call void @bucle_string_view_set_index(%177, %178, %167, %179, %174)
+      %180 = load.ptr(%1)
+      call void @write_cstr(%180)
+      %181 = const.cstr " "
+      %182 = const.i64 1
+      %183 = call ptr @pascal_string_from_literal(%181, %182)
+      call void @write_cstr(%183)
+      %184 = load.i64(%9)
+      call void @write_i64(%184)
+      call void @write_newline()
+      arc.release(%183)
+      %185 = const.i64 4
+      %186 = load.ptr(%1)
+      %187 = call ptr @bucle_string_arc_data(%186)
+      %188 = call i64 @bucle_string_arc_length(%186)
+      %189 = const.i64 1
+      %190 = call i64 @bucle_string_view_index(%187, %188, %185, %189)
+      store.i64(%191, %190)
+      %192 = call i64 @__bucle.src.4.mark(%191)
+      %193 = load.i64(%191)
+      %194 = load.ptr(%1)
+      %195 = call ptr @bucle_string_arc_unique(%194)
+      store.ptr(%1, %195)
+      %196 = call ptr @bucle_string_arc_data(%195)
+      %197 = call i64 @bucle_string_arc_length(%195)
+      %198 = const.i64 1
+      call void @bucle_string_view_set_index(%196, %197, %185, %198, %193)
+      store.i64(%10, %192)
+      %199 = load.ptr(%1)
+      call void @write_cstr(%199)
+      %200 = const.cstr " "
+      %201 = const.i64 1
+      %202 = call ptr @pascal_string_from_literal(%200, %201)
+      call void @write_cstr(%202)
+      %203 = load.i64(%10)
+      call void @write_i64(%203)
+      call void @write_newline()
+      arc.release(%202)
+      %204 = const.cstr "pqrs"
+      %205 = const.i64 4
+      %206 = call ptr @pascal_string_from_literal(%204, %205)
+      %207 = const.i64 4
+      %208 = const.cstr "pqrs"
+      %209 = const.i64 4
+      call void @bucle_fixed_string_init_literal(%3, %207, %208, %209)
+      arc.release(%206)
+      %210 = const.i64 2
+      %211 = call ptr @bucle_fixed_string_data(%3)
+      %212 = call i64 @bucle_fixed_string_length(%3)
+      %213 = const.i64 1
+      %214 = call i64 @bucle_string_view_index(%211, %212, %210, %213)
+      store.i64(%215, %214)
+      call void @__bucle.src.4.setc(%215)
+      %216 = load.i64(%215)
+      %217 = call ptr @bucle_fixed_string_data(%3)
+      %218 = call i64 @bucle_fixed_string_length(%3)
+      %219 = const.i64 1
+      call void @bucle_string_view_set_index(%217, %218, %210, %219, %216)
+      %220 = const.i64 1
+      %221 = call ptr @bucle_fixed_string_data(%3)
+      %222 = call i64 @bucle_fixed_string_length(%3)
+      %223 = const.i64 1
+      %224 = call i64 @bucle_string_view_index(%221, %222, %220, %223)
+      store.i64(%225, %224)
+      %226 = const.i64 4
+      %227 = call ptr @bucle_fixed_string_data(%3)
+      %228 = call i64 @bucle_fixed_string_length(%3)
+      %229 = const.i64 1
+      %230 = call i64 @bucle_string_view_index(%227, %228, %226, %229)
+      store.i64(%231, %230)
+      call void @__bucle.src.4.swap(%225, %231)
+      %232 = load.i64(%225)
+      %233 = call ptr @bucle_fixed_string_data(%3)
+      %234 = call i64 @bucle_fixed_string_length(%3)
+      %235 = const.i64 1
+      call void @bucle_string_view_set_index(%233, %234, %220, %235, %232)
+      %236 = load.i64(%231)
+      %237 = call ptr @bucle_fixed_string_data(%3)
+      %238 = call i64 @bucle_fixed_string_length(%3)
+      %239 = const.i64 1
+      call void @bucle_string_view_set_index(%237, %238, %226, %239, %236)
+      call void @bucle_fixed_string_print(%3)
+      call void @write_newline()
+      %240 = const.i64 0
+      %241 = gep.struct.struct record(%4)
+      store.i64(%241, %240)
+      %242 = const.cstr "field"
+      %243 = const.i64 5
+      %244 = call ptr @pascal_string_from_literal(%242, %243)
+      %245 = gep.struct.struct record(%4)
+      %246 = arc.retain.ptr(%244)
+      %247 = load.ptr(%245)
+      arc.release(%247)
+      store.ptr(%245, %246)
+      arc.release(%244)
+      %248 = gep.struct.struct record(%4)
+      %249 = load.ptr(%248)
+      %250 = const.i64 1
+      %251 = load.ptr(%248)
+      %252 = call ptr @bucle_string_arc_data(%251)
+      %253 = call i64 @bucle_string_arc_length(%251)
+      %254 = const.i64 1
+      %255 = call i64 @bucle_string_view_index(%252, %253, %250, %254)
+      store.i64(%256, %255)
+      call void @__bucle.src.4.setc(%256)
+      %257 = load.i64(%256)
+      %258 = load.ptr(%248)
+      %259 = call ptr @bucle_string_arc_unique(%258)
+      store.ptr(%248, %259)
+      %260 = call ptr @bucle_string_arc_data(%259)
+      %261 = call i64 @bucle_string_arc_length(%259)
+      %262 = const.i64 1
+      call void @bucle_string_view_set_index(%260, %261, %250, %262, %257)
+      %263 = const.cstr "one"
+      %264 = const.i64 3
+      %265 = call ptr @pascal_string_from_literal(%263, %264)
+      %266 = const.i64 1
+      %267 = const.i64 1
+      %268 = const.i64 1
+      %269 = sub.i64 %267, %268
+      %270 = gep.ptr(%5, %269)
+      %271 = arc.retain.ptr(%265)
+      %272 = load.ptr(%270)
+      arc.release(%272)
+      store.ptr(%270, %271)
+      arc.release(%265)
+      %273 = const.cstr "two"
+      %274 = const.i64 3
+      %275 = call ptr @pascal_string_from_literal(%273, %274)
+      %276 = const.i64 2
+      %277 = const.i64 2
+      %278 = const.i64 1
+      %279 = sub.i64 %277, %278
+      %280 = gep.ptr(%5, %279)
+      %281 = arc.retain.ptr(%275)
+      %282 = load.ptr(%280)
+      arc.release(%282)
+      store.ptr(%280, %281)
+      arc.release(%275)
+      %283 = const.i64 2
+      %284 = const.i64 2
+      %285 = const.i64 1
+      %286 = sub.i64 %284, %285
+      %287 = gep.ptr(%5, %286)
+      %288 = load.ptr(%287)
+      %289 = const.i64 3
+      %290 = load.ptr(%287)
+      %291 = call ptr @bucle_string_arc_data(%290)
+      %292 = call i64 @bucle_string_arc_length(%290)
+      %293 = const.i64 1
+      %294 = call i64 @bucle_string_view_index(%291, %292, %289, %293)
+      store.i64(%295, %294)
+      call void @__bucle.src.4.next(%295)
+      %296 = load.i64(%295)
+      %297 = load.ptr(%287)
+      %298 = call ptr @bucle_string_arc_unique(%297)
+      store.ptr(%287, %298)
+      %299 = call ptr @bucle_string_arc_data(%298)
+      %300 = call i64 @bucle_string_arc_length(%298)
+      %301 = const.i64 1
+      call void @bucle_string_view_set_index(%299, %300, %289, %301, %296)
+      %302 = gep.struct.struct record(%4)
+      %303 = load.ptr(%302)
+      call void @write_cstr(%303)
+      %304 = const.cstr " "
+      %305 = const.i64 1
+      %306 = call ptr @pascal_string_from_literal(%304, %305)
+      call void @write_cstr(%306)
+      %307 = const.i64 1
+      %308 = const.i64 1
+      %309 = const.i64 1
+      %310 = sub.i64 %308, %309
+      %311 = gep.ptr(%5, %310)
+      %312 = load.ptr(%311)
+      call void @write_cstr(%312)
+      %313 = const.cstr " "
+      %314 = const.i64 1
+      %315 = call ptr @pascal_string_from_literal(%313, %314)
+      call void @write_cstr(%315)
+      %316 = const.i64 2
+      %317 = const.i64 2
+      %318 = const.i64 1
+      %319 = sub.i64 %317, %318
+      %320 = gep.ptr(%5, %319)
+      %321 = load.ptr(%320)
+      call void @write_cstr(%321)
+      call void @write_newline()
+      arc.release(%315)
+      arc.release(%306)
+      %322 = new.ptr()
+      %323 = ptr.null.ptr()
+      %324 = icmp.eq.i1 %322, %323
+      condbr %324, oom.err0, oom.ok1
+    oom.err0:
+      %325 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%325)
+      br oom.ok1
+    oom.ok1:
+      %326 = ptr.null.ptr()
+      store.ptr(%322, %326)
+      store.ptr(%6, %322)
+      %327 = const.cstr "heap"
+      %328 = const.i64 4
+      %329 = call ptr @pascal_string_from_literal(%327, %328)
+      %330 = load.ptr(%6)
+      %331 = arc.retain.ptr(%329)
+      %332 = load.ptr(%330)
+      arc.release(%332)
+      store.ptr(%330, %331)
+      arc.release(%329)
+      %333 = load.ptr(%6)
+      %334 = load.ptr(%333)
+      %335 = const.i64 4
+      %336 = load.ptr(%333)
+      %337 = call ptr @bucle_string_arc_data(%336)
+      %338 = call i64 @bucle_string_arc_length(%336)
+      %339 = const.i64 1
+      %340 = call i64 @bucle_string_view_index(%337, %338, %335, %339)
+      store.i64(%341, %340)
+      call void @__bucle.src.4.setc(%341)
+      %342 = load.i64(%341)
+      %343 = load.ptr(%333)
+      %344 = call ptr @bucle_string_arc_unique(%343)
+      store.ptr(%333, %344)
+      %345 = call ptr @bucle_string_arc_data(%344)
+      %346 = call i64 @bucle_string_arc_length(%344)
+      %347 = const.i64 1
+      call void @bucle_string_view_set_index(%345, %346, %335, %347, %342)
+      %348 = load.ptr(%6)
+      %349 = load.ptr(%348)
+      call void @write_cstr(%349)
+      call void @write_newline()
+      %350 = load.ptr(%6)
+      %351 = ptr.null.ptr()
+      %352 = icmp.eq.i1 %350, %351
+      condbr %352, dispose.done3, dispose.release2
+    dispose.release2:
+      %353 = load.ptr(%350)
+      arc.release(%353)
+      br dispose.done3
+    dispose.done3:
+      dispose(%350)
+      %354 = load.ptr(%1)
+      call void @__bucle.src.7.inplace(%1)
+      %355 = load.ptr(%1)
+      call void @__bucle.src.6.oncopy(%355)
+      %356 = load.ptr(%1)
+      call void @write_cstr(%356)
+      call void @write_newline()
+      call void @__bucle.src.5.outer()
+      %357 = load.ptr(%1)
+      call void @write_cstr(%357)
+      call void @write_newline()
+      %358 = op.ptr()
+      store.ptr(%7, %358)
+      %359 = load.ptr(%7)
+      %360 = const.i64 2
+      %361 = load.ptr(%2)
+      %362 = call ptr @bucle_string_arc_data(%361)
+      %363 = call i64 @bucle_string_arc_length(%361)
+      %364 = const.i64 1
+      %365 = call i64 @bucle_string_view_index(%362, %363, %360, %364)
+      store.i64(%366, %365)
+      op.fn(ptr) -> void(%359, %366)
+      %367 = load.i64(%366)
+      %368 = load.ptr(%2)
+      %369 = call ptr @bucle_string_arc_unique(%368)
+      store.ptr(%2, %369)
+      %370 = call ptr @bucle_string_arc_data(%369)
+      %371 = call i64 @bucle_string_arc_length(%369)
+      %372 = const.i64 1
+      call void @bucle_string_view_set_index(%370, %371, %360, %372, %367)
+      %373 = op.ptr()
+      store.ptr(%8, %373)
+      %374 = load.ptr(%8)
+      %375 = const.i64 3
+      %376 = load.ptr(%2)
+      %377 = call ptr @bucle_string_arc_data(%376)
+      %378 = call i64 @bucle_string_arc_length(%376)
+      %379 = const.i64 1
+      %380 = call i64 @bucle_string_view_index(%377, %378, %375, %379)
+      %381 = load.ptr(%8)
+      store.i64(%382, %380)
+      %383 = op.fn(ptr) -> i64(%381, %382)
+      %384 = load.i64(%382)
+      %385 = load.ptr(%2)
+      %386 = call ptr @bucle_string_arc_unique(%385)
+      store.ptr(%2, %386)
+      %387 = call ptr @bucle_string_arc_data(%386)
+      %388 = call i64 @bucle_string_arc_length(%386)
+      %389 = const.i64 1
+      call void @bucle_string_view_set_index(%387, %388, %375, %389, %384)
+      store.i64(%10, %383)
+      %390 = load.ptr(%2)
+      call void @write_cstr(%390)
+      %391 = const.cstr " "
+      %392 = const.i64 1
+      %393 = call ptr @pascal_string_from_literal(%391, %392)
+      call void @write_cstr(%393)
+      %394 = load.i64(%10)
+      call void @write_i64(%394)
+      call void @write_newline()
+      arc.release(%393)
+      %395 = op.ptr()
+      %396 = load.ptr(%395)
+      arc.release(%396)
+      %397 = op.ptr()
+      %398 = load.ptr(%397)
+      arc.release(%398)
+      %399 = op.ptr()
+      %400 = gep.struct.struct record(%399)
+      %401 = gep.struct.struct record(%399)
+      %402 = load.ptr(%401)
+      arc.release(%402)
+      %403 = op.ptr()
+      %404 = const.i64 0
+      %405 = gep.ptr(%403, %404)
+      %406 = load.ptr(%405)
+      arc.release(%406)
+      %407 = const.i64 1
+      %408 = gep.ptr(%403, %407)
+      %409 = load.ptr(%408)
+      arc.release(%409)
+      %410 = const.i64 0
+      ret.i32 %410
+  }
+  func pascal_strings_init(): void {
+  }
+  func __bucle.src.4.setc(): void {
+    entry:
+      %11 = arg 0
+      %12 = const.i64 88
+      store.i64(%11, %12)
+      ret.void
+  }
+  func __bucle.src.4.next(): void {
+    entry:
+      %13 = arg 0
+      %14 = load.i64(%13)
+      %15 = const.i64 1
+      %16 = add.i64 %14, %15
+      store.i64(%13, %16)
+      ret.void
+  }
+  func __bucle.src.4.swap(): void {
+    entry:
+      %17 = arg 0
+      %18 = arg 1
+      %19 = alloca.ptr()
+      %20 = load.i64(%17)
+      store.i64(%19, %20)
+      %21 = load.i64(%18)
+      store.i64(%17, %21)
+      %22 = load.i64(%19)
+      store.i64(%18, %22)
+      ret.void
+  }
+  func __bucle.src.5.clear(): void {
+    entry:
+      %23 = arg 0
+      %24 = const.i64 45
+      store.i64(%23, %24)
+      ret.void
+  }
+  func __bucle.src.4.mark(): i64 {
+    entry:
+      %25 = arg 0
+      %26 = alloca.ptr()
+      %27 = load.i64(%25)
+      store.i64(%26, %27)
+      %28 = const.i64 35
+      store.i64(%25, %28)
+      %29 = load.i64(%26)
+      ret.i64 %29
+  }
+  func __bucle.src.4.pick(): i64 {
+    entry:
+      %30 = alloca.ptr()
+      %31 = op.ptr()
+      %32 = load.i64(%31)
+      %33 = const.i64 1
+      %34 = add.i64 %32, %33
+      store.i64(%31, %34)
+      %35 = load.i64(%31)
+      store.i64(%30, %35)
+      %36 = load.i64(%30)
+      ret.i64 %36
+  }
+  func __bucle.src.7.inplace(): void {
+    entry:
+      %44 = alloca.ptr()
+      %37 = arg 0
+      %38 = const.i64 2
+      %39 = load.ptr(%37)
+      %40 = call ptr @bucle_string_arc_data(%39)
+      %41 = call i64 @bucle_string_arc_length(%39)
+      %42 = const.i64 1
+      %43 = call i64 @bucle_string_view_index(%40, %41, %38, %42)
+      store.i64(%44, %43)
+      call void @__bucle.src.4.next(%44)
+      %45 = load.i64(%44)
+      %46 = load.ptr(%37)
+      %47 = call ptr @bucle_string_arc_unique(%46)
+      store.ptr(%37, %47)
+      %48 = call ptr @bucle_string_arc_data(%47)
+      %49 = call i64 @bucle_string_arc_length(%47)
+      %50 = const.i64 1
+      call void @bucle_string_view_set_index(%48, %49, %38, %50, %45)
+      ret.void
+  }
+  func __bucle.src.6.oncopy(): void {
+    entry:
+      %51 = arg 0
+      %60 = alloca.ptr()
+      %52 = arc.retain.ptr(%51)
+      %53 = alloca.ptr()
+      store.ptr(%53, %52)
+      %54 = const.i64 1
+      %55 = load.ptr(%53)
+      %56 = call ptr @bucle_string_arc_data(%55)
+      %57 = call i64 @bucle_string_arc_length(%55)
+      %58 = const.i64 1
+      %59 = call i64 @bucle_string_view_index(%56, %57, %54, %58)
+      store.i64(%60, %59)
+      call void @__bucle.src.4.setc(%60)
+      %61 = load.i64(%60)
+      %62 = load.ptr(%53)
+      %63 = call ptr @bucle_string_arc_unique(%62)
+      store.ptr(%53, %63)
+      %64 = call ptr @bucle_string_arc_data(%63)
+      %65 = call i64 @bucle_string_arc_length(%63)
+      %66 = const.i64 1
+      call void @bucle_string_view_set_index(%64, %65, %54, %66, %61)
+      %67 = const.cstr "copy "
+      %68 = const.i64 5
+      %69 = call ptr @pascal_string_from_literal(%67, %68)
+      call void @write_cstr(%69)
+      %70 = load.ptr(%53)
+      call void @write_cstr(%70)
+      call void @write_newline()
+      arc.release(%69)
+      %71 = load.ptr(%53)
+      arc.release(%71)
+      ret.void
+  }
+  func __bucle.src.5.outer(): void {
+    entry:
+      call void @__bucle.src.5.inner()
+      ret.void
+  }
+  func bucle_string_arc_data(): ptr {
+  }
+  func bucle_string_arc_length(): i64 {
+  }
+  func bucle_string_view_index(): i64 {
+  }
+  func bucle_string_arc_unique(): ptr {
+  }
+  func bucle_string_view_set_index(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+  func write_newline(): void {
+  }
+  func __bucle.src.5.inner(): void {
+    entry:
+      %72 = op.ptr()
+      %73 = const.i64 3
+      %79 = alloca.ptr()
+      %74 = load.ptr(%72)
+      %75 = call ptr @bucle_string_arc_data(%74)
+      %76 = call i64 @bucle_string_arc_length(%74)
+      %77 = const.i64 1
+      %78 = call i64 @bucle_string_view_index(%75, %76, %73, %77)
+      store.i64(%79, %78)
+      call void @__bucle.src.4.setc(%79)
+      %80 = load.i64(%79)
+      %81 = load.ptr(%72)
+      %82 = call ptr @bucle_string_arc_unique(%81)
+      store.ptr(%72, %82)
+      %83 = call ptr @bucle_string_arc_data(%82)
+      %84 = call i64 @bucle_string_arc_length(%82)
+      %85 = const.i64 1
+      call void @bucle_string_view_set_index(%83, %84, %73, %85, %80)
+      ret.void
+  }
+  func write_i64(): void {
+  }
+  func bucle_fixed_string_init_literal(): void {
+  }
+  func bucle_fixed_string_data(): ptr {
+  }
+  func bucle_fixed_string_length(): i64 {
+  }
+  func bucle_fixed_string_print(): void {
+  }
+  func bucle_rt_out_of_memory(): void {
+  }
+}

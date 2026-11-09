@@ -296,3 +296,25 @@ Free Pascal's `objfpc` mode does, was rejected: it adds a second spelling of
 still be added later without breaking a program the refusal accepts. Making
 `@F` an untyped pointer, as Turbo Pascal and Delphi do, was rejected because it
 needs an untyped `pointer` type the language does not have.
+
+## A string's character as a `var` argument - DG-LOWER-FIX-7-A
+
+A string's character is a variable when its string is one, so `SetC(s[1])`,
+`SetC(r.s[1])`, `SetC(sa[2][3])` and `SetC(ps^[4])` pass it to a `var` or `out`
+parameter; a character of a call's result, of a `const` parameter or of a
+function's own name is refused, as the string alone is. A `char` is a 64-bit
+value and the character one byte, so there is no storage of the parameter's
+width to point at. The character is copied into a temporary, the temporary's
+address is passed, and the character is stored back once the call returns, as
+`s[i] := c` stores it: a shared payload is copied first, a fixed string is
+written where it lives, and the index is the one evaluated before the call.
+
+The cost is that the callee does not alias the string. Reaching the same string
+by another path during the call, as `P(s[1], s)` can, sees the old character
+until the call returns, and a string shortened that way fails the stored-back
+index's range check. Passing the byte's own address, as Free Pascal does, was
+rejected: a `var char` parameter would have to be a byte pointer, or take a
+second convention, at every routine and every caller, for a case only this
+argument reaches. Keeping the refusal with a clearer message was rejected
+because Pascal accepts the argument and the copy-in/copy-out reuses a store
+`s[i] := c` and `Read(s[i])` already rely on.

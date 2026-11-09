@@ -882,16 +882,29 @@ static bool is_fnptr_param(const ::bucle::sem::Symbol* calleeSym, std::size_t ar
          k == ::bucle::sem::TypeKind::Procedure;
 }
 
+// PASCALLI/LOWER-FIX-7 (DG-LOWER-FIX-7-A): a string's character passed to a
+// var/out parameter. A char is an i64 and the character a byte, so there is no
+// storage of the parameter's type to point at: the character is copied into
+// `temp`, whose address is passed, and stored back into `target` once the call
+// returns (write_back_char_args).
+struct CharArgWriteBack {
+  ValueId temp = kNoValue;
+  StringIndexTarget target;
+};
+
 // Collect BIR argument values for a call, passing addresses for var/out params.
 // When evalPerArg is true, evaluate each argument node individually via
 // lowerExprCallback instead of relying on a prior bulk evaluation.
 // Function/procedure-pointer parameter positions are NEVER evaluated through the
 // callback — this prevents Change 1 in impl_load_symbol_value from emitting a
 // spurious indirect call before the correct pointer is determined here.
+// A string's character passed by reference is recorded in `writeBacks`, which
+// the caller passes to write_back_char_args right after emitting the call.
 static std::vector<ValueId> collect_call_args(
     LoweringContext& C,
     const ::bucle::ast::BaseASTNode* argsHead,
     const ::bucle::sem::Symbol* calleeSym,
+    std::vector<CharArgWriteBack>& writeBacks,
     bool evalPerArg = false,
     bool addressInlineAggregateArgs = false) {
   std::vector<ValueId> callArgs;
@@ -902,6 +915,25 @@ static std::vector<ValueId> collect_call_args(
       // Evaluate the arg subtree when driving per-argument: needed for complex
       // lvalues (array subscripts, field accesses) that populate C.addr.
       if (evalPerArg && C.lowerExprCallback) C.lowerExprCallback(arg);
+      // PASCALLI/LOWER-FIX-7: a string's character, read when it was lowered,
+      // goes through a temporary (see CharArgWriteBack).
+      const auto byteIt = C.stringIndexTargets.find(arg);
+      if (byteIt != C.stringIndexTargets.end()) {
+        const auto vit = C.val.find(arg);
+        if (vit == C.val.end() || vit->second == kNoValue || !C.currentFn) {
+          set_lower_error(C, arg,
+              "internal: no character was read for a string character passed "
+              "to a 'var' parameter");
+          return callArgs;
+        }
+        Type* charTy = C.B.typeI64();
+        const ValueId temp = C.B.alloca_ty_hoisted(
+            charTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
+        C.B.store_ty(charTy, temp, vit->second);
+        callArgs.push_back(temp);
+        writeBacks.push_back(CharArgWriteBack{temp, byteIt->second});
+        continue;
+      }
       // Pass address: check addr map first (e.g., array element), then symbol slot.
       ValueId addrV = kNoValue;
       auto ait = C.addr.find(arg);
@@ -1624,6 +1656,19 @@ static void lower_subroutine_body(
 }
 
 } // namespace
+
+static void store_string_index(LoweringContext& C,
+                               const StringIndexTarget& target, ValueId value);
+
+// PASCALLI/LOWER-FIX-7: after the call, each string character passed by
+// reference is stored back, in argument order, as `s[i] := c` stores it - a
+// shared payload copied first, a fixed string written where it lives. The index
+// is the one evaluated before the call.
+static void write_back_char_args(LoweringContext& C,
+                                 const std::vector<CharArgWriteBack>& writeBacks) {
+  for (const auto& wb : writeBacks)
+    store_string_index(C, wb.target, C.B.load_ty(C.B.typeI64(), wb.temp));
+}
 
 // ============================================================
 // impl_* function bodies
@@ -4681,7 +4726,8 @@ void impl_emit_resolved_call(
                  ? fnPtrTy->params[0] : nullptr;
     if (!fnTy || fnTy->kind != TypeKind::Function) return;
     const auto* argsHead = child_field(node, argumentsField);
-    auto callArgs = collect_call_args(C, argsHead, sym, false,
+    std::vector<CharArgWriteBack> writeBacks;
+    auto callArgs = collect_call_args(C, argsHead, sym, writeBacks, false,
                                       addressInlineAggregateArgs);
     const auto* retSemTy = !sym->declaredType->params.empty()
         ? sym->declaredType->params[0] : nullptr;
@@ -4698,6 +4744,7 @@ void impl_emit_resolved_call(
       C.val[&node] = C.B.call_indirect_v(fnTy, fnPtr, callArgs);
       note_owned_call_result(C, node, retSemTy, arcOwnedResults);
     }
+    write_back_char_args(C, writeBacks);
     return;
   }
 
@@ -4714,7 +4761,8 @@ void impl_emit_resolved_call(
   }
 
   const auto* argsHead = child_field(node, argumentsField);
-  auto callArgs = collect_call_args(C, argsHead, sym, false,
+  std::vector<CharArgWriteBack> writeBacks;
+  auto callArgs = collect_call_args(C, argsHead, sym, writeBacks, false,
                                     addressInlineAggregateArgs);
   const auto* retSemTy = resolved_type(C, &node);
 
@@ -4742,11 +4790,13 @@ void impl_emit_resolved_call(
     C.val[&node] = dest;
     C.addr[&node] = dest;
     note_owned_sret_result(C, retSemTy, dest, arcOwnedResults);
+    write_back_char_args(C, writeBacks);
     return;
   }
 
   C.val[&node] = C.B.call_v(*fnIt->second, callArgs, bir_type(C, retSemTy));
   note_owned_call_result(C, node, retSemTy, arcOwnedResults);
+  write_back_char_args(C, writeBacks);
 }
 
 void impl_lower_array_access(LoweringContext& C,
@@ -8444,8 +8494,10 @@ void impl_lower_call_stmt(LoweringContext& C,
     Type* fnTy = (fnPtrTy && fnPtrTy->kind == TypeKind::Ptr && !fnPtrTy->params.empty())
                  ? fnPtrTy->params[0] : nullptr;
     if (!fnTy || fnTy->kind != TypeKind::Function) return;
-    const auto callArgs = collect_call_args(C, argsHead, sym, true);
+    std::vector<CharArgWriteBack> writeBacks;
+    const auto callArgs = collect_call_args(C, argsHead, sym, writeBacks, true);
     (void)C.B.call_indirect_v(fnTy, fnPtr, callArgs);
+    write_back_char_args(C, writeBacks);
     return;
   }
 
@@ -8459,8 +8511,10 @@ void impl_lower_call_stmt(LoweringContext& C,
         + sym->name + "' before a call to it was lowered");
     return;
   }
-  const auto callArgs = collect_call_args(C, argsHead, sym, true);
+  std::vector<CharArgWriteBack> writeBacks;
+  const auto callArgs = collect_call_args(C, argsHead, sym, writeBacks, true);
   (void)C.B.call_v(*fnIt->second, callArgs, C.B.typeVoid());
+  write_back_char_args(C, writeBacks);
 }
 
 void impl_alloca_decl_idents(LoweringContext& C,
