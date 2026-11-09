@@ -1,0 +1,15 @@
+<repo>\tests\pascalli\cases\compile\forward_pointer_target_error\main.pas:17:25: error: type 'TLate' is used before its declaration
+  TArr = array[1..2] of TLate;
+------------------------^
+<repo>\tests\pascalli\cases\compile\forward_pointer_target_error\main.pas:18:24: error: type 'TLate' is used before its declaration
+  TProc = procedure(p: TLate);
+-----------------------^
+<repo>\tests\pascalli\cases\compile\forward_pointer_target_error\main.pas:21:13: error: type 'TOther' is used before its declaration
+  POther = ^TOther;
+------------^
+<repo>\tests\pascalli\cases\compile\forward_pointer_target_error\main.pas:23:10: error: unknown type 'nosuch'
+  TBad = nosuch;
+---------^
+<repo>\tests\pascalli\cases\compile\forward_pointer_target_error\main.pas:27:7: error: type 'TAfter' is used before its declaration
+  q: ^TAfter;
+------^

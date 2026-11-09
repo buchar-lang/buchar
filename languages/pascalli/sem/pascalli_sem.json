@@ -1633,6 +1633,28 @@
           "control": "continue"
         },
         {
+          "name": "type_section_forward_pointers",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "TypeAliasDeclarationBlockASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_pascalli_resolve_forward_pointers"
+              }
+            }
+          ],
+          "control": "break_node_rules"
+        },
+        {
           "name": "record_type_specification",
           "match": {
             "all": [

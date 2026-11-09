@@ -332,6 +332,11 @@ static bool pascalli_resolve_types_process(
   if (nmatch(node, "TypeAliasDeclarationItemASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_type_alias(_s, "IDENT", "TYPE");
   }
+  // rule: type_section_forward_pointers
+  if (nmatch(node, "TypeAliasDeclarationBlockASTNode")) {
+      hook_pascalli_resolve_forward_pointers(_s);
+      return true;
+  }
   // rule: record_type_specification
   if (nmatch(node, "RecordTypeSpecificationASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_record_type_spec(_s, "FIELDS");
