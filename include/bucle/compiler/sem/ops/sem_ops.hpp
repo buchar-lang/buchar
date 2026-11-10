@@ -300,9 +300,13 @@ void impl_sem_resolve_pointer_type_spec(SemOpState& s, const std::string& elemen
 
 // ptrField: AST field of the pointer sub-expression (symbol or inner DereferenceASTNode).
 // roleField: scalar whose value is "deref_lhs" or "deref_rhs".
+// A function operand names its result. callFunctionBase: a variable or
+// parameter of a parameterless function type is called and its result
+// dereferenced; the operand is typed as that result, so lowering calls it.
 void impl_sem_resolve_deref_type(SemOpState& s,
                                   const std::string& ptrField,
-                                  const std::string& roleField);
+                                  const std::string& roleField,
+                                  bool callFunctionBase = false);
 
 // varField: AST field of the variable whose address is taken.
 void impl_sem_resolve_address_of_type(SemOpState& s, const std::string& varField);

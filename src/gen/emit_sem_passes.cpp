@@ -666,7 +666,10 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
   if (op == "resolve_deref_type") {
     os << I << NS << "impl_sem_resolve_deref_type(_s, "
        << ::bucle::gen::cxx_string_literal(args.value("ptrField",  "POINTER")) << ", "
-       << ::bucle::gen::cxx_string_literal(args.value("roleField", "role")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("roleField", "role"));
+    if (args.value("callFunctionBase", false))
+      os << ", true";
+    os << ");\n";
     return;
   }
 

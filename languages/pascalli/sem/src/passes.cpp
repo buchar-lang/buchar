@@ -388,7 +388,7 @@ static bool pascalli_resolve_types_process(
   }
   // rule: deref_type
   if (nmatch(node, "DereferenceASTNode")) {
-      ::bucle::sem::ops::impl_sem_resolve_deref_type(_s, "POINTER", "role");
+      ::bucle::sem::ops::impl_sem_resolve_deref_type(_s, "POINTER", "role", true);
   }
   // rule: address_of_type
   if (nmatch(node, "AddressOfASTNode")) {
