@@ -199,7 +199,7 @@ def local_path_logs(generate_phase_index, since: str = LOCAL_PATH_SINCE) -> list
 # phase that changes a feature names the catalogue entries it changed. The log
 # half binds phases committed from the rule's adoption on, as DT10 does.
 PHASE_KIND_SINCE = "2026-11-11"
-PHASE_KINDS = ("feature-implementation", "fix", "other-maintenance")
+PHASE_KINDS = ("feature-implementation", "fix", "refactor", "other-maintenance")
 KIND_RE = re.compile(r"^\*\*Kind:\*\*\s*`?(?P<kind>[a-z-]+)`?\s*$", re.MULTILINE)
 FEATURES_RE = re.compile(r"^\*\*Features:\*\*\s*(?P<list>.+)$", re.MULTILINE)
 PHASE_HEADING_RE = re.compile(

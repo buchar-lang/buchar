@@ -77,9 +77,9 @@ context without expanding routine details.
 ## Work tracking and completion
 
 Before multi-step implementation, add a named phase to `docs/todo.md`, with
-its kind: `feature-implementation`, `fix`, or `other-maintenance`. The
-maintainer assigns its code: it is the `<phasecode>` of the phase branch; when
-no branch names one, ask. Confirm it under `Codes in use` in
+its kind: `feature-implementation`, `fix`, `refactor`, or
+`other-maintenance`. The maintainer assigns its code: it is the `<phasecode>`
+of the phase branch; when no branch names one, ask. Confirm it under `Codes in use` in
 `out/docs/phase_index.md`, which is generated and untracked - regenerate it
 with `python tests/docs/generate_phase_index.py` before reading it. When a phase
 is complete and validated, write its log to

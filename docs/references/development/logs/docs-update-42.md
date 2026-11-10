@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-42 - a decision record with computed homes, generated status pages, and a front door
 
-**Commit:** pending (2026-11-10)
+**Commit:** `019d09cf` (2026-11-10)
 
 **Kind:** other-maintenance
 

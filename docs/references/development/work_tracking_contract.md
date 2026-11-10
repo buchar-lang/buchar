@@ -208,7 +208,8 @@ they were written.
 | --- | --- | --- |
 | `feature-implementation` | adds or extends a capability a user reaches: a construct, a library facility, a tool command | the entries it adds or changes in each affected [feature catalogue](feature_catalogue_contract.md), named in its log |
 | `fix` | makes existing behaviour match its contract | the catalogue entries whose evidence it changes, if any |
-| `other-maintenance` | changes neither: documentation, tooling, refactoring, build, release | nothing beyond the other rules |
+| `refactor` | restructures something that already works, without changing what it does, because its present shape blocks larger future development | no catalogue entry, since behaviour is unchanged; the suites covering the restructured code, passing as before |
+| `other-maintenance` | is none of the above: documentation, tooling, build, release | nothing beyond the other rules |
 
 The queue entry carries the kind from the phase's opening, as `**Kind:** <kind>`,
 so the obligation is known before the work starts. The log carries it again,

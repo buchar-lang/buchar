@@ -116,7 +116,8 @@ the cases that prove it, from which its status page is generated. See
 ## How the work is run
 
 **Phase** — one unit of work, on its own branch, with a specification, a kind
-(`feature-implementation`, `fix` or `other-maintenance`) and, once done, a log.
+(`feature-implementation`, `fix`, `refactor` or `other-maintenance`) and, once
+done, a log.
 
 **Phase code** — a phase's identity, `<PART>/<CODE>`, such as `BUCHAR/5-43`.
 The same code names its branch, its commit subject and its log file.

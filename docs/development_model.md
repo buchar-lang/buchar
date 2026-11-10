@@ -76,6 +76,8 @@ Every phase has a **kind**, stated when it opens:
   the feature catalogue of each language it changes, which regenerates that
   language's status page.
 * `fix` makes existing behaviour match its contract.
+* `refactor` restructures something that already works, without changing
+  what it does, because its present shape blocks larger future development.
 * `other-maintenance` is everything else: documentation, tooling, build,
   release.
 
