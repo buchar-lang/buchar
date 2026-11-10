@@ -233,7 +233,7 @@ Worth knowing, because it is unusual and it explains the review latency:
   [`docs/references/development/logs/`](docs/references/development/logs/).
 - **Architectural decisions are written down before they are implemented**, as
   decision gates with the options and the reasoning, in
-  [`docs/visions.md`](docs/visions.md). If your change makes an architectural
+  the [decision record](docs/decisions/readme.md). If your change makes an architectural
   choice, expect to be asked to write one - or to be asked to wait while the
   maintainer does.
 - **Every git operation that writes refs, history or remotes is the

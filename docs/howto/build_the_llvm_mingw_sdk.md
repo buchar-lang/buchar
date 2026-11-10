@@ -1,11 +1,15 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
-# How to build BUCHAR with LLVM-MinGW
+# Building the LLVM-MinGW SDK the presets use
 
-This checklist builds a native Windows, MinGW-ABI BUCLE/BUCHAR compiler with a
-self-built LLVM-MinGW 22 UCRT SDK. Paths match the successful installation
-described here and can be changed if the toolchains are moved.
+The compiler is built with a self-built LLVM-MinGW UCRT SDK: a Clang, LLD and
+libc++ toolchain that also carries the LLVM and LLD CMake packages and static
+libraries BUCLE links against. This checklist builds it once per machine. The
+checked-in presets expect it at `E:/Code/llvm-mingw-built-full` and MSYS2 at
+`E:/Code/msys64`; the paths below match that, and can be changed if a local
+`CMakeUserPresets.json` overrides them. Building the compiler itself is
+[Building BUCHAR on Windows](build_buchar.md).
 
 1. **Install the MSYS2 build tools.** Open `https://www.msys2.org`, download the installer for your operational system, and install MSYS2.
 
@@ -124,63 +128,20 @@ described here and can be changed if the toolchains are moved.
     ls /e/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin/*.dll
     ```
 
-12. **Add an LLVM-MinGW CMake configure preset.** Keep the old MSVC presets
-    during migration. The essential part of the new preset is:
+12. **Point the presets at the SDK.** `CMakePresets.json` names the SDK, MSYS2's
+    Ninja and Python, and `LLVM_DIR`/`LLD_DIR` under
+    `E:/Code/llvm-mingw-built-full/lib/cmake/`. If any path on this machine
+    differs, override it in a local `CMakeUserPresets.json` and leave the
+    checked-in presets alone.
 
-    ```json
-    {
-      "name": "llvm-mingw-release-dev",
-      "displayName": "[Win] LLVM-MinGW UCRT x64 [Release] (buchar/dev)",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/out/build/llvm-mingw-release-dev-win",
-      "environment": {
-        "PATH": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;$penv{PATH}"
-      },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "CMAKE_MAKE_PROGRAM": "E:/Code/msys64/mingw64/bin/ninja.exe",
-        "CMAKE_C_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-clang.exe",
-        "CMAKE_CXX_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-clang++.exe",
-        "CMAKE_RC_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-windres.exe",
-        "CMAKE_AR": "E:/Code/llvm-mingw-built-full/bin/llvm-ar.exe",
-        "CMAKE_RANLIB": "E:/Code/llvm-mingw-built-full/bin/llvm-ranlib.exe",
-        "Python3_EXECUTABLE": "E:/Code/msys64/mingw64/bin/python3.exe",
-        "LLVM_USE_DIA_SDK": "OFF",
-        "LLVM_DIR": "E:/Code/llvm-mingw-built-full/lib/cmake/llvm",
-        "LLD_DIR": "E:/Code/llvm-mingw-built-full/lib/cmake/lld",
-        "BUCLE_ENABLED_LANGS": "buchar;pascalli;bubas"
-      }
-    }
-    ```
+13. **Build the compiler.** Follow [Building BUCHAR on Windows](build_buchar.md)
+    from the repository root.
 
-    Copy the existing `BUCLE_LANG_*_SOURCE`, `*_AST_SOURCE`, `*_SEM_SOURCE`,
-    and `*_LOWER_SOURCE` Dev selections into this preset. Do not set
-    `CMAKE_SYSTEM_NAME`, and do not use the old WSL MinGW toolchain file: this
-    is a native Windows build.
-
-13. **Add the corresponding build preset.** Place this in `buildPresets`:
-
-    ```json
-    {
-      "name": "build-llvm-mingw-release-dev",
-      "configurePreset": "llvm-mingw-release-dev",
-      "jobs": 8
-    }
-    ```
-
-14. **Configure and build BUCLE/BUCHAR.** Run from the repository root:
-
-    ```bash
-    cmake --preset llvm-mingw-release-dev
-    cmake --build --preset build-llvm-mingw-release-dev
-    ```
-
-15. **Verify the selected compiler.** Check the generated cache rather than
+14. **Verify the selected compiler.** Check the generated cache rather than
     relying only on VS Code's IntelliSense message:
 
     ```bash
-    grep -E '^CMAKE_(C|CXX)_COMPILER:' \
-        out/build/llvm-mingw-release-dev-win/CMakeCache.txt
+    grep -E '^CMAKE_(C|CXX)_COMPILER:'         out/build/llvm-mingw-release-stable-win/CMakeCache.txt
     ```
 
     Both entries must point into `E:/Code/llvm-mingw-built-full/bin`.
@@ -188,20 +149,17 @@ described here and can be changed if the toolchains are moved.
     `Unable to resolve configuration with compilerPath` message comes from the
     VS Code C/C++ extension, not from CMake itself.
 
-16. **Run the BUCLE/BUCHAR test suite and inspect imports.** The compiler should
-    build and run with the MinGW ABI. Use LLVM tools instead of `dumpbin`:
+15. **Inspect the compiler's imports.** It must use the MinGW ABI. Use LLVM
+    tools instead of `dumpbin`:
 
     ```bash
-    /e/Code/llvm-mingw-built-full/bin/llvm-objdump.exe -p \
-        out/build/llvm-mingw-release-dev-win/bin/Release/bucle.exe \
-        | grep 'DLL Name'
+    /e/Code/llvm-mingw-built-full/bin/llvm-objdump.exe -p         out/build/llvm-mingw-release-stable-win/bin/Release/bucle.exe         | grep 'DLL Name'
     ```
 
-    A development build may import LLVM-MinGW runtime DLLs such as
-    `libc++.dll`; it must not import `VCRUNTIME140.dll` or `MSVCP140.dll`.
+    It must not import `VCRUNTIME140.dll` or `MSVCP140.dll`.
 
-17. **Keep host migration and target deployment separate.** This CMake preset
-    changes the ABI of the BUCLE/BUCHAR compiler itself. The private UCRT
-    sysroot and embedded LLD MinGW-driver work determine how programs generated
-    by BUCHAR are linked and distributed; that remains a separate deployment
-    phase.
+The same SDK is also where the build takes the private sysroot that programs
+compiled by BUCHAR are linked against: the presets set
+`BUCLE_TARGET_SYSROOT_SOURCE` to it. Any LLVM-MinGW UCRT installation can stand
+in for that role through `CMakeUserPresets.json`; see
+[LLVM-MinGW Toolchain Setup](../references/development/llvm_mingw_toolchain_setup.md).

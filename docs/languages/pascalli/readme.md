@@ -20,7 +20,7 @@ are adding a language, this is the worked reference to read first.
 
 * [AI Guide](overview/pascalli_ai_guide.md)
 * [Language Overview](overview/language_overview.md)
-* [Design Rationale](design_visions_and_plans.md)
+* [Decisions](decisions.md)
 * [Implementation Status](overview/implementation_status.md)
 * [Pipeline Overview](overview/pipeline_overview.md)
 * [Source Map](overview/source_map.md)

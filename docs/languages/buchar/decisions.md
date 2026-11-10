@@ -1,7 +1,12 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
-# BUCHAR Design Rationale
+# BUCHAR Decisions
+
+BUCHAR's home in the [decision record](../../decisions/readme.md): every
+resolved gate whose answer lives in BUCHAR's own tree. The routing that puts a
+record here is in the
+[Decision Record Contract](../../references/development/decision_record_contract.md).
 
 This document owns the reasons behind settled BUCHAR design decisions. The
 normative language surface is in `language_contract.md`; open engineering work
@@ -1416,7 +1421,7 @@ with when it is *not* an export. Until BUCHAR/1-42 an unexported top-level
 `let`/`var`/`def` — every declaration in a program file, and a `_`-prefixed one
 in a unit — kept its bare source spelling, and the module it landed in also held
 the whole runtime. Those names now take core's language-neutral
-`impl_source_link_name`; DG-1-42-A and DG-1-42-B in `docs/visions.md` own the
+`impl_source_link_name`; DG-1-42-A and DG-1-42-B in `docs/decisions/lowering.md` own the
 reasoning, because the defect and the repair were core's rather than BUCHAR's. Keeping raw export names was rejected because two valid
 qualified imports could then resolve unambiguously in semantics yet collide in
 the linker or JIT. Program-time object rewriting was rejected as cross-component
@@ -4029,7 +4034,7 @@ a chunk stops short at the newline or the end of input. The options were:
 A `uint64` at or above 2^63 printed, divided, ordered and converted to `float`
 as the negative `int64` with the same bits. Who decides that an operation is
 unsigned, and who writes the value, are core questions recorded in
-`docs/visions.md` as DG-1-52-B and DG-1-52-C: BUCHAR sets `unsignedIntegers` in
+`docs/decisions/lowering.md` as DG-1-52-B and DG-1-52-C: BUCHAR sets `unsignedIntegers` in
 its lowering contract, and BUCLE owns the writer.
 
 **DG-1-52-A - which operations read the value unsigned. Resolved (BUCHAR/1-52):
@@ -4098,7 +4103,7 @@ BUCHAR had no bitwise operator and no shift. `and` and `or` took `bool` only,
 programs synthesised bits from `% 2` and `// 2`, and the cross-language
 campaign could not write a benchmark's published bit-packed form. BUCHAR/1-60
 adds `xor`, `nand`, `shl`/`<<` and `shr`/`>>`. Where the shift rules live in
-core, and PASCALLI's logical `shr`, is DG-1-60-F in `docs/visions.md`.
+core, and PASCALLI's logical `shr`, is DG-1-60-F in `docs/decisions/lowering.md`.
 
 **DG-1-60-A - which types each word takes. Resolved (BUCHAR/1-60): `and`,
 `or`, `xor`, `nand` and `not` are logical on `bool` and bitwise on integers.**
@@ -4683,3 +4688,51 @@ notice and the approved fence separation.
 The AI-guide master is authoring material rather than shipped documentation.
 The generated guide is `overview/buchar_ai_guide.md`; the master remains
 authoring material rather than shipped documentation.
+
+### Dimensional polymorphism
+
+**Governs:** `languages/buchar/sem/` · **Status:** in force
+
+BUCHAR's implemented invariant is that a quantity is an `f64` magnitude at run
+time and its dimension exists only in semantics. A proposed generic `quantity`
+would have introduced compile-time dimension variables and unification over the
+rational dimension-vector space, primarily so one symbolic transformation could
+be checked across several physical theories.
+
+That direction was withdrawn in 2026. `derive` supplies reusable symbolic
+procedures, and `@dimcheck` proves their relative dimensional consistency from
+explicit formal relations without adding dimension variables to the semantic
+type system. The guarantee was the goal; inference would have bought shorter
+source at substantially greater type-system cost.
+
+Consequently, dimension-polymorphic record schemas remain inexpressible, and
+bare generic `quantity`, exported symbolic `block`, `@dimension`, and `@units`
+are not scheduled language features.
+
+## The shipped BUCHAR guide names its language
+
+**Governs:** `docs/languages/buchar/` · **Status:** in force
+
+
+### DG-UPDATE-25-A — rename scope
+
+**Governs:** `docs/languages/buchar/` · **Status:** in force
+
+Resolved: **rename BUCHAR's guide and authoring master only.** BUCHAR is the
+generated guide included in the install image and the subject of the requested
+public filename. PASCALLI and BUBAS keep their handwritten
+`language_ai_guide.md` files. Validation therefore uses an explicit
+per-language filename map rather than implying that a mixed convention is a
+universal path rule. BUCHAR/1-60, at the maintainer's direction, gave PASCALLI
+the same shape: its guide is `pascalli_ai_guide.md`, generated from
+`pascalli_ai_guide_master.md`. BUBAS keeps `language_ai_guide.md`.
+
+### DG-UPDATE-25-C — public filename
+
+**Governs:** `docs/languages/buchar/` · **Status:** in force
+
+Resolved: **`buchar_ai_guide.md`.** It preserves the established AI-guide
+identity while making the language visible in links, installed documentation,
+and search results. The generated authoring source follows it as
+`buchar_ai_guide_master.md`; the shared authoring-contract document keeps its
+generic name because it governs all languages.

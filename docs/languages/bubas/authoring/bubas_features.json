@@ -1,0 +1,63 @@
+{
+  "language": "bubas",
+  "groups": [
+    {
+      "title": "Control flow",
+      "features": [
+        {"id": "control-flow.if-then", "title": "If-then", "status": "supported", "guide": "Control flow/If-then", "evidence": ["tests/bubas/cases/compile/ai001_if_then/main.bas"]},
+        {"id": "control-flow.for-next", "title": "For-next", "status": "supported", "guide": "Control flow/For-next", "evidence": ["tests/bubas/cases/compile/ai002_for_next/main.bas"]},
+        {"id": "control-flow.for-next-with-step", "title": "For-next with step", "status": "supported", "guide": "Control flow/For-next with step", "evidence": ["tests/bubas/cases/compile/ai003_for_next_with_step/main.bas"]},
+        {"id": "control-flow.goto", "title": "Goto", "status": "supported", "guide": "Control flow/Goto", "evidence": ["tests/bubas/cases/compile/ai004_goto/main.bas"]},
+        {"id": "control-flow.gosub-return", "title": "Gosub-return", "status": "supported", "guide": "Control flow/Gosub-return", "evidence": ["tests/bubas/cases/compile/ai005_gosub_return/main.bas"]},
+        {"id": "control-flow.stop", "title": "Stop", "status": "supported", "guide": "Control flow/Stop", "evidence": ["tests/bubas/cases/compile/ai006_stop/main.bas"]}
+      ]
+    },
+    {
+      "title": "Procedures",
+      "features": [
+        {"id": "procedures.def-fn-with-parameters", "title": "DEF FN with parameters", "status": "supported", "guide": "Procedures/DEF FN with parameters", "evidence": ["tests/bubas/cases/compile/ai007_def_fn_with_parameters/main.bas"]},
+        {"id": "procedures.def-fn-without-parameters", "title": "DEF FN without parameters", "status": "supported", "guide": "Procedures/DEF FN without parameters", "evidence": ["tests/bubas/cases/compile/ai008_def_fn_without_parameters/main.bas"]}
+      ]
+    },
+    {
+      "title": "Data types",
+      "features": [
+        {"id": "data-types.numeric-variable", "title": "Numeric variable", "status": "supported", "guide": "Data types/Numeric variable", "evidence": ["tests/bubas/cases/compile/ai009_numeric_variable/main.bas"]},
+        {"id": "data-types.string-variable", "title": "String variable", "status": "supported", "guide": "Data types/String variable", "evidence": ["tests/bubas/cases/compile/ai010_string_variable/main.bas"]},
+        {"id": "data-types.one-dimensional-numeric-array", "title": "One-dimensional numeric array", "status": "supported", "guide": "Data types/One-dimensional numeric array", "evidence": ["tests/bubas/cases/compile/ai011_one_dimensional_numeric_array/main.bas"]},
+        {"id": "data-types.multidimensional-numeric-array", "title": "Multidimensional numeric array", "status": "supported", "guide": "Data types/Multidimensional numeric array", "evidence": ["tests/bubas/cases/compile/ai012_multidimensional_numeric_array/main.bas"]},
+        {"id": "data-types.string-array", "title": "String array", "status": "syntax-only", "guide": "Data types/String array — parser-only", "evidence": ["tests/bubas/cases/frontend/guide/ai013_string_array_parser_only/main.bas"], "limit": "overview/language_ai_guide.md#string-array--parser-only"},
+        {"id": "data-types.string-slice", "title": "String slice", "status": "syntax-only", "guide": "Data types/String slice — parser-only", "evidence": ["tests/bubas/cases/frontend/guide/ai014_string_slice_parser_only/main.bas"], "limit": "overview/language_ai_guide.md#string-slice--parser-only"},
+        {"id": "data-types.string-array-element-followed-by-slice", "title": "String-array element followed by slice", "status": "syntax-only", "guide": "Data types/String-array element followed by slice — parser-only", "evidence": ["tests/bubas/cases/frontend/guide/ai015_string_array_element_followed_by_slice_parser_only/main.bas"], "limit": "overview/language_ai_guide.md#string-array-element-followed-by-slice--parser-only"}
+      ]
+    },
+    {
+      "title": "Operators",
+      "features": [
+        {"id": "operators.arithmetic-and-precedence", "title": "Arithmetic and precedence", "status": "supported", "guide": "Operators/Arithmetic and precedence", "evidence": ["tests/bubas/cases/compile/ai016_arithmetic_and_precedence/main.bas"]},
+        {"id": "operators.comparison", "title": "Comparison", "status": "supported", "guide": "Operators/Comparison", "evidence": ["tests/bubas/cases/compile/ai017_comparison/main.bas"]},
+        {"id": "operators.boolean", "title": "Boolean", "status": "supported", "guide": "Operators/Boolean", "evidence": ["tests/bubas/cases/compile/ai018_boolean/main.bas"]},
+        {"id": "operators.string-concatenation", "title": "String concatenation", "status": "supported", "guide": "Operators/String concatenation", "evidence": ["tests/bubas/cases/compile/ai019_string_concatenation/main.bas"]}
+      ]
+    },
+    {
+      "title": "Built-ins",
+      "features": [
+        {"id": "built-ins.print-values-and-separators", "title": "Print values and separators", "status": "supported", "guide": "Built-ins/Print values and separators", "evidence": ["tests/bubas/cases/compile/ai020_print_values_and_separators/main.bas"]},
+        {"id": "built-ins.input", "title": "Input", "status": "supported", "guide": "Built-ins/Input", "evidence": ["tests/bubas/cases/compile/ai021_input/main.bas"]},
+        {"id": "built-ins.numeric-functions", "title": "Numeric functions", "status": "supported", "guide": "Built-ins/Numeric functions", "evidence": ["tests/bubas/cases/compile/ai022_numeric_functions/main.bas"]},
+        {"id": "built-ins.clocks", "title": "Clocks", "status": "supported", "guide": "Built-ins/Clocks", "evidence": ["tests/bubas/cases/compile/ai023_clocks/main.bas"]},
+        {"id": "built-ins.running-another-program", "title": "Running another program", "status": "supported", "guide": "Built-ins/Running another program", "evidence": ["tests/bubas/cases/compile/ai028_running_another_program/main.bas", "tests/bubas/cases/compile/ai029_shell_arguments/main.bas"]},
+        {"id": "built-ins.command-line-arguments", "title": "Command-line arguments", "status": "supported", "guide": "Built-ins/Command-line arguments", "evidence": ["tests/bubas/cases/compile/ai024_command_line_arguments/main.bas"]},
+        {"id": "built-ins.string-producing-functions", "title": "String-producing functions", "status": "supported", "guide": "Built-ins/String-producing functions", "evidence": ["tests/bubas/cases/compile/ai025_string_producing_functions/main.bas"]},
+        {"id": "built-ins.string-consuming-numeric-functions", "title": "String-consuming numeric functions", "status": "supported", "guide": "Built-ins/String-consuming numeric functions", "evidence": ["tests/bubas/cases/compile/ai026_string_consuming_numeric_functions/main.bas"]}
+      ]
+    },
+    {
+      "title": "Complete executable program",
+      "features": [
+        {"id": "complete-executable-program", "title": "Complete executable program", "status": "supported", "guide": "Complete executable program", "evidence": ["tests/bubas/cases/compile/ai027_complete_executable_program/main.bas"]}
+      ]
+    }
+  ]
+}

@@ -18,16 +18,16 @@
 #include <buchar/lexer/token_names.hpp>
 #include <buchar/lexer/token_print.hpp>
 
-buchar::lex::LexerSpec spec = /* e.g. makeSyntaxSpec() */;
-buchar::lex::LexerEngine engine(spec);
-buchar::lex::TokenNameIndex names(spec); // build once
+bucle::lex::LexerSpec spec = /* e.g. makeSyntaxSpec() */;
+bucle::lex::LexerEngine engine(spec);
+bucle::lex::TokenNameIndex names(spec); // build once
 
 engine.setFileName("input.txt");
 for(;;){
   engine.nextSymbol();
   const auto& tok = engine.current();
-  buchar::lex::print_token(tok, names);   // prints location, kind, id, spec name, lexeme
-  if (tok.kind == buchar::lex::TokenKind::EndOfFile) break;
+  bucle::lex::print_token(tok, names);   // prints location, kind, id, spec name, lexeme
+  if (tok.kind == bucle::lex::TokenKind::EndOfFile) break;
 }
 ```
 
@@ -57,20 +57,20 @@ file:line:col  <Kind>  id=<numeric> (SPEC_NAME)  lexeme="escaped text"
 ### A quiet printer (kind + name only)
 
 ```cpp
-auto nm = buchar::lex::token_id_name(names, tok.id, tok.kind);
-std::cout << buchar::lex::token_kind_name(tok.kind)
+auto nm = bucle::lex::token_id_name(names, tok.id, tok.kind);
+std::cout << bucle::lex::token_kind_name(tok.kind)
           << " (" << (nm.empty()?"UNKNOWN":nm) << ")\n";
 ```
 
 ### Integrating in CLI command
 
 ```cpp
-buchar::lex::TokenNameIndex names(spec);
+bucle::lex::TokenNameIndex names(spec);
 while(true){
   engine.nextSymbol();
   const auto& t = engine.current();
-  buchar::lex::print_token(t, names);
-  if (t.kind == buchar::lex::TokenKind::EndOfFile) break;
+  bucle::lex::print_token(t, names);
+  if (t.kind == bucle::lex::TokenKind::EndOfFile) break;
 }
 ```
 

@@ -5,7 +5,7 @@
 
 This page documents the **public surface** of the Buchar lexer. It focuses on stable types and methods you should consume from other modules (syntax, parser, tools).
 
-> Namespace: `buchar::lex`
+> Namespace: `bucle::lex`
 
 ---
 
@@ -134,15 +134,15 @@ After emitting an error, the lexer advances so scanning can continue unless at g
 ## Minimal usage pattern
 
 ```cpp
-buchar::lex::LexerSpec spec = buildMySpec();
-buchar::lex::LexerEngine L(spec);
+bucle::lex::LexerSpec spec = buildMySpec();
+bucle::lex::LexerEngine L(spec);
 L.addIncludePath("./include");
 L.setFileName("main.bch");
 
 for (;;) {
   L.nextSymbol();
   const auto& t = L.current();
-  if (t.kind == buchar::lex::TokenKind::EndOfFile) break;
+  if (t.kind == bucle::lex::TokenKind::EndOfFile) break;
   // consume token ...
 }
 ```

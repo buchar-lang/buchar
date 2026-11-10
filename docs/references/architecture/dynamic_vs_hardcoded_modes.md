@@ -174,8 +174,8 @@ language.  If the dispatcher returns `true`, the instruction is considered handl
 In the hardcoded path, `GeneratedLowerer` (emitted by `emit_lower_engine_source`)
 calls language-specific op functions directly from their owning library.
 
-Languages that use a context subclass (e.g. `bubas::lowering::Context` or
-`buchar::lowering::Context`) must ensure:
+Languages that use a context subclass (e.g. `bucle::langs::bubas::lowering::Context` or
+`bucle::langs::buchar::lowering::Context`) must ensure:
 
 * The dynamic lowerer constructs the subclass before invoking `LoweringInterpreter`;
   the dispatcher then performs a `static_cast` back to the subtype.

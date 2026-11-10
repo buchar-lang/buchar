@@ -327,4 +327,4 @@ that loaded later showed "File not found". The page now opens only with
 
 Relevant records: `docs/references/development/logs/buchar-install-3.md`,
 `docs/references/development/install_image_pipeline.md`, and `DG-INSTALL-3-B`
-in `docs/visions.md`.
+in `docs/decisions/release.md`.

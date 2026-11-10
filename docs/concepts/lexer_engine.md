@@ -115,7 +115,7 @@ This loop is deterministic and non‑recursive; it prevents duplicate tokens and
 
 * **Terminals/keywords**: currently a sorted vector; longest‑match is a linear scan at each position. For large sets, migrate to a **trie** for O(length) matching.
 * **Allocations**: identifiers/strings/block‑text allocate `lexeme` strings. If needed, move to **slice‑based** lexemes (pointer+length into a ring buffer) to reduce allocations.
-* **Numbers**: a simple FSM; for richer numerics (leading dots, separators), add a lightweight **mark/restore** in `SourceStack`.
+* **Numbers**: a simple FSM; for richer numerics (digit separators), add a lightweight **mark/restore** in `SourceStack`.
 
 ---
 
@@ -145,7 +145,6 @@ This loop is deterministic and non‑recursive; it prevents duplicate tokens and
 
 ## Known limitations (as shipped)
 
-* Leading‑dot numbers (`.5`) are not recognized.
 * Terminal/keyword matching is linear in the number of terminals.
-* Identifiers are ASCII (upgrade planned).
+* Identifiers are ASCII: a letter or `_`, then letters, digits or `_`.
 * No zero‑copy lexeme slices yet.

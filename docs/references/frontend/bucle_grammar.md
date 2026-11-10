@@ -52,7 +52,7 @@ The parser compiles each rule into a linked, NFA-like graph of **TNode**:
 struct TNode {
   std::shared_ptr<TNode> nextNode;  // sequence edge (“then”)
   std::shared_ptr<TNode> altNode;   // alternative/skip/exit edge
-  buchar::lex::TokenId terminalId;  // TK_EMPTY (epsilon), TK_NONTERM, or a real terminal id
+  bucle::lex::TokenId terminalId;  // TK_EMPTY (epsilon), TK_NONTERM, or a real terminal id
   std::string terminalLexeme;       // debug spelling for terminals
   PRule nonterminalSymbol;          // non-null if TK_NONTERM
   assembler::Program codeIR;        // compiled AST Assembler for this node

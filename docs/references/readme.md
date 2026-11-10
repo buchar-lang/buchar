@@ -20,6 +20,9 @@ task recipes in `docs/howto/`.
 * [`architecture/language_generation_contract.md`](./architecture/language_generation_contract.md)
 * [`architecture/semantic_and_lowering_wiring.md`](./architecture/semantic_and_lowering_wiring.md)
 * [`architecture/parity_and_validation.md`](./architecture/parity_and_validation.md)
+* [`architecture/dynamic_and_hardcoded_parser_architecture.md`](./architecture/dynamic_and_hardcoded_parser_architecture.md)
+* [`architecture/fmt_system_reference.md`](./architecture/fmt_system_reference.md)
+* [`architecture/bud_format_reference.md`](./architecture/bud_format_reference.md)
 
 ## Frontend
 

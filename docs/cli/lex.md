@@ -16,13 +16,13 @@ bucle lex --mode {syntax|dynamic|hardcoded} [options] <files>...
 
 * `--mode <value>` — choose the lexer mode (default: `syntax`)
 
-  * `syntax` — use the built-in **syntax** lexer (`buchar::syntax::makeSyntaxSpec()`).
-  * `dynamic` — compile the supplied `.syn` grammar, export terminals to a `LexerSpec`, then **apply manifest presets** (flags, include paths, delimiters).
+  * `syntax` — use the built-in **syntax** lexer (`bucle::syntax::makeSyntaxSpec()`).
+  * `dynamic` — compile the supplied `.bg` grammar, export terminals to a `LexerSpec`, then **apply manifest presets** (flags, include paths, delimiters).
   * `hardcoded` — use the generated, hardcoded lexer for the selected language via its registered provider.
 
 * `--language <lang>` — language name (required for `--mode=hardcoded`; optional but recommended for `--mode=dynamic` to load manifest presets).
 
-* `--syntax <file.syn>` — grammar file for `--mode=dynamic` (required in that mode).
+* `--syntax <file.bg>` — grammar file for `--mode=dynamic` (required in that mode).
 
 * `-I, --include <dir>` — extra include directories (repeatable).
 
@@ -44,11 +44,11 @@ bucle lex --mode {syntax|dynamic|hardcoded} [options] <files>...
 * Builds a `LexerSpec` according to the chosen mode:
 
   * **syntax**
-    Uses `buchar::syntax::makeSyntaxSpec()` directly. Any `-I` paths are appended to the engine.
+    Uses `bucle::syntax::makeSyntaxSpec()` directly. Any `-I` paths are appended to the engine.
 
   * **dynamic**
 
-    1. Parses the `.syn` grammar with `SyntaxParser`, collecting terminals into a `TerminalCatalog`.
+    1. Parses the `.bg` grammar with `SyntaxParser`, collecting terminals into a `TerminalCatalog`.
     2. Exports terminals into a `LexerSpec`.
     3. If `--language` is provided, loads that language’s `manifest.json` (searched under `--languages-dir` and other fallbacks) and applies **lexer spec presets** (see below).
     4. Appends any `-I` include paths after manifest ones.
@@ -59,9 +59,9 @@ bucle lex --mode {syntax|dynamic|hardcoded} [options] <files>...
 
 * Constructs `LexerEngine`, pushes all `includePaths`, then tokenizes each input file until EOF.
 
-* Each token is printed via `buchar::lex::print_token(...)` using a cached `TokenNameIndex` for human-readable names.
+* Each token is printed via `bucle::lex::print_token(...)` using a cached `TokenNameIndex` for human-readable names.
 
-* With `--print-specs`, prints a tabled view of the spec (summary, terminals, delimiters) using the helpers in `buchar::lex::print` (`print_lexer_spec_all`).
+* With `--print-specs`, prints a tabled view of the spec (summary, terminals, delimiters) using the helpers in `bucle::lex::print` (`print_lexer_spec_all`).
 
 ## Manifest-driven code-lexer presets
 
@@ -145,11 +145,11 @@ disagrees with the one in `spec`.
 # Built-in SYNTAX lexer on a syntax file
 bucle lex --mode syntax \
   -I languages/buchar/grammar/modules \
-  languages/buchar/grammar/buchar.syn
+  languages/buchar/grammar/buchar.bg
 
 # Dynamic lexer from grammar, applying manifest presets for 'buchar'
 bucle lex --mode dynamic --language buchar \
-  --syntax languages/buchar/grammar/buchar.syn \
+  --syntax languages/buchar/grammar/buchar.bg \
   -L /path/to/languages-root \
   -I languages/buchar/grammar/modules \
   examples/arith/buchar_pass.002.buchar
@@ -161,7 +161,7 @@ bucle lex --mode hardcoded --language buchar \
 
 # Inspect the effective specs before lexing
 bucle lex --mode dynamic --language buchar \
-  --syntax languages/buchar/grammar/buchar.syn \
+  --syntax languages/buchar/grammar/buchar.bg \
   --print-specs \
   examples/arith/buchar_pass.002.buchar
 ```

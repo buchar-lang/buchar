@@ -12,10 +12,10 @@
 
 ## Current Planned Limitations
 
-Pascalli is nearly complete, but `docs/todo.md` still lists L8 nested procedures
-and static links as optional future work. That feature would require nested
-routine declarations, hidden static-link parameters, and access to enclosing
-scope variables through parent frames.
+Nested procedures and static links are not implemented. `PASCALLI/L8` is on
+the deferred list in `docs/todo.md`, and the feature catalogue records it as
+planned. It would require nested routine declarations, hidden static-link
+parameters, and access to enclosing scope variables through parent frames.
 
 ## Skipped Harness Cases
 
@@ -30,10 +30,10 @@ active case participates in semantic, BIR, LLVM IR, and stdout parity.
 
 ## Runtime and ABI Decisions
 
-The broader BUCLE runtime ownership decision is still open in `docs/todo.md`:
-runtime helpers are currently LLVM-materialized, but there is a planned decision
-about whether some runtime should become an external linked library. Do not
-change that boundary casually as part of a Pascalli feature.
+PASCALLI's runtime is written in C as runtime fragments under
+`languages/pascalli/runtime/`, compiled to bitcode and linked into the one
+runtime module each program owns (P5 in `AGENTS.md`). Do not change that
+boundary as part of a PASCALLI feature.
 
 ## Validation Risk
 

@@ -29,7 +29,7 @@ The grammar meta-language itself (terminals, nonterminals, placeholders, groups,
 
 * `src/compiler/frontend/parser/code_parser.cpp` — dynamic `CodeParser`
 * `include/bucle/compiler/frontend/parser/code_parser.hpp`
-* `src/compiler/frontend/syntax/syntax_kernel.hpp` — `TNode` / `TRule` model
+* `include/bucle/compiler/frontend/syntax/syntax_kernel.hpp` — `TNode` / `TRule` model
 * `src/compiler/frontend/syntax/predict_dispatch.{hpp,cpp}` — shared FIRST/predict
   solver (`compute_first_tables`, `analyze_predict_fork`) used by both parsers
 * `src/gen/parser_ir.cpp` / `include/bucle/gen/parser_ir.hpp` — `IRNode` flattening
