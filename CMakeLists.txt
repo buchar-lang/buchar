@@ -1508,6 +1508,15 @@ bucle_add_runtime_fragment(buchar_variant_rt
   SYMBOL    "kBucharVariantRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
+# BUCHAR/5-38 - the arbitrary-precision integer. A fragment of its own because
+# it is one closure no other BUCHAR runtime reaches, so a program that computes
+# no bigint links none of it. It calls the string fragment for str() and the
+# shared string adapters for bigint(s), and so is registered ahead of it.
+bucle_add_runtime_fragment(buchar_bigint_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/languages/buchar/runtime/buchar_bigint_rt.c"
+  SYMBOL    "kBucharBigIntRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
 # BUCLE/RUNTIME-6 - the collections, two fragments for two ABI clusters.
 # buchar_collections_rt.c holds dynarray, list and set together because the
 # element-witness markers make the three a cycle in the call graph rather than
@@ -2032,6 +2041,7 @@ if(TARGET bucle_lang_buchar_provider_adapter)
     bucle_fragment_buchar_complex_rt
     bucle_fragment_buchar_string_rt
     bucle_fragment_buchar_variant_rt
+    bucle_fragment_buchar_bigint_rt
     bucle_fragment_buchar_collections_rt
     bucle_fragment_buchar_sparse_rt
     bucle_fragment_buchar_net_rt)

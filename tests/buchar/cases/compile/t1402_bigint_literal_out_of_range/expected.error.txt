@@ -1,0 +1,24 @@
+<repo>\tests\buchar\cases\compile\t1402_bigint_literal_out_of_range\main.bu:29:17: error[B0002]: type mismatch: cannot initialize 'bigint' from 'float'
+let x: bigint = 1.5;                          # error: cannot initialize 'bigint' from 'float'
+----------------^
+<repo>\tests\buchar\cases\compile\t1402_bigint_literal_out_of_range\main.bu:19:14: error[B0010]: integer literal 99999999999999999999 is out of range (the largest is 9223372036854775807)
+var i: int = 99999999999999999999;            # error: out of range
+-------------^
+<repo>\tests\buchar\cases\compile\t1402_bigint_literal_out_of_range\main.bu:21:17: error[B0010]: integer literal 18446744073709551616 is out of range (the largest is 9223372036854775807)
+let inferred := 18446744073709551616;         # error: integer literal 18446744073709551616 is out of range
+----------------^
+<repo>\tests\buchar\cases\compile\t1402_bigint_literal_out_of_range\main.bu:23:17: error[B0010]: integer literal 66666666666666666666 is out of range (the largest is 9223372036854775807)
+var f: float = -66666666666666666666;         # error: out of range
+----------------^
+<repo>\tests\buchar\cases\compile\t1402_bigint_literal_out_of_range\main.bu:24:7: error[B0010]: integer literal 88888888888888888888 is out of range (the largest is 9223372036854775807)
+print(88888888888888888888);                  # error: out of range
+------^
+<repo>\tests\buchar\cases\compile\t1402_bigint_literal_out_of_range\main.bu:26:11: error[B0010]: integer literal 77777777777777777777 is out of range (the largest is 9223372036854775807)
+print(k + 77777777777777777777);              # error: out of range
+----------^
+<repo>\tests\buchar\cases\compile\t1402_bigint_literal_out_of_range\main.bu:27:12: error[B0010]: integer literal 44444444444444444444 is out of range (the largest is 9223372036854775807)
+print(half(44444444444444444444));            # error: out of range
+-----------^
+<repo>\tests\buchar\cases\compile\t1402_bigint_literal_out_of_range\main.bu:28:24: error[B0010]: integer literal 33333333333333333333 is out of range (the largest is 9223372036854775807)
+let l: list[int] = [1, 33333333333333333333]; # error: out of range
+-----------------------^

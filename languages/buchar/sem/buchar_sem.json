@@ -61,6 +61,7 @@
     "uint64",
     "float",
     "complex",
+    "bigint",
     "string",
     "char"
   ],
@@ -79,6 +80,7 @@
       "uint64": "CastInt",
       "float": "CastFloat",
       "complex": "MakeComplex",
+      "bigint": "CastBigInt",
       "real": "RealPart",
       "imag": "ImagPart",
       "conj": "Conjugate",
@@ -203,6 +205,7 @@
       "CastInt": "int",
       "CastFloat": "float",
       "MakeComplex": "complex",
+      "CastBigInt": "bigint",
       "RealPart": "float",
       "ImagPart": "float",
       "Conjugate": "complex",
@@ -515,6 +518,150 @@
         "operator": "+",
         "rhsType": "string",
         "resultType": "string"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": "+",
+        "rhsType": "biginteger",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": "+",
+        "rhsType": "bigint",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": "-",
+        "rhsType": "biginteger",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": "-",
+        "rhsType": "bigint",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": "*",
+        "rhsType": "biginteger",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": "*",
+        "rhsType": "bigint",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": "//",
+        "rhsType": "biginteger",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": "//",
+        "rhsType": "bigint",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": "%",
+        "rhsType": "biginteger",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": "%",
+        "rhsType": "bigint",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": "^",
+        "rhsType": "biginteger",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": "^",
+        "rhsType": "bigint",
+        "resultType": "bigint"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": "==",
+        "rhsType": "biginteger",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": "==",
+        "rhsType": "bigint",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": "!=",
+        "rhsType": "biginteger",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": "!=",
+        "rhsType": "bigint",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": "<",
+        "rhsType": "biginteger",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": "<",
+        "rhsType": "bigint",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": ">",
+        "rhsType": "biginteger",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": ">",
+        "rhsType": "bigint",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": "<=",
+        "rhsType": "biginteger",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": "<=",
+        "rhsType": "bigint",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "bigint",
+        "operator": ">=",
+        "rhsType": "biginteger",
+        "resultType": "bool"
+      },
+      {
+        "lhsType": "biginteger",
+        "operator": ">=",
+        "rhsType": "bigint",
+        "resultType": "bool"
       }
     ],
     "unaryOperatorTyping": [
@@ -537,6 +684,16 @@
         "operandType": "integer",
         "operator": "not",
         "resultType": "join"
+      },
+      {
+        "operandType": "bigint",
+        "operator": "-",
+        "resultType": "bigint"
+      },
+      {
+        "operandType": "bigint",
+        "operator": "+",
+        "resultType": "bigint"
       }
     ],
     "declarationRoles": [
@@ -4442,6 +4599,28 @@
               "op": "hook_call",
               "args": {
                 "fn": "hook_buchar_check_cross_frame_read"
+              }
+            }
+          ]
+        },
+        {
+          "name": "wide_literal_check",
+          "control": "continue",
+          "match": {
+            "all": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ProgramASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_check_wide_literals"
               }
             }
           ]

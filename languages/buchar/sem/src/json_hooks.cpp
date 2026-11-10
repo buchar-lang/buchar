@@ -35,6 +35,7 @@
 #include <limits>
 #include <map>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -316,6 +317,23 @@ static bool buchar_check_real_literal_in_int_slot(
     ::bucle::sem::SemOpState& s,
     const ::bucle::sem::Type* declaredType,
     const ::bucle::ast::BaseASTNode* valueNode);
+// BUCHAR/5-38 (DG-5-38-C): the integer literal past int64 that `valueNode` is,
+// directly or under one unary sign, while no position has claimed it; null
+// otherwise. Defined beside the narrow-literal check, which claims one.
+static const ::bucle::ast::BaseASTNode* buchar_unresolved_wide_literal(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* valueNode);
+// BUCHAR/5-38: a wide or real-spelled literal against a slot; true when it
+// owned the check. Defined beside the narrow-literal check, which consults it.
+static bool buchar_check_bigint_literal(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* declaredType,
+    const ::bucle::ast::BaseASTNode* valueNode);
+// BUCHAR/5-38: claim a wide literal standing as an operand beside a `bigint`.
+static void buchar_claim_wide_literal_operands(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* lhsNode,
+    const ::bucle::ast::BaseASTNode* rhsNode);
 // BUCHAR/1-38: the byte a one-character literal denotes. Defined with the rest
 // of the char semantics; declared here because the narrow-literal check above
 // is where a one-byte string literal becomes a `char`.
@@ -484,6 +502,8 @@ static bool buchar_own_param_type_supported(const ::bucle::sem::Type* t) {
             return true;
         case K::String: case K::List: case K::HashSet: case K::HashMap:
         case K::DynArray:
+        // BUCHAR/5-38: retained into an owned value, as a string is.
+        case K::BigInt:
             // 5-12B Slice C: top-level ARC heap collections. The callee prologue
             // clones the whole borrowed collection (retain a `string`, deep-clone
             // a `list`/`set`/`dynarray`) into an owned pointer and releases it at
@@ -920,6 +940,45 @@ void hook_buchar_fixup_call_return_type(::bucle::sem::SemOpState& s) {
 void hook_buchar_narrow_cast_type(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     auto callIt = s.sem.resolvedCall.find(s.currentNode);
+    // BUCHAR/5-38: `bigint(x)` is the cast to the arbitrary-precision integer,
+    // and takes one decimal string or one integer of any width - including a
+    // literal past int64, which is what spelling the cast asks for.
+    if (callIt != s.sem.resolvedCall.end()
+        && callIt->second.builtin == ::bucle::sem::BuiltinKind::CastBigInt) {
+        const ::bucle::ast::BaseASTNode* head = nullptr;
+        s.currentNode->getField("ARGS", head);
+        const auto args = collect_seq_items(head);
+        const auto* errorType =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        if (args.size() != 1 || !args[0]) {
+            ::bucle::sem::helpers::addDiagnostic(
+                s.sem, s.currentNode, "B0056",
+                "'bigint' expects 1 argument, got "
+                    + std::to_string(args.size()));
+            s.sem.resolvedType[s.currentNode] = errorType;
+            return;
+        }
+        const ::bucle::sem::Type* target =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "bigint");
+        if (buchar_check_bigint_literal(s, target, args[0])) return;
+        const auto typeIt = s.sem.resolvedType.find(args[0]);
+        const ::bucle::sem::Type* argTy =
+            typeIt != s.sem.resolvedType.end() ? typeIt->second : nullptr;
+        if (!argTy || argTy->kind == ::bucle::sem::TypeKind::Error) {
+            s.sem.resolvedType[s.currentNode] = errorType;
+            return;
+        }
+        if (argTy->kind == ::bucle::sem::TypeKind::BigInt
+            || ::bucle::sem::helpers::isIntegerFamilyKind(argTy->kind)
+            || ::bucle::sem::helpers::isStringLike(argTy))
+            return;
+        ::bucle::sem::helpers::addDiagnostic(
+            s.sem, args[0], "B0057",
+            "'bigint' takes a decimal string or an integer, got '"
+                + buchar_type_spelling(argTy) + "'");
+        s.sem.resolvedType[s.currentNode] = errorType;
+        return;
+    }
     if (callIt == s.sem.resolvedCall.end()
         || callIt->second.builtin != ::bucle::sem::BuiltinKind::CastInt)
         return;
@@ -981,7 +1040,11 @@ void hook_buchar_real_literal_call_arguments(::bucle::sem::SemOpState& s) {
             continue;
         if (!args[i] || offset + i >= decl->params.size()) continue;
         const ::bucle::sem::Type* paramTy = decl->params[offset + i];
-        if (paramTy) (void)buchar_check_real_literal_in_int_slot(s, paramTy, args[i]);
+        if (!paramTy) continue;
+        // BUCHAR/5-38: a literal past int64 for a `bigint` parameter, or one
+        // refused for any other.
+        if (buchar_check_bigint_literal(s, paramTy, args[i])) continue;
+        (void)buchar_check_real_literal_in_int_slot(s, paramTy, args[i]);
     }
 }
 
@@ -3386,6 +3449,109 @@ static bool buchar_narrow_int_range(const ::bucle::sem::Type* t,
 //
 // Returns true when the node was handled: retyped, or the range error
 // reported.
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/5-38 (DG-5-38-C): an integer literal past int64 is a `bigint` where a
+// `bigint` is expected, and the out-of-range error it always was everywhere
+// else. Number typing cannot tell which - it runs before any parent - so core
+// types such a literal `bigint` and records it in unresolvedIntegerLiterals.
+// Two positions claim one: a `bigint` slot, through the narrow-literal check
+// every expected-type position already consults, and an operand beside a value
+// that is a `bigint` in its own right. Any other slot refuses it on the spot;
+// whatever no position touched is refused when the program root is reached.
+// ─────────────────────────────────────────────────────────────────────────────
+
+static const ::bucle::ast::BaseASTNode* buchar_unresolved_wide_literal(
+    const ::bucle::sem::Context& sem,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!valueNode) return nullptr;
+    const ::bucle::ast::BaseASTNode* literal = valueNode;
+    if (fwd_nmatch(*valueNode, "UnaryOpASTNode")) {
+        std::string op;
+        valueNode->getFieldStr("op", op);
+        if (op != "-" && op != "+") return nullptr;
+        literal = nullptr;
+        valueNode->getField("OPERAND", literal);
+        if (!literal) return nullptr;
+    }
+    return sem.unresolvedIntegerLiterals.count(literal) ? literal : nullptr;
+}
+
+// The refusal number typing used to make on its own, word for word and under
+// the same code, so a program that never meant a `bigint` reads what it read.
+static void buchar_refuse_wide_literal(::bucle::sem::Context& sem,
+                                       const ::bucle::ast::BaseASTNode* literal) {
+    std::string text;
+    literal->getFieldStr("text", text);
+    ::bucle::sem::helpers::addKeyedDiagnostic(
+        sem, literal, "sem.integer-literal-out-of-range",
+        "integer literal " + text
+            + " is out of range (the largest is 9223372036854775807)");
+    sem.unresolvedIntegerLiterals.erase(literal);
+}
+
+static void buchar_claim_wide_literal_operands(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::ast::BaseASTNode* lhsNode,
+    const ::bucle::ast::BaseASTNode* rhsNode) {
+    const auto* lWide = buchar_unresolved_wide_literal(s.sem, lhsNode);
+    const auto* rWide = buchar_unresolved_wide_literal(s.sem, rhsNode);
+    if (!lWide == !rWide) return;
+    const auto* other = lWide ? rhsNode : lhsNode;
+    const auto it = s.sem.resolvedType.find(other);
+    if (it == s.sem.resolvedType.end() || !it->second
+        || it->second->kind != ::bucle::sem::TypeKind::BigInt)
+        return;
+    s.sem.unresolvedIntegerLiterals.erase(lWide ? lWide : rWide);
+}
+
+// A wide literal against a slot: claimed by a `bigint`, refused by anything
+// else. A real-spelled whole number - `1e20` - fills a `bigint` exactly as
+// `1.5e3` fills an `int`. Returns true when it owned the check.
+static bool buchar_check_bigint_literal(
+    ::bucle::sem::SemOpState& s,
+    const ::bucle::sem::Type* declaredType,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    using ::bucle::sem::helpers::NumberLexeme;
+    const bool bigSlot = declaredType->kind == ::bucle::sem::TypeKind::BigInt;
+    if (const auto* wide = buchar_unresolved_wide_literal(s.sem, valueNode)) {
+        if (bigSlot) {
+            s.sem.unresolvedIntegerLiterals.erase(wide);
+            return true;
+        }
+        // Any other slot leaves the literal unresolved for the root check,
+        // which refuses every such literal in source order, and types the
+        // value `error` so the slot's own mismatch is not reported on top.
+        s.sem.resolvedType[valueNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return true;
+    }
+    if (!bigSlot) return false;
+    const ::bucle::ast::BaseASTNode* literal = valueNode;
+    if (fwd_nmatch(*valueNode, "UnaryOpASTNode")) {
+        std::string op;
+        valueNode->getFieldStr("op", op);
+        if (op != "-" && op != "+") return false;
+        literal = nullptr;
+        valueNode->getField("OPERAND", literal);
+        if (!literal) return false;
+    }
+    if (!fwd_nmatch(*literal, "NumberLiteralASTNode")) return false;
+    std::string text;
+    literal->getFieldStr("text", text);
+    const NumberLexeme lexeme = ::bucle::sem::helpers::readNumberLexeme(text);
+    if (!lexeme.realSpelling) return false;
+    if (lexeme.status != NumberLexeme::Status::Exact
+        && lexeme.status != NumberLexeme::Status::OutOfRange)
+        return false;
+    if (lexeme.status == NumberLexeme::Status::OutOfRange
+        && lexeme.digits.empty())
+        return false;
+    s.sem.resolvedType[literal] = declaredType;
+    s.sem.resolvedType[valueNode] = declaredType;
+    s.sem.constValue.erase(literal);
+    return true;
+}
+
 static bool buchar_check_real_literal_in_int_slot(
     ::bucle::sem::SemOpState& s,
     const ::bucle::sem::Type* declaredType,
@@ -3534,6 +3700,9 @@ static bool buchar_check_narrow_int_literal(
         return true;
     }
 
+    if (buchar_check_bigint_literal(s, declaredType, valueNode))
+        return true;
+
     if (buchar_check_real_literal_in_int_slot(s, declaredType, valueNode))
         return true;
 
@@ -3678,6 +3847,8 @@ void hook_buchar_integer_binary_op(::bucle::sem::SemOpState& s) {
     const ::bucle::ast::BaseASTNode* lhsNode = nullptr;
     const ::bucle::ast::BaseASTNode* rhsNode = nullptr;
     if (!buchar_binary_operands(s.currentNode, lhsNode, rhsNode)) return;
+    // BUCHAR/5-38: `b * 100000000000000000000` with `b: bigint`.
+    buchar_claim_wide_literal_operands(s, lhsNode, rhsNode);
 
     const auto typeOf = [&s](const ::bucle::ast::BaseASTNode* n)
                         -> const ::bucle::sem::Type* {
@@ -3816,6 +3987,12 @@ static bool buchar_types_compatible_impl(
         return buchar_numeric_assignable(actual, expected)
             && (!inPlace || buchar_numeric_assignable(expected, actual));
     if (expected == actual) return true;
+    // BUCHAR/5-38: every machine integer widens into a `bigint` as a whole
+    // value, which lowering converts at the store. Never in place: a
+    // `list[int]` holds machine words a `list[bigint]` does not.
+    if (!inPlace && expected->kind == ::bucle::sem::TypeKind::BigInt
+        && ::bucle::sem::helpers::isIntegerFamilyKind(actual->kind))
+        return true;
     if (::bucle::sem::helpers::isStringLike(expected)
         && ::bucle::sem::helpers::isStringLike(actual)) {
         if (!inPlace) return true;
@@ -8748,6 +8925,11 @@ static bool buchar_list_elem_compatible(const ::bucle::sem::Type* argTy,
     // literal is retyped by buchar_check_narrow_int_literal before this runs.
     if (buchar_type_is_numeric(argTy) && buchar_type_is_numeric(elemTy))
         return buchar_numeric_assignable(argTy, elemTy);
+    // BUCHAR/5-38: an element is a whole-value slot, so a machine integer
+    // widens into a `bigint` element as it does into a `bigint` variable.
+    if (elemTy->kind == K::BigInt
+        && ::bucle::sem::helpers::isIntegerFamilyKind(argTy->kind))
+        return true;
     if (::bucle::sem::helpers::areTypesStructurallyEquivalent(argTy, elemTy))
         return true;
     // BUCHAR/1-12 (DG-INIT-C): the same numeric rule as every other slot. This
@@ -9170,6 +9352,9 @@ static const char* buchar_hash_key_unsupported_reason(const ::bucle::sem::Type* 
         // nothing, so a change to one without the other is the defect.
         case K::Char:
         case K::String:
+        // BUCHAR/5-38: hashed and compared by value, mirrored by
+        // set_key_type_supported in core lowering.
+        case K::BigInt:
             return nullptr;
         case K::Real:
             return "'float' elements are not hashable "
@@ -10677,6 +10862,32 @@ void hook_buchar_check_unknown_identifier(::bucle::sem::SemOpState& s) {
     const std::string message =
         buchar_unresolved_name_message(s.sem, s.currentNode, name, code);
     ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode, code, message);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_check_wide_literals  (BUCHAR/5-38, DG-5-38-C)
+// Visited at the program root, which a post-order walk reaches last, so every
+// position that can claim an integer literal past int64 - including a call
+// argument, checked in this pass - has had its turn. What is left stood where
+// no `bigint` was expected and is refused as it always was, in source order:
+// the set is unordered, and a diagnostic's order is part of the golden.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_check_wide_literals(::bucle::sem::SemOpState& s) {
+    if (s.sem.unresolvedIntegerLiterals.empty()) return;
+    std::vector<const ::bucle::ast::BaseASTNode*> left(
+        s.sem.unresolvedIntegerLiterals.begin(),
+        s.sem.unresolvedIntegerLiterals.end());
+    const auto where = [](const ::bucle::ast::BaseASTNode* n) {
+        ::bucle::lex::SourceLocation loc;
+        if (n && n->hasToken()) loc = n->getToken().loc;
+        return std::make_tuple(loc.fileId, loc.line, loc.column);
+    };
+    std::sort(left.begin(), left.end(),
+              [&where](const ::bucle::ast::BaseASTNode* a,
+                       const ::bucle::ast::BaseASTNode* b) {
+                  return where(a) < where(b);
+              });
+    for (const auto* literal : left) buchar_refuse_wide_literal(s.sem, literal);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -14254,6 +14465,8 @@ void hook_buchar_validate_print_builtin(::bucle::sem::SemOpState& s) {
             case Tk::PhysicalQuantity:
             case Tk::Complex:
             case Tk::TaggedUnion:
+            // BUCHAR/5-38: core print hands it to the language's writer.
+            case Tk::BigInt:
                 continue;
             default:
                 break;
@@ -17890,6 +18103,9 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_cross_frame_read",
         &hook_buchar_check_cross_frame_read);
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_check_wide_literals",
+        &hook_buchar_check_wide_literals);
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_check_foreach_structural_mutation",
         &hook_buchar_check_foreach_structural_mutation);

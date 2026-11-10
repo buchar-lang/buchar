@@ -79,7 +79,7 @@ An error may carry a stable code, as in `error[B0001]:'.")
 
 (defconst buchar--types
   '("bool" "void" "int" "int8" "int16" "int32" "int64" "uint8"
-    "uint16" "uint32" "uint64" "float" "complex" "char" "variant" "string"
+    "uint16" "uint32" "uint64" "float" "complex" "bigint" "char" "variant" "string"
     "str" "tuple" "array" "dynarray" "vector" "matrix" "sparsearray"
     "sparsematrix" "view" "list" "set" "assoc" "quantity" "file"
     "binwriter" "binreader" "textwriter" "textreader" "direct_analysis"

@@ -1,5 +1,5 @@
 <repo>\tests\buchar\cases\compile\ai148_symbolic_syntax\main.bu:22:11: error: Unexpected token. Expected ')', got ':'. While matching rule: expr_formals_opt.
 expr bad(l: meter) = l - L0;    # error: no formal annotation
 ----------^
-  got token: id=2071, lexeme=':'
+  got token: id=2072, lexeme=':'
 Failed to parse: <repo>\tests\buchar\cases\compile\ai148_symbolic_syntax\main.bu

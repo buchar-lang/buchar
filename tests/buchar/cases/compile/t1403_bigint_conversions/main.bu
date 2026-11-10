@@ -1,0 +1,50 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1403_bigint_conversions\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-38: conversions. Every integer width widens into a `bigint`
+# implicitly - at a declaration, an assignment, an argument and a return - and
+# `uint64` keeps its top bit as magnitude. The way back is a checked cast, as
+# `int8(x)` is from `int`. `float(x)` rounds correctly, ties to even, and is an
+# infinity past the binary64 range. `str` and `bigint(s)` are inverses.
+
+def as_big(n: int16) -> bigint:
+    return n;
+::
+
+def twice(x: bigint) -> bigint:
+    return x * 2;
+::
+
+var i8: int8 = -128;
+var u8: uint8 = 255;
+var i32: int32 = -2147483648;
+var u32: uint32 = 4294967295;
+var i64: int = -9223372036854775807 - 1;
+var u64: uint64 = 9223372036854775807;
+u64 = u64 * 2 + 1;
+var w: bigint = i8;
+print(w);
+w = u8;
+print(w, twice(i32), twice(u32), twice(i64), twice(u64));
+print(as_big(-32768), bigint(u64) + 1, bigint(i64) - 1);
+
+let big: bigint = 340282366920938463463374607431768211455;
+print(int8(bigint(-128)), uint8(bigint(255)), int64(bigint(i64)));
+print(uint64(bigint(u64)), int32(big // big), uint16(big % 65536));
+
+# 2^53 + 1 and 2^53 + 3 each lie halfway between two doubles, and each rounds
+# to the one whose last bit is even - down, then up. 2^1024 is past the
+# largest double.
+print(float(bigint(9007199254740993)) == 9007199254740992.,
+      float(bigint(9007199254740995)) == 9007199254740996.);
+print(float(big), float(-big), float(bigint(2) ^ 1024), float(bigint(0)));
+
+let text: string = str(big * -3);
+print(text, bigint(text) == big * -3);
+print(bigint("  -000123  "), bigint("+42"), bigint("0"));
+print(str(bigint(0)), str(bigint(-1)) + "!");

@@ -36,6 +36,9 @@
 #include "embedded_buchar_string_rt.hpp"
 #include "embedded_buchar_variant_rt.hpp"
 
+// BUCHAR/5-38: the arbitrary-precision integer, one closure of its own.
+#include "embedded_buchar_bigint_rt.hpp"
+
 // BUCLE/RUNTIME-6: the collections. Two more fragments, and with them the last
 // runtime algorithm leaves this file.
 #include "embedded_buchar_collections_rt.hpp"
@@ -54,6 +57,8 @@ namespace {
 //                            - nothing that knows a payload
 //   buchar_complex_rt.c      complex numeric builtins, print, division and
 //                            integer power, one closure of its own
+//   buchar_bigint_rt.c       the arbitrary-precision integer, another closure
+//                            of its own (BUCHAR/5-38)
 //   buchar_string_rt.c       the whole BucharString closure, the two cast pairs,
 //                            format_quantity, input, and the five
 //                            bucle_string_arc_* adapters BUCLE's shared string
@@ -325,6 +330,25 @@ void registerBucharRuntime() {
        "buchar_complex_tan",
        "buchar_complex_div",
        "buchar_complex_pow_int"}});
+
+  // BUCHAR/5-38: `bigint`. Registered ahead of buchar_string_rt because it is
+  // that fragment's caller - str() builds through buchar_string_from_literal and
+  // bigint(s) reads through the bucle_string_arc_* adapters - and a caller is
+  // linked before its callee so one pass binds both.
+  registerRuntimeFragment(RuntimeFragment{
+      "buchar_bigint_rt",
+      fragments::kBucharBigIntRuntimeBitcode,
+      fragments::kBucharBigIntRuntimeBitcode_size,
+      {"buchar_bigint_init",         "buchar_bigint_from_i64",
+       "buchar_bigint_from_u64",     "buchar_bigint_from_decimal",
+       "buchar_bigint_from_string",  "buchar_bigint_add",
+       "buchar_bigint_sub",          "buchar_bigint_mul",
+       "buchar_bigint_div",          "buchar_bigint_mod",
+       "buchar_bigint_pow",          "buchar_bigint_neg",
+       "buchar_bigint_cmp",          "buchar_bigint_eq",
+       "buchar_bigint_hash",         "buchar_bigint_to_i64",
+       "buchar_bigint_to_u64",       "buchar_bigint_to_f64",
+       "buchar_bigint_print_noeol",  "buchar_bigint_to_str"}});
 
   registerRuntimeFragment(RuntimeFragment{
       "buchar_string_rt",

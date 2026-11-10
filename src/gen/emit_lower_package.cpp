@@ -121,6 +121,16 @@ std::string emit_package_source(const ::bucle::lower::LoweringPackage& pkg,
   // does not keeps a byte-identical package.
   if (pkg.unsignedIntegers) os << "  package.unsignedIntegers = true;\n";
   if (pkg.logicalShiftRight) os << "  package.logicalShiftRight = true;\n";
+  // BUCHAR/5-38: likewise only when the contract names them.
+  if (!pkg.bigIntFromI64Fn.empty())
+    os << "  package.bigIntFromI64Fn = "
+       << ::bucle::gen::cxx_string_literal(pkg.bigIntFromI64Fn) << ";\n";
+  if (!pkg.bigIntFromU64Fn.empty())
+    os << "  package.bigIntFromU64Fn = "
+       << ::bucle::gen::cxx_string_literal(pkg.bigIntFromU64Fn) << ";\n";
+  if (!pkg.bigIntFromDecimalFn.empty())
+    os << "  package.bigIntFromDecimalFn = "
+       << ::bucle::gen::cxx_string_literal(pkg.bigIntFromDecimalFn) << ";\n";
   os << "  package.hooksDecl = " << json_expr(pkg.hooksDecl) << ";\n\n";
 
   for (const auto& [nodeName, hook] : sortedNodeHooks(pkg)) {
@@ -1255,6 +1265,15 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
     contextSettings += "    C_.unsignedIntegers=true;\n";
   if (pkg.logicalShiftRight)
     contextSettings += "    C_.logicalShiftRight=true;\n";
+  if (!pkg.bigIntFromI64Fn.empty())
+    contextSettings += "    C_.bigIntFromI64Fn="
+        + ::bucle::gen::cxx_string_literal(pkg.bigIntFromI64Fn) + ";\n";
+  if (!pkg.bigIntFromU64Fn.empty())
+    contextSettings += "    C_.bigIntFromU64Fn="
+        + ::bucle::gen::cxx_string_literal(pkg.bigIntFromU64Fn) + ";\n";
+  if (!pkg.bigIntFromDecimalFn.empty())
+    contextSettings += "    C_.bigIntFromDecimalFn="
+        + ::bucle::gen::cxx_string_literal(pkg.bigIntFromDecimalFn) + ";\n";
   os << ::bucle::gen::tpl_render(::bucle::gen::tpl::LOWER_ENGINE_CLASS_FRAME_BEGIN,
          {{"CONTEXT_TYPE", contextType}, {"CONTEXT_SETTINGS", contextSettings}});
 

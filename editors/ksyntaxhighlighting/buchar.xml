@@ -26,7 +26,7 @@
       <item>bool</item><item>void</item><item>int</item><item>int8</item>
       <item>int16</item><item>int32</item><item>int64</item><item>uint8</item>
       <item>uint16</item><item>uint32</item><item>uint64</item><item>float</item>
-      <item>complex</item><item>char</item><item>variant</item><item>string</item><item>str</item>
+      <item>complex</item><item>bigint</item><item>char</item><item>variant</item><item>string</item><item>str</item>
       <item>tuple</item><item>array</item><item>dynarray</item><item>vector</item>
       <item>matrix</item><item>sparsearray</item><item>sparsematrix</item>
       <item>view</item><item>list</item><item>set</item><item>assoc</item>

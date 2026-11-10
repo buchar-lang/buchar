@@ -4573,6 +4573,56 @@ ordinary one. `buchar_string_eq` compares a word at a time in place of
   comparison, but 11% above the counterfactual, outside the phase's target.
 - **(D) A and C, chosen.** 2% above the counterfactual.
 
+## An arbitrary-precision integer - DG-5-38-A through DG-5-38-E
+
+Resolved on 2026-11-10, each to its first option, by `BUCHAR/5-38`. The choice
+of a builtin type over a `math/bigint.bu` module was made earlier: the library
+rule is that representation is builtin and algorithms are BUCHAR, and without
+operator overloading a module would be spelled `bigint_mul(a, b)`.
+
+**DG-5-38-A - the arithmetic is this project's own C runtime fragment.** The
+runtime is embedded in every compiled program, and
+`NOTICE-COMPILED-PROGRAM.txt` promises the program's author no obligation from
+this project. GMP and mini-gmp are LGPL and cannot keep that promise; an MIT
+library would add an attribution obligation; libtommath's public-domain
+dedication would keep it, at the price of a vendored tree, a provenance record
+and the packaging class. Schoolbook multiplication with Karatsuba above 40
+limbs and Knuth's algorithm D are a few hundred lines, and are the algorithms
+Python's `int` uses, which is what makes `bigint` a fair reference row beside
+it. The limbs are 32 bits, so every product and quotient digit fits `uint64_t`
+and no 128-bit type or compiler-rt division helper is reached.
+
+**DG-5-38-B - always one ARC object, immutable.** The alternative, an inline
+`int64` that grows a heap form past its range, makes small values free and
+every operation a branch on the representation. One representation gives one
+code path, and immutability lets a copy be a retain, exactly as for `string`: no
+operation writes its operands, so sharing is never observable. A null handle is
+zero, which is what an uninitialised slot holds. The inline form remains
+possible later without a language change.
+
+**DG-5-38-C - an over-wide literal is a `bigint` by context.** The rule "a
+literal must fit the type it is declared with" already admits it, so no new
+spelling was needed. Number typing cannot see the context, so it records such a
+literal as unresolved, and BUCHAR claims it in a `bigint` slot or beside a
+`bigint` operand; anything left is refused with the message every other context
+has always produced. A real-spelled whole number fills a `bigint` slot as
+`1.5e3` fills an `int`.
+
+**DG-5-38-D - `//` and `%` truncate.** Truncation toward zero, with the
+remainder taking the dividend's sign, is the rule the integer types already
+follow, so `a // b` and `a % b` give the same answer whichever integer type
+holds `a` and `b`. A floored rule would have made the two disagree on negative
+operands.
+
+**DG-5-38-E - a neutral core `TypeKind::BigInt` with BUCHAR's surface.** An
+arbitrary-precision integer depends on no language, and core already holds
+kinds only BUCHAR uses - `PhysicalQuantity`, `DynArray`, `Complex`. A
+language-visible type reaches core's builtin table, `isArcOwning` and the
+assignment arm either way, so a BUCHAR-only type would still have touched core
+while leaving it unable to name the kind. The runtime names stay the language's
+(LA4): core widens a machine integer through entry points the language states
+as `bigIntegerRuntime` in its lowering contract.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

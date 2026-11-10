@@ -4,36 +4,36 @@ module bucle-module {
       %3 = alloca.ptr()
       %8 = alloca.ptr()
       %11 = alloca.ptr()
-      %16 = op.ptr()
-      %18 = op.ptr()
-      %22 = alloca.ptr()
-      %35 = alloca.ptr()
-      %40 = alloca.ptr()
-      %43 = alloca.ptr()
-      %50 = alloca.ptr()
-      %61 = alloca.ptr()
-      %64 = alloca.ptr()
-      %98 = op.ptr()
-      %100 = op.ptr()
-      %185 = op.ptr()
-      %186 = ptr.null.ptr()
-      store.ptr(%185, %186)
-      %190 = op.ptr()
-      %193 = alloca.ptr()
-      %198 = op.ptr()
-      %199 = ptr.null.ptr()
-      store.ptr(%198, %199)
-      %201 = alloca.ptr()
-      %217 = alloca.ptr()
-      %219 = alloca.ptr()
+      %17 = op.ptr()
+      %19 = op.ptr()
+      %23 = alloca.ptr()
+      %37 = alloca.ptr()
+      %42 = alloca.ptr()
+      %45 = alloca.ptr()
+      %52 = alloca.ptr()
+      %63 = alloca.ptr()
+      %66 = alloca.ptr()
+      %101 = op.ptr()
+      %103 = op.ptr()
+      %188 = op.ptr()
+      %189 = ptr.null.ptr()
+      store.ptr(%188, %189)
+      %193 = op.ptr()
+      %196 = alloca.ptr()
+      %201 = op.ptr()
+      %202 = ptr.null.ptr()
+      store.ptr(%201, %202)
+      %204 = alloca.ptr()
+      %220 = alloca.ptr()
       %222 = alloca.ptr()
-      %236 = alloca.ptr()
-      %258 = alloca.ptr()
+      %225 = alloca.ptr()
+      %239 = alloca.ptr()
       %261 = alloca.ptr()
-      %267 = op.ptr()
-      %268 = ptr.null.ptr()
-      store.ptr(%267, %268)
-      %282 = alloca.ptr()
+      %264 = alloca.ptr()
+      %271 = op.ptr()
+      %272 = ptr.null.ptr()
+      store.ptr(%271, %272)
+      %286 = alloca.ptr()
       %1 = const.i64 6
       %2 = const.i64 7
       %4 = gep.struct.struct tuple_2(%3)
@@ -49,337 +49,342 @@ module bucle-module {
       store.f64(%11, %12)
       %13 = load.f64(%11)
       %14 = const.i64 4
-      %15 = sdiv.f64 %13, %14
-      call void @buchar_print_f64_noeol(%15)
+      %15 = cast.f64(%14)
+      %16 = sdiv.f64 %13, %15
+      call void @buchar_print_f64_noeol(%16)
       call void @write_newline()
-      %17 = const.f64 0.5
-      store.f64(%16, %17)
-      %19 = const.i64 0
-      store.i64(%18, %19)
-      %20 = const.i64 3
-      %21 = const.i64 4
-      %23 = gep.struct.struct tuple_2(%22)
-      store.i64(%23, %20)
-      %24 = gep.struct.struct tuple_2(%22)
-      store.f64(%24, %21)
-      %25 = load.struct tuple_2(%22)
-      %26 = gep.struct.struct tuple_2(%22)
-      %27 = load.i64(%26)
-      store.i64(%18, %27)
-      %28 = gep.struct.struct tuple_2(%22)
-      %29 = load.f64(%28)
-      store.f64(%16, %29)
-      %30 = load.f64(%16)
-      %31 = const.i64 8
-      %32 = sdiv.f64 %30, %31
-      call void @buchar_print_f64_noeol(%32)
+      %18 = const.f64 0.5
+      store.f64(%17, %18)
+      %20 = const.i64 0
+      store.i64(%19, %20)
+      %21 = const.i64 3
+      %22 = const.i64 4
+      %24 = gep.struct.struct tuple_2(%23)
+      store.i64(%24, %21)
+      %25 = gep.struct.struct tuple_2(%23)
+      store.f64(%25, %22)
+      %26 = load.struct tuple_2(%23)
+      %27 = gep.struct.struct tuple_2(%23)
+      %28 = load.i64(%27)
+      store.i64(%19, %28)
+      %29 = gep.struct.struct tuple_2(%23)
+      %30 = load.f64(%29)
+      store.f64(%17, %30)
+      %31 = load.f64(%17)
+      %32 = const.i64 8
+      %33 = cast.f64(%32)
+      %34 = sdiv.f64 %31, %33
+      call void @buchar_print_f64_noeol(%34)
       call void @write_newline()
-      %33 = const.i64 1
-      %34 = const.i64 2
-      %36 = gep.struct.struct tuple_2(%35)
-      store.f64(%36, %33)
-      %37 = gep.struct.struct tuple_2(%35)
-      store.f64(%37, %34)
-      %38 = load.struct tuple_2(%35)
-      %39 = gep.struct.struct tuple_2(%35)
-      %41 = load.f64(%39)
-      store.f64(%40, %41)
-      %42 = gep.struct.struct tuple_2(%35)
-      %44 = load.f64(%42)
-      store.f64(%43, %44)
-      %45 = load.f64(%40)
-      %46 = load.f64(%43)
-      %47 = add.f64 %45, %46
-      call void @buchar_print_f64_noeol(%47)
+      %35 = const.i64 1
+      %36 = const.i64 2
+      %38 = gep.struct.struct tuple_2(%37)
+      store.f64(%38, %35)
+      %39 = gep.struct.struct tuple_2(%37)
+      store.f64(%39, %36)
+      %40 = load.struct tuple_2(%37)
+      %41 = gep.struct.struct tuple_2(%37)
+      %43 = load.f64(%41)
+      store.f64(%42, %43)
+      %44 = gep.struct.struct tuple_2(%37)
+      %46 = load.f64(%44)
+      store.f64(%45, %46)
+      %47 = load.f64(%42)
+      %48 = load.f64(%45)
+      %49 = add.f64 %47, %48
+      call void @buchar_print_f64_noeol(%49)
       call void @write_newline()
-      %48 = const.i64 1
-      %49 = const.i64 2
-      %51 = gep.struct.struct tuple_2(%50)
-      %52 = cast.f64(%48)
-      %53 = alloca.ptr()
-      %54 = gep.struct.struct complex(%53)
-      store.f64(%54, %52)
-      %55 = gep.struct.struct complex(%53)
-      %56 = const.f64 0
-      store.f64(%55, %56)
-      %57 = load.struct complex(%53)
-      store.struct complex(%51, %57)
-      %58 = gep.struct.struct tuple_2(%50)
-      store.i8(%58, %49)
-      %59 = load.struct tuple_2(%50)
-      %60 = gep.struct.struct tuple_2(%50)
-      %62 = load.struct complex(%60)
-      store.struct complex(%61, %62)
-      %63 = gep.struct.struct tuple_2(%50)
-      %65 = load.i8(%63)
-      %66 = cast.i64(%65)
-      %67 = cast.i8(%66)
-      store.i8(%64, %67)
-      %68 = load.struct complex(%61)
-      %69 = load.i8(%64)
-      %70 = cast.i64(%69)
-      %71 = alloca.ptr()
-      store.struct complex(%71, %68)
-      %72 = gep.struct.struct complex(%71)
-      %73 = load.f64(%72)
-      %74 = gep.struct.struct complex(%71)
+      %50 = const.i64 1
+      %51 = const.i64 2
+      %53 = gep.struct.struct tuple_2(%52)
+      %54 = cast.f64(%50)
+      %55 = alloca.ptr()
+      %56 = gep.struct.struct complex(%55)
+      store.f64(%56, %54)
+      %57 = gep.struct.struct complex(%55)
+      %58 = const.f64 0
+      store.f64(%57, %58)
+      %59 = load.struct complex(%55)
+      store.struct complex(%53, %59)
+      %60 = gep.struct.struct tuple_2(%52)
+      store.i8(%60, %51)
+      %61 = load.struct tuple_2(%52)
+      %62 = gep.struct.struct tuple_2(%52)
+      %64 = load.struct complex(%62)
+      store.struct complex(%63, %64)
+      %65 = gep.struct.struct tuple_2(%52)
+      %67 = load.i8(%65)
+      %68 = cast.i64(%67)
+      %69 = cast.i8(%68)
+      store.i8(%66, %69)
+      %70 = load.struct complex(%63)
+      %71 = load.i8(%66)
+      %72 = cast.i64(%71)
+      %73 = alloca.ptr()
+      store.struct complex(%73, %70)
+      %74 = gep.struct.struct complex(%73)
       %75 = load.f64(%74)
-      call void @buchar_print_complex_noeol(%73, %75)
+      %76 = gep.struct.struct complex(%73)
+      %77 = load.f64(%76)
+      call void @buchar_print_complex_noeol(%75, %77)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%70)
+      call void @buchar_print_i64_noeol(%72)
       call void @write_newline()
-      %99 = const.f64 0
-      store.f64(%98, %99)
-      %101 = const.i64 0
-      store.i64(%100, %101)
-      %102 = load.f64(%98)
-      %103 = load.i64(%100)
-      call void @__bucle.src.10.halve_into(%98, %100)
-      %104 = load.f64(%98)
-      %105 = load.i64(%100)
-      call void @buchar_print_f64_noeol(%104)
+      %102 = const.f64 0
+      store.f64(%101, %102)
+      %104 = const.i64 0
+      store.i64(%103, %104)
+      %105 = load.f64(%101)
+      %106 = load.i64(%103)
+      call void @__bucle.src.10.halve_into(%101, %103)
+      %107 = load.f64(%101)
+      %108 = load.i64(%103)
+      call void @buchar_print_f64_noeol(%107)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%105)
+      call void @buchar_print_i64_noeol(%108)
       call void @write_newline()
-      %187 = const.cstr "old"
-      %188 = const.i64 3
-      %189 = call ptr @buchar_string_from_literal(%187, %188)
-      store.ptr(%185, %189)
-      %191 = const.i64 1
-      %192 = const.i64 2
-      %194 = gep.struct.struct tuple_2(%193)
-      store.i64(%194, %191)
-      %195 = gep.struct.struct tuple_2(%193)
-      store.i64(%195, %192)
-      %196 = load.struct tuple_2(%193)
-      %197 = sizeof.struct tuple_2()
-      memcpy %190, %193, %197
-      %200 = sizeof.i64()
-      %202 = const.i64 2
-      %203 = const.i64 0
-      %204 = gep.ptr(%201, %203)
-      store.i64(%204, %202)
-      %205 = const.i64 1
-      %206 = call ptr @buchar_dynarray_new_shaped(%205, %200, %201) !nonnull deref(48) align(8)
-      %207 = const.i64 3
-      %208 = const.i64 0
-      %209 = call ptr @buchar_dynarray_flat_addr(%206, %208)
-      store.i64(%209, %207)
-      %210 = const.i64 4
-      %211 = const.i64 1
-      %212 = call ptr @buchar_dynarray_flat_addr(%206, %211)
+      %190 = const.cstr "old"
+      %191 = const.i64 3
+      %192 = call ptr @buchar_string_from_literal(%190, %191)
+      store.ptr(%188, %192)
+      %194 = const.i64 1
+      %195 = const.i64 2
+      %197 = gep.struct.struct tuple_2(%196)
+      store.i64(%197, %194)
+      %198 = gep.struct.struct tuple_2(%196)
+      store.i64(%198, %195)
+      %199 = load.struct tuple_2(%196)
+      %200 = sizeof.struct tuple_2()
+      memcpy %193, %196, %200
+      %203 = sizeof.i64()
+      %205 = const.i64 2
+      %206 = const.i64 0
+      %207 = gep.ptr(%204, %206)
+      store.i64(%207, %205)
+      %208 = const.i64 1
+      %209 = call ptr @buchar_dynarray_new_shaped(%208, %203, %204) !nonnull deref(48) align(8)
+      %210 = const.i64 3
+      %211 = const.i64 0
+      %212 = call ptr @buchar_dynarray_flat_addr(%209, %211)
       store.i64(%212, %210)
-      store.ptr(%198, %206)
-      %213 = load.ptr(%185)
-      %214 = load.struct tuple_2(%190)
-      %215 = load.ptr(%198)
-      call void @__bucle.src.6.refill(%185, %190, %198)
-      %216 = load.struct tuple_2(%190)
-      store.struct tuple_2(%217, %216)
-      %218 = gep.struct.struct tuple_2(%217)
-      %220 = load.i64(%218)
-      store.i64(%219, %220)
-      %221 = gep.struct.struct tuple_2(%217)
+      %213 = const.i64 4
+      %214 = const.i64 1
+      %215 = call ptr @buchar_dynarray_flat_addr(%209, %214)
+      store.i64(%215, %213)
+      store.ptr(%201, %209)
+      %216 = load.ptr(%188)
+      %217 = load.struct tuple_2(%193)
+      %218 = load.ptr(%201)
+      call void @__bucle.src.6.refill(%188, %193, %201)
+      %219 = load.struct tuple_2(%193)
+      store.struct tuple_2(%220, %219)
+      %221 = gep.struct.struct tuple_2(%220)
       %223 = load.i64(%221)
       store.i64(%222, %223)
-      %224 = load.ptr(%185)
-      %225 = load.i64(%219)
-      %226 = load.i64(%222)
-      %227 = load.ptr(%198)
-      %228 = const.i64 1
-      %229 = load.ptr(%198) !typed !nonnull deref(48) align(8)
-      %230 = call ptr @buchar_dynarray_addr1(%229, %228)
-      %231 = load.i64(%230) !typed
-      call void @buchar_print_string_noeol(%224)
+      %224 = gep.struct.struct tuple_2(%220)
+      %226 = load.i64(%224)
+      store.i64(%225, %226)
+      %227 = load.ptr(%188)
+      %228 = load.i64(%222)
+      %229 = load.i64(%225)
+      %230 = load.ptr(%201)
+      %231 = const.i64 1
+      %232 = load.ptr(%201) !typed !nonnull deref(48) align(8)
+      %233 = call ptr @buchar_dynarray_addr1(%232, %231)
+      %234 = load.i64(%233) !typed
+      call void @buchar_print_string_noeol(%227)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%225)
+      call void @buchar_print_i64_noeol(%228)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%226)
+      call void @buchar_print_i64_noeol(%229)
       call void @buchar_print_sep()
-      call void @buchar_print_i64_noeol(%231)
+      call void @buchar_print_i64_noeol(%234)
       call void @write_newline()
-      %232 = const.cstr "w"
-      %233 = const.i64 1
-      %234 = call ptr @buchar_string_from_literal(%232, %233)
-      %235 = const.i64 3
-      %237 = gep.struct.struct tuple_2(%236)
-      store.ptr(%237, %234)
-      %238 = gep.struct.struct tuple_2(%236)
-      store.f64(%238, %235)
-      %256 = load.struct tuple_2(%236)
-      %257 = gep.struct.struct tuple_2(%236)
-      %259 = load.ptr(%257)
-      store.ptr(%258, %259)
-      %260 = gep.struct.struct tuple_2(%236)
-      %262 = load.f64(%260)
-      store.f64(%261, %262)
-      %263 = load.ptr(%258)
-      %264 = load.f64(%261)
-      %265 = const.i64 2
-      %266 = sdiv.f64 %264, %265
-      call void @buchar_print_string_noeol(%263)
+      %235 = const.cstr "w"
+      %236 = const.i64 1
+      %237 = call ptr @buchar_string_from_literal(%235, %236)
+      %238 = const.i64 3
+      %240 = gep.struct.struct tuple_2(%239)
+      store.ptr(%240, %237)
+      %241 = gep.struct.struct tuple_2(%239)
+      store.f64(%241, %238)
+      %259 = load.struct tuple_2(%239)
+      %260 = gep.struct.struct tuple_2(%239)
+      %262 = load.ptr(%260)
+      store.ptr(%261, %262)
+      %263 = gep.struct.struct tuple_2(%239)
+      %265 = load.f64(%263)
+      store.f64(%264, %265)
+      %266 = load.ptr(%261)
+      %267 = load.f64(%264)
+      %268 = const.i64 2
+      %269 = cast.f64(%268)
+      %270 = sdiv.f64 %267, %269
+      call void @buchar_print_string_noeol(%266)
       call void @buchar_print_sep()
-      call void @buchar_print_f64_noeol(%266)
+      call void @buchar_print_f64_noeol(%270)
       call void @write_newline()
-      %269 = const.cstr ""
-      %270 = const.i64 0
-      %271 = call ptr @buchar_string_from_literal(%269, %270)
-      store.ptr(%267, %271)
-      %272 = const.cstr "s"
-      %273 = const.i64 1
-      %274 = call ptr @buchar_string_from_literal(%272, %273)
-      %275 = load.ptr(%258)
-      %276 = call ptr @bucle_string_arc_data(%274)
-      %277 = call i64 @bucle_string_arc_length(%274)
-      %278 = call ptr @bucle_string_arc_data(%275)
-      %279 = call i64 @bucle_string_arc_length(%275)
-      %280 = call ptr @bucle_string_view_concat(%276, %277, %278, %279)
-      %281 = const.i64 5
-      %283 = gep.struct.struct tuple_2(%282)
-      store.ptr(%283, %280)
-      %284 = gep.struct.struct tuple_2(%282)
-      store.f64(%284, %281)
-      %285 = load.struct tuple_2(%282)
-      %286 = gep.struct.struct tuple_2(%282)
-      %287 = load.ptr(%286)
-      %288 = load.ptr(%267)
-      arc.release(%288)
-      store.ptr(%267, %287)
-      %289 = gep.struct.struct tuple_2(%282)
-      %290 = load.f64(%289)
-      store.f64(%261, %290)
-      arc.release(%274)
-      %291 = load.ptr(%267)
-      %292 = load.f64(%261)
-      %293 = const.i64 2
-      %294 = sdiv.f64 %292, %293
-      call void @buchar_print_string_noeol(%291)
+      %273 = const.cstr ""
+      %274 = const.i64 0
+      %275 = call ptr @buchar_string_from_literal(%273, %274)
+      store.ptr(%271, %275)
+      %276 = const.cstr "s"
+      %277 = const.i64 1
+      %278 = call ptr @buchar_string_from_literal(%276, %277)
+      %279 = load.ptr(%261)
+      %280 = call ptr @bucle_string_arc_data(%278)
+      %281 = call i64 @bucle_string_arc_length(%278)
+      %282 = call ptr @bucle_string_arc_data(%279)
+      %283 = call i64 @bucle_string_arc_length(%279)
+      %284 = call ptr @bucle_string_view_concat(%280, %281, %282, %283)
+      %285 = const.i64 5
+      %287 = gep.struct.struct tuple_2(%286)
+      store.ptr(%287, %284)
+      %288 = gep.struct.struct tuple_2(%286)
+      store.f64(%288, %285)
+      %289 = load.struct tuple_2(%286)
+      %290 = gep.struct.struct tuple_2(%286)
+      %291 = load.ptr(%290)
+      %292 = load.ptr(%271)
+      arc.release(%292)
+      store.ptr(%271, %291)
+      %293 = gep.struct.struct tuple_2(%286)
+      %294 = load.f64(%293)
+      store.f64(%264, %294)
+      arc.release(%278)
+      %295 = load.ptr(%271)
+      %296 = load.f64(%264)
+      %297 = const.i64 2
+      %298 = cast.f64(%297)
+      %299 = sdiv.f64 %296, %298
+      call void @buchar_print_string_noeol(%295)
       call void @buchar_print_sep()
-      call void @buchar_print_f64_noeol(%294)
+      call void @buchar_print_f64_noeol(%299)
       call void @write_newline()
-      %295 = load.i64(%8)
-      call void @buchar_print_i64_noeol(%295)
+      %300 = load.i64(%8)
+      call void @buchar_print_i64_noeol(%300)
       call void @write_newline()
-      %296 = load.ptr(%258)
-      arc.release(%296)
-      %297 = op.ptr()
-      %298 = load.ptr(%297)
-      arc.release(%298)
-      %299 = op.ptr()
-      %300 = load.ptr(%299)
-      arc.release(%300)
-      %301 = op.ptr()
-      %302 = load.ptr(%301)
-      arc.release(%302)
-      %303 = const.i64 0
-      ret.i64 %303
+      %301 = load.ptr(%261)
+      arc.release(%301)
+      %302 = op.ptr()
+      %303 = load.ptr(%302)
+      arc.release(%303)
+      %304 = op.ptr()
+      %305 = load.ptr(%304)
+      arc.release(%305)
+      %306 = op.ptr()
+      %307 = load.ptr(%306)
+      arc.release(%307)
+      %308 = const.i64 0
+      ret.i64 %308
   }
   func __bucle.src.10.halve_into(): void {
     entry:
-      %82 = alloca.ptr()
-      %76 = arg 0
-      %77 = alloca.ptr()
-      store.ptr(%77, %76)
-      %78 = arg 1
+      %84 = alloca.ptr()
+      %78 = arg 0
       %79 = alloca.ptr()
       store.ptr(%79, %78)
-      %80 = const.i64 9
-      %81 = const.i64 2
-      %83 = gep.struct.struct tuple_2(%82)
-      store.f64(%83, %80)
-      %84 = gep.struct.struct tuple_2(%82)
-      store.i64(%84, %81)
-      %85 = load.struct tuple_2(%82)
-      %86 = gep.struct.struct tuple_2(%82)
-      %87 = load.ptr(%77)
-      %88 = load.f64(%86)
-      store.f64(%87, %88)
-      %89 = gep.struct.struct tuple_2(%82)
-      %90 = load.ptr(%79)
-      %91 = load.i64(%89)
-      store.i64(%90, %91)
-      %92 = load.ptr(%77)
-      %93 = load.f64(%92)
+      %80 = arg 1
+      %81 = alloca.ptr()
+      store.ptr(%81, %80)
+      %82 = const.i64 9
+      %83 = const.i64 2
+      %85 = gep.struct.struct tuple_2(%84)
+      store.f64(%85, %82)
+      %86 = gep.struct.struct tuple_2(%84)
+      store.i64(%86, %83)
+      %87 = load.struct tuple_2(%84)
+      %88 = gep.struct.struct tuple_2(%84)
+      %89 = load.ptr(%79)
+      %90 = load.f64(%88)
+      store.f64(%89, %90)
+      %91 = gep.struct.struct tuple_2(%84)
+      %92 = load.ptr(%81)
+      %93 = load.i64(%91)
+      store.i64(%92, %93)
       %94 = load.ptr(%79)
-      %95 = load.i64(%94)
-      %96 = sdiv.f64 %93, %95
-      %97 = load.ptr(%77)
-      store.f64(%97, %96)
+      %95 = load.f64(%94)
+      %96 = load.ptr(%81)
+      %97 = load.i64(%96)
+      %98 = cast.f64(%97)
+      %99 = sdiv.f64 %95, %98
+      %100 = load.ptr(%79)
+      store.f64(%100, %99)
       ret.void
   }
   func __bucle.src.6.refill(): void {
     entry:
-      %124 = alloca.ptr()
-      %131 = alloca.ptr()
-      %143 = alloca.ptr()
-      %106 = arg 0
-      %107 = alloca.ptr()
-      store.ptr(%107, %106)
-      %108 = arg 1
-      %109 = alloca.ptr()
-      store.ptr(%109, %108)
-      %110 = arg 2
-      %111 = alloca.ptr()
-      store.ptr(%111, %110)
-      %112 = const.cstr "new"
-      %113 = const.i64 3
-      %114 = call ptr @buchar_string_from_literal(%112, %113)
-      %115 = load.ptr(%107)
-      %116 = load.ptr(%115)
-      %117 = call ptr @bucle_string_arc_data(%114)
-      %118 = call i64 @bucle_string_arc_length(%114)
-      %119 = call ptr @bucle_string_arc_data(%116)
-      %120 = call i64 @bucle_string_arc_length(%116)
-      %121 = call ptr @bucle_string_view_concat(%117, %118, %119, %120)
-      %122 = const.i64 5
-      %123 = const.i64 6
-      %125 = gep.struct.struct tuple_2(%124)
-      store.i64(%125, %122)
-      %126 = gep.struct.struct tuple_2(%124)
-      store.i64(%126, %123)
-      %127 = load.struct tuple_2(%124)
-      %128 = const.i64 7
-      %129 = const.i64 8
-      %130 = sizeof.i64()
-      %132 = const.i64 2
-      %133 = const.i64 0
-      %134 = gep.ptr(%131, %133)
-      store.i64(%134, %132)
-      %135 = const.i64 1
-      %136 = call ptr @buchar_dynarray_new_shaped(%135, %130, %131)
-      %137 = const.i64 7
-      %138 = const.i64 0
-      %139 = call ptr @buchar_dynarray_flat_addr(%136, %138)
-      store.i64(%139, %137)
-      %140 = const.i64 8
-      %141 = const.i64 1
-      %142 = call ptr @buchar_dynarray_flat_addr(%136, %141)
+      %127 = alloca.ptr()
+      %134 = alloca.ptr()
+      %146 = alloca.ptr()
+      %109 = arg 0
+      %110 = alloca.ptr()
+      store.ptr(%110, %109)
+      %111 = arg 1
+      %112 = alloca.ptr()
+      store.ptr(%112, %111)
+      %113 = arg 2
+      %114 = alloca.ptr()
+      store.ptr(%114, %113)
+      %115 = const.cstr "new"
+      %116 = const.i64 3
+      %117 = call ptr @buchar_string_from_literal(%115, %116)
+      %118 = load.ptr(%110)
+      %119 = load.ptr(%118)
+      %120 = call ptr @bucle_string_arc_data(%117)
+      %121 = call i64 @bucle_string_arc_length(%117)
+      %122 = call ptr @bucle_string_arc_data(%119)
+      %123 = call i64 @bucle_string_arc_length(%119)
+      %124 = call ptr @bucle_string_view_concat(%120, %121, %122, %123)
+      %125 = const.i64 5
+      %126 = const.i64 6
+      %128 = gep.struct.struct tuple_2(%127)
+      store.i64(%128, %125)
+      %129 = gep.struct.struct tuple_2(%127)
+      store.i64(%129, %126)
+      %130 = load.struct tuple_2(%127)
+      %131 = const.i64 7
+      %132 = const.i64 8
+      %133 = sizeof.i64()
+      %135 = const.i64 2
+      %136 = const.i64 0
+      %137 = gep.ptr(%134, %136)
+      store.i64(%137, %135)
+      %138 = const.i64 1
+      %139 = call ptr @buchar_dynarray_new_shaped(%138, %133, %134)
+      %140 = const.i64 7
+      %141 = const.i64 0
+      %142 = call ptr @buchar_dynarray_flat_addr(%139, %141)
       store.i64(%142, %140)
-      %144 = gep.struct.struct tuple_3(%143)
-      store.ptr(%144, %121)
-      %145 = gep.struct.struct tuple_3(%143)
-      %146 = sizeof.struct tuple_2()
-      memcpy %145, %124, %146
-      %147 = gep.struct.struct tuple_3(%143)
-      store.ptr(%147, %136)
-      %173 = load.struct tuple_3(%143)
-      %174 = gep.struct.struct tuple_3(%143)
-      %175 = load.ptr(%107)
-      %176 = load.ptr(%174)
-      %177 = load.ptr(%175)
-      arc.release(%177)
-      store.ptr(%175, %176)
-      %178 = gep.struct.struct tuple_3(%143)
-      %179 = load.ptr(%109)
-      %180 = sizeof.struct tuple_2()
-      memcpy %179, %178, %180
-      %181 = gep.struct.struct tuple_3(%143)
-      %182 = load.ptr(%111)
-      %183 = load.ptr(%181)
-      %184 = load.ptr(%182)
-      arc.release(%184)
-      store.ptr(%182, %183)
-      arc.release(%114)
+      %143 = const.i64 8
+      %144 = const.i64 1
+      %145 = call ptr @buchar_dynarray_flat_addr(%139, %144)
+      store.i64(%145, %143)
+      %147 = gep.struct.struct tuple_3(%146)
+      store.ptr(%147, %124)
+      %148 = gep.struct.struct tuple_3(%146)
+      %149 = sizeof.struct tuple_2()
+      memcpy %148, %127, %149
+      %150 = gep.struct.struct tuple_3(%146)
+      store.ptr(%150, %139)
+      %176 = load.struct tuple_3(%146)
+      %177 = gep.struct.struct tuple_3(%146)
+      %178 = load.ptr(%110)
+      %179 = load.ptr(%177)
+      %180 = load.ptr(%178)
+      arc.release(%180)
+      store.ptr(%178, %179)
+      %181 = gep.struct.struct tuple_3(%146)
+      %182 = load.ptr(%112)
+      %183 = sizeof.struct tuple_2()
+      memcpy %182, %181, %183
+      %184 = gep.struct.struct tuple_3(%146)
+      %185 = load.ptr(%114)
+      %186 = load.ptr(%184)
+      %187 = load.ptr(%185)
+      arc.release(%187)
+      store.ptr(%185, %186)
+      arc.release(%117)
       ret.void
   }
   func buchar_print_f64_noeol(): void {
@@ -406,42 +411,42 @@ module bucle-module {
   }
   func __arc_elem_witness_tuple_string_tuple_int_int_dynarray_int(): void {
     entry:
-      %148 = arg 0
-      %149 = arg 1
-      %150 = const.i64 2
-      %151 = icmp.eq.i1 %148, %150
-      condbr %151, destroy, chk_retain
+      %151 = arg 0
+      %152 = arg 1
+      %153 = const.i64 2
+      %154 = icmp.eq.i1 %151, %153
+      condbr %154, destroy, chk_retain
     chk_retain:
-      %152 = const.i64 1
-      %153 = icmp.eq.i1 %148, %152
-      condbr %153, retain, copyin
+      %155 = const.i64 1
+      %156 = icmp.eq.i1 %151, %155
+      condbr %156, retain, copyin
     copyin:
-      %154 = gep.struct.struct tuple_3(%149)
-      %155 = load.ptr(%154)
-      %156 = arc.retain.ptr(%155)
-      %157 = gep.struct.struct tuple_3(%149)
-      %158 = gep.struct.struct tuple_3(%149)
-      %159 = load.ptr(%158)
-      %160 = call ptr @buchar_dynarray_clone(%159)
-      store.ptr(%158, %160)
+      %157 = gep.struct.struct tuple_3(%152)
+      %158 = load.ptr(%157)
+      %159 = arc.retain.ptr(%158)
+      %160 = gep.struct.struct tuple_3(%152)
+      %161 = gep.struct.struct tuple_3(%152)
+      %162 = load.ptr(%161)
+      %163 = call ptr @buchar_dynarray_clone(%162)
+      store.ptr(%161, %163)
       ret.void
     retain:
-      %161 = gep.struct.struct tuple_3(%149)
-      %162 = load.ptr(%161)
-      %163 = arc.retain.ptr(%162)
-      %164 = gep.struct.struct tuple_3(%149)
-      %165 = gep.struct.struct tuple_3(%149)
-      %166 = load.ptr(%165)
-      %167 = arc.retain.ptr(%166)
+      %164 = gep.struct.struct tuple_3(%152)
+      %165 = load.ptr(%164)
+      %166 = arc.retain.ptr(%165)
+      %167 = gep.struct.struct tuple_3(%152)
+      %168 = gep.struct.struct tuple_3(%152)
+      %169 = load.ptr(%168)
+      %170 = arc.retain.ptr(%169)
       ret.void
     destroy:
-      %168 = gep.struct.struct tuple_3(%149)
-      %169 = load.ptr(%168)
-      arc.release(%169)
-      %170 = gep.struct.struct tuple_3(%149)
-      %171 = gep.struct.struct tuple_3(%149)
+      %171 = gep.struct.struct tuple_3(%152)
       %172 = load.ptr(%171)
       arc.release(%172)
+      %173 = gep.struct.struct tuple_3(%152)
+      %174 = gep.struct.struct tuple_3(%152)
+      %175 = load.ptr(%174)
+      arc.release(%175)
       ret.void
   }
   func buchar_dynarray_clone(): ptr {
@@ -452,32 +457,32 @@ module bucle-module {
   }
   func __arc_elem_witness_tuple_string_float(): void {
     entry:
-      %239 = arg 0
-      %240 = arg 1
-      %241 = const.i64 2
-      %242 = icmp.eq.i1 %239, %241
-      condbr %242, destroy, chk_retain
+      %242 = arg 0
+      %243 = arg 1
+      %244 = const.i64 2
+      %245 = icmp.eq.i1 %242, %244
+      condbr %245, destroy, chk_retain
     chk_retain:
-      %243 = const.i64 1
-      %244 = icmp.eq.i1 %239, %243
-      condbr %244, retain, copyin
+      %246 = const.i64 1
+      %247 = icmp.eq.i1 %242, %246
+      condbr %247, retain, copyin
     copyin:
-      %245 = gep.struct.struct tuple_2(%240)
-      %246 = load.ptr(%245)
-      %247 = arc.retain.ptr(%246)
-      %248 = gep.struct.struct tuple_2(%240)
+      %248 = gep.struct.struct tuple_2(%243)
+      %249 = load.ptr(%248)
+      %250 = arc.retain.ptr(%249)
+      %251 = gep.struct.struct tuple_2(%243)
       ret.void
     retain:
-      %249 = gep.struct.struct tuple_2(%240)
-      %250 = load.ptr(%249)
-      %251 = arc.retain.ptr(%250)
-      %252 = gep.struct.struct tuple_2(%240)
+      %252 = gep.struct.struct tuple_2(%243)
+      %253 = load.ptr(%252)
+      %254 = arc.retain.ptr(%253)
+      %255 = gep.struct.struct tuple_2(%243)
       ret.void
     destroy:
-      %253 = gep.struct.struct tuple_2(%240)
-      %254 = load.ptr(%253)
-      arc.release(%254)
-      %255 = gep.struct.struct tuple_2(%240)
+      %256 = gep.struct.struct tuple_2(%243)
+      %257 = load.ptr(%256)
+      arc.release(%257)
+      %258 = gep.struct.struct tuple_2(%243)
       ret.void
   }
 }

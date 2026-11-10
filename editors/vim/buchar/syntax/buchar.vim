@@ -14,7 +14,7 @@ syntax keyword bucharDeclaration initialization finalization expr derive ref own
 syntax keyword bucharKeyword if else while for in where at return match case
 syntax keyword bucharKeyword break continue with rebase show and or not is as
 syntax keyword bucharType bool void int int8 int16 int32 int64 uint8 uint16
-syntax keyword bucharType uint32 uint64 float complex char variant string str tuple
+syntax keyword bucharType uint32 uint64 float complex bigint char variant string str tuple
 syntax keyword bucharType array dynarray vector matrix sparsearray sparsematrix
 syntax keyword bucharType view list set assoc quantity file binwriter binreader
 syntax keyword bucharType textwriter textreader direct_analysis direct_factor

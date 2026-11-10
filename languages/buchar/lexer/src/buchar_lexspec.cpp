@@ -75,6 +75,10 @@ namespace bucle::langs::buchar::lexer {
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}
 	{
+		::bucle::lex::TerminalDef d; d.id=TK_BIGINT; d.name="TOK_BIGINT"; d.spelling="bigint";
+		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
+	}
+	{
 		::bucle::lex::TerminalDef d; d.id=TK_STRING; d.name="TOK_STRING"; d.spelling="string";
 		d.caseSensitive=true; d.isKeyword=true; spec.terminals.push_back(d);
 	}

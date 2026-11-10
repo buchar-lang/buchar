@@ -1,0 +1,67 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1400_bigint_arithmetic\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-38: `bigint` arithmetic. Every operator takes a `bigint` beside a
+# `bigint` or beside any integer width, which widens; `//` truncates toward
+# zero and `%` takes the dividend's sign, as for `int` (DG-5-38-D), so
+# a == (a // b) * b + a % b. Every result is a fresh value, so the heap
+# balances with intermediates of every shape.
+
+let big: bigint = 100000000000000000000;
+let small: bigint = 7;
+print(big + small, big - small, big * small);
+print(big // small, big % small);
+print(-big // small, -big % small, big // -small, big % -small);
+print((big // small) * small + big % small == big);
+print(-big, +big, -(-big));
+
+var n8: int8 = -100;
+var u: uint64 = 9223372036854775807;
+u = u * 2 + 1;
+print(big * n8, n8 - big, u + big, big - u);
+
+print(small ^ 0, small ^ 1, 2 ^ small, small ^ 40);
+print(2 ^ (big // big) ^ 3);
+print(small ^ -1, bigint(1) ^ -3, bigint(-1) ^ -3);
+
+print(big > small, big < small, big >= big, big <= small);
+print(big == 100000000000000000000, big != big, small == 7, 7 == small);
+
+var acc: bigint = 1;
+for i in range(1, 51):
+    acc = acc * i;
+::
+print(acc);
+print(acc // (acc // 1000000), acc % 1000000007);
+
+var x: bigint = 3;
+x += big;
+x *= 2;
+x -= 6;
+x = x // 4;
+x = x % 1000000007;
+x = x ^ 3;
+print(x);
+
+# A product of two values a few thousand digits long takes the Karatsuba path.
+var f: bigint = bigint(3) ^ 6000;
+var g: bigint = bigint(7) ^ 4000;
+let h: bigint = f * g;
+print(h // f == g, h % g, (h - 1) % f == f - 1);
+
+# snippet-doc:begin bigint_overview
+let googol: bigint = 10000000000000000000000000000000000000000000000000;
+var count: int = 7;
+print(googol // count);         # 1428571428571428571428571428571428571428571428571
+print(-googol % count);         # -3
+print(bigint(2) ^ 70);          # 1180591620717411303424
+print(googol > count);          # true
+print(int64(googol // googol)); # 1
+print(float(googol));           # 1e+49
+print(len(str(googol)));        # 50
+# snippet-doc:end bigint_overview

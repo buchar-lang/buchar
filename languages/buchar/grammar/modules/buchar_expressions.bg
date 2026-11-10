@@ -666,6 +666,13 @@
             PUSH RA
         }
     ,
+    // BUCHAR/5-38: the arbitrary-precision integer.
+    'bigint' : {
+            CREATE RA IdentifierASTNode;
+            SETA name 'bigint';
+            PUSH RA
+        }
+    ,
     'str' : {
             CREATE RA IdentifierASTNode;
             SETA name 'str';

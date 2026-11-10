@@ -292,6 +292,18 @@ struct LoweringContext {
   // negative count traps, 64 or more saturates - is core's in every language.
   bool logicalShiftRight = false;
 
+  // BUCHAR/5-38 (DG-5-38-E): the runtime entry points that widen a machine
+  // integer into the language's arbitrary-precision integer, each returning a
+  // fresh +1 handle - signed and unsigned 64-bit. Core widens at a typed store
+  // as it widens into complex, but the names are the language's (LA4): it
+  // states them as `bigIntegerRuntime` in its lowering contract, and the
+  // dynamic interpreter and the generated engine copy them here. Empty in a
+  // language with no such type, which no BigInt value then reaches.
+  // `fromDecimal` builds one from a literal's exact digits, `(i8*, i64)`.
+  std::string bigIntFromI64Fn;
+  std::string bigIntFromU64Fn;
+  std::string bigIntFromDecimalFn;
+
   // Symbol → BIR global mapping (mirrors symToFn). Consulted by ensure_slot
   // to resolve a Variable/Let symbol's storage to a named global's address
   // (via Op::GlobalAddr) instead of allocating a fresh local — used for

@@ -1,0 +1,15 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1409_bigint_from_string_runtime\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-38: `bigint(s)` reads the whole string as one decimal integer, with
+# surrounding whitespace allowed and no range to overflow. Anything else stops
+# the program naming the text, as `int(s)` does.
+
+print(bigint(" 123456789012345678901234567890 "));
+print(bigint("12e3"));
+print("after");

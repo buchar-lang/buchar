@@ -924,6 +924,10 @@ static bool buchar_fixup_recursive_call_types_process(
   if (nmatch(node, "IdentifierASTNode")) {
       hook_buchar_check_cross_frame_read(_s);
   }
+  // rule: wide_literal_check
+  if (nmatch(node, "ProgramASTNode")) {
+      hook_buchar_check_wide_literals(_s);
+  }
   return true;
 }
 

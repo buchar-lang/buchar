@@ -56,6 +56,12 @@ bool loadLoweringPackage(const nlohmann::json& source,
   out.generatedOutRoot = source.value("generatedOutRoot", "");
   out.unsignedIntegers = source.value("unsignedIntegers", false);
   out.logicalShiftRight = source.value("logicalShiftRight", false);
+  if (source.contains("bigIntegerRuntime") && source["bigIntegerRuntime"].is_object()) {
+    const auto& big = source["bigIntegerRuntime"];
+    out.bigIntFromI64Fn = big.value("fromI64", "");
+    out.bigIntFromU64Fn = big.value("fromU64", "");
+    out.bigIntFromDecimalFn = big.value("fromDecimal", "");
+  }
 
   if (source.contains("hooks") && source["hooks"].is_object())
     out.hooksDecl = source["hooks"];

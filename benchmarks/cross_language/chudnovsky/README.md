@@ -18,16 +18,17 @@ python benchmarks/cross_language/chudnovsky/run.py --build dev --json r.json
 
 Published Chudnovsky benchmarks for C, Rust and Go call GMP, so what they time
 is GMP: hand-tuned assembly with FFT multiplication, the same library under
-every language. BUCHAR has no arbitrary-precision integer, so taking part in
-that comparison would set hand-written BUCHAR against GMP and say nothing about
-BUCHAR.
+every language. BUCHAR's arbitrary-precision integer is its own runtime, not
+GMP, so taking part in that comparison would set one bignum library against
+another and say nothing about BUCHAR's code generation.
 
 So every lane runs **the same algorithm over the same hand-written bignum**,
 function for function and loop for loop, and the figure measures code
 generation. Python's built-in `int` - a C library with Karatsuba multiplication
 - runs beside them as a **reference row**: it shows where a tuned bignum sits,
 it is the source of truth for the digits, and it is never ranked with the
-lanes.
+lanes. BUCHAR's builtin `bigint` runs the same series as a second reference
+row, checked against the first.
 
 ## The program
 
@@ -144,6 +145,7 @@ figure.
 | `pi.cpp` | the C++ lane |
 | `pi.bu` | the BUCHAR lane |
 | `pi_reference.py` | the reference row: the same series over Python's `int` |
+| `pi_bigint.bu` | the second reference row: the same series over BUCHAR's `bigint` |
 | `run.py` | builds, runs, checks digits, tabulates, on `../driver.py` |
 
 Every program takes `<digits> <trials>` and prints `seconds <smallest trial>`,

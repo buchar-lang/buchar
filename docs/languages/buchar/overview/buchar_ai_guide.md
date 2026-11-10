@@ -467,15 +467,15 @@ let inferred := 7;
 ```
 
 Integer type names are `int`, `int8`, `int16`, `int32`, `int64`, `uint8`,
-`uint16`, `uint32`, and `uint64`. Other primitive types are `float`, `complex`,
-`bool`, `variant`, `string`, and `void`.
+`uint16`, `uint32`, and `uint64`. Other primitive types are `bigint`, `float`,
+`complex`, `bool`, `variant`, `string`, and `void`.
 
 A number written with a decimal point or an exponent is a `float`, and one
 written with digits alone is an `int`, which holds it exactly up to
 9223372036854775807. A declared type decides instead: a literal whose value is a
 whole number fills an integer slot it fits, so `1.5e3` initialises an `int` as
 1500, while `1.5` is refused. An integer literal larger than 9223372036854775807
-is an error wherever it is written.
+is a `bigint` where a `bigint` is expected, and an error anywhere else.
 
 ```buchar
 let big: int = 9223372036854775807;
@@ -767,6 +767,31 @@ program.
 ```buchar
 var n: int64 = 300;
 var b: uint8 = uint8(n);   # runtime error: value 300 is out of range for 'uint8' (0 to 255)
+```
+
+### Arbitrary-precision integer — `bigint`
+
+```buchar
+let googol: bigint = 10000000000000000000000000000000000000000000000000;
+var count: int = 7;
+print(googol // count);         # 1428571428571428571428571428571428571428571428571
+print(-googol % count);         # -3
+print(bigint(2) ^ 70);          # 1180591620717411303424
+print(googol > count);          # true
+print(int64(googol // googol)); # 1
+print(float(googol));           # 1e+49
+print(len(str(googol)));        # 50
+```
+
+- `+ - * // % ^` and the six comparisons take a `bigint` beside a `bigint` or
+  beside any integer width. `//` and `%` truncate as they do for `int`.
+- Every integer widens into a `bigint` by itself; `int64(x)` … `uint8(x)` check
+  the value, and `float(x)` rounds to the nearest double.
+- A `bigint` has no `/`, no bitwise words or shifts, and does not mix with
+  `float` or `string`.
+
+```buchar
+let inferred := 18446744073709551616;         # error: integer literal 18446744073709551616 is out of range
 ```
 
 ### Mutable and immutable declarations

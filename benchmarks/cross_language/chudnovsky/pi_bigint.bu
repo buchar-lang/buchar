@@ -1,0 +1,92 @@
+# =============================================
+# File: benchmarks\cross_language\chudnovsky\pi_bigint.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Pi by the Chudnovsky series over BUCHAR's builtin `bigint`.
+#
+# THIS IS A REFERENCE ROW, NOT A LANE. It is pi_reference.py's program -
+# binary splitting, then one integer square root and one division - written
+# over `bigint`, whose arithmetic is the compiler's runtime rather than code in
+# this file. It sits beside Python's `int` as a second tuned bignum and is never
+# ranked with the lanes, which all run the same hand-written base-10^9 bignum.
+#
+# It computes GUARD extra digits and truncates them, so the last reported digit
+# is a floor rather than whatever rounding error lands there. The square root
+# halves its precision recursively and finishes each level with Newton steps.
+#
+# Usage: pi_bigint.exe <digits> <trials>
+# Prints `seconds <smallest trial>` and then the digits of
+# floor(pi * 10^digits) on one line.
+
+let GUARD: int = 20;
+let DIGITS_PER_TERM: float = 14.181647462725477;
+let C3_OVER_24: bigint = bigint(640320) ^ 3 // 24;
+
+# P, Q and T of the terms in [a, b).
+def split(a: int, b: int) -> tuple[bigint, bigint, bigint]:
+    if b - a == 1:
+        var p: bigint = 1;
+        var q: bigint = 1;
+        if a > 0:
+            p = bigint(6 * a - 5) * (2 * a - 1) * (6 * a - 1);
+            q = bigint(a) * a * a * C3_OVER_24;
+        ::
+        var t: bigint = p * (13591409 + bigint(545140134) * a);
+        if a % 2 == 1:
+            t = -t;
+        ::
+        return p, q, t;
+    ::
+    let m: int = (a + b) // 2;
+    let (p_am, q_am, t_am) := split(a, m);
+    let (p_mb, q_mb, t_mb) := split(m, b);
+    return p_am * p_mb, q_am * q_mb, q_mb * t_am + p_am * t_mb;
+::
+
+# floor(sqrt(10005) * 10^w). The root at half the digits, scaled up, is a few
+# units low, so one Newton step from it lands above the root - Newton's step
+# never lands below - and the descent from there stops at the exact floor. The
+# full-precision divisions are therefore a few at each level, and the levels
+# halve, rather than one per bit of a descent from a guess.
+def root_10005(w: int) -> bigint:
+    let n: bigint = 10005 * bigint(10) ^ (2 * w);
+    var x: bigint = 101 * bigint(10) ^ w;
+    if w > 16:
+        let h: int = w // 2;
+        x = (root_10005(h) + 1) * bigint(10) ^ (w - h);
+    ::
+    var y: bigint = (x + n // x) // 2;
+    if y > x:
+        x = y;
+        y = (x + n // x) // 2;
+    ::
+    while y < x:
+        x = y;
+        y = (x + n // x) // 2;
+    ::
+    return x;
+::
+
+# floor(pi * 10^digits).
+def pi_scaled(digits: int) -> bigint:
+    let work: int = digits + GUARD;
+    let terms: int = trunc(float(work) / DIGITS_PER_TERM) + 1;
+    let (p, q, t) := split(0, terms);
+    return q * 426880 * root_10005(work) // t // bigint(10) ^ GUARD;
+::
+
+let digits: int = int(argv(1));
+let trials: int = int(argv(2));
+var best: float = 1.0e300;
+var value: bigint = 0;
+for trial in range(trials):
+    let started: float = now();
+    value = pi_scaled(digits);
+    best = min(best, now() - started);
+::
+print("seconds", best);
+print(value);

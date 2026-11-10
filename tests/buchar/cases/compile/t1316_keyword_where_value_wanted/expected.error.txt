@@ -1,5 +1,5 @@
 <repo>\tests\buchar\cases\compile\t1316_keyword_where_value_wanted\main.bu:13:5: error: Unexpected token. Expected <expr>, got 'else'. While matching rule: postfix_stmt_tail.
 x = else;
 ----^~~~
-  got token: id=2075, lexeme='else'
+  got token: id=2076, lexeme='else'
 Failed to parse: <repo>\tests\buchar\cases\compile\t1316_keyword_where_value_wanted\main.bu

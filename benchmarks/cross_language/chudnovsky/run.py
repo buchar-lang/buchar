@@ -7,7 +7,8 @@
 THE LANES ARE ONE PROGRAM. pi.bu, pi.cpp and pi.py are the same algorithm over
 the same hand-written base-10^9 bignum, so the figures compare code generation.
 pi_reference.py is Python's built-in `int` - a tuned C bignum - and is printed
-as a labelled reference row, never ranked with the lanes.
+as a labelled reference row, never ranked with the lanes. pi_bigint.bu is the
+same program over BUCHAR's builtin `bigint`, a second reference row beside it.
 
 The build, the run, the timing protocol and the table are the shared driver's,
 ../driver.py, which states them. What is this benchmark's own is the check: the
@@ -77,7 +78,11 @@ def main() -> int:
         reference=[sys.executable, str(HERE / "pi_reference.py")],
         reference_label="Python int",
         check=same_digits, trials=args.trials, timeout=args.timeout,
-        validate_reference=reference_is_pi)
+        validate_reference=reference_is_pi,
+        extra_references=[driver.Lane(
+            "BUCHAR bigint", [str(driver.build_buchar(
+                toolchain, HERE / "pi_bigint.bu", WORK / "buchar_bigint"))],
+            source=HERE / "pi_bigint.bu")])
     return driver.finish(args, toolchain, run, HERE)
 
 

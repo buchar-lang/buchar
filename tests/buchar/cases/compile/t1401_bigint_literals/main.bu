@@ -1,0 +1,44 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1401_bigint_literals\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-38 (DG-5-38-C): an integer literal past int64 is a `bigint` where a
+# `bigint` is expected - a declaration, an assignment, an argument, a return,
+# a field default, a collection element, the cast `bigint(...)`, and an
+# operand beside a `bigint` - and is read from its exact digits. A whole
+# number spelled as a real fills a `bigint` slot as `1.5e3` fills an `int` one.
+
+type Vault = record:
+    gold: bigint = 340282366920938463463374607431768211456;
+::
+
+def echo(x: bigint) -> bigint:
+    return x;
+::
+
+def ceiling() -> bigint:
+    return 18446744073709551616;
+::
+
+let a: bigint = 99999999999999999999;
+var b: bigint = -12345678901234567890123;
+print(a, b);
+b = 98765432109876543210987654321;
+print(b);
+print(echo(55555555555555555555), ceiling());
+print(Vault().gold);
+let l: list[bigint] = [10000000000000000000, 1, -20000000000000000000];
+print(l[0], l[1], l[2]);
+print(bigint(170141183460469231731687303715884105727));
+print(a + 1, a * 100000000000000000000, 100000000000000000000 - a);
+print(a == 99999999999999999999, -99999999999999999999 < a);
+let r1: bigint = 1e20;
+let r2: bigint = -2.5e21;
+let r3: bigint = 1234.5678e4;
+print(r1, r2, r3);
+let fits: bigint = 9223372036854775807;
+print(fits + 1, -9223372036854775807 - 1 + fits);

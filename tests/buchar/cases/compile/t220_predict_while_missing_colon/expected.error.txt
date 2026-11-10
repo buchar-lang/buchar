@@ -4,5 +4,5 @@
 <repo>\tests\buchar\cases\compile\t220_predict_while_missing_colon\main.bu:12:5: error: Unexpected token. Expected <stmt_seq_body>, got '::'. While matching rule: stmt_seq.
     ::
 ----^~
-  got token: id=2076, lexeme='::'
+  got token: id=2077, lexeme='::'
 Failed to parse: <repo>\tests\buchar\cases\compile\t220_predict_while_missing_colon\main.bu

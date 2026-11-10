@@ -1,0 +1,29 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1402_bigint_literal_out_of_range\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-38 (DG-5-38-C): where no `bigint` is expected, an integer literal
+# past int64 is the error it always was, reported once and in source order:
+# an `int` or `float` slot, an inference, an argument of a call that takes no
+# `bigint`, an element of a machine-integer list, and an operand beside an
+# `int`. A real-spelled value with a fractional part fills no `bigint`.
+
+def half(n: int) -> int:
+    return n // 2;
+::
+
+var i: int = 99999999999999999999;            # error: out of range
+# snippet-doc:begin wide_literal
+let inferred := 18446744073709551616;         # error: integer literal 18446744073709551616 is out of range
+# snippet-doc:end wide_literal
+var f: float = -66666666666666666666;         # error: out of range
+print(88888888888888888888);                  # error: out of range
+var k: int = 3;
+print(k + 77777777777777777777);              # error: out of range
+print(half(44444444444444444444));            # error: out of range
+let l: list[int] = [1, 33333333333333333333]; # error: out of range
+let x: bigint = 1.5;                          # error: cannot initialize 'bigint' from 'float'
