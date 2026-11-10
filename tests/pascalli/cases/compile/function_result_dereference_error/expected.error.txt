@@ -1,0 +1,39 @@
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:37:7: error: a value of type 'integer' cannot be dereferenced
+  GetI^ := 2
+------^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:58:15: error: a value of type 'integer' cannot be dereferenced
+  writeln(GetI^);
+--------------^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:59:12: error: a value of type 'integer' cannot be dereferenced
+  n := GetI^;
+-----------^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:60:7: error: a value of type 'integer' cannot be dereferenced
+  GetI^ := 3;
+------^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:61:12: error: a value of type 'integer' cannot be dereferenced
+  Bump(GetI^);
+-----------^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:62:15: error: a value of type 'string' cannot be dereferenced
+  writeln(GetS^);
+--------------^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:63:13: error: a value of type 'integer' cannot be dereferenced
+  writeln(fi^);
+------------^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:64:5: error: a value of type 'integer' cannot be dereferenced
+  fi^ := 4;
+----^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:65:9: error: a value of type 'function' cannot be dereferenced
+  n := g^;
+--------^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:66:12: error: a value of type 'function' cannot be dereferenced
+  writeln(g^);
+-----------^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:67:12: error: type mismatch: cannot assign 'integer' to 'string'
+  s := GetP^;
+-----------^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:68:8: error: call to 'Cell' expects 1 argument(s), but 0 provided
+  n := Cell^;
+-------^
+<repo>\tests\pascalli\cases\compile\function_result_dereference_error\main.pas:69:8: error: call to 'Cell' expects 1 argument(s), but 0 provided
+  s := Cell^;
+-------^

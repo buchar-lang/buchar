@@ -518,7 +518,8 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
   if (op == "resolve_deref_type") {
     semops::impl_sem_resolve_deref_type(s,
         args.value("ptrField",  "POINTER"),
-        args.value("roleField", "role"));
+        args.value("roleField", "role"),
+        args.value("callFunctionBase", false));
     return true;
   }
 

@@ -1267,17 +1267,42 @@ void impl_sem_resolve_pointer_type_spec(SemOpState& s, const std::string& elemen
 
 void impl_sem_resolve_deref_type(SemOpState& s,
                                   const std::string& ptrField,
-                                  const std::string& roleField) {
+                                  const std::string& roleField,
+                                  bool callFunctionBase) {
   if (!s.currentNode) return;
   const Type* errorType = helpers::ensureBuiltinType(s.sem, "error");
   const auto* ptrNode = child_field_node(*s.currentNode, ptrField);
   const Type* pointerType = nullptr;
+  bool leftToCallRules = false;
 
   if (ptrNode) {
     // Primary: pointer variable symbol (e.g. p in p^)
     auto symIt = s.sem.resolvedSymbol.find(ptrNode);
-    if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
-      pointerType = symIt->second->declaredType;
+    if (symIt != s.sem.resolvedSymbol.end() && symIt->second) {
+      // PASCALLI/SEM-FIX-9: a function operand names its result, as a
+      // subscript or field base does: the result variable inside its own body,
+      // its call's result outside. Typed as the function, `writeln(GetP^)` was
+      // typed `error` and reached lowering with no writer. One that takes
+      // arguments outside its body has no call to make here; the language's
+      // call rules report it. A function value is called only when the
+      // language asks; its operand is typed as the result, so lowering calls it.
+      const Symbol* sym = symIt->second;
+      pointerType = sym->declaredType;
+      const bool function = sym->kind == SymbolKind::Function && pointerType &&
+                            pointerType->kind == TypeKind::Function &&
+                            !pointerType->params.empty();
+      if (function && (parameterless_result(pointerType) ||
+                       helpers::insideOwnRoutine(s.sem, s.currentNode, sym)))
+        pointerType = pointerType->params.front();
+      else if (function)
+        leftToCallRules = true;
+      else if (callFunctionBase &&
+               (sym->kind == SymbolKind::Variable || sym->kind == SymbolKind::Parameter) &&
+               parameterless_result(pointerType)) {
+        pointerType = parameterless_result(pointerType);
+        s.sem.resolvedType[ptrNode] = pointerType;
+      }
+    }
     // Fallback: inner DereferenceASTNode (future chaining support)
     if (!pointerType || pointerType->kind == TypeKind::Error) {
       auto typeIt = s.sem.resolvedType.find(ptrNode);
@@ -1292,12 +1317,10 @@ void impl_sem_resolve_deref_type(SemOpState& s,
   // PASCALLI/SEM-FIX-8: only a pointer can be dereferenced. Anything else is
   // reported here, at the '^', and typed `error` so no later check repeats it,
   // rather than reaching lowering with no writer or store for the result. An
-  // operand already `error`, or with no type, was reported where it failed. A
-  // function stands for its call's result, which the language's call rules
-  // type and check, so `Cell^` of a function missing its arguments is
-  // reported once, there.
-  else if (pointerType && pointerType->kind != TypeKind::Error &&
-           pointerType->kind != TypeKind::Function)
+  // operand already `error`, or with no type, was reported where it failed.
+  // `Cell^` of a function missing its arguments is reported once, by the call
+  // rules. A function value that is not called is no pointer.
+  else if (pointerType && pointerType->kind != TypeKind::Error && !leftToCallRules)
     helpers::addDiagnostic(s.sem, s.currentNode,
         "a value of type '" + pointerType->name + "' cannot be dereferenced");
   if (!pointeeType) pointeeType = errorType;
