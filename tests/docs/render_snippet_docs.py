@@ -1683,6 +1683,24 @@ def run(check: bool) -> int:
                 print(f"wrote {output.relative_to(ROOT)}")
         except RenderError as error:
             failures.append(str(error))
+    # The status pages (DG-UPDATE-42-B) render from the feature catalogues,
+    # which cite the same cases, so one command and one --check cover both.
+    import render_feature_status
+    try:
+        status_pages = render_feature_status.outputs()
+    except render_feature_status.FeatureError as error:
+        failures.append(str(error))
+        status_pages = []
+    for output, rendered in status_pages:
+        if check:
+            if not output.is_file() or output.read_text(encoding="utf-8") != rendered:
+                failures.append(
+                    f"{output.relative_to(ROOT)} is stale; run "
+                    "python tests/docs/render_snippet_docs.py"
+                )
+        else:
+            output.write_text(rendered, encoding="utf-8", newline="\n")
+            print(f"wrote {output.relative_to(ROOT)}")
     # An Activity's case no page binds proves an exercise nobody is set.
     for source in _activity_cases():
         if source not in _BOUND_ACTIVITIES:

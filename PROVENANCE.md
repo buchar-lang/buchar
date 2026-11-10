@@ -34,11 +34,11 @@ This is the part of the record that cannot be reconstructed after the fact, and
 therefore the part worth most.
 
 - **Architectural decisions were written before they were implemented.**
-  [`docs/visions.md`](docs/visions.md) and the per-language design documents
-  carry them as decision gates: the question, the options considered, the one
-  chosen, the reasons, and the options rejected with why. They were written to
-  decide, not to justify.
-- **Every completed phase left a dated log.** There are 501 of them under
+  The [decision record](docs/decisions/readme.md), one home per subject and
+  per language, carries them as decision gates: the question, the options
+  considered, the one chosen, the reasons, and the options rejected with why.
+  They were written to decide, not to justify.
+- **Every completed phase left a dated log**, one file per phase under
   [`docs/references/development/logs/`](docs/references/development/logs/),
   each naming its commit, what was built, what was validated, and what risk
   remained. A log is never rewritten after its phase closes; an old one is
@@ -73,7 +73,7 @@ closure the functions need - are copied unmodified into `third_party/llvm-libc/`
 whose `README.md` records the tag, the archive and its SHA-256, and how the file
 set was chosen. They are compiled into every program as its runtime's
 elementary functions and into the compiler for constant folding
-(`BUCLE/RUNTIME-15-LIBM`, DG-7-23-A and -B in [`docs/visions.md`](docs/visions.md)).
+(`BUCLE/RUNTIME-15-LIBM`, DG-7-23-A and -B in [`docs/decisions/runtime.md`](docs/decisions/runtime.md)).
 Their licence is this project's own, so the promise
 [`NOTICE-COMPILED-PROGRAM.txt`](NOTICE-COMPILED-PROGRAM.txt) makes is
 unchanged. Otherwise, LLVM and LLD arrive through

@@ -134,7 +134,7 @@ and three formatter sources under `fmt/`.
 | `languages/bubas/lowering/src/dynamic_lowerer.cpp` | dynamic adapter and Tier C dispatcher |
 | `languages/bubas/lowering/src/bubas_runtime.cpp` | linked LLVM runtime materializer registration |
 | `languages/bubas/interface/src/lowering_entrypoint.cpp` | hardcoded lowering entrypoint |
-| `languages/bubas/runtime/bubas_runtime.cpp` | separate C runtime source; not the linked LLVM materializer |
+| `languages/bubas/runtime/bubas_rt.c`, `bubas_string_rt.c` | runtime fragments in C, registered by `bubas_runtime.cpp` |
 
 ## Safe Regeneration
 

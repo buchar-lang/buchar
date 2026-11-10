@@ -57,8 +57,9 @@ Every change lands on its own branch, against a written specification, and
 leaves a dated log saying what it built and what it validated. Architectural
 decisions are written down - the options, the trade-offs, the choice and the
 reasons - before they are implemented, and the rejected options are kept. If
-you want to know why something is the way it is, that record is the answer,
-and [`docs/visions.md`](docs/visions.md) is where the reasoning lives.
+you want to know why something is the way it is, that record is the answer:
+the [decision record](docs/decisions/readme.md) keeps the reasoning, and
+[How this project is developed](docs/development_model.md) explains the rest.
 
 Contribution is not open yet: the contribution terms are still being settled.
 Until they are, an issue describing a defect or a question is welcome and a

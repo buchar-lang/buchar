@@ -10,9 +10,10 @@ constructing a build directory or compiler command line by hand.
 ## Prerequisites
 
 - CMake 3.20 or newer.
-- The LLVM-MinGW SDK and Ninja/Python locations referenced by
-  `CMakePresets.json`, or equivalent paths supplied through a local
-  `CMakeUserPresets.json`.
+- The self-built LLVM-MinGW SDK and the MSYS2 Ninja and Python that
+  `CMakePresets.json` references, or equivalent paths supplied through a local
+  `CMakeUserPresets.json`. Building the SDK is a one-time step per machine:
+  [Building the LLVM-MinGW SDK the presets use](build_the_llvm_mingw_sdk.md).
 - Optional: Visual Studio Code with the CMake Tools extension.
 
 The build targets the MinGW ABI. Do not place artifacts produced by MSVC,

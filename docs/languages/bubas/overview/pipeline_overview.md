@@ -31,7 +31,7 @@ BUBAS source
 * `languages/bubas/lowering/src/package.cpp`
 * `languages/bubas/lowering/src/bubas_lower_ops.cpp`
 * `languages/bubas/lowering/src/bubas_runtime.cpp`
-* `languages/bubas/runtime/bubas_runtime.cpp`
+* `languages/bubas/runtime/bubas_rt.c`, `languages/bubas/runtime/bubas_string_rt.c`
 * `tests/harness/test.py`
 * `tests/harness/bucle_harness/languages/behavior.py`
 
@@ -77,10 +77,10 @@ See [State-Machine Dispatch](../bubas_state_machine.md).
 ## Runtime and Backend
 
 BUBAS lowering calls runtime helpers for printing, power, strings, ARC-managed
-string values, and other BASIC operations. The linked LLVM runtime materializer
-is `languages/bubas/lowering/src/bubas_runtime.cpp`. The separate
-`languages/bubas/runtime/bubas_runtime.cpp` file is a C runtime source for
-external-linking scenarios.
+string values, and other BASIC operations. They are written in C as two
+runtime fragments, `languages/bubas/runtime/bubas_rt.c` and
+`bubas_string_rt.c`, which `languages/bubas/lowering/src/bubas_runtime.cpp`
+registers.
 
 Both dynamic and hardcoded BUBAS compile modes are validated by
 `python tests/harness/test.py run bubas compile --strategy parity --build dev`.

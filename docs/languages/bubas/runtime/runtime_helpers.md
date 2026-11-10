@@ -7,7 +7,7 @@
 
 * `src/compiler/backend/runtime/llvm_runtime.cpp`
 * `languages/bubas/lowering/src/bubas_runtime.cpp`
-* `languages/bubas/runtime/bubas_runtime.cpp`
+* `languages/bubas/runtime/bubas_rt.c`, `languages/bubas/runtime/bubas_string_rt.c`
 * `languages/bubas/lowering/src/context.cpp`
 * `languages/bubas/lowering/src/package.cpp`
 * `src/compiler/lowering/ops/lower_ops.cpp`
@@ -15,8 +15,9 @@
 BUBAS runtime helpers are declared during BIR lowering and materialized inside
 LLVM IR by the callback registered in
 `languages/bubas/lowering/src/bubas_runtime.cpp`.
-`languages/bubas/runtime/bubas_runtime.cpp` is a separate C runtime source for
-external-linking scenarios.
+`languages/bubas/runtime/bubas_rt.c` and `bubas_string_rt.c` are BUBAS's runtime
+fragments: C sources declared by `bucle_add_runtime_fragment` in
+`CMakeLists.txt` and registered by that callback.
 
 ## Print and Numeric Helpers
 

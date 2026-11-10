@@ -1,0 +1,639 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
+
+# Legal and publication decisions
+
+Resolved decision gates whose answer lives in the licence, the notices, the
+marks and the contribution regime. A record is appended and never rewritten;
+only its **Status** changes. How a record is routed here: [Decision Record
+Contract](../references/development/decision_record_contract.md). How to read
+one: [the decision record](readme.md).
+
+## A public release needs one licensor and one act of publication
+
+**Governs:** `LICENSE` · **Status:** in force
+
+Open-source licensing is a grant, and a grant needs a grantor who can hold
+rights. The notice files, the SPDX headers, the trademark carve-out and the
+contribution regime are all downstream of naming that person and of deciding
+what reaches the public in the single irreversible act that publishes it.
+
+### DG-LICENCE-A - the copyright holder
+
+**Governs:** `LICENSE` · **Status:** in force
+
+Resolved (2026-09-20): **Pavel Mokry, the natural person, is the sole copyright
+holder of every component**, and the project names travel separately as marks
+rather than as holders.
+
+A copyright notice is declaratory, and getting one wrong forfeits nothing. A
+licence grant is not. `Copyright ... North Bohemian Computing Factory` states
+that the licensor is an entity that does not exist, and a review that cannot
+identify the licensor treats the component as unlicensed. The tree said exactly
+that in 1,068 banners and in four MIT `LICENSE` files. Trading as a sole trader
+supplies no second person either, because a sole trader's business name is the
+natural person's own name.
+
+The record supports the person and nothing else: all 980 commits carry one
+author at a personal address, the history begins 2025-08-05, and the Wolfram
+sources the standard library is being ported from already read
+`:Copyright: by Pavel Mokry`. One holder also makes L4 a single mechanical pass
+over roughly 1,500 files rather than two, and it leaves a clean path to a future
+company - a sole holder assigns or exclusively licenses economic rights in one
+contract, and every Apache-2.0 grant already published stays valid, because an
+open-source grant survives a change of owner.
+
+Four riders travel with the decision and bind later stages:
+
+- Source banners spell the holder without diacritics (`Pavel Mokry`); the prose
+  files - `LICENSE`, `COPYRIGHT`, `README.md` - use the accented spelling. L4
+  rewrites about 1,500 files by script, and non-ASCII bytes have repeatedly
+  broken tooling here that opens a file in the platform's default encoding.
+- The year is the years of the work in the file, so 2025-2026 for code. The
+  1995 origin belongs in `README.md` as history, not in a licence line: a span
+  reaching back to a student project and across 2000-2026 work that overlaps
+  employment invites questions in the one place where they are most expensive.
+  Narrowing the span also settles the 624/440/4 banner inconsistency.
+- `North Bohemian Computing Factory`, and any successor name, are project
+  identity. They belong to `DG-LICENCE-E`'s trademark policy and never to a
+  copyright line.
+- Publication waits on a written statement from the maintainer's employer that
+  it asserts no rights in the named works. Czech law places the exercise of
+  economic rights in an employee work with the employer and extends that regime
+  to computer programs, so an acquirer or an enterprise review will ask whether
+  any part of the compiler, or any Wolfram package feeding the standard
+  library, arose in the fulfilment of duties. The evidence here is good, but a
+  one-page statement is cheap before a dispute and unobtainable after one.
+  Nothing recorded here is a legal opinion and the instrument needs a qualified
+  reviewer.
+
+Rejected: **North Bohemian Computing Factory as the holder now.** Making it
+true means incorporating first and then assigning from the person anyway, so it
+is the same decision behind a delay, with a window in which published files name
+a licensor who does not exist. Rejected: **a split by component**, an entity for
+the compiler and the person for the Wolfram-derived standard library. A split
+earns its cost when owners or their licences genuinely differ; here one person
+holds everything, and the split would double the banner rule, the SPDX map and
+L4's mechanical pass while inviting the one question a provenance record exists
+to prevent.
+
+### DG-LICENCE-B - publication scope
+
+**Governs:** `LICENSE` · **Status:** in force
+
+Resolved (2026-09-20): **a filtered history.** One `filter-repo` pass over the
+history at publication keeps the real single-author commit record for the
+published paths and removes the withheld paths and the junk blobs from every
+commit. The public repository then becomes the development repository, and a
+small private one holds the withheld documents.
+
+Two facts fixed this. The first is that the choice was never between rewriting
+and not rewriting: the history carries six `.git.zip` blobs - complete nested
+copies of the repository's own object store - and the largest is 102.0 MiB,
+above the 100 MiB per-file limit a public host enforces. A full-history push is
+refused before any policy question arises, so a rewrite is mandatory under every
+option. The second is that L1's premise was too broad. `docs/visions.md` carries
+no commercial content and `docs/todo.md` carries one sentence of it; the
+licensing and publication strategy is owned by the campaign specification
+`docs/references/development/logs/other-licence.spec.md`. The withhold list is
+therefore small.
+
+Withheld to the private repository: the campaign specification
+`docs/references/development/logs/other-licence.spec.md`, which states an
+unresolved provenance risk in the maintainer's own words and must not precede
+its own closure; and the working queue `docs/todo.md`, whose open gates and
+deferred sections read to a prospective user as instability rather than as
+discipline, replaced publicly by a derived `ROADMAP.md` stating what exists and
+what is known missing. Purged from every commit: the six `.git.zip` blobs, every
+`.claude/settings.local.json` version - they carry a host user name and local
+paths - `session_claude.txt`, and a stray harness archive. Published: the phase
+logs apart from that one specification, which are the provenance record
+`PROVENANCE.md` will cite; this document;
+the agent policy files, which are an asset rather than a liability, because a
+repository whose root carries a review discipline and hundreds of logged
+agent-assisted phases demonstrates the very thing the language is documented
+for; and the language guides, tests and examples.
+
+Two constraints follow. Commit messages survive a path filter, so the pass
+includes a message scan: 980 subjects carry internal phase codes and one quotes
+the Cholesky finding verbatim. And the push is the last act of the campaign,
+after L3 closes the provenance question and L4 and L5 have written `LICENSE`,
+`COPYRIGHT` and `NOTICE`, so that the first public commit already carries its
+licence. The filter writes refs and is the maintainer's to run.
+
+Rejected: **a curated public repository with a fresh initial commit.** It is the
+safest to prepare and the most expensive to keep: a 150,000-line initial commit
+is the shape that makes a reviewer ask where the code came from, it discards the
+dated record that answers the AI-assistance question best, and it buys a
+permanent two-repository synchronisation for a single maintainer, after which
+the public tree slowly stops being the one that is built and tested. Rejected:
+**publishing this repository with its history unchanged**, which the 102.0 MiB
+blob makes impossible, and which would publish host paths, the monetization
+document and an open provenance finding. Rejected: **deferring the scope
+decision**, which leaves L3 through L7 blocked on the gate with the shortest
+window.
+
+### DG-LICENCE-C - the provenance of the native sparse Cholesky
+
+**Governs:** `PROVENANCE.md` · **Status:** in force
+
+Resolved (2026-09-21): **the two implicated routines are rewritten from the
+published descriptions, and the citation names the publications rather than two
+source packages.**
+
+The finding was one comment line. `buchar_direct_chol_rt.c` opened by saying its
+two algorithms were up-looking, *"Davis's `cs_chol` and `LDL`"*, which names two
+LGPL-2.1+ packages and reads as an acknowledgement of them. The code below it
+corresponds structurally in two places - the row pattern computed as a reach in
+the elimination tree, and the tree itself built by path-compressed union-find -
+and diverges in every other respect an independent implementation would: epoch
+marking rather than sign-flipping, this project's workspace-and-status
+allocation model, a structural-symmetry test with no counterpart, and column
+counts obtained by running the row-pattern walk twice instead of by the
+near-linear skeleton-matrix algorithm.
+
+Neither set of observations settles it, and that is the point: the algorithms
+are published mathematics, mathematics is not protected, but Davis's book prints
+CSparse's source, so "implemented from the book" and "adapted from LGPL source"
+look identical from outside. The question is therefore not about the code, it is
+about how the file was written - and **no record of that survived.** The
+maintainer's answer was that he could not say with confidence, two years and
+several hundred phases later.
+
+So the file was not left resting on a claim nobody could check. The row-pattern
+routine now walks each tree path twice, once to measure it and once to fill the
+block it reserved, and needs no buffer of its own - which removes the
+double-ended single buffer and the "they cannot collide" argument that was the
+clearest shared expression. The elimination tree is now a union-find with its
+search and link steps written out separately over a dedicated `ancestor` array,
+which is the form the published description states rather than the fused walk
+that reused the marking array. The output of both is bit-identical to what they
+replaced, so the change is expression and not behaviour: 1,175 BUCHAR compile
+parity cases, the direct-solver provider lanes and the runtime-fragment audits
+all pass unchanged.
+
+Rejected: **rewriting the citation alone.** It is the cheaper half and it is
+what the CRC-32 in `bucle_bud_rt.c` correctly gets - there the reference is a
+public-domain one and naming it converts a resemblance into a documented
+derivation. Here naming a publication could not do that work, because the
+uncertainty was never about which algorithm it is. Rejected: **licensing the
+component compatibly**, which pays a permanent architectural price in the one
+file it is cheapest to rewrite, and concedes a derivation nobody established.
+Rejected: **leaving it and recording the risk**, which puts an open provenance
+finding under an Apache-2.0 grant and hands it to the first reviewer who opens
+the file.
+
+**The rule this leaves behind is the one worth keeping.** A file states its
+derivation while it is being written, because the author's account is evidence
+only while it is contemporaneous; reconstructed years later it is a guess, and a
+guess costs a rewrite. `tests/docs/check_stdlib_provenance.py` enforces that for
+the standard library - the part of the tree most likely to restate work that
+exists elsewhere, and the part whose inputs are private to the author and so
+unavailable to a reader who wants to check. Every module carries a
+`# Derivation:` line opening with one of three relations - `original.`,
+`derived from ...`, `independent of ...` - and an allowlist rather than a
+heuristic, so an unforeseen relation fails and gets added by someone who had to
+think about it.
+
+Its first application corrected a claim already in the published tree.
+`stdlib/pde/fdm.bu` opened *"A port of the Wolfram packages
+FDM/LinearParametric.wl and FDM/NonlinearParametric.wl"*, and that is not what
+happened: those packages are the maintainer's own, unpublished and not destined
+for publication, and they settle what the module must accept rather than how it
+solves anything. `BUCHAR/7-9`'s own log says as much in detail - the
+Lagrange-basis stencils replaced the original's Taylor-expand-and-solve, and the
+chain-rule factorisation is a departure from the specification - so the module's
+header was contradicting the best independence evidence the repository holds
+about it. The record now states the relation instead.
+
+The audit's separate concern, that one file in 116 of those Wolfram sources
+carries `:Author: Roman E. Maeder` over a `:Copyright:` naming the maintainer,
+closes with it. The name is a 2001 copy-paste artefact from learning to write
+Wolfram packages; the file is an autoloader with no BUCHAR counterpart, it is
+not in this repository, and it is not published. It is deliberately **not**
+relabelled: if that skeleton did come from a third party, rewriting the author
+line to the maintainer's own name is the one edit that would create an exposure
+where none exists. A file that is never a source for anything published needs no
+repair.
+
+### DG-LICENCE-D - the component licence map
+
+**Governs:** `COPYRIGHT` · **Status:** in force
+
+Resolved (2026-09-21): **one licence for the code and one for the editors.**
+`Apache-2.0 WITH LLVM-exception` governs the compiler infrastructure, the three
+language implementations, the runtime, the standard library, the canonical
+inputs, the generated products, the tests, the examples, the build system and
+the documentation; `MIT` stays on `editors/`; `graphics/` is carved out by
+`DG-LICENCE-E`; `third_party/` is untouched.
+
+**The exception is the decision, not the licence.** Apache-2.0 alone fails the
+one requirement the concept document states plainly - that the runtime create
+no uncertainty for someone compiling proprietary, academic, closed *or GPL*
+software. It fails twice. This compiler embeds runtime code in every program it
+builds, so Apache-2.0's attribution conditions would travel into that program;
+and Apache-2.0 is incompatible with the GPLv2, so a GPLv2 program could not be
+built with it at all. The SPDX-registered `LLVM-exception` answers both in
+fifteen lines whose operative text names no project: it waives sections 4(a),
+4(b) and 4(d) for portions embedded into object form *as a result of compiling*,
+which is exactly this case, and it waives the conflicting sections for a
+combined work with GPLv2 software. The LLVM and compiler-rt code already inside
+every emitted binary carries the same words.
+
+Choosing a *registered* exception is also what let L4 run once. An exception
+drafted here would have had to be drafted before L4 stamped it into 1,492 files,
+which would have pulled `DG-LICENCE-F` forward into this stage; adopting a
+registered one leaves F its actual subject, which is the policy statement over
+the component list finding B fixed, not the licence text.
+
+**The exception is carried by the whole repository rather than by the runtime
+alone**, and that is a deliberate departure from the concept's four-way split.
+The boundary between code that reaches a user's binary and code that does not is
+not where the directory tree is: `llvm_runtime.cpp` constructs runtime function
+bodies in the backend with IRBuilder, a header included by a fragment is runtime
+as much as the fragment is, and `finalize_program_runtime` materialises one
+module out of contributions from both sides. A boundary that must be redrawn
+every time a definition moves is a boundary that will eventually be wrong in a
+file nobody thought to check, and the exception costs nothing where it does not
+apply, because it waives only this project's own claim in a case that never
+arises. This is the shape LLVM itself uses, for the same reason.
+
+**`docs/` takes the code licence rather than CC-BY-4.0**, which is the concept's
+other correction. Four documents under `docs/languages/buchar/` are *generated*
+by `render_snippet_docs.py` from harness cases, so a CC-BY-4.0 stamp on them
+would relicense content derived from Apache-2.0 sources - not a theoretical
+mismatch but a false statement about four shipped files. The rest of `docs/` is
+inseparable from the code it documents: guides carry snippets a reader copies,
+and the phase logs quote source. One identifier over the pair removes the
+question of which licence a copied snippet carries.
+
+Three secondary rules follow, and each is a measurement rather than a
+preference. **The holder is spelled `Pavel Mokry` in every SPDX tag**, prose
+files excepted - not because a Markdown file cannot hold `ý`, but because the
+tag is a machine field compared for equality across 1,492 files, and splitting
+its spelling by file type would make one holder look like two to a scanner.
+**The year is `2025-2026` everywhere**: deriving a range per file from the
+history was implemented and measured, and it yields `2026` for 5,924 of 6,110
+tracked files, which buys a header that goes stale on the next edit in exchange
+for nothing. **Three categories carry no tag** and are covered by a directory
+statement: JSON, which has no comment syntax; test case sources, whose goldens
+pin the line and column of every diagnostic, so a header would move every one of
+them; and `.tpl` templates, whose text *is* generated output, so a comment at the
+top of one lands in the middle of a generated file rather than describing the
+template.
+
+Rejected: **the concept's four-way split** - plain Apache-2.0 for the compiler,
+the exception for the runtime alone, CC-BY-4.0 for documentation - for the
+boundary and the generated-guide reasons above. Rejected: **`MIT-0` for
+`examples/`**, so that a user could paste an example with no attribution
+obligation at all. The LLVM exception already removes every obligation from what
+a user *builds*, the remaining case is source-level copying of files that exist
+to be read, and a third identifier over 199 files is a permanent cost for it.
+Rejected: **dropping MIT from `editors/`** in favour of one repository-wide
+identifier. Four integrations already declare MIT, the two VS Code extensions
+are packaged for a marketplace under it, and a syntax highlighter is the one
+artefact whose licence should cost a distributor no thought at all.
+
+### DG-LICENCE-E - the marks
+
+**Governs:** `TRADEMARKS.md` · **Status:** in force
+
+Resolved (2026-09-21): **`graphics/` is carved out of the source licence and
+governed by `TRADEMARKS.md`**, under `LicenseRef-BUCHAR-marks`, which grants
+named permissions and reserves the rest.
+
+Apache-2.0 section 6 already withholds trademark rights, so the source licence
+never let anyone *call* their build BUCHAR. It says nothing about the artwork,
+which is copyrightable material like any other file: under a blanket source
+licence a fork could lawfully recolour the mark and ship it, and only trademark
+law - unregistered here - would answer. A licence that permits modification and
+redistribution of a mark grants precisely the permission a trademark policy
+exists to withhold, so the two cannot both be true of the same directory.
+
+What the carve-out must *not* break is what fixed its shape. Two VS Code
+extensions carry `icon.png`, a hand copy of a mark, inside an MIT package built
+for a marketplace - `OTHER/EDITORS-2` packaged and validated them locally and
+left publishing open; `graphics/web/` exists to be embedded in pages that are
+not this project's. A carve-out that reserved everything would have made those
+two packages unredistributable before they were ever published. So the permission is
+an explicit list rather than a reservation with exceptions: redistribute
+unmodified with an unmodified distribution, reproduce unmodified when writing
+about the project, scale proportionally within the documented palette and
+clear-space rules - and, reserved, modification, use as another party's
+identity, and any claim to be the official implementation.
+
+`North Bohemian Computing Factory` lands here too, because `DG-LICENCE-A` sent
+it to the trademark policy - but **the policy's answer is to explain the name,
+not to claim it.** It is the development initiative this work was carried out
+under: an effort to build a universal compiler front-end infrastructure and the
+languages that stand on it, with one member, Pavel Mokry, who wrote the code
+and holds its copyright. A one-member initiative and its member are the same
+rights-holder, so moving the copyright line to the person changes who is named
+and nothing about who has held anything, which is the honest description and
+also the one that best supports the grant. `TRADEMARKS.md` records it as
+provenance and claims no trademark in it: a reader who meets the name in the
+history, in an old file header or in the `nbcf` package identifier is owed an
+explanation, not a restriction.
+
+That is a correction to how this was first drafted. The first text called the
+name's presence in the copyright line a mistake, which is a characterisation
+rather than a fact and not one a licence file should make about its own
+project's history. The licensing defect `DG-LICENCE-A` fixed was that a
+*reviewer* cannot tell from outside whether a name denotes a rights-holding
+entity, and the repair for that is to say what the name is - which costs
+nothing and answers the question - rather than to disown it.
+
+Rejected: **`CC-BY-ND-4.0`**, which is a registered identifier and would have
+been machine-readable. ND blocks a downstream packager from resizing a mark for
+a distribution's menu entry or a registry's thumbnail - a use this project would
+grant on request - so it converts a rule into an email, and it still needs a
+separate policy for the names. Rejected: **leaving `graphics/` under the source
+licence** and relying on Apache §6, which is one identifier fewer and grants
+exactly the copyright permission the policy exists to withhold.
+
+### DG-LICENCE-F - the compiler-output policy
+
+**Governs:** `docs/legal/compiler-output.md` · **Status:** in force
+
+Resolved (2026-09-21): **the statement is operative in a notice and explained
+in a document**, and the notice is the one that ships. `NOTICE-COMPILED-PROGRAM.txt`
+sits beside the compiler, is written to be copied into a user's own package,
+and states the component list and the obligation; `docs/legal/compiler-output.md`
+carries the reasoning, the table and the correction below; `bucle licence`
+prints the summary from a running compiler.
+
+`DG-LICENCE-D` had already settled the exception text, so what was left was
+the statement over the component list finding B fixed. Fixing that list is
+what decided the shape.
+
+**The list has exactly one obligation in it.** An `--emit exe` program
+contains the user's code, this project's runtime, the LLVM Project's
+compiler-rt builtins and libunwind, the mingw-w64 C runtime, and mingw-w64's
+Win32 and UCRT import stubs. The LLVM Exception waives attribution for the
+second and third, because embedding them *is* compiling and that is the case
+the exception names. It does not reach mingw-w64, whose runtime carries a
+binary-redistribution condition. So the whole policy is one sentence plus one
+file name - and mingw-w64 supplies the file, `COPYING.MinGW-w64-runtime.txt`,
+whose own text says a binary package may simply copy it to satisfy the
+requirement.
+
+**The asymmetry is the part worth writing down, and neither the concept
+document nor L1 reaches it.** The exception covers compiling, not linking. So
+the compiler's output is unencumbered while the compiler *executable* - which
+links LLVM, LLD, libc++, libunwind and compiler-rt as ordinary libraries -
+is subject to Apache-2.0 section 4 in full, for the LLVM Project's code and
+for this project's alike. That is why there is a notice *pair* rather than one
+notice, and why the stricter of the two is the one about this project's own
+binary. A single document would have had to hedge every sentence about which
+case it meant.
+
+**One audit statement did not survive.** Finding B recorded that mingw-w64's
+own terms are absent from the configured toolchain root and live only in the
+mingw-w64 source tree llvm-mingw builds from. They are present, under
+`x86_64-w64-mingw32/share/mingw32/`; the audit looked at the root only.
+Staging the right one is therefore a copy from a path the build already knows,
+which is what let `DG-LICENCE-G` make it mandatory rather than aspirational.
+The correction is recorded in `docs/legal/compiler-output.md` rather than left
+in a phase log, because the claim it replaces is the reason the gate existed.
+
+Rejected: **the notice pair alone**, with the reasoning inline as
+`providers/superlu/licenses/NOTICE-buchar-superlu-pack.txt` carries its own.
+That file is the right shape for a packager, who is already reading a build
+recipe. Here the second audience is someone deciding whether to adopt the
+compiler at all, and "your output is unencumbered" is the answer to their
+question, not a legal artefact to go looking for. Rejected: **the document
+alone**, which leaves an install image carrying no statement, and
+`DG-INSTALL-1-H` is explicitly a decision to ship only part of `docs/`.
+Rejected: **writing a notice beside every emitted executable**, which would
+make `--emit exe` produce a file the user did not ask for and perturb every
+output directory in the case corpus, to say something the user only needs
+once.
+
+### DG-LICENCE-G - the notice mechanism
+
+**Governs:** `NOTICE` · **Status:** in force
+
+Resolved (2026-09-21): **authored notices, verified against the artefacts**,
+and the sysroot's licence texts are ordinary members of the presence check
+that already governs its twelve libraries.
+
+**Authored rather than assembled**, because assembling moves the drift rather
+than removing it. A build step that concatenated verbatim texts under an
+authored preamble would guarantee the shipped notice matches a manifest - and
+the manifest is hand-written too, so it can disagree with what is actually
+linked exactly as prose can. The failure mode is identical and the machinery
+is real. What closes the gap is reading the artefacts, which is what
+`tests/runtime/check_license_notices.py` does: it walks the staged sysroot and
+the staged `licenses/` directory and fails if a staged file is named by no
+notice, if a notice names a file that is not staged, if `toolchain.json`
+links a library no component group accounts for, or if a verbatim text is
+present but is not the text it claims to be.
+
+That is the discipline `tests/providers/check_direct_providers.py` already
+applies to the SuperLU pack, where MC64's absence is checked against the DLL's
+own symbol table rather than trusted to the packaging script - which L1 named
+as the standard the rest of this campaign should be held to. The checker's
+own negative controls were run: hiding a staged notice, adding an unclassified
+file to the sysroot and truncating a verbatim text each fail it.
+
+**The staging is as strict as the libraries and no stricter.** `LICENSE.TXT`
+and `COPYING.MinGW-w64-runtime.txt` joined `_MG_SYSROOT_FILES`, so a toolchain
+missing either sets `_MG_MISSING`, stages no sysroot, and leaves `--emit exe`
+failing at run time with a diagnostic. The former `if(EXISTS ...)` copy was a
+silent no-op, which is the defect; a `FATAL_ERROR` would have been the
+opposite one, because a configure that dies over a text file while merely
+warning about a missing `libmingwex.a` is a rule whose reason nobody will
+remember. A sysroot without its notices is unusable in the same way and for
+the same reason as one without `crt2.o`, and it is now treated the same way.
+
+**The in-product surface is one shared implementation**, not three generated
+ones. `licence` is the only subcommand with no language dimension, so it lives
+in `bucle_cli_cmd_engines` and the fused CLI and every cut CLI register the
+same factory. The alternative - emitting a per-language copy through
+`emit_tools.cpp` like the other five commands - would have put three identical
+licensing statements in the submitted tree with nothing to keep them equal,
+which is the defect this gate exists to prevent, one level in. The template
+change is fixed scaffold text and therefore belongs in `main.tpl`, which is
+why no emitter variable was added.
+
+The command is spelled `licence`, matching `third_party/*/licence.mit` and the
+campaign's own name. No `license` alias is registered: change discipline rule
+15 forbids a compatibility layer the phase contract does not require, and one
+spelling is the choice a reader can rely on. `LICENSE` and `LICENSES/` keep
+the other spelling because REUSE and SPDX fix those file names.
+
+Rejected: **assembling the notices from a component manifest**, above.
+Rejected: **authored with no checker**, which is what the SuperLU notice is
+and is defensible for a file one person maintains beside one DLL; over a
+thirteen-file set staged from three trees it is the shape that goes stale the
+first time `defaultLibs` gains an entry, with nothing to say so.
+
+`DG-INSTALL-1-E` is **not** closed here, which is a change from this
+specification's plan. Whether provider packs are redistributed is a packaging
+decision with a licence input, and the input is now delivered: the notice
+obligations are written, `providers/superlu/licenses/` already reasons about
+MC64, and an external provider is a DLL loaded at run time rather than a part
+of any program this compiler emits. `BUCHAR/INSTALL-1` makes the call with
+that in hand.
+
+### DG-LICENCE-H - the contribution regime
+
+**Governs:** `CONTRIBUTING.md` · **Status:** in force
+
+Resolved (2026-09-23): **a contributor licence agreement, in an individual and
+a corporate form, carrying a written undertaking that every contribution stays
+available under an OSI-approved licence.** Issues, questions and design
+discussion need no agreement of any kind; code does.
+
+The gate is usually presented as a choice between three instruments, and that
+framing hides where the decision actually lies. Apache-2.0 section 5 already
+makes a submitted contribution inbound-equal-to-outbound, with the section 3
+patent grant, and it needs no signature. So the question was never how to
+obtain an inbound licence - the tree has had one since L4 - but what to add on
+top of it, and there are only two candidates. A **DCO** adds an attestation
+that the contributor had the right to give what they gave. A **CLA** adds
+rights the outbound licence does not carry, of which exactly one matters: the
+right to sublicense, and therefore to offer the same code commercially.
+
+**The trigger is the commercial licence, and it is the only thing that could
+have forced a CLA.** Every other line in the concept document's sections 2.6, 3
+and 4 survives a DCO untouched: Apache-2.0 permits proprietary derivative
+works, so professional tooling, premium numerical libraries and a hosted
+service may all contain contributed code without any agreement beyond the
+repository licence. What a permissive inbound licence cannot do is let this
+project *sell* a licence over someone else's contribution, because selling a
+licence requires the right to sublicense it. The maintainer holds the
+dual-licensing option open as a plan rather than as a listed alternative, and
+that settles it. The instrument cannot be retrofitted: a contribution merged
+without it is a permanent hole in whatever commercial offering is built later,
+repairable only by tracing its author, which succeeds while there are five
+contributors and fails at fifty.
+
+**The friction argument does not apply to the contributions this project
+wants.** The standard case against a CLA is the drive-by fix abandoned at the
+signature page, and it is a real effect. It is also an argument about a
+contribution this repository is not seeking: a single-maintainer compiler with
+a phase-gated process, a parity harness and 1,180 BUCHAR cases pays the same
+review cost for three words as for three hundred lines, and a typo is better
+reported as an issue, where the fix still lands and neither side pays for it.
+For the substantial contribution the project does want - a standard-library
+module, a numerical kernel, a platform port - a signature is an ordinary
+professional step that its author will not notice. The effect the objection
+describes is therefore a filter here rather than a loss, and it filters in the
+direction the project wants.
+
+**The strongest argument for the CLA has nothing to do with relicensing.**
+Czech law places the exercise of economic rights in an employee work with the
+employer and extends that regime to computer programs, which is the same rule
+that binds the maintainer's own position under `DG-LICENCE-A`'s fourth rider.
+Applied to contributors it means an employed engineer or academic may grant a
+licence they do not hold, in good faith, and the project discovers it only when
+the employer appears. A DCO obtains that person's *certification* that they had
+the right, which improves the evidentiary position and cannot make a void grant
+good. A corporate CLA obtains the grant from the party that actually holds the
+rights. With a European and largely employed contributor population in
+prospect, that is the difference between a document from the rightsholder and a
+statement from someone who believed they were one - and it is why the corporate
+form, not the individual one, is the one this decision is really about.
+
+**The undertaking in clause 6 is what makes the instrument honest**, and it was
+the condition on adopting it. A CLA with no explanation is read against Elastic,
+MongoDB and HashiCorp, and the reader supplies the motive; silence is what
+creates the suspicion, not the agreement. The clause reserves what this project
+actually wants - "the Project may additionally offer the same material under
+separate commercial terms" - while making it a breach of the project's own
+agreement to do what those three did, because SSPL, the Elastic License and BSL
+1.1 are none of them OSI-approved. Accepting a constraint in the same document
+that grants the rights is a stronger answer than asking to be trusted, and it
+costs nothing that was wanted. Its limit is stated in `CONTRIBUTING.md` rather
+than glossed: it does not promise Apache-2.0 in perpetuity, only an
+OSI-approved licence, so a later move to AGPL-3.0 remains open and would be
+felt as a tightening by some users. Published versions stay under the licence
+they were published with, because those grants are irrevocable.
+
+Rejected: **the DCO.** It is the better instrument for a project seeking wide
+casual contribution and no commercial licence, which describes neither half of
+this one, and its attestation does not reach the employee-work case that the
+corporate form answers. Its per-commit record is genuinely attractive against
+this repository's other provenance machinery - the `# Derivation:` rule, the
+`ALLOWED_CRT` allowlist, notices verified against artefacts - and clause 5 of
+the individual form carries the same representations into the agreement, which
+is where they now live. The `Signed-off-by` trailer stays welcome as a habit
+and carries no rights.
+
+Rejected: **direct contribution under Apache-2.0 section 5 alone.** It is what
+the tree already had, and it leaves nothing on the record saying the
+contributor was entitled to contribute - the question a diligence review asks
+fourth and the one an employer's counsel asks first.
+
+Rejected: **a relicensing sentence in `CONTRIBUTING.md` without a signed
+agreement.** A CLA in substance with no signature: contributors read it as one
+and object, while its formation by the act of opening a pull request is exactly
+the question not worth testing. Rejected: **copyright assignment.** Continental
+systems do not treat authorship as transferable the way a US-style assignment
+assumes, moral rights are not assignable, and the licence form obtains
+everything this project needs. Rejected: **a CLA above a size threshold.** It
+makes a judgement call in the middle of every review and leaves a tree in which
+some files are sublicensable and some are not, which is the state the
+instrument exists to prevent.
+
+The GitLab split - a DCO on the open tree and a CLA on the proprietary one -
+was considered and is the one hybrid with a serious precedent. It is not
+adopted, because it answers the relicensing question for a proprietary
+repository that does not exist yet while leaving the open tree unsublicensable,
+which is the half the commercial plan needs. Nothing about this decision
+prevents it later for a separate product repository.
+
+Amended (2026-10-06, `OTHER/LICENCE-8`, at the maintainer's request): **the
+contributor chooses the covered scope at signature** - every contribution
+(Option A), or only the contributions named in a schedule and extended by a
+signed supplement (Option B). This does not reopen the rejected size
+threshold. That option failed because a reviewer judged coverage per pull
+request and the tree could end up with uncovered files. Here the scope is fixed
+in writing before review, and the agreement binds the maintainer not to merge
+material outside it, so every accepted contribution is still covered. Option B
+serves the contributor - typically an organisation - who will license one
+delivered feature but not a standing future.
+
+### DG-LICENCE-I - the example results
+
+**Governs:** `LICENSE` · **Status:** in force
+
+Resolved (2026-10-01, `BUCHAR/7-20B`): **what an example program writes under
+its `results/` is CC-BY-4.0, and BUCHAR's plot writers state it inside each
+file when the program asks them to.** The program, its configs and everything
+else under `examples/` stay under the source licence.
+
+The results are made for one purpose: the *Examples* section of the project
+web, where a figure, film or PDF is looked at, copied into a slide, or put into
+a paper by someone who never sees the directory it came from. Apache-2.0 can
+govern an image, but its conditions are written for software. Section 4 asks a
+redistributor to carry the licence text and the NOTICE, which nobody does for
+a figure in a slide. CC-BY-4.0 is the licence written for this case: reuse,
+adaptation and redistribution with attribution, which is all the project asks
+of a figure. The SPDX identifier is registered, and Creative Commons' legal
+code is in `LICENSES/` beside the other texts.
+
+The terms travel inside the file because a figure is copied without its
+directory. `io.plot.listplot`'s `plot_options` carries `copyright` and
+`licence`, and the SVG, HTML, film and PDF writers each turn them into the two
+SPDX tags in their own comment syntax. Both are empty by default, and an empty
+field writes nothing. The library states no licence of its own, because a
+figure belongs to whoever wrote the program that drew it, for the same reason
+`docs/legal/compiler-output.md` leaves compiled output unencumbered. A
+console, a solution table, or a `.csv` or `.bud` the example reads back carries
+no tag, because a comment line would change the output it demonstrates.
+COPYRIGHT covers those.
+
+Rejected: **one generic `notice` list of comment lines.** It is more general,
+but it hands the correctness of the SPDX spelling to every caller, and a
+checker can then no longer tell a statement from a remark. Rejected: **new
+writer entry points that take a notice.** They leave the options record alone
+and double the surface a caller chooses between. Rejected: **exempting
+`results/` and stating the licence only in COPYRIGHT.** It costs nothing and
+leaves exactly the copied figure, the case this decision is for, with no
+statement. Rejected: **stamping the files after the run in the example
+checker.** The tracked file would no longer be what the program writes. And
+rejected, for the licence itself: **Apache-2.0 WITH LLVM-exception**, the
+directory's existing licence. It would have needed no new text, but it asks
+for a NOTICE no reuser of a figure carries.

@@ -9,7 +9,6 @@ This document defines how generated development outputs are used in BUCLE.
 
 * `docs/cli/gen.md`
 * `docs/cli/submit.md`
-* `docs/concepts/generated_source_code_vs_development_outputs.md`
 * `CMakeLists.txt`
 * `languages/*/manifest.json`
 * `src/tools/bucle/commands/gen_command.cpp`

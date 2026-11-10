@@ -175,21 +175,83 @@ LOCAL_PATH_RE = re.compile(
 )
 
 
-def local_path_logs(generate_phase_index) -> list:
-    """Logs DT10 binds: committed since LOCAL_PATH_SINCE, or still pending."""
+def local_path_logs(generate_phase_index, since: str = LOCAL_PATH_SINCE) -> list:
+    """Logs a dated rule binds: committed since `since`, or still pending.
+
+    DT10 binds from LOCAL_PATH_SINCE, DT11 from PHASE_KIND_SINCE.
+    """
     parts, _ = generate_phase_index.collect_committed()
     committed = {(part, row["code"])
                  for part, rows in parts.items() for row in rows}
     paths = {LOG_DIR / generate_phase_index.log_name(part, row["code"])
              for part, rows in parts.items() for row in rows
-             if row["date"] >= LOCAL_PATH_SINCE}
+             if row["date"] >= since}
     # A stale `pending` marker on a log that predates the rule is not new work.
     for log in generate_phase_index.read_logs():
         if (log["part"] and (log["part"], log["code"]) not in committed
                 and log["commit"].lower().strip("`") == "pending"
-                and log["date"] >= LOCAL_PATH_SINCE):
+                and log["date"] >= since):
             paths.add(LOG_DIR / log["name"])
     return sorted(path for path in paths if path.is_file())
+
+
+# DT11 - every phase has one kind, known from its queue entry onwards, and a
+# phase that changes a feature names the catalogue entries it changed. The log
+# half binds phases committed from the rule's adoption on, as DT10 does.
+PHASE_KIND_SINCE = "2026-11-11"
+PHASE_KINDS = ("feature-implementation", "fix", "other-maintenance")
+KIND_RE = re.compile(r"^\*\*Kind:\*\*\s*`?(?P<kind>[a-z-]+)`?\s*$", re.MULTILINE)
+FEATURES_RE = re.compile(r"^\*\*Features:\*\*\s*(?P<list>.+)$", re.MULTILINE)
+PHASE_HEADING_RE = re.compile(
+    r"^#{3,4} (?:BUCLE|BUCHAR|PASCALLI|BUBAS|DOCS|MSVSC|CLI|OTHER)/\S+ - ")
+
+
+def catalogue_ids() -> dict[str, set[str]]:
+    """Every `<lang>` feature catalogue's ids."""
+    import json
+    found = {}
+    for path in (ROOT / "docs" / "languages").glob("*/authoring/*_features.json"):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        found[data["language"]] = {feature["id"] for group in data["groups"]
+                                   for feature in group["features"]}
+    return found
+
+
+def check_phase_kinds(lines: list[str], starts: list[tuple[int, int]]) -> None:
+    """DT11 for todo.md: each entry headed by a phase code carries a Kind."""
+    for position, (start, depth) in enumerate(starts):
+        if not PHASE_HEADING_RE.match(lines[start]):
+            continue
+        end = next((later for later, later_depth in starts[position + 1:]
+                    if later_depth <= depth), len(lines))
+        body = "\n".join(lines[start + 1:end])
+        match = KIND_RE.search(body)
+        if not match or match.group("kind") not in PHASE_KINDS:
+            fail(f"docs/todo.md entry {lines[start].strip()!r} carries no "
+                 f"**Kind:** {' | '.join(PHASE_KINDS)} (DT11)")
+
+
+def check_log_kinds(generate_phase_index) -> None:
+    """DT11 for the logs it binds."""
+    ids = catalogue_ids()
+    for path in local_path_logs(generate_phase_index, PHASE_KIND_SINCE):
+        text = path.read_text(encoding="utf-8")
+        name = path.relative_to(ROOT)
+        match = KIND_RE.search(text)
+        if not match or match.group("kind") not in PHASE_KINDS:
+            fail(f"{name} carries no **Kind:** {' | '.join(PHASE_KINDS)} (DT11)")
+        features = FEATURES_RE.search(text)
+        if match.group("kind") == "feature-implementation" and not features:
+            fail(f"{name} is a feature-implementation phase with no "
+                 "**Features:** line (DT11)")
+        if not features or features.group("list").strip() == "none":
+            continue
+        for item in (part.strip().strip("`") for part
+                     in features.group("list").split(",")):
+            lang, _, feature = item.partition(":")
+            if feature not in ids.get(lang, set()):
+                fail(f"{name} names {item!r}, which no feature catalogue "
+                     "defines (DT11)")
 
 
 def check_work_tracking() -> None:
@@ -244,6 +306,8 @@ def check_work_tracking() -> None:
                 f"{len(body)} lines with no {PHASE_SPEC_DIR} link (DT2)"
             )
 
+    check_phase_kinds(lines, starts)
+
     # DT5 — every log is one file carrying one phase, titled with `# `.
     log_files = sorted(
         path for path in LOG_DIR.glob("*.md")
@@ -260,9 +324,15 @@ def check_work_tracking() -> None:
                 "a log is one file for one phase (DT5)"
             )
 
+    # DR1-DR7 — every resolved gate sits in the home its governing path routes
+    # to, under one code; the routing is decision_routes.py's alone.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import decision_routes
+    for error in decision_routes.check():
+        fail(f"{error} - see decision_record_contract.md")
+
     # DT7 — the index is generated from Git and is not tracked, so the check is
     # that it still builds, not that a stored copy matches.
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
     try:
         import generate_phase_index
     except ImportError:
@@ -291,6 +361,8 @@ def check_work_tracking() -> None:
         if match:
             fail(f"{path.relative_to(ROOT)} names a path under local/, which "
                  f"housekeeping may delete: {match.group(0)!r} (DT10)")
+
+    check_log_kinds(generate_phase_index)
 
     # DT5 — the same freshness obligation for the logs' phase-identity fields.
     # A `pending` log no commit carries is not a repair, so this stays quiet

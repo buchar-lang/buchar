@@ -15,7 +15,7 @@ harness - are in
 Constraints on writing the BUCHAR standard library are in
 [the module tree](stdlib_module_tree.md#constraints-on-extending-the-library).
 Design decisions and their option analyses are in
-[design_visions_and_plans.md](design_visions_and_plans.md).
+[decisions.md](decisions.md).
 
 ## Semantics
 

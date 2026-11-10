@@ -5,12 +5,16 @@
 
 How to put the LLVM-MinGW UCRT toolchain on a development machine, and how to
 prove it works before relying on it. This is a **machine setup** record, not a
-build step: nothing in `CMakeLists.txt` reads this toolchain yet, and the
-compiler builds and tests fine without it.
+build step. `CMakeLists.txt` stages the target sysroot from
+`BUCLE_TARGET_SYSROOT_SOURCE`, which the checked-in presets set to the
+self-built SDK at `E:/Code/llvm-mingw-built-full`
+([Building the LLVM-MinGW SDK the presets use](../../howto/build_the_llvm_mingw_sdk.md));
+this downloaded package can stand in for it through `CMakeUserPresets.json`.
+Without either, the compiler builds, but `--emit exe` fails.
 
 Related references:
 
-* [The program target is decoupled from the host toolchain](../../visions.md) —
+* [The program target is decoupled from the host toolchain](../../decisions/build.md#the-program-target-is-decoupled-from-the-host-toolchain) —
   what is built on top, as the four resolved DG-TC gates;
   `docs/references/development/logs/bucle-toolchain.md` carries the
   `BUCLE/TOOLCHAIN` record itself

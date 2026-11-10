@@ -155,7 +155,7 @@ To try a change without packaging it:
 1. Open the extension's directory, for example
    `editors/vscode/buchar-language-bu/extension`, in VS Code.
 2. Press **F5** to launch the Extension Development Host.
-3. Open `examples/example.bu` there. Use **Developer: Inspect Editor Tokens
+3. Open `examples/buchar/basic/01_hello/main.bu` there. Use **Developer: Inspect Editor Tokens
    and Scopes** for highlighting, and configure `buchar.path` to exercise the
    tasks, run command and formatter. For the grammar package, open a starter
    grammar from `examples/bglab/` and run **BUCLE Grammar: Show Parse Tree**;

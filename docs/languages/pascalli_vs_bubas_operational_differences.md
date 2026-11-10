@@ -49,7 +49,7 @@ infrastructure remains in `src/compiler/backend/runtime/llvm_runtime.cpp`.
 
 BUBAS runtime behavior includes print helpers, power, ARC-managed strings, string
 conversion/comparison helpers, and state-machine control-flow lowering. BUBAS
-also has `languages/bubas/runtime/bubas_runtime.cpp`.
+also has its runtime fragments, `languages/bubas/runtime/bubas_rt.c` and `bubas_string_rt.c`.
 
 ## Validation
 

@@ -3,7 +3,7 @@
 
 # LexerEngine Configuration Reference
 
-> Namespace: `buchar::lex`
+> Namespace: `bucle::lex`
 
 This page describes the configuration structures used to build a lexer instance.
 

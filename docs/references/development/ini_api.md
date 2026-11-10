@@ -1,21 +1,21 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
-# Buchar INI Utility & Lexer Specs INI – API & Format
+# BUCLE INI Utility & Lexer Specs INI – API & Format
 
 **Status:** draft • **Audience:** contributors • **Stability:** stable surface, internals may evolve
 
 ## What this is
 
-* A tiny INI module used across Buchar for simple config I/O.
+* A tiny INI module used across BUCLE for simple config I/O.
 * A concrete INI schema for **lexer specs** (import/export) with 1↔1 round‑trip guarantees.
 
 ---
 
-## 1) INI module (`buchar::util::Ini`)
+## 1) INI module (`bucle::util::Ini`)
 
-**Header:** `include/buchar/util/ini.hpp`
-**Impl:** `src/util/ini.cpp`
+**Header:** `include/bucle/util/ini_wrapper.hpp`
+**Impl:** `src/util/ini_wrapper.cpp`
 
 ### File format rules
 
@@ -30,7 +30,7 @@
 ### API surface
 
 ```cpp
-namespace buchar::util {
+namespace bucle::util {
   class Ini {
   public:
     struct Entry { std::string key, value; };
@@ -77,7 +77,7 @@ ini.saveToFile("out.ini", &err);
 
 ## 2) Lexer Specs INI schema
 
-**DTO header:** `include/buchar/lexer/lexer_specs_ini.hpp`
+**DTO header:** `include/bucle/compiler/frontend/lexer/lexer_specs_ini.hpp`
 **DTO impl:** `src/compiler/frontend/lexer/lexer_specs_ini.cpp`
 
 ### High‑level structure
@@ -122,7 +122,7 @@ path=buchar/grammar/includes_shared
 ### Code API for schema I/O
 
 ```cpp
-namespace buchar::lex {
+namespace bucle::lex {
   struct LexerSpecsDTO { /* name/description + flags + vectors */ };
 
   // INI <-> DTO

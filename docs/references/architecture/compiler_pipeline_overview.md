@@ -12,11 +12,17 @@ source text
 -> syntax / parser
 -> AST Engine
 -> AST
+-> [BUCHAR] Symbolic VM: symbolic-eliminate rewrites the AST
 -> semantic analysis context
+-> [BUCHAR] symbolic-render writes back type-dependent results
 -> BIR
--> LLVM IR
+-> LLVM IR, optimised by the middle end above -O 0
 -> object / executable, or in-memory ORC execution
 ```
+
+For a reader outside the repository, the four
+[technology pages](../../technology/front_end.md) tell the same story in prose:
+the front end, the semantic layer and BIR, the LLVM back end, and the JIT.
 
 Related references:
 
@@ -37,6 +43,9 @@ Related references:
 * `src/compiler/dyn-lower/`
 * `src/compiler/lowering/bir_to_llvm.cpp`
 * `src/compiler/backend/llvm/pipeline.cpp`
+* `src/compiler/backend/llvm/opt_pipeline.cpp`
+* `src/compiler/backend/runtime/runtime_module.cpp`
+* `languages/buchar/sem/src/symbolic_pass.cpp`
 * `src/compiler/backend/llvm/jit.cpp`
 
 ## Stage Responsibilities
@@ -58,9 +67,12 @@ BIR -> LLVM lowering consumes BIR and emits backend artifacts.
 | lex | source text | token stream | classify terminals and delimiters using the language lexer spec |
 | parse / syntax | token stream | AST construction actions | apply grammar rules and AST assembler instructions |
 | AST engine | AST construction actions | AST | build language-scoped AST nodes and attach fields/children |
+| Symbolic VM (BUCHAR) | AST | AST | `symbolic-eliminate` evaluates every symbolic operator at compile time and replaces it with ordinary source-shaped AST, before scopes are built; `symbolic-render` writes back the few results that need a resolved type |
 | semantic analysis | AST | `sem::Context` | populate scopes, symbols, types, calls, constants, and value categories |
 | AST -> BIR lowering | AST plus `sem::Context` | `bir::Module` | turn source-oriented AST meaning into execution-oriented BIR |
 | BIR -> LLVM | `bir::Module` | LLVM module | map BIR types, values, blocks, calls, and runtime references to LLVM IR |
+| runtime materialisation | program | one runtime module | link the runtime fragments a program uses into exactly one runtime module (P5) |
+| middle end | LLVM module | LLVM module | the same `default<On>` pass pipeline for ahead-of-time emission and the JIT; none at `-O 0` |
 | LLVM pipeline | LLVM module | `.ll`, `.bc`, `.obj`, `.exe`, or in-memory code | verify, emit/link, or add program and unit modules to ORC/LLJIT |
 
 ## CLI Ownership
@@ -80,6 +92,18 @@ Dynamic and hardcoded compilation modes must produce equivalent operational
 results and generated artifacts. Dynamic mode interprets package descriptions
 where available. Hardcoded mode uses compiled C++ implementations, including
 generated C++ in development source mode.
+
+## Where the stages come from
+
+Every language-specific stage above is derived from the language's canonical
+description under `languages/<lang>/`: the `.bg` grammar and the AST,
+semantic, lowering and formatter JSON. `bucle gen` generates the C++ for each
+from that description into `out/generated/`, and `bucle submit` promotes the
+indexed products into `languages/<lang>/` for the Stable build. The core
+stages are shared C++ under `src/compiler/`. Language runtime code is C,
+compiled to bitcode as **runtime fragments** and linked into the program's one
+runtime module; see *Runtime fragments and the runtime ABI* in
+[Engineering Constraints](../development/engineering_constraints.md).
 
 ## Generated Output Boundary
 
