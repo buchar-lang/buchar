@@ -1,0 +1,24 @@
+<repo>\tests\pascalli\cases\compile\new_dispose_non_pointer_error\main.pas:38:8: error: new() argument must be a pointer variable
+  new(r.count);
+-------^
+<repo>\tests\pascalli\cases\compile\new_dispose_non_pointer_error\main.pas:39:13: error: dispose() argument must be a pointer variable
+  dispose(c^.v);
+------------^
+<repo>\tests\pascalli\cases\compile\new_dispose_non_pointer_error\main.pas:40:8: error: new() argument must be a pointer variable
+  new(a[1]);
+-------^
+<repo>\tests\pascalli\cases\compile\new_dispose_non_pointer_error\main.pas:41:12: error: dispose() argument must be a pointer variable
+  dispose(c^);
+-----------^
+<repo>\tests\pascalli\cases\compile\new_dispose_non_pointer_error\main.pas:42:10: error: a value of type 'record' has no field 'nosuch'
+  new(c^.nosuch);
+---------^
+<repo>\tests\pascalli\cases\compile\new_dispose_non_pointer_error\main.pas:43:7: error: cannot assign to a field of the result of 'Make'
+  new(Make.p);
+------^
+<repo>\tests\pascalli\cases\compile\new_dispose_non_pointer_error\main.pas:44:7: error: new() argument must be a pointer variable
+  new(n);
+------^
+<repo>\tests\pascalli\cases\compile\new_dispose_non_pointer_error\main.pas:45:11: error: unknown identifier 'q'
+  dispose(q)
+----------^

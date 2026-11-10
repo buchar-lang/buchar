@@ -212,6 +212,8 @@ private:
   int parse_lhs_after_deref();
   int parse_compound_statement_end_forking();
   int parse_compound_stmt_continuation();
+  int parse_pointer_variable_reference();
+  int parse_after_pointer_variable_name();
   int parse_string_capacity_opt();
   int parse_record_type_spec();
   int parse_enum_type_spec();

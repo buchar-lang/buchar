@@ -9458,19 +9458,43 @@ void impl_lower_nil(LoweringContext& C,
   C.val[&node] = C.B.ptr_null(birPtrTy);
 }
 
+// PASCALLI/GRAMMAR-FIX-3: the storage of a `new` or `dispose` operand, and the
+// pointer type it holds. A name's is its symbol's slot, as it always was. A
+// selector chain, `new(c^.next)`, is lowered as the lvalue semantics typed it,
+// and its outermost link publishes the address of the pointer, as an
+// assignment target's does. False when there is no pointer storage to use.
+static bool pointer_operand_storage(LoweringContext& C,
+                                    const ::bucle::ast::BaseASTNode* ptrVarNode,
+                                    const ::bucle::sem::Type*& ptrSemTy,
+                                    ValueId& slot) {
+  if (!ptrVarNode) return false;
+  if (const auto* sym = resolved_symbol(C, ptrVarNode)) {
+    ptrSemTy = sym->declaredType;
+    if (!ptrSemTy || ptrSemTy->kind != ::bucle::sem::TypeKind::Pointer)
+      return false;
+    ensure_slot(C, sym);
+    slot = slot_for(C, sym);
+    return slot != kNoValue;
+  }
+  ptrSemTy = resolved_type(C, ptrVarNode);
+  if (!ptrSemTy || ptrSemTy->kind != ::bucle::sem::TypeKind::Pointer)
+    return false;
+  if (!C.addr.count(ptrVarNode) && C.lowerExprCallback)
+    C.lowerExprCallback(ptrVarNode);
+  auto addrIt = C.addr.find(ptrVarNode);
+  if (addrIt == C.addr.end() || addrIt->second == kNoValue) return false;
+  slot = addrIt->second;
+  return true;
+}
+
 void impl_lower_new_stmt(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node,
                           const std::string& ptrVarField) {
-  const auto* ptrVarNode = child_field(node, ptrVarField);
-  const auto* sym = resolved_symbol(C, ptrVarNode);
-  if (!sym || !sym->declaredType) return;
-  const auto* ptrSemTy = sym->declaredType;
-  if (ptrSemTy->kind != ::bucle::sem::TypeKind::Pointer) return;
+  const ::bucle::sem::Type* ptrSemTy = nullptr;
+  ValueId slot = kNoValue;
+  if (!pointer_operand_storage(C, child_field(node, ptrVarField), ptrSemTy, slot))
+    return;
   const auto* pointeeSemTy = ptrSemTy->pointeeType;
-
-  ensure_slot(C, sym);
-  ValueId slot = slot_for(C, sym);
-  if (slot == kNoValue) return;
 
   // PASCALLI/ARRAY-BOUNDS: an array or set pointee is sized by its whole inline
   // footprint. bir_type decays both to one pointer, so `new(p)` of a
@@ -9558,15 +9582,10 @@ void impl_lower_set_literal(LoweringContext& C,
 void impl_lower_dispose_stmt(LoweringContext& C,
                               const ::bucle::ast::BaseASTNode& node,
                               const std::string& ptrVarField) {
-  const auto* ptrVarNode = child_field(node, ptrVarField);
-  const auto* sym = resolved_symbol(C, ptrVarNode);
-  if (!sym || !sym->declaredType) return;
-  const auto* ptrSemTy = sym->declaredType;
-  if (ptrSemTy->kind != ::bucle::sem::TypeKind::Pointer) return;
-
-  ensure_slot(C, sym);
-  ValueId slot = slot_for(C, sym);
-  if (slot == kNoValue) return;
+  const ::bucle::sem::Type* ptrSemTy = nullptr;
+  ValueId slot = kNoValue;
+  if (!pointer_operand_storage(C, child_field(node, ptrVarField), ptrSemTy, slot))
+    return;
 
   Type* ptrBirTy = bir_type(C, ptrSemTy);
   ValueId ptrVal = C.B.load_ty(ptrBirTy, slot);

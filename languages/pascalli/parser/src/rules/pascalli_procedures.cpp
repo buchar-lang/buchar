@@ -139,9 +139,9 @@ struct _Node_procedure_declaration {
 };
 static const _Node_procedure_declaration g_nodes_procedure_declaration[] = {
   { 1, 2044, 1, -1, g_code_procedure_declaration_0, (int)(sizeof(g_code_procedure_declaration_0)/sizeof(g_code_procedure_declaration_0[0])), -1, "'procedure'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_procedure_declaration_0 },
-  { 2, 0, 2, -1, nullptr, 0, 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 53, "<procedure_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_procedure_declaration_2 },
-  { 2, 0, -1, -1, nullptr, 0, 63, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_procedure_declaration_3 },
+  { 2, 0, 2, -1, nullptr, 0, 31, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, g_code_procedure_declaration_2, (int)(sizeof(g_code_procedure_declaration_2)/sizeof(g_code_procedure_declaration_2[0])), 55, "<procedure_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_procedure_declaration_2 },
+  { 2, 0, -1, -1, nullptr, 0, 65, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_procedure_declaration_3 },
 };
 
 int PascalliParser::parse_procedure_declaration() {
@@ -230,9 +230,9 @@ int PascalliParser::parse_procedure_declaration() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 30: mr = this->parse_identifier(); break;
-          case 53: mr = this->parse_procedure_param_list(); break;
-          case 63: mr = this->parse_routine_implementation(); break;
+          case 31: mr = this->parse_identifier(); break;
+          case 55: mr = this->parse_procedure_param_list(); break;
+          case 65: mr = this->parse_routine_implementation(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -416,11 +416,11 @@ struct _Node_function_declaration {
 };
 static const _Node_function_declaration g_nodes_function_declaration[] = {
   { 1, 2045, 1, -1, g_code_function_declaration_0, (int)(sizeof(g_code_function_declaration_0)/sizeof(g_code_function_declaration_0[0])), -1, "'function'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_function_declaration_0 },
-  { 2, 0, 2, -1, nullptr, 0, 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 3, -1, nullptr, 0, 28, "<function_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 82, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 31, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 29, "<function_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, nullptr, 0, 84, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2035, 5, -1, g_code_function_declaration_4, (int)(sizeof(g_code_function_declaration_4)/sizeof(g_code_function_declaration_4[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_function_declaration_4 },
-  { 2, 0, -1, -1, nullptr, 0, 63, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_function_declaration_5 },
+  { 2, 0, -1, -1, nullptr, 0, 65, "<routine_implementation>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_function_declaration_5 },
 };
 
 int PascalliParser::parse_function_declaration() {
@@ -509,10 +509,10 @@ int PascalliParser::parse_function_declaration() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 30: mr = this->parse_identifier(); break;
-          case 28: mr = this->parse_function_param_list(); break;
-          case 82: mr = this->parse_type_specification(); break;
-          case 63: mr = this->parse_routine_implementation(); break;
+          case 31: mr = this->parse_identifier(); break;
+          case 29: mr = this->parse_function_param_list(); break;
+          case 84: mr = this->parse_type_specification(); break;
+          case 65: mr = this->parse_routine_implementation(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -842,9 +842,9 @@ static const _Node_routine_implementation g_nodes_routine_implementation[] = {
   { 1, 2064, 3, 4, nullptr, 0, -1, "'external'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2035, -1, -1, g_code_routine_implementation_3, (int)(sizeof(g_code_routine_implementation_3)/sizeof(g_code_routine_implementation_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_routine_implementation_3 },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_routine_implementation_4 },
-  { 2, 0, 5, 6, g_code_routine_implementation_5, (int)(sizeof(g_code_routine_implementation_5)/sizeof(g_code_routine_implementation_5[0])), 16, "<declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_routine_implementation_5 },
+  { 2, 0, 5, 6, g_code_routine_implementation_5, (int)(sizeof(g_code_routine_implementation_5)/sizeof(g_code_routine_implementation_5[0])), 17, "<declaration>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_routine_implementation_5 },
   { 0, 0, 7, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 8, -1, g_code_routine_implementation_7, (int)(sizeof(g_code_routine_implementation_7)/sizeof(g_code_routine_implementation_7[0])), 10, "<compound_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_routine_implementation_7 },
+  { 2, 0, 8, -1, g_code_routine_implementation_7, (int)(sizeof(g_code_routine_implementation_7)/sizeof(g_code_routine_implementation_7[0])), 11, "<compound_statement>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_routine_implementation_7 },
   { 1, 2035, -1, -1, nullptr, 0, -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -934,8 +934,8 @@ int PascalliParser::parse_routine_implementation() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 16: mr = this->parse_declaration(); break;
-          case 10: mr = this->parse_compound_statement(); break;
+          case 17: mr = this->parse_declaration(); break;
+          case 11: mr = this->parse_compound_statement(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
