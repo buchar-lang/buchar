@@ -497,7 +497,7 @@ Handwritten BUBAS lowering/runtime files:
 | `languages/bubas/lowering/src/bubas_runtime.cpp` | Linked LLVM runtime materializer registered with `registerLanguageRuntime`. |
 | `languages/bubas/interface/src/lowering_entrypoint.cpp` | Calls generated hardcoded lowering. |
 | `languages/bubas/lowering/src/lower_hooks.cpp` | Bootstrap hook surface. |
-| `languages/bubas/runtime/bubas_runtime.cpp` | Separate C runtime source; not the LLVM materializer linked by `bubas_init.cmake`. |
+| `languages/bubas/runtime/bubas_rt.c`, `bubas_string_rt.c` | Runtime fragments in C, declared in `CMakeLists.txt` and registered by `bubas_runtime.cpp`. |
 
 Generated lowering files are the four files emitted by `bucle gen lower`.
 
@@ -545,7 +545,7 @@ buchar_control_panel.cpp
 -> registerAstToBirLowerer("buchar", lowering_entrypoint)
 ```
 
-Dynamic lowering constructs `buchar::lowering::Context`, interprets the JSON
+Dynamic lowering constructs `bucle::langs::buchar::lowering::Context`, interprets the JSON
 package, and dispatches Tier C expression and statement operations through the
 BUCHAR supplemental dispatcher.
 Hardcoded lowering constructs the same context type in generated

@@ -1,7 +1,12 @@
 <!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 
-# PASCALLI Design Rationale
+# PASCALLI Decisions
+
+PASCALLI's home in the [decision record](../../decisions/readme.md): every
+resolved gate whose answer lives in PASCALLI's own tree. The routing that puts a
+record here is in the
+[Decision Record Contract](../../references/development/decision_record_contract.md).
 
 This document owns the reasons behind settled PASCALLI design decisions. The
 implemented surface is described by the language and semantic references;
@@ -47,7 +52,7 @@ value arithmetically, as BUCHAR does. The count rule is BUCLE's and the same in
 every language: a count of 64 or more gives 0, and a negative count is a
 compile error when it is a literal or a `const` and a runtime error otherwise.
 Before it, a count outside 0..63 reached LLVM as poison and printed whatever the
-processor left. The decision is DG-1-60-F in `docs/visions.md`.
+processor left. The decision is DG-1-60-F in `docs/decisions/lowering.md`.
 
 ## String `+`
 
@@ -318,3 +323,46 @@ second convention, at every routine and every caller, for a case only this
 argument reaches. Keeping the refusal with a clearer message was rejected
 because Pascal accepts the argument and the copy-in/copy-out reuses a store
 `s[i] := c` and `Read(s[i])` already rely on.
+
+## Appending to a string
+
+### Which PASCALLI spelling appends - DG-STR-APPEND-1-B
+
+**Governs:** `languages/pascalli/lowering/` · **Status:** in force
+
+PASCALLI has no string `+`. Its operator typing is scalar-only, and two strings
+concatenate only as `Concat(a, b)`, so its quadratic loop is
+`s := Concat(s, t)`.
+
+**Resolved (BUCLE/STR-APPEND-1): `s := Concat(s, t)` appends, with the target
+the first of `Concat`'s two arguments.** The recogniser identifies the call by
+the `Concat` builtin that semantics bound it to, so it reads no call-node
+spelling and no callee name; a language names only the argument field. Every
+other `Concat` keeps its concatenation, including `Concat(Concat(s, a), s)`, for
+DG-6-9-B's reason. PASCALLI keeps its opt-in for `+` as well, ready for
+`PASCALLI/STR-PLUS`. The options were:
+
+- **(A) The `Concat` shape, chosen.** It reaches the loop PASCALLI programs
+  write, with no change to the language.
+- **(B) Give PASCALLI string `+`.** It is Pascal's spelling, but it is a language
+  feature, not an append. It runs separately as `PASCALLI/STR-PLUS`.
+- **(C) Promote only.** Core would have gained a facility with one caller.
+
+The append writes in place only at a reference count of 1, so every borrow it
+can write through must retain (DG-1-58-A). A PASCALLI `const` string parameter
+borrowed without retaining, so a callee that appended to the global it was
+passed changed the parameter's value as well. It now retains on entry and
+releases at scope exit, as a value parameter does.
+
+## The legacy test tree
+
+### DG-UPDATE-6-A — the legacy PASCALLI test tree
+
+**Governs:** `tests/pascalli/` · **Status:** in force
+
+Resolved: **delete the tree.** `tests/pascalli/legacy/` duplicated lexer and
+parser coverage now owned by the unified harness, but retained obsolete source
+formats, Windows scripts, and captured logs. Keeping it frozen would continue
+to make repository-wide command surveys rediscover non-runnable instructions;
+maintaining it would create a second validation contract without adding
+coverage. Removal makes the active harness the sole PASCALLI test authority.

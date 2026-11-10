@@ -84,6 +84,20 @@ control flow, so BUBAS is dispatched by a state machine rather than by nested
 blocks. A second language that agrees with the first proves nothing;
 infrastructure that serves one shape of language is not infrastructure.
 
+## bglab — the BUCLE grammar lab
+
+**What it is.** The interpreting parser of the BUCLE compilers on its own: give
+it a `.bg` grammar and a source file, and it says whether the source is well
+formed, draws the syntax tree the grammar builds, and reports where the grammar
+is not LL(1).
+
+**What it is for.** Writing a grammar and watching it work, in a course on
+compilers or formal languages, or before a grammar becomes a compiler's front
+end. It has no semantics, no code generation and no LLVM, so it is one small
+executable with an installer of its own. Start at
+[`docs/bglab/user/getting_started.md`](docs/bglab/user/getting_started.md); the
+starter grammars are in [`examples/bglab/`](examples/bglab/).
+
 ## BUCHAR in twenty lines
 
 ```buchar
@@ -121,15 +135,61 @@ executable. Neither carries a dimension or a derivative into the binary: the
 first is a compile-time check over ordinary floating-point arithmetic, and the
 second is already a number by the time code generation begins.
 
+## How it works
+
+Every language goes through the same machines. Each hands the next an artefact
+you can print and diff, which is what makes "which machine is responsible?" a
+question with a short answer.
+
+```text
+ .bg grammar ─► lexer and parser ─► syntax tree
+                                       │
+          BUCHAR only: Symbolic VM ◄───┤  evaluates @d, @simplify, @integrate …
+          rewrites the tree            │  while compiling
+                                       ▼
+ semantic JSON ─► semantic passes ─► checked context  (names, types, units)
+                                       │
+ lowering JSON ─► lowering ──────────► BIR  (BUCLE's Internal Representation)
+                                       │
+                  LLVM back end ─────► .ll / .obj / .exe, or JIT in memory
+```
+
+* **A language is a description.** Its grammar and its AST, semantic, lowering
+  and formatter JSON under `languages/<lang>/` are the only authored source of
+  the language. `bucle gen` generates the frontend, the passes and the lowering
+  as C++ from them, and `bucle submit` copies the reviewed result into the
+  tree. The generated C++ is never edited by hand.
+* **Two modes that must agree.** The same description runs interpreted
+  (*dynamic* mode, for development: change the JSON, rerun, no rebuild) and as
+  the generated, compiled-in C++ (*hardcoded* mode, what ships). The test
+  harness compiles every case both ways and refuses a result on which they
+  differ.
+* **Language policy stays out of the core.** Shared machinery lives under
+  `src/compiler/`; anything only one language needs lives in that language's
+  tree, and so does its runtime, written in C and linked into the program as
+  LLVM bitcode.
+
+Each machine is described for a reader outside the repository in four short
+pages: [the front end](docs/technology/front_end.md),
+[the semantic layer and BIR](docs/technology/semantics_and_bir.md),
+[the LLVM back end](docs/technology/llvm_back_end.md), and
+[the JIT](docs/technology/jit.md). The principles behind the design are in
+[`docs/design_principles.md`](docs/design_principles.md), and every decision
+taken along the way, with the options it rejected, is in the
+[decision record](docs/decisions/readme.md).
+
 ## What is in this repository
 
 | Directory | Contents |
 | --- | --- |
-| `src/`, `include/` | BUCLE: the frontend engine, the semantic and lowering infrastructure, BIR, the LLVM backend, the code generator, and the `bucle` command-line tool |
+| `src/`, `include/` | BUCLE: the frontend engine (`compiler/frontend/`), the semantic and lowering infrastructure (`compiler/sem/`, `compiler/dyn-lower/`, `compiler/lowering/`), BIR (`compiler/bir/`), the LLVM backend and core runtime (`compiler/backend/`), the code generator (`gen/`), the formatter (`fmt/`), and the `bucle` and `bglab` tools (`tools/`, `cli/`) |
 | `languages/buchar/` | BUCHAR: grammar, canonical AST/semantic/lowering descriptions, the runtime, and the standard library |
 | `languages/pascalli/`, `languages/bubas/` | the two proving-ground languages |
 | `tests/` | the harness, the checkers, and every test case with its golden output |
 | `examples/` | programs written to be read and run, not to assert anything |
+| `benchmarks/` | BUCHAR benchmarks, and cross-language comparisons against C++ and Python |
+| `providers/` | optional native direct-solver providers (SuperLU, oneMKL PARDISO) |
+| `third_party/` | vendored code, each with its licence: LLVM libc's elementary functions |
 | `docs/` | the language guides, the architecture references, and the development record |
 | `editors/` | syntax support for eight editors |
 | `graphics/` | the marks and every artefact derived from them |
@@ -144,10 +204,14 @@ that comes out of it.
 ## Building
 
 The build targets native Windows on x64 through the LLVM-MinGW UCRT
-toolchain, which is the one supported configuration. You need CMake 3.20 or
-newer, Ninja, Python 3, and an LLVM-MinGW SDK whose paths match
-`CMakePresets.json` - override them in a local `CMakeUserPresets.json` if they
-do not.
+toolchain, which is the one supported configuration; there is no Linux or
+macOS build. You need CMake 3.20 or newer, Ninja, Python 3, and a
+**self-built LLVM-MinGW SDK** that carries the LLVM and LLD libraries the
+compiler links. Building that SDK is a one-time job per machine, described step
+by step in
+[`docs/howto/build_the_llvm_mingw_sdk.md`](docs/howto/build_the_llvm_mingw_sdk.md).
+The presets in `CMakePresets.json` expect it at `E:/Code/llvm-mingw-built-full`;
+override the paths in a local `CMakeUserPresets.json` if yours differ.
 
 ```powershell
 cmake --preset llvm-mingw-release-stable
@@ -175,14 +239,31 @@ python tests/harness/test.py run buchar compile --strategy parity --build stable
 
 ## Where to start reading
 
-- The BUCHAR syntax reference:
-  [`docs/languages/buchar/overview/buchar_ai_guide.md`](docs/languages/buchar/overview/buchar_ai_guide.md).
-  It is self-contained and snippet-first, and every snippet in it is a live
-  test case.
+To **write BUCHAR**:
+
+- [Getting started](docs/languages/buchar/user/getting_started.md), then
+  [BUCHAR by Example](docs/languages/buchar/by_example/01_hello_world/01_hello_world.md), one concept
+  per page, each a program that compiles and runs.
+- [Coming from Python, MATLAB or Fortran](docs/languages/buchar/user/coming_from_python_matlab_fortran.md).
 - [`examples/`](examples/) holds complete programs, each stating in its header
   what it computes and closing with its expected output.
-- [`docs/readme.md`](docs/readme.md) is the documentation map: the CLI pages,
-  the architecture references, and the how-to guides.
+- The exhaustive syntax reference is
+  [`docs/languages/buchar/overview/buchar_ai_guide.md`](docs/languages/buchar/overview/buchar_ai_guide.md):
+  self-contained and snippet-first, written so that an AI agent can also work
+  from it, and every snippet in it is a live test case. What works today,
+  feature by feature with the cases that prove it, is the generated
+  [status page](docs/languages/buchar/overview/implementation_status.md).
+
+To **understand or extend the compiler**:
+
+- [How it works](#how-it-works) above, then the four
+  [technology pages](docs/technology/front_end.md) and the
+  [glossary](docs/glossary.md) of the words the rest of the documentation uses.
+- [How this project is developed](docs/development_model.md): phases, decision
+  gates, logs, and the AI agents that work under the maintainer's review.
+- [Adding a language](docs/howto/add_a_new_language.md), with PASCALLI as the
+  worked reference.
+- [`docs/readme.md`](docs/readme.md) is the whole documentation map.
 - [`ROADMAP.md`](ROADMAP.md) says where the project is and what milestone it
   is working towards.
 
@@ -235,8 +316,10 @@ Bug reports, questions and design discussion are welcome from anyone, with no
 paperwork of any kind - an issue is the right place for all three, and a
 program that broke something is the most useful thing you can send.
 
-Code contributions are accepted selectively, for substantial work, and need a
-signed agreement first. [`CONTRIBUTING.md`](CONTRIBUTING.md) says what the
+Code contributions are not open yet. When they open, they will be accepted
+selectively, for substantial work, and will need a signed agreement first; the
+agreements are drafts awaiting legal review, and until they are final a pull
+request cannot be accepted. [`CONTRIBUTING.md`](CONTRIBUTING.md) says what the
 project is looking for, and explains in full why the agreement is asked for -
 including the undertaking it carries in return, that every contribution stays
 available to the public under an OSI-approved open-source licence.
@@ -252,6 +335,7 @@ attributions in the commit history.
 That is a description of the record rather than a posture. The review
 discipline is checked in at the repository root as
 [`AGENTS.md`](AGENTS.md), each architectural decision was written down before
-it was implemented, and every completed phase left a dated log under
-[`docs/references/development/logs/`](docs/references/development/logs/) saying
-what was built and why.
+it was implemented, in the [decision record](docs/decisions/readme.md), and
+every completed phase left a dated log saying what was built and why.
+[How this project is developed](docs/development_model.md) explains how the
+three fit together.

@@ -1,7 +1,7 @@
 # LLVM libc - the elementary functions
 
 Vendored by `BUCLE/RUNTIME-15-LIBM` (DG-7-23-A and DG-7-23-B in
-`docs/visions.md`). Every file here except this one is copied unmodified from
+`docs/decisions/runtime.md`). Every file here except this one is copied unmodified from
 the LLVM Project. `LICENSE.TXT` is the licence file of LLVM libc's own subtree,
 Apache-2.0 WITH LLVM-exception, the licence of this project's runtime.
 

@@ -373,5 +373,5 @@ running computation. Plot writes return `svg_status`.
   bare statement. Deliberate discard is explicit in source.
 
 This contract describes the compiler as it exists. Design rationale belongs in
-`design_visions_and_plans.md`; implementation scheduling and phase history do
+`decisions.md`; implementation scheduling and phase history do
 not form part of the language contract.

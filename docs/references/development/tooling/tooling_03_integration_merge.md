@@ -30,13 +30,27 @@ python tests/harness/test.py run all all --strategy parity --jobs auto --build d
 # <lang>: buchar | pascalli | bubas | all
 # <suite>: frontend | compile | all
 python tests/harness/test.py run <lang> <suite> --strategy hardcoded --jobs auto --build stable  # [R if the phase submitted]
-python tests/docs/validate_agent_docs.py  # [M if todo/log/AGENTS conflict resolved by hand; R otherwise]
+python tests/docs/validate_agent_docs.py  # [M if todo/log/decision home/catalogue/AGENTS conflict resolved by hand; R otherwise]
 python tests/harness/test.py idempotence --build dev  # [R] submitted Stable sources current
 git status --short  #     must print nothing (idempotence prints OK regardless)
 python tests/examples/check_examples.py --build dev  # [R if example output may have changed]
 git status --short  #     must print nothing
 python benchmarks/generate_content.py --check  # [R] benchmark content current
 python tests/harness/test.py diagnose --build dev  # [O] timings; also rewrites Stable trees
+```
+
+## Resolve a conflict in a derived or routed file
+
+```powershell
+# generated page in conflict (an implementation_status.md, a guide): never hand-merge
+git checkout --theirs -- <page>  # take either side; the render rewrites it
+python tests/docs/render_snippet_docs.py  # [M] regenerate from the merged catalogue and masters
+# <lang>_features.json in conflict: merge by hand - one feature per line, keep both phases' lines
+# decision home in conflict: two appended records - keep both
+# record added to a deleted file (docs/visions.md): move it to the home this prints
+# <governing-path>: the record's **Governs** path, or the file its answer changes
+python tests/docs/decision_routes.py <governing-path>
+python tests/docs/decision_routes.py --check  # [M] after any of the above
 ```
 
 Something left changed -> fix forward with a commit on integration.
@@ -47,7 +61,7 @@ Validation failed and `main` not moved yet -> `git reset --hard ORIG_HEAD` (the 
 ```powershell
 python tests/docs/sync_log_metadata.py --check  # show pending -> hash repairs
 python tests/docs/sync_log_metadata.py  # [M] apply
-python tests/docs/generate_phase_index.py  # [M] index
+python tests/docs/generate_phase_index.py  # [M] phase index and decision index
 python tests/docs/validate_agent_docs.py  # [M] must pass
 git add docs/references/development/logs  # stage the repaired logs
 # <PART>: BUCLE | BUCHAR | PASCALLI | BUBAS | DOCS | MSVSC | CLI | OTHER

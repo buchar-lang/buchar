@@ -1,0 +1,89 @@
+{
+  "language": "pascalli",
+  "groups": [
+    {
+      "title": "Control flow",
+      "features": [
+        {"id": "control-flow.if-then", "title": "If-then", "status": "supported", "guide": "Control flow/If-then", "evidence": ["tests/pascalli/cases/compile/ai001_if_then/main.pas"]},
+        {"id": "control-flow.if-then-else", "title": "If-then-else", "status": "supported", "guide": "Control flow/If-then-else", "evidence": ["tests/pascalli/cases/compile/ai002_if_then_else/main.pas"]},
+        {"id": "control-flow.while-loop", "title": "While loop", "status": "supported", "guide": "Control flow/While loop", "evidence": ["tests/pascalli/cases/compile/ai003_while_loop/main.pas"]},
+        {"id": "control-flow.repeat-until", "title": "Repeat-until", "status": "supported", "guide": "Control flow/Repeat-until", "evidence": ["tests/pascalli/cases/compile/ai004_repeat_until/main.pas"]},
+        {"id": "control-flow.for-to-and-for-down-to", "title": "For-to and for-down-to", "status": "supported", "guide": "Control flow/For-to and for-down-to", "evidence": ["tests/pascalli/cases/compile/ai005_for_to_and_for_down_to/main.pas"]},
+        {"id": "control-flow.break-and-continue", "title": "Break and continue", "status": "supported", "guide": "Control flow/Break and continue", "evidence": ["tests/pascalli/cases/compile/ai006_break_and_continue/main.pas"]},
+        {"id": "control-flow.case", "title": "Case", "status": "supported", "guide": "Control flow/Case", "evidence": ["tests/pascalli/cases/compile/ai007_case/main.pas"]},
+        {"id": "control-flow.goto-and-label-entry", "title": "Goto and label entry", "status": "supported", "guide": "Control flow/Goto and label entry", "evidence": ["tests/pascalli/cases/compile/ai008_goto_and_label_entry/main.pas"]}
+      ]
+    },
+    {
+      "title": "Procedures",
+      "features": [
+        {"id": "procedures.procedure", "title": "Procedure", "status": "supported", "guide": "Procedures/Procedure", "evidence": ["tests/pascalli/cases/compile/ai009_procedure/main.pas"]},
+        {"id": "procedures.function-and-result-assignment", "title": "Function and result assignment", "status": "supported", "guide": "Procedures/Function and result assignment", "evidence": ["tests/pascalli/cases/compile/ai010_function_and_result_assignment/main.pas"]},
+        {"id": "procedures.parameter-modes", "title": "Parameter modes", "status": "supported", "guide": "Procedures/Parameter modes", "evidence": ["tests/pascalli/cases/compile/ai011_parameter_modes/main.pas"]},
+        {"id": "procedures.forward-declaration", "title": "Forward declaration", "status": "supported", "guide": "Procedures/Forward declaration", "evidence": ["tests/pascalli/cases/compile/ai012_forward_declaration/main.pas"]},
+        {"id": "procedures.procedure-value", "title": "Procedure value", "status": "supported", "guide": "Procedures/Procedure value", "evidence": ["tests/pascalli/cases/compile/ai013_procedure_value/main.pas"]},
+        {"id": "procedures.function-value", "title": "Function value", "status": "supported", "guide": "Procedures/Function value", "evidence": ["tests/pascalli/cases/compile/ai014_function_value/main.pas"]},
+        {"id": "procedures.external-declaration", "title": "External declaration", "status": "syntax-only", "guide": "Procedures/External declaration — syntax surface", "evidence": ["tests/pascalli/cases/frontend/guide/ai015_external_declaration_syntax_surface/main.pas"], "limit": "overview/pascalli_ai_guide.md#external-declaration--syntax-surface"}
+      ]
+    },
+    {
+      "title": "Data types",
+      "features": [
+        {"id": "data-types.scalars", "title": "Scalars", "status": "supported", "guide": "Data types/Scalars", "evidence": ["tests/pascalli/cases/compile/ai016_scalars/main.pas"]},
+        {"id": "data-types.fixed-capacity-strings", "title": "Fixed-capacity strings", "status": "supported", "guide": "Data types/Fixed-capacity strings", "evidence": ["tests/pascalli/cases/compile/ai017_fixed_capacity_strings/main.pas"]},
+        {"id": "data-types.constants-and-aliases", "title": "Constants and aliases", "status": "supported", "guide": "Data types/Constants and aliases", "evidence": ["tests/pascalli/cases/compile/ai018_constants_and_aliases/main.pas"]},
+        {"id": "data-types.label-declaration", "title": "Label declaration", "status": "supported", "guide": "Data types/Label declaration", "evidence": ["tests/pascalli/cases/compile/ai019_label_declaration/main.pas"]},
+        {"id": "data-types.enumeration", "title": "Enumeration", "status": "supported", "guide": "Data types/Enumeration", "evidence": ["tests/pascalli/cases/compile/ai020_enumeration/main.pas"]},
+        {"id": "data-types.subrange", "title": "Subrange", "status": "supported", "guide": "Data types/Subrange", "evidence": ["tests/pascalli/cases/compile/ai021_subrange/main.pas", "tests/pascalli/cases/compile/ai058_subrange_value_out_of_range/main.pas"]},
+        {"id": "data-types.arrays", "title": "Arrays", "status": "supported", "guide": "Data types/Arrays", "evidence": ["tests/pascalli/cases/compile/ai022_arrays/main.pas", "tests/pascalli/cases/compile/ai057_array_index_constant_error/main.pas", "tests/pascalli/cases/compile/ai056_array_index_out_of_range/main.pas"]},
+        {"id": "data-types.array-alias-and-nested-array", "title": "Array alias and nested array", "status": "supported", "guide": "Data types/Array alias and nested array", "evidence": ["tests/pascalli/cases/compile/ai023_array_alias_and_nested_array/main.pas"]},
+        {"id": "data-types.record", "title": "Record", "status": "supported", "guide": "Data types/Record", "evidence": ["tests/pascalli/cases/compile/ai024_record/main.pas"]},
+        {"id": "data-types.pointer-nil-allocation-and-dereference", "title": "Pointer, nil, allocation, and dereference", "status": "supported", "guide": "Data types/Pointer, nil, allocation, and dereference", "evidence": ["tests/pascalli/cases/compile/ai025_pointer_nil_allocation_and_dereference/main.pas"]},
+        {"id": "data-types.set", "title": "Set", "status": "supported", "guide": "Data types/Set", "evidence": ["tests/pascalli/cases/compile/ai026_set/main.pas"]}
+      ]
+    },
+    {
+      "title": "Operators",
+      "features": [
+        {"id": "operators.arithmetic", "title": "Arithmetic", "status": "supported", "guide": "Operators/Arithmetic", "evidence": ["tests/pascalli/cases/compile/ai027_arithmetic/main.pas", "tests/pascalli/cases/compile/ai028_arithmetic_division_by_zero/main.pas", "tests/pascalli/cases/compile/ai029_arithmetic_runtime_zero_divisor/main.pas"]},
+        {"id": "operators.unary", "title": "Unary", "status": "supported", "guide": "Operators/Unary", "evidence": ["tests/pascalli/cases/compile/ai030_unary/main.pas"]},
+        {"id": "operators.comparison", "title": "Comparison", "status": "supported", "guide": "Operators/Comparison", "evidence": ["tests/pascalli/cases/compile/ai031_comparison/main.pas"]},
+        {"id": "operators.boolean-bitwise-and-shifts", "title": "Boolean, bitwise, and shifts", "status": "supported", "guide": "Operators/Boolean, bitwise, and shifts", "evidence": ["tests/pascalli/cases/compile/ai032_boolean_bitwise_and_shifts/main.pas", "tests/pascalli/cases/compile/ai051_shift_count_and_sign/main.pas", "tests/pascalli/cases/compile/ai052_shift_negative_count/main.pas", "tests/pascalli/cases/compile/ai053_shift_runtime_negative_count/main.pas"]},
+        {"id": "operators.set-operations-and-membership", "title": "Set operations and membership", "status": "supported", "guide": "Operators/Set operations and membership", "evidence": ["tests/pascalli/cases/compile/ai033_set_operations_and_membership/main.pas"]},
+        {"id": "operators.address-dereference-index-and-member-access", "title": "Address, dereference, index, and member access", "status": "supported", "guide": "Operators/Address, dereference, index, and member access", "evidence": ["tests/pascalli/cases/compile/ai034_address_dereference_index_and_member_access/main.pas"]}
+      ]
+    },
+    {
+      "title": "Built-ins",
+      "features": [
+        {"id": "built-ins.output", "title": "Output", "status": "supported", "guide": "Built-ins/Output", "evidence": ["tests/pascalli/cases/compile/ai035_output/main.pas"]},
+        {"id": "built-ins.input", "title": "Input", "status": "supported", "guide": "Built-ins/Input", "evidence": ["tests/pascalli/cases/compile/ai036_input/main.pas"]},
+        {"id": "built-ins.numeric-and-ordinal-functions", "title": "Numeric and ordinal functions", "status": "supported", "guide": "Built-ins/Numeric and ordinal functions", "evidence": ["tests/pascalli/cases/compile/ai037_numeric_and_ordinal_functions/main.pas"]},
+        {"id": "built-ins.string-queries-and-construction", "title": "String queries and construction", "status": "supported", "guide": "Built-ins/String queries and construction", "evidence": ["tests/pascalli/cases/compile/ai038_string_queries_and_construction/main.pas", "tests/pascalli/cases/compile/ai054_string_plus_type_error/main.pas", "tests/pascalli/cases/compile/ai055_string_index_out_of_range/main.pas"]},
+        {"id": "built-ins.string-mutation", "title": "String mutation", "status": "supported", "guide": "Built-ins/String mutation", "evidence": ["tests/pascalli/cases/compile/ai039_string_mutation/main.pas"]},
+        {"id": "built-ins.clocks", "title": "Clocks", "status": "supported", "guide": "Built-ins/Clocks", "evidence": ["tests/pascalli/cases/compile/ai040_clocks/main.pas", "tests/pascalli/cases/compile/ai041_clocks/main.pas", "tests/pascalli/cases/compile/ai042_clocks/main.pas"]},
+        {"id": "built-ins.running-another-program", "title": "Running another program", "status": "supported", "guide": "Built-ins/Running another program", "evidence": ["tests/pascalli/cases/compile/ai049_running_another_program/main.pas", "tests/pascalli/cases/compile/ai050_a_child_that_never_ran/main.pas"]},
+        {"id": "built-ins.command-line-arguments", "title": "Command-line arguments", "status": "supported", "guide": "Built-ins/Command-line arguments", "evidence": ["tests/pascalli/cases/compile/ai043_command_line_arguments/main.pas", "tests/pascalli/cases/compile/ai044_command_line_arguments/main.pas", "tests/pascalli/cases/compile/ai045_command_line_arguments/main.pas"]}
+      ]
+    },
+    {
+      "title": "Modules",
+      "features": [
+        {"id": "modules.program-import", "title": "Program import", "status": "supported", "guide": "Modules/Program import", "evidence": ["tests/pascalli/cases/frontend/guide/ai046_program_import/main.pas", "tests/pascalli/cases/compile/uses_basic/main.pas"]},
+        {"id": "modules.unit-exports-and-lifecycle", "title": "Unit, exports, and lifecycle", "status": "supported", "guide": "Modules/Unit, exports, and lifecycle", "evidence": ["tests/pascalli/cases/frontend/guide/ai047_unit_exports_and_lifecycle/main.pas", "tests/pascalli/cases/compile/uses_lifecycle_output/main.pas"]}
+      ]
+    },
+    {
+      "title": "Complete executable program",
+      "features": [
+        {"id": "complete-executable-program", "title": "Complete executable program", "status": "supported", "guide": "Complete executable program", "evidence": ["tests/pascalli/cases/compile/ai048_complete_executable_program/main.pas"]}
+      ]
+    },
+    {
+      "title": "Limits and plans",
+      "features": [
+        {"id": "procedures.nested", "title": "Nested procedures and static links", "status": "planned", "phase": "PASCALLI/L8"}
+      ]
+    }
+  ]
+}

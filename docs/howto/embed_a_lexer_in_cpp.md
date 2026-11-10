@@ -5,7 +5,7 @@
 
 This guide shows a minimal integration of the Buchar lexer into a C++17 application and highlights common options and pitfalls.
 
-> Namespace: `buchar::lex`
+> Namespace: `bucle::lex`
 
 ---
 
@@ -15,7 +15,7 @@ This guide shows a minimal integration of the Buchar lexer into a C++17 applicat
 #include "source/core/lexer/lexer_engine.hpp"
 #include "source/core/lexer/lexer_config.hpp"
 
-using namespace buchar::lex;
+using namespace bucle::lex;
 
 static LexerSpec makeSpec() {
   LexerSpec specs;

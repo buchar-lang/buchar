@@ -82,7 +82,7 @@ is disposable. Sort every line before removing it:
 | Kind | Example | Destination |
 | --- | --- | --- |
 | Phase recap | "Done: `@text` (3-2A), `@log` (3-2C) …" | Delete — the phase log owns it |
-| Resolved decision gate | DG-3-F's four options and the reasoning for (C) | The owning design document (DT4) |
+| Resolved decision gate | DG-3-F's four options and the reasoning for (C) | The home its route names (DT4) |
 | Carried-forward finding | "the goal ranks candidates rather than selecting rewrites" | Stays, rewritten as a constraint on the open phase |
 | Standing constraint | "an allocation result is never stored unchecked" - binds whoever touches a layer, owned by no open phase | `engineering_constraints.md`, `docs/languages/<lang>/implementation_constraints.md`, or `release_constraints.md` |
 
@@ -91,13 +91,12 @@ work. Rewrite it as a statement about the open phase it constrains and drop the
 history: not "3-2H found that …", but the rule itself, under the phase that must
 obey it. Deleting these is the expensive mistake this rule exists to prevent.
 
-**DT4 — Resolved decision gates live with rationale, not with work.** Move a
-gate and its option analysis to
-`docs/languages/<lang>/design_visions_and_plans.md` when it concerns one
-language, or to `docs/visions.md` when it is cross-cutting. The phase log keeps
-the outcome and the phase that implemented it; the design document keeps the
-reasoning. An unresolved gate stays in `todo.md` with its phase, because it is
-open work.
+**DT4 — Resolved decision gates live with rationale, not with work.** Record a
+resolved gate and its option analysis in the home its governing path routes
+to, as the [Decision Record Contract](decision_record_contract.md) computes it.
+The phase log keeps the outcome and the phase that implemented it; the home
+keeps the reasoning. An unresolved gate stays in `todo.md` or in its phase
+specification, because it is open work, and carries its forecast route.
 
 **DT5 — one log file per phase, and its narrative is immutable.** A completed
 phase writes `docs/references/development/logs/<part>-<code>.md`, titled
@@ -203,10 +202,29 @@ recreates an artifact instead. The rule binds logs of phases committed from
 2026-10-19 on, and every log still marked `pending`; DT5 keeps older logs as
 they were written.
 
+**DT11 — Every phase has one kind, and the kind says what it owes.**
+
+| Kind | A phase that | Owes |
+| --- | --- | --- |
+| `feature-implementation` | adds or extends a capability a user reaches: a construct, a library facility, a tool command | the entries it adds or changes in each affected [feature catalogue](feature_catalogue_contract.md), named in its log |
+| `fix` | makes existing behaviour match its contract | the catalogue entries whose evidence it changes, if any |
+| `other-maintenance` | changes neither: documentation, tooling, refactoring, build, release | nothing beyond the other rules |
+
+The queue entry carries the kind from the phase's opening, as `**Kind:** <kind>`,
+so the obligation is known before the work starts. The log carries it again,
+beside **Commit**, together with a **Features** line for any phase that
+touched a catalogue: `**Features:** <lang>:<id>, <lang>:<id>`. A
+feature-implementation phase always carries **Features**. A capability that no
+catalogue covers, such as a tool command, writes `**Features:** none`. The log
+half binds phases committed from 2026-11-11 on, the day after the rule was
+adopted, and every log still marked `pending` and dated from then; DT5 keeps
+older logs as they were written.
+
 ## What the validator enforces
 
 `tests/docs/validate_agent_docs.py` checks the mechanical subset. DT3's sorting
-and DT4's destination need human judgement and are not machine-checked.
+needs human judgement and is not machine-checked; DT4's destination is checked
+by the decision record contract's own rules.
 
 | Rule | Check |
 | --- | --- |
@@ -218,6 +236,8 @@ and DT4's destination need human judgement and are not machine-checked.
 | DT6 | the newest 10 committed phases' log titles parse as `<PART>/<CODE> - <summary>` |
 | DT7 | the phase index still builds from the commit history |
 | DT10 | no log bound by the rule names a path under `local/`; a bare `local/` is the folder's name and stays legal |
+| DT11 | every `todo.md` entry headed by a phase code carries a valid **Kind** |
+| DT11 | every log the rule binds carries a valid **Kind**; a `feature-implementation` log carries **Features**; every `<lang>:<id>` it names exists in that catalogue |
 
 DT1's marker list is deliberately narrow — `**DONE**`, `~~…~~`, a heading
 naming a completed or resolved item, and a `**Status.** Done:` recap. The word
@@ -228,12 +248,14 @@ done" is a statement about the code, not a phase left behind.
 
 1. Regenerate the index, then confirm the branch's code is free in its
    `Codes in use`.
-2. Add a capped entry to `docs/todo.md`; if the specification runs long, put it
-   in `docs/references/phases/<part>-<code>.md` and link it.
+2. Add a capped entry to `docs/todo.md`, with its **Kind** (DT11); if the
+   specification runs long, put it in `docs/references/phases/<part>-<code>.md`
+   and link it.
 3. Implement. The maintainer creates the branch and the commit
    (see [Git Pipeline](git_pipeline.md)).
 4. Write `docs/references/development/logs/<part>-<code>.md` with
-   **Commit:** `pending` and the date.
+   **Commit:** `pending`, the date, its **Kind**, and **Features** where DT11
+   asks for it.
 5. Remove the phase from `todo.md`, sorting its residue by DT3.
 6. Move the phase specification to
    `docs/references/development/logs/<part>-<code>.spec.md` if the phase is

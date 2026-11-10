@@ -23,7 +23,7 @@ is substantial but still has remaining work tracked in `docs/todo.md`.
 ## Navigation
 
 * [AI Guide](overview/language_ai_guide.md)
-* [Design Rationale](design_visions_and_plans.md)
+* [Decisions](decisions.md)
 * [Language Overview](overview/language_overview.md)
 * [Implementation Status](overview/implementation_status.md)
 * [Pipeline Overview](overview/pipeline_overview.md)

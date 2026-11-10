@@ -38,7 +38,7 @@ Three sibling documents own what the guide does not:
 
 | Content | Owner |
 | --- | --- |
-| Why the language is shaped this way | `design_visions_and_plans.md` |
+| Why the language is shaped this way | `decisions.md` |
 | Guarantees, contracts, layer rules | `language_contract.md` |
 | What is built, what is planned | `implementation_status.md`, `docs/todo.md` |
 

@@ -4,14 +4,16 @@
 # AI Agent Session Bootstrap Router
 
 Select one route. Run its discovery command before opening source. Add a
-downstream route only when evidence requires it. Do not use an
-`overview/implementation_status.md` page as current-state evidence.
+downstream route only when evidence requires it. An
+`overview/implementation_status.md` page is generated from its feature
+catalogue and indexes the cases behind each claim; the harness, not the page,
+decides whether those cases pass.
 
 ## Universal first step
 
 ```powershell
 git status --short
-rg -n -F -- '<prompt term>' docs/todo.md docs/visions.md
+rg -n -F -- '<prompt term>' docs/todo.md docs/decisions docs/languages --glob '*.md'
 ```
 
 - Preserve unrelated dirty files. Before touching a dirty target:
@@ -28,7 +30,9 @@ rg -n -F -- '<prompt term>' docs/todo.md docs/visions.md
 - Writing to `docs/todo.md` or a phase log is governed by
   [Work Tracking Contract](work_tracking_contract.md). Read it before adding a
   phase, closing one, or moving material between the two.
-- Read `docs/visions.md` only for design intent.
+- Read `docs/design_principles.md` only for design intent. A resolved gate is
+  found by its code in `out/docs/decision_index.md`, which the phase-index
+  command also writes.
 - Before changing code, read the standing-constraints section for the layer you
   touch: [Engineering Constraints](engineering_constraints.md) for core,
   runtime fragments, the harness and paths;
@@ -184,9 +188,26 @@ needed.
 
 ### Architecture or design
 
-- Discover: `rg -n -F -- '<decision>' docs/visions.md docs/references docs/todo.md`.
+- Discover: `rg -n -F -- '<decision>' docs/decisions docs/languages docs/references docs/todo.md --glob '*.md'`.
 - Inspect only matching rationale and current source boundaries. Present a
   decision gate before implementation.
+
+### Opening or resolving a decision gate
+
+- Contract: [Decision Record Contract](decision_record_contract.md).
+- Opening: name it `DG-<phasecode>-<letter>`, write it in the phase
+  specification or a `todo.md` gate table, and forecast its route.
+- Resolving: name the governing path where the answer lives (DR3), then
+  `python tests/docs/decision_routes.py <governing-path>` prints the one home
+  the record goes to.
+- Validate with `python tests/docs/decision_routes.py --check`.
+
+### Feature status or a feature catalogue
+
+- Contract: [Feature Catalogue Contract](feature_catalogue_contract.md).
+- Edit `docs/languages/<lang>/authoring/<lang>_features.json`, never the
+  generated `overview/implementation_status.md`.
+- Render and check with `python tests/docs/render_snippet_docs.py --check`.
 
 ## Placeholder substitution
 

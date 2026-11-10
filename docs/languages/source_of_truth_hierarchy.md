@@ -119,9 +119,10 @@ Language runtime materializers:
 * `languages/bubas/lowering/src/bubas_runtime.cpp`
 * `languages/buchar/lowering/src/buchar_runtime.cpp`
 
-BUBAS also has a separate C runtime source:
+BUBAS's runtime is written in C, as runtime fragments:
 
-* `languages/bubas/runtime/bubas_runtime.cpp`
+* `languages/bubas/runtime/bubas_rt.c`
+* `languages/bubas/runtime/bubas_string_rt.c`
 
 ## Tests
 

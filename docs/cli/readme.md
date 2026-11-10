@@ -15,6 +15,7 @@ bucle <command> [options]
 
 * `gen` — generate AST / semantic / lowering / lexer / parser / init sources from manifest-driven inputs
 * `submit` — promote generated outputs into stable language trees
+* `bootstrap` — create a new language's one-time handwritten starting files
 * `lex` — inspect tokenization
 * `parse` — inspect AST construction
 * `compile` — run the full lowering pipeline to BIR / LLVM / executable artifacts
@@ -51,6 +52,8 @@ bucle --version
 * [`run.md`](./run.md)
 * [`licence.md`](./licence.md)
 * [`version.md`](./version.md)
+* [`bootstrap.md`](./bootstrap.md)
+* [`bglab.md`](./bglab.md)
 
 ---
 

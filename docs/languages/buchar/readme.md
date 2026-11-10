@@ -51,7 +51,7 @@ contributors.
 ## Understand the design
 
 - [Language contract](language_contract.md)
-- [Design rationale](design_visions_and_plans.md)
+- [Decisions](decisions.md)
 - [Language overview](overview/language_overview.md)
 - [Implementation status](overview/implementation_status.md)
 - [Standard-library module tree](stdlib_module_tree.md)

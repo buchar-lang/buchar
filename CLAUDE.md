@@ -42,6 +42,8 @@ Before changing a layer, read the contract that carries its detail:
 | Generation, lowering tiers, language boundaries | LA1-LA6, SG1 | `docs/references/architecture/language_generation_contract.md` |
 | Core, runtime fragments, harness, paths | P5, LA4 | `docs/references/development/engineering_constraints.md` |
 | Language AI guides | LA7 | `docs/references/development/language_ai_guide_authoring.md` |
+| Decision gates, decision record | Decision-gate protocol | `docs/references/development/decision_record_contract.md` |
+| Feature catalogues, status pages | Work tracking and completion | `docs/references/development/feature_catalogue_contract.md` |
 
 If evidence exposes an architectural choice rather than a mechanical change,
 use the decision gate below.
@@ -57,7 +59,11 @@ At a gate:
 1. state the decision and why it matters;
 2. present two to four concrete options and trade-offs;
 3. recommend one option with reasons;
-4. ask for explicit approval before implementation.
+4. ask for explicit approval before implementation;
+5. once resolved, record it in the home its governing path routes to.
+
+A gate is named `DG-<phasecode>-<letter>`. Its home is computed, never chosen:
+`python tests/docs/decision_routes.py <governing-path>`.
 
 Do not pause for a mechanical fix already determined by repository policy.
 
@@ -70,7 +76,8 @@ context without expanding routine details.
 
 ## Work tracking and completion
 
-Before multi-step implementation, add a named phase to `docs/todo.md`. The
+Before multi-step implementation, add a named phase to `docs/todo.md`, with
+its kind: `feature-implementation`, `fix`, or `other-maintenance`. The
 maintainer assigns its code: it is the `<phasecode>` of the phase branch; when
 no branch names one, ask. Confirm it under `Codes in use` in
 `out/docs/phase_index.md`, which is generated and untracked - regenerate it
@@ -83,10 +90,12 @@ and never rename one - the name is the phase identity every link uses.
 
 `docs/todo.md` holds open work only, one capped queue entry per phase; a
 specification longer than that goes to
-`docs/references/phases/<part>-<code>.md`. A resolved decision gate moves to the
-owning design document, never to `todo.md`; a finding that still constrains open
-work stays, rewritten as a constraint rather than as history. `docs/visions.md`
-holds rationale, not execution steps.
+`docs/references/phases/<part>-<code>.md`. A resolved decision gate is recorded
+in its routed home, never in `todo.md`; a finding that still constrains open
+work stays, rewritten as a constraint rather than as history.
+`docs/design_principles.md` holds principles, not execution steps. A phase that
+changes what a language offers updates that language's feature catalogue and
+names the entries in its log; a language's status page is generated from it.
 
 Detailed contract:
 `docs/references/development/work_tracking_contract.md`.
@@ -288,9 +297,12 @@ program's runtime module.
 
 **P6 — Require parity coverage immediately.** New supported cases must pass
 dynamic and hardcoded comparison before goldens are accepted. No permanent
-skip is allowed for a correctly implemented op. Harness observations are
-language-specific: PASCALLI checks sem/BIR/LLVM/stdout; do not attribute that
-artifact set to BUBAS or BUCHAR.
+skip is allowed for a correctly implemented op. Every language's compile
+harness compares diagnostics, runtime exit and stdout between the modes;
+`--deep` adds the semantic, BIR and LLVM IR dumps for every language. A deep
+golden is checked only where a case carries one, and how many cases carry one
+differs by language, so never infer from one language's goldens what another
+pins.
 
 Detailed contract:
 `docs/references/architecture/parity_and_validation.md`.

@@ -327,7 +327,7 @@ whose result is typed narrow reduces it with `reduce_to_type_width`, because a
 store is not the only place the value is read (DG-1-68-A).
 
 **The middle end eliminates range checks it cannot prove away** (DG-6-8-A in
-`docs/visions.md`). `registerRangeCheckElimination` in
+`docs/decisions/backend.md`). `registerRangeCheckElimination` in
 `src/compiler/backend/llvm/opt_pipeline.cpp` adds IRCE at the peephole
 extension point, and must stay registered in any `PassBuilder` that file
 builds. It also sets LLVM's process-wide `irce-skip-profitability-checks`;

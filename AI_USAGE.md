@@ -77,13 +77,15 @@ anyone else.
 ### The decision record
 
 The architectural decisions were written down, with their options and their
-reasoning, *before* they were implemented - as decision gates in
-[`docs/visions.md`](docs/visions.md) and the per-language design documents - and
-each completed phase left a dated log under
+reasoning, *before* they were implemented - as decision gates in the
+[decision record](docs/decisions/readme.md), one home per subject and one per
+language - and each completed phase left a dated log under
 [`docs/references/development/logs/`](docs/references/development/logs/) saying
 what was built and why. That record is contemporaneous. It was not assembled
 for publication, and it is the evidence that the judgement in this project was
 exercised by a person, whatever typed the characters.
+[How this project is developed](docs/development_model.md) shows how the
+queue, the phases, the gates and the logs fit together.
 
 ## Why this page says more than it has to
 
