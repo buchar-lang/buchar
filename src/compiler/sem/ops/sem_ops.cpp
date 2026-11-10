@@ -1351,26 +1351,38 @@ void impl_sem_resolve_nil_literal_type(SemOpState& s) {
   helpers::setValueCategory(s.sem, s.currentNode, ValueCategory::RValue);
 }
 
-void impl_sem_resolve_new_stmt(SemOpState& s, const std::string& ptrVarField) {
+// PASCALLI/GRAMMAR-FIX-3: the operand of `new` or `dispose` is a name or a
+// selector chain whose outermost link is an lvalue, `new(c^.next)`. A name is
+// typed by its symbol, as it always was; a chain by the type semantics
+// resolved for that link. Nothing is checked for a name bound to nothing or a
+// chain already `error`: each was reported where it failed.
+static void check_pointer_operand(SemOpState& s, const std::string& ptrVarField,
+                                  const char* message) {
   if (!s.currentNode) return;
   const auto* ptrVarNode = child_field_node(*s.currentNode, ptrVarField);
   if (!ptrVarNode) return;
+  const Type* ty = nullptr;
   auto symIt = s.sem.resolvedSymbol.find(ptrVarNode);
-  if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
-  const Type* ty = symIt->second->declaredType;
+  if (symIt != s.sem.resolvedSymbol.end()) {
+    if (!symIt->second) return;
+    ty = symIt->second->declaredType;
+  } else {
+    auto typeIt = s.sem.resolvedType.find(ptrVarNode);
+    if (typeIt == s.sem.resolvedType.end() || !typeIt->second ||
+        typeIt->second->kind == TypeKind::Error)
+      return;
+    ty = typeIt->second;
+  }
   if (!ty || ty->kind != TypeKind::Pointer)
-    helpers::addDiagnostic(s.sem, ptrVarNode, "new() argument must be a pointer variable");
+    helpers::addDiagnostic(s.sem, ptrVarNode, message);
+}
+
+void impl_sem_resolve_new_stmt(SemOpState& s, const std::string& ptrVarField) {
+  check_pointer_operand(s, ptrVarField, "new() argument must be a pointer variable");
 }
 
 void impl_sem_resolve_dispose_stmt(SemOpState& s, const std::string& ptrVarField) {
-  if (!s.currentNode) return;
-  const auto* ptrVarNode = child_field_node(*s.currentNode, ptrVarField);
-  if (!ptrVarNode) return;
-  auto symIt = s.sem.resolvedSymbol.find(ptrVarNode);
-  if (symIt == s.sem.resolvedSymbol.end() || !symIt->second) return;
-  const Type* ty = symIt->second->declaredType;
-  if (!ty || ty->kind != TypeKind::Pointer)
-    helpers::addDiagnostic(s.sem, ptrVarNode, "dispose() argument must be a pointer variable");
+  check_pointer_operand(s, ptrVarField, "dispose() argument must be a pointer variable");
 }
 
 void impl_sem_declare_enum_values(SemOpState& s, const std::string& valuesField) {

@@ -208,8 +208,8 @@ struct _Node_type_alias_declaration {
 };
 static const _Node_type_alias_declaration g_nodes_type_alias_declaration[] = {
   { 1, 2082, 1, -1, g_code_type_alias_declaration_0, (int)(sizeof(g_code_type_alias_declaration_0)/sizeof(g_code_type_alias_declaration_0[0])), -1, "'type'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_type_alias_declaration_0 },
-  { 2, 0, 2, -1, g_code_type_alias_declaration_1, (int)(sizeof(g_code_type_alias_declaration_1)/sizeof(g_code_type_alias_declaration_1[0])), 81, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_alias_declaration_1 },
-  { 2, 0, 2, 3, g_code_type_alias_declaration_2, (int)(sizeof(g_code_type_alias_declaration_2)/sizeof(g_code_type_alias_declaration_2[0])), 81, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_alias_declaration_2 },
+  { 2, 0, 2, -1, g_code_type_alias_declaration_1, (int)(sizeof(g_code_type_alias_declaration_1)/sizeof(g_code_type_alias_declaration_1[0])), 83, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_alias_declaration_1 },
+  { 2, 0, 2, 3, g_code_type_alias_declaration_2, (int)(sizeof(g_code_type_alias_declaration_2)/sizeof(g_code_type_alias_declaration_2[0])), 83, "<type_alias_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_alias_declaration_2 },
   { 0, 0, -1, -1, g_code_type_alias_declaration_3, (int)(sizeof(g_code_type_alias_declaration_3)/sizeof(g_code_type_alias_declaration_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_alias_declaration_3 },
 };
 
@@ -299,7 +299,7 @@ int PascalliParser::parse_type_alias_declaration() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 81: mr = this->parse_type_alias_item(); break;
+          case 83: mr = this->parse_type_alias_item(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -982,11 +982,11 @@ struct _Node_type_specification {
 static const _Node_type_specification g_nodes_type_specification[] = {
   { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_type_specification_0, 20, -1, "<identifier>, <number>, '(', '^', '-', 'procedure', 'function', 'integer', 'real', 'string', 'boolean', 'char', 'byte', 'shortint', 'word', 'longword', 'cardinal', 'set', 'array', 'record'", 1, 0, g_predlead_type_specification_0, nullptr },
   { 1, 2005, 2, -1, nullptr, 0, -1, "'^'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_type_specification_2, (int)(sizeof(g_code_type_specification_2)/sizeof(g_code_type_specification_2[0])), 82, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_2 },
+  { 2, 0, -1, -1, g_code_type_specification_2, (int)(sizeof(g_code_type_specification_2)/sizeof(g_code_type_specification_2[0])), 84, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_2 },
   { 1, 2069, -1, 4, g_code_type_specification_3, (int)(sizeof(g_code_type_specification_3)/sizeof(g_code_type_specification_3[0])), -1, "'integer'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_3 },
   { 1, 2070, -1, 5, g_code_type_specification_4, (int)(sizeof(g_code_type_specification_4)/sizeof(g_code_type_specification_4[0])), -1, "'real'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_4 },
   { 1, 2071, 6, 7, g_code_type_specification_5, (int)(sizeof(g_code_type_specification_5)/sizeof(g_code_type_specification_5[0])), -1, "'string'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_5 },
-  { 2, 0, -1, -1, nullptr, 0, 75, "<string_capacity_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 77, "<string_capacity_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2072, -1, 8, g_code_type_specification_7, (int)(sizeof(g_code_type_specification_7)/sizeof(g_code_type_specification_7[0])), -1, "'boolean'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_7 },
   { 1, 2073, -1, 9, g_code_type_specification_8, (int)(sizeof(g_code_type_specification_8)/sizeof(g_code_type_specification_8[0])), -1, "'char'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_8 },
   { 1, 2074, -1, 10, g_code_type_specification_9, (int)(sizeof(g_code_type_specification_9)/sizeof(g_code_type_specification_9[0])), -1, "'byte'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_9 },
@@ -995,28 +995,28 @@ static const _Node_type_specification g_nodes_type_specification[] = {
   { 1, 2077, -1, 13, g_code_type_specification_12, (int)(sizeof(g_code_type_specification_12)/sizeof(g_code_type_specification_12[0])), -1, "'longword'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_12 },
   { 1, 2078, -1, 14, g_code_type_specification_13, (int)(sizeof(g_code_type_specification_13)/sizeof(g_code_type_specification_13[0])), -1, "'cardinal'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_13 },
   { 1, 1004, -1, 15, g_code_type_specification_14, (int)(sizeof(g_code_type_specification_14)/sizeof(g_code_type_specification_14[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_14 },
-  { 2, 0, -1, 16, nullptr, 0, 61, "<record_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 17, nullptr, 0, 19, "<enum_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, 18, nullptr, 0, 76, "<subrange_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 16, nullptr, 0, 63, "<record_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 17, nullptr, 0, 20, "<enum_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 18, nullptr, 0, 78, "<subrange_type_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2044, 19, 21, g_code_type_specification_18, (int)(sizeof(g_code_type_specification_18)/sizeof(g_code_type_specification_18[0])), -1, "'procedure'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_18 },
-  { 2, 0, 19, 20, g_code_type_specification_19, (int)(sizeof(g_code_type_specification_19)/sizeof(g_code_type_specification_19[0])), 50, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_19 },
+  { 2, 0, 19, 20, g_code_type_specification_19, (int)(sizeof(g_code_type_specification_19)/sizeof(g_code_type_specification_19[0])), 51, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_19 },
   { 0, 0, -1, -1, g_code_type_specification_20, (int)(sizeof(g_code_type_specification_20)/sizeof(g_code_type_specification_20[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_20 },
   { 1, 2045, 22, 26, g_code_type_specification_21, (int)(sizeof(g_code_type_specification_21)/sizeof(g_code_type_specification_21[0])), -1, "'function'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_21 },
-  { 2, 0, 22, 23, g_code_type_specification_22, (int)(sizeof(g_code_type_specification_22)/sizeof(g_code_type_specification_22[0])), 50, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_22 },
+  { 2, 0, 22, 23, g_code_type_specification_22, (int)(sizeof(g_code_type_specification_22)/sizeof(g_code_type_specification_22[0])), 51, "<param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_22 },
   { 0, 0, 24, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2034, 25, -1, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_type_specification_25, (int)(sizeof(g_code_type_specification_25)/sizeof(g_code_type_specification_25[0])), 82, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_25 },
+  { 2, 0, -1, -1, g_code_type_specification_25, (int)(sizeof(g_code_type_specification_25)/sizeof(g_code_type_specification_25[0])), 84, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_25 },
   { 1, 2079, 27, 29, nullptr, 0, -1, "'set'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2037, 28, -1, nullptr, 0, -1, "'of'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_type_specification_28, (int)(sizeof(g_code_type_specification_28)/sizeof(g_code_type_specification_28[0])), 82, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_28 },
+  { 2, 0, -1, -1, g_code_type_specification_28, (int)(sizeof(g_code_type_specification_28)/sizeof(g_code_type_specification_28[0])), 84, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_28 },
   { 1, 2080, 30, -1, nullptr, 0, -1, "'array'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2002, 31, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 32, -1, nullptr, 0, 7, "<bound>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 32, -1, nullptr, 0, 8, "<bound>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2006, 33, -1, nullptr, 0, -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 34, -1, nullptr, 0, 7, "<bound>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 34, -1, nullptr, 0, 8, "<bound>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2003, 35, -1, nullptr, 0, -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2037, 36, -1, g_code_type_specification_35, (int)(sizeof(g_code_type_specification_35)/sizeof(g_code_type_specification_35[0])), -1, "'of'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_35 },
-  { 2, 0, -1, -1, g_code_type_specification_36, (int)(sizeof(g_code_type_specification_36)/sizeof(g_code_type_specification_36[0])), 82, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_36 },
+  { 2, 0, -1, -1, g_code_type_specification_36, (int)(sizeof(g_code_type_specification_36)/sizeof(g_code_type_specification_36[0])), 84, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_specification_36 },
 };
 
 int PascalliParser::parse_type_specification() {
@@ -1105,13 +1105,13 @@ int PascalliParser::parse_type_specification() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 82: mr = this->parse_type_specification(); break;
-          case 75: mr = this->parse_string_capacity_opt(); break;
-          case 61: mr = this->parse_record_type_spec(); break;
-          case 19: mr = this->parse_enum_type_spec(); break;
-          case 76: mr = this->parse_subrange_type_spec(); break;
-          case 50: mr = this->parse_param_list(); break;
-          case 7: mr = this->parse_bound(); break;
+          case 84: mr = this->parse_type_specification(); break;
+          case 77: mr = this->parse_string_capacity_opt(); break;
+          case 63: mr = this->parse_record_type_spec(); break;
+          case 20: mr = this->parse_enum_type_spec(); break;
+          case 78: mr = this->parse_subrange_type_spec(); break;
+          case 51: mr = this->parse_param_list(); break;
+          case 8: mr = this->parse_bound(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -1254,7 +1254,7 @@ struct _Node_string_capacity_opt {
 };
 static const _Node_string_capacity_opt g_nodes_string_capacity_opt[] = {
   { 1, 2002, 1, 3, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 70, "<simple_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 72, "<simple_expression>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2003, -1, -1, g_code_string_capacity_opt_2, (int)(sizeof(g_code_string_capacity_opt_2)/sizeof(g_code_string_capacity_opt_2[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_string_capacity_opt_2 },
   { 0, 0, -1, -1, g_code_string_capacity_opt_3, (int)(sizeof(g_code_string_capacity_opt_3)/sizeof(g_code_string_capacity_opt_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_string_capacity_opt_3 },
 };
@@ -1345,7 +1345,7 @@ int PascalliParser::parse_string_capacity_opt() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 70: mr = this->parse_simple_expression(); break;
+          case 72: mr = this->parse_simple_expression(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -1429,8 +1429,8 @@ struct _Node_record_type_spec {
 };
 static const _Node_record_type_spec g_nodes_record_type_spec[] = {
   { 1, 2081, 1, -1, g_code_record_type_spec_0, (int)(sizeof(g_code_record_type_spec_0)/sizeof(g_code_record_type_spec_0[0])), -1, "'record'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, &g_site_record_type_spec_0 },
-  { 2, 0, 2, -1, nullptr, 0, 24, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 59, "<record_first_field_close>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 25, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 61, "<record_first_field_close>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int PascalliParser::parse_record_type_spec() {
@@ -1519,8 +1519,8 @@ int PascalliParser::parse_record_type_spec() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 24: mr = this->parse_field_declaration_item(); break;
-          case 59: mr = this->parse_record_first_field_close(); break;
+          case 25: mr = this->parse_field_declaration_item(); break;
+          case 61: mr = this->parse_record_first_field_close(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -1834,9 +1834,9 @@ struct _Node_enum_type_spec {
 };
 static const _Node_enum_type_spec g_nodes_enum_type_spec[] = {
   { 1, 2000, 1, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
-  { 2, 0, 2, -1, g_code_enum_type_spec_1, (int)(sizeof(g_code_enum_type_spec_1)/sizeof(g_code_enum_type_spec_1[0])), 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_enum_type_spec_1 },
+  { 2, 0, 2, -1, g_code_enum_type_spec_1, (int)(sizeof(g_code_enum_type_spec_1)/sizeof(g_code_enum_type_spec_1[0])), 31, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_enum_type_spec_1 },
   { 1, 2007, 3, 4, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
-  { 2, 0, 2, -1, g_code_enum_type_spec_3, (int)(sizeof(g_code_enum_type_spec_3)/sizeof(g_code_enum_type_spec_3[0])), 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_enum_type_spec_3 },
+  { 2, 0, 2, -1, g_code_enum_type_spec_3, (int)(sizeof(g_code_enum_type_spec_3)/sizeof(g_code_enum_type_spec_3[0])), 31, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_enum_type_spec_3 },
   { 0, 0, 5, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2001, -1, -1, g_code_enum_type_spec_5, (int)(sizeof(g_code_enum_type_spec_5)/sizeof(g_code_enum_type_spec_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_enum_type_spec_5 },
 };
@@ -1927,7 +1927,7 @@ int PascalliParser::parse_enum_type_spec() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 30: mr = this->parse_identifier(); break;
+          case 31: mr = this->parse_identifier(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -2042,9 +2042,9 @@ struct _Node_subrange_type_spec {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_subrange_type_spec g_nodes_subrange_type_spec[] = {
-  { 2, 0, 1, -1, nullptr, 0, 7, "<bound>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 8, "<bound>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2006, 2, -1, nullptr, 0, -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_subrange_type_spec_2, (int)(sizeof(g_code_subrange_type_spec_2)/sizeof(g_code_subrange_type_spec_2[0])), 7, "<bound>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_subrange_type_spec_2 },
+  { 2, 0, -1, -1, g_code_subrange_type_spec_2, (int)(sizeof(g_code_subrange_type_spec_2)/sizeof(g_code_subrange_type_spec_2[0])), 8, "<bound>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_subrange_type_spec_2 },
 };
 
 int PascalliParser::parse_subrange_type_spec() {
@@ -2133,7 +2133,7 @@ int PascalliParser::parse_subrange_type_spec() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 7: mr = this->parse_bound(); break;
+          case 8: mr = this->parse_bound(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -2259,9 +2259,9 @@ struct _Node_bound {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_bound g_nodes_bound[] = {
-  { 2, 0, -1, 1, nullptr, 0, 47, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 1, nullptr, 0, 48, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2010, 2, -1, g_code_bound_1, (int)(sizeof(g_code_bound_1)/sizeof(g_code_bound_1[0])), -1, "'-'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_bound_1 },
-  { 2, 0, -1, -1, g_code_bound_2, (int)(sizeof(g_code_bound_2)/sizeof(g_code_bound_2[0])), 47, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_bound_2 },
+  { 2, 0, -1, -1, g_code_bound_2, (int)(sizeof(g_code_bound_2)/sizeof(g_code_bound_2[0])), 48, "<number>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_bound_2 },
 };
 
 int PascalliParser::parse_bound() {
@@ -2350,7 +2350,7 @@ int PascalliParser::parse_bound() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 47: mr = this->parse_number(); break;
+          case 48: mr = this->parse_number(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -2492,9 +2492,9 @@ struct _Node_field_declaration_item {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_field_declaration_item g_nodes_field_declaration_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 31, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2034, 2, -1, g_code_field_declaration_item_1, (int)(sizeof(g_code_field_declaration_item_1)/sizeof(g_code_field_declaration_item_1[0])), -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_field_declaration_item_1 },
-  { 2, 0, -1, -1, g_code_field_declaration_item_2, (int)(sizeof(g_code_field_declaration_item_2)/sizeof(g_code_field_declaration_item_2[0])), 82, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_field_declaration_item_2 },
+  { 2, 0, -1, -1, g_code_field_declaration_item_2, (int)(sizeof(g_code_field_declaration_item_2)/sizeof(g_code_field_declaration_item_2[0])), 84, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_field_declaration_item_2 },
 };
 
 int PascalliParser::parse_field_declaration_item() {
@@ -2583,8 +2583,8 @@ int PascalliParser::parse_field_declaration_item() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 30: mr = this->parse_identifier(); break;
-          case 82: mr = this->parse_type_specification(); break;
+          case 31: mr = this->parse_identifier(); break;
+          case 84: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -2904,8 +2904,8 @@ struct _Node_record_first_field_close {
 };
 static const _Node_record_first_field_close g_nodes_record_first_field_close[] = {
   { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_record_first_field_close_0, 2, -1, "';', 'end'", 1, 0, nullptr, nullptr },
-  { 2, 0, 2, -1, g_code_record_first_field_close_1, (int)(sizeof(g_code_record_first_field_close_1)/sizeof(g_code_record_first_field_close_1[0])), 58, "<record_field_separator>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_record_first_field_close_1 },
-  { 2, 0, -1, -1, nullptr, 0, 57, "<record_field_list_rest>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, g_code_record_first_field_close_1, (int)(sizeof(g_code_record_first_field_close_1)/sizeof(g_code_record_first_field_close_1[0])), 60, "<record_field_separator>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_record_first_field_close_1 },
+  { 2, 0, -1, -1, nullptr, 0, 59, "<record_field_list_rest>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2039, -1, -1, g_code_record_first_field_close_3, (int)(sizeof(g_code_record_first_field_close_3)/sizeof(g_code_record_first_field_close_3[0])), -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_record_first_field_close_3 },
 };
 
@@ -2995,8 +2995,8 @@ int PascalliParser::parse_record_first_field_close() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 58: mr = this->parse_record_field_separator(); break;
-          case 57: mr = this->parse_record_field_list_rest(); break;
+          case 60: mr = this->parse_record_field_separator(); break;
+          case 59: mr = this->parse_record_field_list_rest(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -3114,8 +3114,8 @@ struct _Node_record_field_list_rest {
 static const _Node_record_field_list_rest g_nodes_record_field_list_rest[] = {
   { 5, 0, 1, 2, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_record_field_list_rest_0, 2, -1, "<identifier>, 'end'", 1, 0, nullptr, nullptr },
   { 1, 2039, -1, -1, g_code_record_field_list_rest_1, (int)(sizeof(g_code_record_field_list_rest_1)/sizeof(g_code_record_field_list_rest_1[0])), -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_record_field_list_rest_1 },
-  { 2, 0, 3, -1, nullptr, 0, 24, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 60, "<record_next_field_close>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 25, "<field_declaration_item>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 62, "<record_next_field_close>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int PascalliParser::parse_record_field_list_rest() {
@@ -3204,8 +3204,8 @@ int PascalliParser::parse_record_field_list_rest() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 24: mr = this->parse_field_declaration_item(); break;
-          case 60: mr = this->parse_record_next_field_close(); break;
+          case 25: mr = this->parse_field_declaration_item(); break;
+          case 62: mr = this->parse_record_next_field_close(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -3421,8 +3421,8 @@ struct _Node_record_next_field_close {
 };
 static const _Node_record_next_field_close g_nodes_record_next_field_close[] = {
   { 5, 0, 1, 3, nullptr, 0, -1, nullptr, nullptr, 0, g_pred_record_next_field_close_0, 2, -1, "';', 'end'", 1, 0, nullptr, nullptr },
-  { 2, 0, 2, -1, g_code_record_next_field_close_1, (int)(sizeof(g_code_record_next_field_close_1)/sizeof(g_code_record_next_field_close_1[0])), 58, "<record_field_separator>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_record_next_field_close_1 },
-  { 2, 0, -1, -1, nullptr, 0, 57, "<record_field_list_rest>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, g_code_record_next_field_close_1, (int)(sizeof(g_code_record_next_field_close_1)/sizeof(g_code_record_next_field_close_1[0])), 60, "<record_field_separator>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_record_next_field_close_1 },
+  { 2, 0, -1, -1, nullptr, 0, 59, "<record_field_list_rest>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2039, -1, -1, g_code_record_next_field_close_3, (int)(sizeof(g_code_record_next_field_close_3)/sizeof(g_code_record_next_field_close_3[0])), -1, "'end'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_record_next_field_close_3 },
 };
 
@@ -3512,8 +3512,8 @@ int PascalliParser::parse_record_next_field_close() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 58: mr = this->parse_record_field_separator(); break;
-          case 57: mr = this->parse_record_field_list_rest(); break;
+          case 60: mr = this->parse_record_field_separator(); break;
+          case 59: mr = this->parse_record_field_list_rest(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -3655,9 +3655,9 @@ struct _Node_type_alias_item {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_type_alias_item g_nodes_type_alias_item[] = {
-  { 2, 0, 1, -1, nullptr, 0, 30, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 31, "<identifier>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2024, 2, -1, g_code_type_alias_item_1, (int)(sizeof(g_code_type_alias_item_1)/sizeof(g_code_type_alias_item_1[0])), -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_alias_item_1 },
-  { 2, 0, 3, -1, nullptr, 0, 82, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 84, "<type_specification>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2035, -1, -1, g_code_type_alias_item_3, (int)(sizeof(g_code_type_alias_item_3)/sizeof(g_code_type_alias_item_3[0])), -1, "';'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_type_alias_item_3 },
 };
 
@@ -3747,8 +3747,8 @@ int PascalliParser::parse_type_alias_item() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 30: mr = this->parse_identifier(); break;
-          case 82: mr = this->parse_type_specification(); break;
+          case 31: mr = this->parse_identifier(); break;
+          case 84: mr = this->parse_type_specification(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input

@@ -55,6 +55,7 @@ Operators represented by `BinaryOperatorASTNode.oper` include `*`, `/`, `div`,
 | `<goto_statement>` | `goto label` | `GotoStatementASTNode(LABEL)` |
 | `<new_statement>` | `new(p)` | `NewStmtASTNode(POINTER_VAR)` |
 | `<dispose_statement>` | `dispose(p)` | `DisposeStmtASTNode(POINTER_VAR)` |
+| `<pointer_variable_reference>` | `new`/`dispose` operand: `p`, `c^.next`, `a[i]`, `r.p`, `pp^` | the identifier, or the selector chain with its outermost link in lvalue role |
 
 Identifier-led statement parsing is a key noncontextual trick: after an
 identifier, the next token determines the shape (`:=`, `(`, `:`, `[`, `.`, `^`,

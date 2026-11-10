@@ -255,7 +255,8 @@
         }
   ;
 
-// PASCALLI/FIELD-INDEX: the rest of an assignment target after a subscript
+// PASCALLI/FIELD-INDEX: the rest of an assignment target, or of a `new` or
+// `dispose` operand (PASCALLI/GRAMMAR-FIX-3), after a subscript
 // (<lhs_after_subscript>), a field (<lhs_after_field>) or a dereference
 // (<lhs_after_deref>, PASCALLI/GRAMMAR-FIX-1). Each selector wraps the node
 // below it, and only the link that ends the chain is assigned, so it alone is
@@ -381,8 +382,8 @@
     ;
 
 <new_statement> =
-    'new' '(' <identifier> ')' : {
-            POP RA;                                // RA = pointer variable identifier
+    'new' '(' <pointer_variable_reference> ')' : {
+            POP RA;                                // RA = pointer variable reference
             CREATE RB NewStmtASTNode;
             SETNODEB POINTER_VAR RA;
             PUSH RB                                // [new_stmt]
@@ -390,10 +391,67 @@
     ;
 
 <dispose_statement> =
-    'dispose' '(' <identifier> ')' : {
-            POP RA;                                // RA = pointer variable identifier
+    'dispose' '(' <pointer_variable_reference> ')' : {
+            POP RA;                                // RA = pointer variable reference
             CREATE RB DisposeStmtASTNode;
             SETNODEB POINTER_VAR RA;
             PUSH RB                                // [dispose_stmt]
         }
+    ;
+
+// PASCALLI/GRAMMAR-FIX-3: the operand of `new` and `dispose` is any variable
+// reference, `new(c^.next)`, `new(a[1])`, `dispose(r.p)`. A bare name keeps
+// the tree it always had. A selector chain is built as an assignment target's
+// is: the first link gives the name its base role, and <lhs_after_subscript>,
+// <lhs_after_field> or <lhs_after_deref> promotes the outermost link to an
+// lvalue, the storage `new` writes and `dispose` reads.
+<pointer_variable_reference> =
+    <identifier> <after_pointer_variable_name>
+    ;
+
+<after_pointer_variable_name> =
+    '[' : {
+            POP RA;                              // RA = array var identifier
+            SETA role 'array_base';
+            CREATE RB ArrayAccessASTNode;
+            SETNODEB ARRAY_VAR RA;
+            SETB role 'array_element_rhs';       // initial role; outermost overridden below
+            PUSH RB                              // [array_access]
+        }
+    <expression> ']' : {
+            POP RA;                              // RA = index expression
+            POP RB;                              // RB = array_access
+            SETNODEB INDEX RA;
+            PUSH RB                              // [array_access with index]
+        }
+    <lhs_after_subscript>
+    ,
+    '.' : {
+            POP RA;                              // RA = record var identifier
+            SETA role 'record_base';
+            CREATE RB FieldAccessASTNode;
+            SETNODEB RECORD_VAR RA;
+            SETB role 'field_element_rhs';       // initial role; outermost overridden below
+            PUSH RB                              // [field_access]
+        }
+    <identifier> : {
+            POP RA;                              // RA = field name identifier
+            SETA role 'field_name';
+            POP RB;                              // RB = field_access
+            SETNODEB FIELD_NAME RA;
+            PUSH RB                              // [field_access with field name]
+        }
+    <lhs_after_field>
+    ,
+    '^' : {
+            POP RA;                              // RA = pointer var identifier
+            SETA role 'pointer_base';
+            CREATE RB DereferenceASTNode;
+            SETNODEB POINTER RA;
+            SETB role 'deref_rhs';               // initial role; promoted below
+            PUSH RB                              // [deref]
+        }
+    <lhs_after_deref>
+    ,
+    empty : { }                                  // bare name: [identifier]
     ;

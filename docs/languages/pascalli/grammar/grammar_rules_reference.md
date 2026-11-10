@@ -282,11 +282,30 @@ The collected BGL below preserves the rule names, alternatives, terminals, place
     ;
 
 <new_statement> =
-    'new' '(' <identifier> ')' 
+    'new' '(' <pointer_variable_reference> ')'
     ;
 
 <dispose_statement> =
-    'dispose' '(' <identifier> ')' 
+    'dispose' '(' <pointer_variable_reference> ')'
+    ;
+
+<pointer_variable_reference> =
+    <identifier> <after_pointer_variable_name>
+    ;
+
+<after_pointer_variable_name> =
+    '['
+    <expression> ']'
+    <lhs_after_subscript>
+    ,
+    '.'
+    <identifier>
+    <lhs_after_field>
+    ,
+    '^'
+    <lhs_after_deref>
+    ,
+    empty
     ;
 ```
 
@@ -867,9 +886,21 @@ Translation conventions:
 <goto_statement> ::= 'goto' 
     <identifier> 
     
-<new_statement> ::= 'new' '(' <identifier> ')' 
-    
-<dispose_statement> ::= 'dispose' '(' <identifier> ')'
+<new_statement> ::= 'new' '(' <pointer_variable_reference> ')'
+
+<dispose_statement> ::= 'dispose' '(' <pointer_variable_reference> ')'
+
+<pointer_variable_reference> ::= <identifier> <after_pointer_variable_name>
+
+<after_pointer_variable_name> ::= '['
+    <expression> ']'
+    <lhs_after_subscript>
+    | '.'
+    <identifier>
+    <lhs_after_field>
+    | '^'
+    <lhs_after_deref>
+    | epsilon
 ```
 
 ### `languages/pascalli/grammar/modules/pascalli_conditionals.bg`
