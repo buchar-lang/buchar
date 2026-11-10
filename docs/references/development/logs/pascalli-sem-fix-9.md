@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-9 - a function's result is dereferenced untyped
 
-**Commit:** pending (2026-11-10)
+**Commit:** `0ded7b1f` (2026-11-10)
 
 A `^` after a function's name, or after a variable of a parameterless function
 type, was typed from the function itself rather than from its call's result,
