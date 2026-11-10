@@ -1,0 +1,48 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1412_dynarray_array_element_record_tuple_owned\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-43: A `dynarray` LITERAL OWNS THE RECORD AND TUPLE LEAVES OF ITS
+# `array` ELEMENTS.
+#
+# A record with a `string` and a `list` field segfaulted as a sub-literal
+# element and as a named row, and a tuple holding a `string` was released
+# twice. A record or tuple is now copied in through its element witness when it
+# is borrowed and moved when it is a constructor or literal.
+
+type cell = record:
+    name: string;
+    items: list[int];
+::
+
+def use(n: int) -> int:
+    var c: cell = cell(name="c" + str(n), items=list[int](1));
+    var row: array[cell, 2] = [c, cell(name="d", items=list[int](2, 3))];
+
+    var g: dynarray[array[cell, 2], 1] = [[c, cell(name="e", items=list[int](4))]];
+    var h: dynarray[array[cell, 2], 1] = [row];
+    c.items.append(7);
+    row[0].items.append(8);
+    print(g[0][0].name + g[0][1].name); # c5e
+    print(g[0][0].items.len);           # 1
+    print(h[0][0].items.len);           # 1
+    print(h[0][1].name);                # d
+    print(c.items.len);                 # 2
+
+    var s: string = "t" + str(n);
+    var t: dynarray[array[tuple[int, string], 2], 1] = [[(1, s), (2, "u")]];
+    s = "gone";
+    var (i, z): tuple[int, string] = t[0][0];
+    print(z);                           # t5
+    print(i);                           # 1
+
+    g = [row];
+    print(g[0][0].items.len);           # 2
+    return 0;
+::
+
+print(use(5));                          # 0

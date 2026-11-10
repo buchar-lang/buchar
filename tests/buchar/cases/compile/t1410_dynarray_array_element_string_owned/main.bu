@@ -1,0 +1,53 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1410_dynarray_array_element_string_owned\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-43: A `dynarray` LITERAL OWNS THE `string` LEAVES OF ITS `array` ELEMENTS.
+#
+# A sub-literal element stored its strings raw and a named row was copied as
+# bytes, so the dynarray and the strings' owners each released them: an
+# over-release of every leaf. A sub-literal is now moved out of the owned array
+# the literal builds, and a variable, field, element or call-result row is
+# copied in, so rewriting each source afterwards leaves the dynarray unchanged.
+# A `string[8]` element is initialised from its text rather than stored as a
+# handle.
+
+type holder = record:
+    row: array[string, 2];
+::
+
+def make_row(s: string) -> array[string, 2]:
+    var r: array[string, 2] = [s + "!", "y"];
+    return r;
+::
+
+def use(n: int) -> int:
+    var s: string = "ab" + str(n);
+    var row: array[string, 2] = [s, "k"];
+    var hd: holder = holder(row=[s + "h", "m"]);
+    var src: array[array[string, 2], 2] = [[s, "p"], ["q", s + "q"]];
+
+    var g: dynarray[array[string, 2], 2] = [[s, "x"], [s + "z", s]];
+    var h: dynarray[array[string, 2], 4] = [row, hd.row, src[1], make_row(s)];
+    var f: dynarray[array[string[8], 2], 1] = [["fa", s]];
+
+    row[0] = "gone";
+    hd.row[0] = "gone";
+    src[1][1] = "gone";
+    s = "gone";
+    print(g[0][0] + g[0][1]);           # ab7x
+    print(g[1][0] + g[1][1]);           # ab7zab7
+    print(h[0][0] + h[1][0]);           # ab7ab7h
+    print(h[2][1] + h[3][0]);           # ab7qab7!
+    print(f[0][0] + f[0][1]);           # faab7
+
+    g = [[s, "w"], h[3]];
+    print(g[0][0] + g[0][1] + g[1][1]); # gonewy
+    return 0;
+::
+
+print(use(7));                          # 0

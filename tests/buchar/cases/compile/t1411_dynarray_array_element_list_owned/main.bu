@@ -1,0 +1,50 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1411_dynarray_array_element_list_owned\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-43: A `dynarray` LITERAL OWNS THE `list` LEAVES OF ITS `array` ELEMENTS.
+#
+# A `list` variable in a sub-literal was stored as its pointer, so the dynarray
+# aliased the variable: growing one grew the other, and both released it. A
+# nested list literal was flattened into integers stored as list pointers and
+# crashed. Each element is now its own copy, in both directions, for a
+# sub-literal, a named row and a call result, and in the assignment form.
+
+def make_row(n: int) -> array[list[int], 2]:
+    var a: list[int] = list[int](n);
+    var r: array[list[int], 2] = [a, list[int](n, n)];
+    return r;
+::
+
+def use(n: int) -> int:
+    var l: list[int] = list[int](1, 2);
+    var row: array[list[int], 2] = [l, list[int](3)];
+
+    var g: dynarray[array[list[int], 2], 2] = [[l, list[int](9)], [[4, 5, 6], [7]]];
+    var h: dynarray[array[list[int], 2], 2] = [row, make_row(n)];
+
+    l.append(5);
+    row[0].append(6);
+    print(g[0][0].len);                 # 2
+    print(g[0][1][0]);                  # 9
+    print(g[1][0].len + g[1][1].len);   # 4
+    print(h[0][0].len);                 # 2
+    print(h[1][1].len);                 # 2
+    print(l.len);                       # 3
+
+    g[0][0].append(8);
+    h[0][0].append(8);
+    print(l.len);                       # 3
+    print(row[0].len);                  # 3
+
+    g = [[l, l], row];
+    l.append(1);
+    print(g[0][0].len + g[1][0].len);   # 6
+    return 0;
+::
+
+print(use(4));                          # 0
