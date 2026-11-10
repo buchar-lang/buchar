@@ -4,6 +4,11 @@
   "cppNamespace": "bucle::langs::buchar::lowering",
   "generatedOutRoot": "out/generated/languages/buchar/lowering",
   "unsignedIntegers": true,
+  "bigIntegerRuntime": {
+    "fromI64": "buchar_bigint_from_i64",
+    "fromU64": "buchar_bigint_from_u64",
+    "fromDecimal": "buchar_bigint_from_decimal"
+  },
   "extensions": {
     "contextType": "::bucle::langs::buchar::lowering::Context",
     "opcodeHeader": "bucle/langs/buchar/lowering/lower_ops.hpp",
@@ -331,6 +336,7 @@
               "PrintQuantity": "buchar_print_quantity",
               "PrintQuantityNoEol": "buchar_print_quantity_noeol",
               "PrintComplexNoEol": "buchar_print_complex_noeol",
+              "PrintBigIntNoEol": "buchar_bigint_print_noeol",
               "MonotonicSeconds": "bucle_time_monotonic_seconds",
               "CycleCount": "bucle_time_cycles",
               "UnixMilliseconds": "bucle_time_unix_ms",

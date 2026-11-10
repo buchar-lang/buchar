@@ -28,6 +28,7 @@
 #include <cstdint>
 #include <functional>
 #include <iterator>
+#include <limits>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -252,6 +253,10 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
   // aggregate-layout corruption, which is why the core arm carries the mirror
   // of this comment.
   if (t->kind == ::bucle::sem::TypeKind::Resource)
+    return C.B.typePtr(C.B.typeI8());
+  // BUCHAR/5-38: must agree with core `bir_type`'s BigInt arm, for the reason
+  // the Resource line above gives.
+  if (t->kind == ::bucle::sem::TypeKind::BigInt)
     return C.B.typePtr(C.B.typeI8());
   // 5-11c G3: dynarray is also an ARC-managed opaque heap pointer (a BucharDynArray*),
   // the same i8* representation as list/set. Previously there was no DynArray arm, so
@@ -668,6 +673,8 @@ static ValueId clone_own_collection(Context& C, const ::bucle::sem::Type* t,
   auto* p = C.B.typePtr(C.B.typeI8());
   switch (t->kind) {
     case K::String:   return C.B.arc_retain(v);
+    // BUCHAR/5-38: immutable like a string, so a retain is an independent copy.
+    case K::BigInt:   return C.B.arc_retain(v);
     case K::List:     return dynarray_rt_call(C, "buchar_list_clone",     p, {p}, {v});
     case K::HashSet:  return dynarray_rt_call(C, "buchar_set_clone",      p, {p}, {v});
     case K::HashMap:  return dynarray_rt_call(C, "buchar_assoc_clone",    p, {p}, {v});
@@ -833,14 +840,17 @@ static ValueId copyin_arc_decl_value(Context& C,
        && semType->kind != K::DynArray
        && semType->kind != K::SparseArray
        && semType->kind != K::SparseMatrix
-       && semType->kind != K::Resource)
+       && semType->kind != K::Resource
+       && semType->kind != K::BigInt)
       || ownedTemp || !arc_init_is_borrowed(C, valNode))
     return storeVal;
   // A resource is retained rather than cloned, for the assignment path's
   // reason: there is no meaningful copy of an open socket or an open file, so
   // two names mean one handle. A string takes the same branch because it is
   // immutable, which makes a retain an independent value in practice.
-  if (semType->kind == K::String || semType->kind == K::Resource)
+  // BUCHAR/5-38: a `bigint` is immutable too, so the same branch.
+  if (semType->kind == K::String || semType->kind == K::Resource
+      || semType->kind == K::BigInt)
     return C.B.arc_retain(storeVal);
   auto* p = C.B.typePtr(C.B.typeI8());
   // S-5: a borrowed set/list source deep-clones so the new binding owns its copy.
@@ -867,6 +877,11 @@ static ValueId buchar_widen_value_for_typed_store(
     auto it = C.S->resolvedType.find(valueNode);
     if (it != C.S->resolvedType.end()) sourceType = it->second;
   }
+  // BUCHAR/5-38: an integer element of a `bigint` collection. The staging
+  // buffer hands the fresh handle to the container, whose element witness
+  // retains it, and the statement drain releases this +1.
+  value = ::bucle::lower::ops::impl_widen_to_bigint(
+      C, destinationType, sourceType, value);
   return ::bucle::lower::ops::impl_widen_to_complex(
       C, destinationType, sourceType, value);
 }
@@ -876,9 +891,23 @@ static ValueId buchar_value_for_typed_store(
     const ::bucle::ast::BaseASTNode* valueNode,
     const ::bucle::sem::Type* destinationType,
     ValueId value) {
+  // BUCHAR/5-38: an integer into a `bigint` slot is widened before the copy-in,
+  // which then moves the fresh value instead of retaining a machine word.
+  if (C.S && valueNode) {
+    auto it = C.S->resolvedType.find(valueNode);
+    if (it != C.S->resolvedType.end())
+      value = ::bucle::lower::ops::impl_widen_to_bigint(
+          C, destinationType, it->second, value);
+  }
   value = copyin_arc_decl_value(C, valueNode, destinationType, value);
-  return buchar_widen_value_for_typed_store(
-      C, valueNode, destinationType, value);
+  // The bigint widening has run above; only the complex one remains.
+  const ::bucle::sem::Type* sourceType = nullptr;
+  if (C.S && valueNode) {
+    auto it = C.S->resolvedType.find(valueNode);
+    if (it != C.S->resolvedType.end()) sourceType = it->second;
+  }
+  return ::bucle::lower::ops::impl_widen_to_complex(
+      C, destinationType, sourceType, value);
 }
 
 static ValueId buchar_variant_source_address(
@@ -1519,6 +1548,8 @@ struct GlobalValueLowerer {
       // `<module>_final`. It is the one class-1 kind with no default
       // construction and none wanted: see emit_init's class-1 arm.
       case ::bucle::sem::TypeKind::Resource:
+      // BUCHAR/5-38: one ARC-owning pointer, null until it is first stored.
+      case ::bucle::sem::TypeKind::BigInt:
         return 1;
       case ::bucle::sem::TypeKind::FixedString:
         return 2;
@@ -2254,6 +2285,8 @@ static long long elem_arc_kind(const ::bucle::sem::Type* t) {
   if (!t) return 0;
   switch (t->kind) {
     case ::bucle::sem::TypeKind::String:   return 1;
+    // BUCHAR/5-38: retained like a string; the string witness knows no payload.
+    case ::bucle::sem::TypeKind::BigInt:   return 1;
     case ::bucle::sem::TypeKind::DynArray: return 2;
     case ::bucle::sem::TypeKind::List:     return 3;
     case ::bucle::sem::TypeKind::HashSet:  return 4;
@@ -2626,7 +2659,9 @@ void impl_buchar_lower_value_decl(
   // — reads null, and the scope-exit / whole-function release arc_release(null)
   // no-ops instead of freeing stack garbage. Supersedes the decl-point null-init
   // below (which only runs when the decl itself executes).
-  if (semType && semType->kind == ::bucle::sem::TypeKind::String)
+  // BUCHAR/5-38: a `bigint` slot too, where null is also the value zero.
+  if (semType && (semType->kind == ::bucle::sem::TypeKind::String
+                  || semType->kind == ::bucle::sem::TypeKind::BigInt))
     C.B.store_null_hoisted(birType, slot, &C.currentFn->blocks.front(),
                            C.allocaInsertIdx);
   // 5-22: an inline Record/Tuple owning ARC leaves gets a hoisted zero-init so an
@@ -2668,6 +2703,10 @@ void impl_buchar_lower_value_decl(
     if (semType->kind == ::bucle::sem::TypeKind::String)
       C.B.store_ty(birType, slot,
                    emit_class1_default_value(C, semType, nullptr, birType));
+    // BUCHAR/5-38: an uninitialised `bigint` is zero, and the runtime reads a
+    // null handle as zero, so null is already its value - no block to build.
+    else if (semType->kind == ::bucle::sem::TypeKind::BigInt)
+      C.B.store_ty(birType, slot, C.B.ptr_null(birType));
     else {                     // Record/Tuple: zero every inline ARC-leaf pointer
       C.B.memset(slot, C.B.const_i64(0),
                  C.B.size_of_ty(sem_to_bir_inline(C, semType)));
@@ -2706,6 +2745,10 @@ void impl_buchar_lower_value_decl(
           storeVal = C.B.mul_f64(storeVal, factorV);
         }
       }
+      // BUCHAR/5-38: `var b: bigint = n;` widens FIRST, so the copy-in below
+      // finds a registered temporary and moves it.
+      storeVal = ::bucle::lower::ops::impl_widen_to_bigint(
+          C, semType, valueType, storeVal);
       // B3b: retain a borrowed `string` (or clone a borrowed `list`) read into an
       // owning var — unless it is a fresh conversion result (already owned).
       if (!ownedByConversion)
@@ -2849,7 +2892,8 @@ void impl_buchar_lower_grouped_value_decl(
     C.slots[sym] = slot;
     if (folded_constant_global(C, sym)) continue;
     // 5-22: hoisted null-init so an untaken-branch / pre-decl string slot reads null.
-    if (semType && semType->kind == ::bucle::sem::TypeKind::String)
+    if (semType && (semType->kind == ::bucle::sem::TypeKind::String
+                    || semType->kind == ::bucle::sem::TypeKind::BigInt))
       C.B.store_null_hoisted(birType, slot, &C.currentFn->blocks.front(),
                              C.allocaInsertIdx);
 
@@ -2883,6 +2927,9 @@ void impl_buchar_lower_grouped_value_decl(
         storeVal = fixed_string_to_arc(C, storeVal);
         ownedByConversion = true;
       }
+      // BUCHAR/5-38: widen before the copy-in, as the single declaration does.
+      storeVal = ::bucle::lower::ops::impl_widen_to_bigint(
+          C, semType, valueType, storeVal);
       // B3b: retain a borrowed `string` / clone a borrowed `list` (value semantics).
       if (!ownedByConversion)
         storeVal = copyin_arc_decl_value(C, valueNode, semType, storeVal);
@@ -3453,6 +3500,11 @@ void impl_buchar_lower_return(
   if (C.S && retVal != kNoValue) {
     auto rvit = C.S->resolvedType.find(valNode);
     retVal = ::bucle::lower::ops::impl_widen_to_complex(
+        C, C.resultType,
+        (rvit != C.S->resolvedType.end()) ? rvit->second : nullptr, retVal);
+    // BUCHAR/5-38: and `-> bigint` from a machine integer. The widening is a
+    // registered +1, which the withdrawal below hands to the caller.
+    retVal = ::bucle::lower::ops::impl_widen_to_bigint(
         C, C.resultType,
         (rvit != C.S->resolvedType.end()) ? rvit->second : nullptr, retVal);
   }
@@ -7558,6 +7610,12 @@ static bool buchar_lower_complex_builtin(
     Context& C, const ::bucle::ast::BaseASTNode& node,
     const std::string& argumentsField);
 
+// BUCHAR/5-38: the casts into and out of `bigint`. Defined with the rest of
+// the arbitrary-precision lowering, before the unary operator.
+static bool buchar_lower_bigint_builtin(
+    Context& C, const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField);
+
 // BUCHAR/2-1: the real reading of `abs2` and `norm`. Defined beside the complex
 // reading it completes, and tried before the linalg dispatch for the same
 // reason: that one reads every `norm` as the vector 2-norm.
@@ -7981,6 +8039,7 @@ void impl_buchar_lower_call(
 
     if (buchar_lower_direct_call(C, node, argumentsField)) return;
     if (buchar_lower_complex_builtin(C, node, argumentsField)) return;
+    if (buchar_lower_bigint_builtin(C, node, argumentsField)) return;
     if (buchar_lower_real_magnitude(C, node, argumentsField, builtinFns,
                                     pureFns)) return;
     if (buchar_lower_linalg_call(C, node, calleeField, argumentsField)) {
@@ -10709,6 +10768,207 @@ static bool buchar_lower_real_magnitude(
 // Unary plus is the identity in every domain, so it needs no arm here; the
 // generic op already returns the operand untouched.
 // ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// BUCHAR/5-38 — the arbitrary-precision integer `bigint`
+//
+// Tier C, for the reason complex is: a `bigint` is an ARC handle, and every
+// generic arithmetic op computes on machine words. Each operation is one call
+// into buchar_bigint_rt.c, and each result is a fresh +1 registered as a
+// statement temporary - the same contract a string concatenation keeps - so a
+// declaration or an assignment moves it and the statement drain frees the
+// intermediates of `a * b + c`. A machine-integer operand is widened first,
+// through core's impl_widen_to_bigint, and drains the same way.
+//
+// A result that is an OPERAND rather than a fresh value - `+b`, `bigint(b)` -
+// is retained and registered, because a consumer asks the AST whether its
+// source is borrowed, and a unary node or a call reads as an owned rvalue: one
+// that passed the operand through unretained would be moved out from under
+// its owner.
+// ─────────────────────────────────────────────────────────────────────────────
+namespace {
+
+static ValueId buchar_bigint_rt(Context& C, const char* name,
+                                ::bucle::bir::Type* retTy,
+                                const std::vector<ValueId>& args) {
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  std::vector<::bucle::bir::Type*> tys(args.size(), ptrTy);
+  return dynarray_rt_call(C, name, retTy, tys, args);
+}
+
+// A fresh handle the expression owns until a consumer moves it.
+static ValueId buchar_bigint_fresh(Context& C, ValueId v) {
+  C.noteArcTemp(v);
+  return v;
+}
+
+// The handle of an operand of any integer type, given the `bigint` type the
+// operation computes in.
+static ValueId buchar_bigint_operand(Context& C,
+                                     const ::bucle::sem::Type* bigTy,
+                                     const ::bucle::sem::Type* opTy,
+                                     ValueId v) {
+  if (v == kNoValue || !opTy) return kNoValue;
+  if (opTy->kind == ::bucle::sem::TypeKind::BigInt) return v;
+  const ValueId widened =
+      ::bucle::lower::ops::impl_widen_to_bigint(C, bigTy, opTy, v);
+  return widened != v ? widened : kNoValue;
+}
+
+static bool buchar_lower_bigint_binary(Context& C,
+                                       const ::bucle::ast::BaseASTNode& node,
+                                       const std::string& oper,
+                                       const std::string& lhsField,
+                                       const std::string& rhsField) {
+  if (!C.S) return false;
+  const auto* lhsNode = child_field(node, lhsField);
+  const auto* rhsNode = child_field(node, rhsField);
+  if (!lhsNode || !rhsNode) return false;
+  const ::bucle::sem::Type* lTy = resolved_type(C, lhsNode);
+  const ::bucle::sem::Type* rTy = resolved_type(C, rhsNode);
+  const ::bucle::sem::Type* bigTy =
+      (lTy && lTy->kind == ::bucle::sem::TypeKind::BigInt) ? lTy
+      : (rTy && rTy->kind == ::bucle::sem::TypeKind::BigInt) ? rTy : nullptr;
+  if (!bigTy) return false;
+
+  const ValueId a = buchar_bigint_operand(
+      C, bigTy, lTy, buchar_linalg_operand(C, lhsNode));
+  const ValueId b = buchar_bigint_operand(
+      C, bigTy, rTy, buchar_linalg_operand(C, rhsNode));
+  if (a == kNoValue || b == kNoValue) return false;
+
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  const char* fn = oper == "+"  ? "buchar_bigint_add"
+                 : oper == "-"  ? "buchar_bigint_sub"
+                 : oper == "*"  ? "buchar_bigint_mul"
+                 : oper == "//" ? "buchar_bigint_div"
+                 : oper == "%"  ? "buchar_bigint_mod"
+                 : oper == "^"  ? "buchar_bigint_pow" : nullptr;
+  if (fn) {
+    C.val[&node] = buchar_bigint_fresh(C, buchar_bigint_rt(C, fn, ptrTy, {a, b}));
+    return true;
+  }
+  const ICmpPred pred = oper == "==" ? ICmpPred::EQ
+                      : oper == "!=" ? ICmpPred::NE
+                      : oper == "<"  ? ICmpPred::SLT
+                      : oper == ">"  ? ICmpPred::SGT
+                      : oper == "<=" ? ICmpPred::SLE
+                      : oper == ">=" ? ICmpPred::SGE : ICmpPred::EQ;
+  const bool comparison = oper == "==" || oper == "!=" || oper == "<"
+                       || oper == ">" || oper == "<=" || oper == ">=";
+  if (!comparison) return false;
+  const ValueId order =
+      buchar_bigint_rt(C, "buchar_bigint_cmp", C.B.typeI64(), {a, b});
+  C.val[&node] = C.B.icmp_i64(pred, order, C.B.const_i64(0));
+  return true;
+}
+
+static bool buchar_lower_bigint_unary(Context& C,
+                                      const ::bucle::ast::BaseASTNode& node,
+                                      const std::string& oper,
+                                      const ::bucle::ast::BaseASTNode* operandNode) {
+  if (!C.S || !operandNode) return false;
+  const ::bucle::sem::Type* opTy = resolved_type(C, operandNode);
+  if (!opTy || opTy->kind != ::bucle::sem::TypeKind::BigInt) return false;
+  const ValueId v = buchar_linalg_operand(C, operandNode);
+  if (v == kNoValue) return false;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  if (oper == "-") {
+    C.val[&node] =
+        buchar_bigint_fresh(C, buchar_bigint_rt(C, "buchar_bigint_neg", ptrTy, {v}));
+    return true;
+  }
+  if (oper == "+") {
+    C.val[&node] = buchar_bigint_fresh(C, C.B.arc_retain(v));
+    return true;
+  }
+  return false;
+}
+
+static bool buchar_lower_bigint_builtin(
+    Context& C, const ::bucle::ast::BaseASTNode& node,
+    const std::string& argumentsField) {
+  if (!C.S) return false;
+  const auto callIt = C.S->resolvedCall.find(&node);
+  if (callIt == C.S->resolvedCall.end()) return false;
+  using BK = ::bucle::sem::BuiltinKind;
+  const BK builtin = callIt->second.builtin;
+  if (builtin != BK::CastBigInt && builtin != BK::CastInt
+      && builtin != BK::CastFloat && builtin != BK::CastStr)
+    return false;
+  const auto args = collect_sequence_items(child_field(node, argumentsField));
+  if (args.size() != 1u || !args.front()) return false;
+  const ::bucle::sem::Type* argTy = resolved_type(C, args.front());
+  const ::bucle::sem::Type* resTy = resolved_type(C, &node);
+  if (!argTy || !resTy) return false;
+  const bool bigArg = argTy->kind == ::bucle::sem::TypeKind::BigInt;
+  if (builtin != BK::CastBigInt && !bigArg) return false;
+
+  lower_operand_once(C, args.front());
+  const auto valueIt = C.val.find(args.front());
+  if (valueIt == C.val.end() || valueIt->second == kNoValue) return false;
+  const ValueId v = valueIt->second;
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+
+  if (builtin == BK::CastBigInt) {
+    if (bigArg) {
+      // A literal past int64 is already the fresh value; anything else is an
+      // operand, retained so the call result is one the consumer may move.
+      C.val[&node] = C.consumeArcTemp(v) ? buchar_bigint_fresh(C, v)
+                                         : buchar_bigint_fresh(C, C.B.arc_retain(v));
+      return true;
+    }
+    if (::bucle::sem::helpers::isIntegerFamilyKind(argTy->kind)) {
+      const ValueId widened =
+          ::bucle::lower::ops::impl_widen_to_bigint(C, resTy, argTy, v);
+      if (widened == v) return false;
+      C.val[&node] = widened;   // already a registered +1
+      return true;
+    }
+    ValueId text = v;
+    if (argTy->kind == ::bucle::sem::TypeKind::FixedString)
+      text = buchar_bigint_fresh(C, fixed_string_to_arc(C, v));
+    else if (argTy->kind != ::bucle::sem::TypeKind::String)
+      return false;
+    C.val[&node] = buchar_bigint_fresh(
+        C, buchar_bigint_rt(C, "buchar_bigint_from_string", ptrTy, {text}));
+    return true;
+  }
+
+  if (builtin == BK::CastFloat) {
+    C.val[&node] =
+        buchar_bigint_rt(C, "buchar_bigint_to_f64", C.B.typeF64(), {v});
+    return true;
+  }
+  if (builtin == BK::CastStr) {
+    C.val[&node] = buchar_bigint_fresh(
+        C, buchar_bigint_rt(C, "buchar_bigint_to_str", ptrTy, {v}));
+    return true;
+  }
+  // CastInt: every integer spelling, checked against the range of the type
+  // the call names. A `uint64` is the one whose range leaves int64.
+  const bool isUnsigned = ::bucle::sem::helpers::isUnsignedIntKind(resTy->kind);
+  const unsigned bits = resTy->intWidth;
+  const ValueId typeName = C.B.const_cstr(resTy->name);
+  if (isUnsigned && bits >= 64) {
+    C.val[&node] = dynarray_rt_call(C, "buchar_bigint_to_u64", i64Ty,
+                                    {ptrTy, ptrTy}, {v, typeName});
+    return true;
+  }
+  const long long low = isUnsigned ? 0LL
+      : bits >= 64 ? std::numeric_limits<long long>::min()
+                   : -(1LL << (bits - 1));
+  const long long high = isUnsigned ? ((1LL << bits) - 1)
+      : bits >= 64 ? std::numeric_limits<long long>::max()
+                   : ((1LL << (bits - 1)) - 1);
+  C.val[&node] = dynarray_rt_call(
+      C, "buchar_bigint_to_i64", i64Ty, {ptrTy, i64Ty, i64Ty, ptrTy},
+      {v, C.B.const_i64(low), C.B.const_i64(high), typeName});
+  return true;
+}
+
+} // namespace
+
 void impl_buchar_lower_unary_op(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -10717,6 +10977,9 @@ void impl_buchar_lower_unary_op(
   std::string oper;
   node.getFieldStr(operField, oper);
   const auto* operandNode = child_field(node, operandField);
+
+  // BUCHAR/5-38.
+  if (buchar_lower_bigint_unary(C, node, oper, operandNode)) return;
 
   if (C.S && oper == "-" && operandNode) {
     const auto tyIt = C.S->resolvedType.find(operandNode);
@@ -10964,6 +11227,8 @@ void impl_buchar_lower_binary_op(
   // test, so a complex operand reaching it emits integer arithmetic over an
   // aggregate. This claim is what keeps that unreachable.
   if (buchar_lower_complex_binary(C, node, oper, lhsField, rhsField)) return;
+  // BUCHAR/5-38: and arbitrary-precision arithmetic, for complex's reason.
+  if (buchar_lower_bigint_binary(C, node, oper, lhsField, rhsField)) return;
   if (C.S && (oper == "==" || oper == "!=")) {
     const auto* lhsNode = child_field(node, lhsField);
     const auto* rhsNode = child_field(node, rhsField);
@@ -13333,6 +13598,8 @@ static ::bucle::lower::ops::SetKeyRuntimeFns buchar_set_key_fns() {
   f.listEqWith       = "buchar_list_eq_with";
   f.dynarrayHashWith = "buchar_dynarray_hash_with";
   f.dynarrayEqWith   = "buchar_dynarray_eq_with";
+  f.bigintHash       = "buchar_bigint_hash";   // BUCHAR/5-38
+  f.bigintEq         = "buchar_bigint_eq";
   return f;
 }
 
@@ -13728,9 +13995,13 @@ static ValueId emit_set_elem_to_ptr(Context& C, const ::bucle::sem::Type* elemSe
                  /*destinationIsStagingBuffer=*/true)) {
     // 1-22 (DG-1-22-C): staging buffer — the set runtime copies in through the
     // element witness it was marked with, exactly as the list path does.
+    // BUCHAR/5-38: through the same widening the list staging takes, so an
+    // integer key of a `bigint` set or assoc is a handle, not a machine word.
     auto vit = C.val.find(argN);
     if (vit != C.val.end() && vit->second != kNoValue)
-      C.B.store_ty(elemInlineBir, tmp, vit->second);
+      C.B.store_ty(elemInlineBir, tmp,
+                   buchar_widen_value_for_typed_store(
+                       C, argN, elemSemTy, vit->second));
   }
   return tmp;
 }
@@ -15551,6 +15822,17 @@ static bool buchar_lower_aug_assign_as_binary(
   // 5-8b claims the node before the scalar arms see it, as it does for `+`.
   if (buchar_lower_linalg_binary(C, node, binOp, targetField, valueField)) {
     buchar_note_linalg_result(C, node);   // 1-20
+    ::bucle::lower::ops::impl_assign_value_at(
+        C, &node, storeAddr, targetSemTy, setFillRangeFn, collectionCloneFns);
+    return true;
+  }
+
+  // BUCHAR/5-38: `b += x` is `b = b + x` on an arbitrary-precision integer,
+  // whose `+` is a runtime call. The result is a registered +1, which the
+  // assignment engine moves into the target after releasing the old value.
+  if (targetSemTy->kind == ::bucle::sem::TypeKind::BigInt) {
+    if (!buchar_lower_bigint_binary(C, node, binOp, targetField, valueField))
+      return false;
     ::bucle::lower::ops::impl_assign_value_at(
         C, &node, storeAddr, targetSemTy, setFillRangeFn, collectionCloneFns);
     return true;

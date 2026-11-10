@@ -137,7 +137,16 @@ enum class TypeKind {
   // in params[] in tag order. Core owns only structural identity and aggregate
   // ownership classification; tag numbers, accepted source spellings,
   // diagnostics, and copy/drop behavior belong to the defining language.
-  TaggedUnion
+  TaggedUnion,
+  // BigInt: an arbitrary-precision signed integer (BUCHAR/5-38, DG-5-38-E). An
+  // ARC-managed opaque pointer to an immutable payload, so a copy is a retain
+  // exactly as for String: every operation builds a fresh value and none writes
+  // its operands. Core holds the kind, the pointer layout and the ownership
+  // classification only. The source spelling, the operators, the runtime that
+  // computes, and how the value prints are the exposing language's (LA1, LA4).
+  // It is NOT an integer-family kind and has no NumericDomain: nothing in the
+  // generic arithmetic may reach it, because its values are not machine words.
+  BigInt
 };
 
 struct Type {

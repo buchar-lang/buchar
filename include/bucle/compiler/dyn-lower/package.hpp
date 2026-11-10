@@ -37,6 +37,10 @@ struct LoweringPackage {
   bool unsignedIntegers = false;
   // BUCHAR/1-60: `logicalShiftRight` in the contract; see LoweringContext.
   bool logicalShiftRight = false;
+  // BUCHAR/5-38: `bigIntegerRuntime` in the contract; see LoweringContext.
+  std::string bigIntFromI64Fn;
+  std::string bigIntFromU64Fn;
+  std::string bigIntFromDecimalFn;
   nlohmann::json hooksDecl  = nlohmann::json::object();
   std::unordered_map<std::string, LoweringNodeHook> nodeHooks;
   nlohmann::json raw = nlohmann::json::object();

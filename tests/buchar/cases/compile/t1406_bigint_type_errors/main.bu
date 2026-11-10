@@ -1,0 +1,27 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-38: what a `bigint` does not do, each refused in semantics. It has
+# no `/`, no bitwise words and no shifts; it does not mix with `float` or
+# `string`; it narrows to an `int` only through a cast; `bigint(...)` takes a
+# decimal string or an integer; and a divisor the source proves zero is
+# refused as it is for `int`.
+
+let big: bigint = 100000000000000000000;
+var v: variant = big;               # error: cannot initialize 'variant' from 'bigint'
+var n: int = big;                   # error: cannot initialize 'int' from 'bigint'
+print("x" + big);                   # error: no operator '+' between 'string' and 'bigint'
+print(big + 1.5);                   # error: no operator '+' between 'bigint' and 'float'
+print(big / 3);                     # error: no operator '/' between 'bigint' and 'int'
+print(big and 1);                   # error: no operator 'and' between 'bigint' and 'int'
+print(big shl 2);                   # error: no operator 'shl' between 'bigint' and 'int'
+print(abs(big));                    # error: 'abs' requires a number or a physical quantity
+print(bigint(2.5));                 # error: 'bigint' takes a decimal string or an integer
+print(bigint(true));                # error: 'bigint' takes a decimal string or an integer
+print(bigint(1, 2));                # error: 'bigint' expects 1 argument
+print(big // 0);                    # error: division by zero

@@ -399,6 +399,15 @@ void impl_sem_infer_number_type_and_const(SemOpState& s, const std::string& valu
   const bool known = lexeme.status != helpers::NumberLexeme::Status::Malformed;
   const bool isIntegral = known ? !lexeme.realSpelling : (std::floor(d) == d);
   if (isIntegral && lexeme.status == helpers::NumberLexeme::Status::OutOfRange) {
+    // BUCHAR/5-38 (DG-5-38-C): a language with an arbitrary-precision integer
+    // decides such a literal by where it stands, which this post-order op
+    // cannot see, so it is typed with that type and left unresolved for the
+    // language to claim or refuse. No constant is recorded: nothing folds it.
+    if (const Type* wide = helpers::languageBigIntegerType(s.sem, s.package)) {
+      s.sem.resolvedType[s.currentNode] = wide;
+      s.sem.unresolvedIntegerLiterals.insert(s.currentNode);
+      return;
+    }
     helpers::addKeyedDiagnostic(s.sem, s.currentNode,
         "sem.integer-literal-out-of-range",
         "integer literal " + lexText
@@ -636,10 +645,23 @@ void impl_sem_apply_binary_operator_typing(SemOpState& s,
   // stops the compile, and marking the expression `error` only provoked a
   // second, misleading complaint from the operator-table check that runs after
   // this one.
+  // BUCHAR/5-38 (DG-5-38-D): an arbitrary-precision operand divides and
+  // raises by the integer rule, so a divisor or a power proven zero is refused
+  // the same way. It has no shift, so the count proof below never sees one.
+  const auto integral = [](const Type* t) {
+    return t && (helpers::isIntegerFamilyKind(t->kind)
+                 || t->kind == TypeKind::BigInt);
+  };
+  const bool bigOperand =
+      (lhsType && lhsType->kind == TypeKind::BigInt)
+      || (rhsType && rhsType->kind == TypeKind::BigInt);
   const bool integerOperands =
       lhsType && rhsType
-      && helpers::isIntegerFamilyKind(lhsType->kind)
-      && helpers::isIntegerFamilyKind(rhsType->kind);
+      && (bigOperand
+              ? integral(lhsType) && integral(rhsType)
+                && (oper == "//" || oper == "%" || oper == "^")
+              : helpers::isIntegerFamilyKind(lhsType->kind)
+                && helpers::isIntegerFamilyKind(rhsType->kind));
   if (!integerOperands || !rhsNode) return;
   // The node's own folded value, or an immutable binding's through its
   // declaration - and, for the shift count, either one under a sign, because
@@ -795,6 +817,7 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::CastStr:   kindName = "CastStr";   break;
     case BuiltinKind::CastBool:  kindName = "CastBool";  break;
     case BuiltinKind::MakeComplex: kindName = "MakeComplex"; break;
+    case BuiltinKind::CastBigInt: kindName = "CastBigInt"; break;
     case BuiltinKind::RealPart: kindName = "RealPart"; break;
     case BuiltinKind::ImagPart: kindName = "ImagPart"; break;
     case BuiltinKind::Conjugate: kindName = "Conjugate"; break;
@@ -1764,6 +1787,11 @@ void impl_sem_validate_call_arguments(SemOpState& s,
           // A by-reference parameter aliases the caller's storage, so no
           // representation change may happen at the boundary.
           if (!allowNumericWidening) return false;
+          // BUCHAR/5-38: every machine integer widens into an arbitrary-
+          // precision parameter; lowering converts it at the call.
+          if (target->kind == TypeKind::BigInt &&
+              helpers::isIntegerFamilyKind(argType->kind))
+            return true;
           const auto isNum = [](TypeKind k) {
             return k == TypeKind::Integer || k == TypeKind::Real
                 || k == TypeKind::Longword || k == TypeKind::Byte

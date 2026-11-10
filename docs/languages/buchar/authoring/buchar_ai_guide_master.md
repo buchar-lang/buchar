@@ -213,15 +213,15 @@ code runs in order and calls only functions defined above it.
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai024_scalar_values_and_inference/main.bu","outcome":"frontend-pass"} -->
 
 Integer type names are `int`, `int8`, `int16`, `int32`, `int64`, `uint8`,
-`uint16`, `uint32`, and `uint64`. Other primitive types are `float`, `complex`,
-`bool`, `variant`, `string`, and `void`.
+`uint16`, `uint32`, and `uint64`. Other primitive types are `bigint`, `float`,
+`complex`, `bool`, `variant`, `string`, and `void`.
 
 A number written with a decimal point or an exponent is a `float`, and one
 written with digits alone is an `int`, which holds it exactly up to
 9223372036854775807. A declared type decides instead: a literal whose value is a
 whole number fills an integer slot it fits, so `1.5e3` initialises an `int` as
 1500, while `1.5` is refused. An integer literal larger than 9223372036854775807
-is an error wherever it is written.
+is a `bigint` where a `bigint` is expected, and an error anywhere else.
 
 <!-- snippet {"source":"tests/buchar/cases/compile/ai275_numeric_literals/main.bu","outcome":"compile-pass"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai276_numeric_literals/main.bu","outcome":"compile-error","region":"rejected_1"} -->
@@ -353,6 +353,19 @@ that does not fit is a compile error; a runtime value that does not fit stops th
 program.
 
 <!-- snippet {"source":"tests/buchar/cases/compile/ai048_integer_widths/main.bu","outcome":"runtime-error"} -->
+
+### Arbitrary-precision integer — `bigint`
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1400_bigint_arithmetic/main.bu","outcome":"compile-pass","region":"bigint_overview"} -->
+
+- `+ - * // % ^` and the six comparisons take a `bigint` beside a `bigint` or
+  beside any integer width. `//` and `%` truncate as they do for `int`.
+- Every integer widens into a `bigint` by itself; `int64(x)` … `uint8(x)` check
+  the value, and `float(x)` rounds to the nearest double.
+- A `bigint` has no `/`, no bitwise words or shifts, and does not mix with
+  `float` or `string`.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1402_bigint_literal_out_of_range/main.bu","outcome":"compile-error","region":"wide_literal"} -->
 
 ### Mutable and immutable declarations
 

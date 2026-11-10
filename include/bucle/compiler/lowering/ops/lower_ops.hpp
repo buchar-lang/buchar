@@ -219,6 +219,20 @@ void impl_emit_nonnull_guard(LoweringContext& C,
                                             const ::bucle::sem::Type* srcTy,
                                             ::bucle::bir::ValueId value);
 
+// BUCHAR/5-38: a machine integer stored into an arbitrary-precision slot,
+// converted through the runtime entry points the language named in its
+// lowering contract (LoweringContext::bigIntFromI64Fn / bigIntFromU64Fn). The
+// result is a fresh +1 registered as a statement temporary, so a consumer that
+// owns its slot moves it with consumeArcTemp and one that only borrows it, as
+// a call argument does, leaves it to the statement drain. Any other pair of
+// types, or a language that named no entry points, returns `value` unchanged.
+// A caller that copies ARC values in widens FIRST, so the copy-in sees the
+// registered temporary and moves it.
+::bucle::bir::ValueId impl_widen_to_bigint(LoweringContext& C,
+                                           const ::bucle::sem::Type* dstTy,
+                                           const ::bucle::sem::Type* srcTy,
+                                           ::bucle::bir::ValueId value);
+
 // BUCHAR/1-52 (DG-1-52-B): true when `semTy` is an integer the language reads
 // as unsigned across all 64 bits - the language set `unsignedIntegers`, the
 // kind is one `isUnsignedIntKind` names, and its storage is not narrow. Such a
@@ -726,6 +740,11 @@ struct SetKeyRuntimeFns {
   const char* listEqWith       = nullptr;  // (i8* a, i8* b, i8* elemWitness) -> i64
   const char* dynarrayHashWith = nullptr;
   const char* dynarrayEqWith   = nullptr;
+  // BUCHAR/5-38: an arbitrary-precision integer leaf, hashed and compared by
+  // value through the language's runtime, since equal values may live in two
+  // different blocks.
+  const char* bigintHash = nullptr;  // (i8*) -> i64
+  const char* bigintEq   = nullptr;  // (i8*, i8*) -> i64
 };
 std::string impl_ensure_set_key_witness(
     LoweringContext& C,

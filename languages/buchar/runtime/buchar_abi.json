@@ -28,6 +28,7 @@
     "list": "Growable 1-D collection, 25 symbols. Converted by RUNTIME-6 into buchar_collections_rt.c with dynarray and set.",
     "set": "Open-addressing hash set, 17 symbols. Converted by RUNTIME-6 into buchar_collections_rt.c with dynarray and list. The two markers RUNTIME-0 filed under elem-arc are here now: a marker writes the container's elemDesc field, so it belongs with the layout rather than with the witness it installs.",
     "assoc": "Open-addressing associative collection with separate state, hash, key, and value arrays. BUCHAR owns its policy and runtime layout; core sees only the neutral HashMap type.",
+    "bigint": "BUCHAR/5-38's arbitrary-precision integer, in languages/buchar/runtime/buchar_bigint_rt.c: an immutable ARC value of 32-bit limbs whose arithmetic is this project's own (DG-5-38-A). A program that computes no bigint never links it.",
     "sparsearray": "COO assembly form, 9 symbols. Converted by RUNTIME-6 into buchar_sparse_rt.c. A fragment of its own: sparse elements are numeric, so neither sparse payload carries an element descriptor and neither reaches the dynarray/list/set closure.",
     "sparsematrix": "CSR computation form, 12 symbols. Converted by RUNTIME-6 into buchar_sparse_rt.c with the COO form it is finalised from.",
     "linalg": "25 kernels ALREADY authored in C and linked from embedded bitcode (buchar_linalg_rt.c). Nothing to convert; RUNTIME-2 moved them onto the fragment mechanism unchanged.",
@@ -298,6 +299,261 @@
       "state": "crt",
       "provenance": "source",
       "doc": "assoc_value_addr for a key lowering proved to be the immutable binding the last contains probed with: the slot that contains found is taken when the 8-byte key word matches the one it recorded, without comparing the key; otherwise it is assoc_value_addr."
+    },
+    {
+      "name": "bigint_init",
+      "legacyName": "buchar_bigint_init",
+      "domain": "bigint",
+      "visibility": "internal",
+      "returns": "void",
+      "params": [],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Idempotent ARC type registration for BucharBigInt. Called on every allocation; the cached type id makes the second call free."
+    },
+    {
+      "name": "bigint_from_i64",
+      "legacyName": "buchar_bigint_from_i64",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharBigInt",
+      "params": [{"name": "value", "type": "i64"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "A bigint from a signed 64-bit integer: the implicit widening of every signed integer type."
+    },
+    {
+      "name": "bigint_from_u64",
+      "legacyName": "buchar_bigint_from_u64",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharBigInt",
+      "params": [{"name": "value", "type": "u64"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "A bigint from an unsigned 64-bit integer: the implicit widening of every unsigned integer type."
+    },
+    {
+      "name": "bigint_from_decimal",
+      "legacyName": "buchar_bigint_from_decimal",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharBigInt",
+      "params": [
+        {"name": "bytes", "type": "cstr"},
+        {"name": "length", "type": "i64"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "A bigint from the exact digits of an integer literal past int64, with an optional leading sign. Lowering passes only digits the lexer accepted."
+    },
+    {
+      "name": "bigint_from_string",
+      "legacyName": "buchar_bigint_from_string",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharBigInt",
+      "params": [{"name": "s", "type": "ptr"}],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "bigint(s): the whole string as one base-10 integer, surrounding whitespace allowed; traps naming the text when it is not one. Reads the string through the bucle_string_arc_* adapters, so the BucharString layout keeps its one C spelling."
+    },
+    {
+      "name": "bigint_add",
+      "legacyName": "buchar_bigint_add",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharBigInt",
+      "params": [
+        {"name": "a", "type": "handle:BucharBigInt"},
+        {"name": "b", "type": "handle:BucharBigInt"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "a + b as a fresh value. A null handle reads as zero."
+    },
+    {
+      "name": "bigint_sub",
+      "legacyName": "buchar_bigint_sub",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharBigInt",
+      "params": [
+        {"name": "a", "type": "handle:BucharBigInt"},
+        {"name": "b", "type": "handle:BucharBigInt"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "a - b as a fresh value."
+    },
+    {
+      "name": "bigint_mul",
+      "legacyName": "buchar_bigint_mul",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharBigInt",
+      "params": [
+        {"name": "a", "type": "handle:BucharBigInt"},
+        {"name": "b", "type": "handle:BucharBigInt"}
+      ],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "a * b as a fresh value: schoolbook below 40 limbs, Karatsuba above."
+    },
+    {
+      "name": "bigint_div",
+      "legacyName": "buchar_bigint_div",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharBigInt",
+      "params": [
+        {"name": "a", "type": "handle:BucharBigInt"},
+        {"name": "b", "type": "handle:BucharBigInt"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "a // b truncated toward zero (DG-5-38-D), by Knuth's algorithm D; a zero divisor stops the program with the integer types' message."
+    },
+    {
+      "name": "bigint_mod",
+      "legacyName": "buchar_bigint_mod",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharBigInt",
+      "params": [
+        {"name": "a", "type": "handle:BucharBigInt"},
+        {"name": "b", "type": "handle:BucharBigInt"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "a % b with the dividend's sign, so a == (a // b) * b + a % b; a zero divisor stops the program."
+    },
+    {
+      "name": "bigint_pow",
+      "legacyName": "buchar_bigint_pow",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharBigInt",
+      "params": [
+        {"name": "base", "type": "handle:BucharBigInt"},
+        {"name": "exponent", "type": "handle:BucharBigInt"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "base ^ exponent by squaring. A negative exponent truncates toward zero as for the 64-bit integers; zero to a negative power stops the program, and a result no memory can hold is reported as out of memory."
+    },
+    {
+      "name": "bigint_neg",
+      "legacyName": "buchar_bigint_neg",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharBigInt",
+      "params": [{"name": "a", "type": "handle:BucharBigInt"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "-a as a fresh value."
+    },
+    {
+      "name": "bigint_cmp",
+      "legacyName": "buchar_bigint_cmp",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {"name": "a", "type": "handle:BucharBigInt"},
+        {"name": "b", "type": "handle:BucharBigInt"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "-1, 0 or 1 as a is less than, equal to or greater than b."
+    },
+    {
+      "name": "bigint_eq",
+      "legacyName": "buchar_bigint_eq",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {"name": "a", "type": "handle:BucharBigInt"},
+        {"name": "b", "type": "handle:BucharBigInt"}
+      ],
+      "state": "none",
+      "provenance": "source",
+      "doc": "1 when the two values are equal: the set and assoc key witness's equality."
+    },
+    {
+      "name": "bigint_hash",
+      "legacyName": "buchar_bigint_hash",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [{"name": "a", "type": "handle:BucharBigInt"}],
+      "state": "none",
+      "provenance": "source",
+      "doc": "FNV-1a over the sign and limbs: the set and assoc key witness's hash."
+    },
+    {
+      "name": "bigint_to_i64",
+      "legacyName": "buchar_bigint_to_i64",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {"name": "a", "type": "handle:BucharBigInt"},
+        {"name": "low", "type": "i64"},
+        {"name": "high", "type": "i64"},
+        {"name": "type_name", "type": "cstr"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "A conversion to a signed or narrow integer type: the value when it lies in [low, high], otherwise a run-time error naming the type and its range, as a narrowing cast reports."
+    },
+    {
+      "name": "bigint_to_u64",
+      "legacyName": "buchar_bigint_to_u64",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "u64",
+      "params": [
+        {"name": "a", "type": "handle:BucharBigInt"},
+        {"name": "type_name", "type": "cstr"}
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "uint64(x): the value when it lies in [0, 2^64), otherwise a run-time error naming the type."
+    },
+    {
+      "name": "bigint_to_f64",
+      "legacyName": "buchar_bigint_to_f64",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "f64",
+      "params": [{"name": "a", "type": "handle:BucharBigInt"}],
+      "state": "none",
+      "provenance": "source",
+      "doc": "float(x), correctly rounded to nearest with ties to even; past the binary64 range an infinity."
+    },
+    {
+      "name": "bigint_print_noeol",
+      "legacyName": "buchar_bigint_print_noeol",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [{"name": "a", "type": "handle:BucharBigInt"}],
+      "state": "crt",
+      "provenance": "source",
+      "doc": "Print the decimal spelling with no trailing newline."
+    },
+    {
+      "name": "bigint_to_str",
+      "legacyName": "buchar_bigint_to_str",
+      "domain": "bigint",
+      "visibility": "abi",
+      "returns": "handle:BucharString",
+      "params": [{"name": "a", "type": "handle:BucharBigInt"}],
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "str(x): the decimal spelling as a fresh ARC string."
     },
     {
       "name": "dynarray_mark_assoc",
@@ -7363,6 +7619,25 @@
       "state": "none",
       "provenance": "source",
       "doc": "ARC descriptor for a connection, differing from the listener's in its name alone."
+    },
+    {
+      "name": "BucharBigIntTypeId",
+      "legacyName": "kBucharBigIntTypeId",
+      "type": "u32",
+      "linkage": "internal",
+      "state": "arc-typeid",
+      "provenance": "source",
+      "doc": "Cached ARC type id for BucharBigInt, filled on first use by buchar_bigint_init. A file-scope static in buchar_bigint_rt.c, internal for the reason BucharStringTypeId is: one runtime module per program, one definition, one registry slot."
+    },
+    {
+      "name": "BucharBigIntDesc",
+      "legacyName": "kBucharBigIntDesc",
+      "type": "BucleArcTypeDesc",
+      "linkage": "internal",
+      "constant": true,
+      "state": "none",
+      "provenance": "source",
+      "doc": "ARC type descriptor for BucharBigInt, a file-scope constant in buchar_bigint_rt.c. Every slot but the name and payload size is null: the payload owns no sub-buffer, so ARC frees the one block."
     },
     {
       "name": "BucharStringTypeId",

@@ -174,6 +174,9 @@ LoweringInterpreter::LoweringInterpreter(LoweringContext& C, const LoweringPacka
     : C_(C), pkg_(pkg) {
   C_.unsignedIntegers = pkg_.unsignedIntegers;   // BUCHAR/1-52
   C_.logicalShiftRight = pkg_.logicalShiftRight; // BUCHAR/1-60
+  C_.bigIntFromI64Fn = pkg_.bigIntFromI64Fn;     // BUCHAR/5-38
+  C_.bigIntFromU64Fn = pkg_.bigIntFromU64Fn;
+  C_.bigIntFromDecimalFn = pkg_.bigIntFromDecimalFn;
   C_.lowerExprCallback = [this](const ::bucle::ast::BaseASTNode* n) { lowerExprTree(n); };
   C_.lowerStmtCallback = [this](const ::bucle::ast::BaseASTNode* n) { lowerStatement(n); };
 }

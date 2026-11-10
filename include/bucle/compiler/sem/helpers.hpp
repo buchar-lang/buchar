@@ -56,12 +56,23 @@ struct NumberLexeme {
   // a real literal whatever value they happen to denote.
   bool realSpelling = false;
   std::int64_t value = 0;
+  // BUCHAR/5-38: the exact decimal digits of an integral value, no leading
+  // zero, when the status is Exact or OutOfRange - what an arbitrary-precision
+  // integer is built from, since `value` stops at INT64_MAX. Empty for an
+  // exponent too large to expand, whose value no program can hold anyway.
+  std::string digits;
 };
 
 // Read `text` exactly, in decimal, without passing through a `double`: the
 // integer spelling of a value above 2^53 rounds there, and one above 2^63
 // leaves the range a conversion back to an integer is defined on.
 NumberLexeme readNumberLexeme(const std::string& text);
+
+// BUCHAR/5-38: the type a language uses for an integer literal past int64, or
+// null. It is the one builtin type of kind BigInt the language's package
+// declares, so core learns no spelling and a language that declares none keeps
+// refusing such a literal where it is typed.
+const Type* languageBigIntegerType(Context& sem, const SemanticPackage& package);
 
 // True for the ARC-managed String kind and the inline FixedString kind.
 bool isStringLike(const Type* type);

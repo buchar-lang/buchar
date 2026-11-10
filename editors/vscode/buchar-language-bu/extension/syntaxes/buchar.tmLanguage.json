@@ -435,7 +435,7 @@
       "patterns": [
         {
           "name": "storage.type.primitive.buchar",
-          "match": "\\b(?:bool|void|int|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float|complex|char|variant|string|str)\\b"
+          "match": "\\b(?:bool|void|int|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float|complex|bigint|char|variant|string|str)\\b"
         },
         {
           "name": "storage.type.collection.buchar",
@@ -483,7 +483,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.buchar",
-          "match": "(?<!\\.)\\b(?:print|input|int|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float|complex|real|imag|conj|arg|abs2|str|bool|len|concat|copy|pos|insert|delete|sqrt|sin|cos|tan|asin|acos|atan|atan2|exp|ln|log2|log10|expm1|log1p|abs|min|max|round|floor|ceil|trunc|ord|chr|pred|succ|dot|outer|norm|transpose|adjoint|axpy|hadamard|scale_into|divide_into|fill_into|copy_into|hadamard_into|spmv_into|spmv_transpose_into|sptrsv_lower_into|sptrsv_unit_lower_into|sptrsv_diagonal_into|sptrsv_upper_into|sptrsv_lower_transpose_into|sptrsv_unit_lower_transpose_into|sptrsv_diagonal_transpose_into|sptrsv_upper_transpose_into|ilu0_into|ic0_into|ilu0_apply_into|ic0_apply_into|permute_rows|permute_columns|inverse_permutation|scale_rows|scale_columns|direct_analyze_into|direct_factor_into|direct_solve_into|direct_release|axpby_into|sum|minimum|maximum|swap|sqrt_into|abs_into|floor_into|ceil_into|sin_into|cos_into|tan_into|asin_into|acos_into|atan_into|exp_into|ln_into|log10_into|expm1_into|log1p_into|open|exists|remove|savebin|loadbin|binwriter|binreader|savetxt|loadtxt|textwriter|textreader|range|now|cycles|unix_ms|argc|argv)\\b(?=\\s*\\()"
+          "match": "(?<!\\.)\\b(?:print|input|int|int8|int16|int32|int64|uint8|uint16|uint32|uint64|float|complex|bigint|real|imag|conj|arg|abs2|str|bool|len|concat|copy|pos|insert|delete|sqrt|sin|cos|tan|asin|acos|atan|atan2|exp|ln|log2|log10|expm1|log1p|abs|min|max|round|floor|ceil|trunc|ord|chr|pred|succ|dot|outer|norm|transpose|adjoint|axpy|hadamard|scale_into|divide_into|fill_into|copy_into|hadamard_into|spmv_into|spmv_transpose_into|sptrsv_lower_into|sptrsv_unit_lower_into|sptrsv_diagonal_into|sptrsv_upper_into|sptrsv_lower_transpose_into|sptrsv_unit_lower_transpose_into|sptrsv_diagonal_transpose_into|sptrsv_upper_transpose_into|ilu0_into|ic0_into|ilu0_apply_into|ic0_apply_into|permute_rows|permute_columns|inverse_permutation|scale_rows|scale_columns|direct_analyze_into|direct_factor_into|direct_solve_into|direct_release|axpby_into|sum|minimum|maximum|swap|sqrt_into|abs_into|floor_into|ceil_into|sin_into|cos_into|tan_into|asin_into|acos_into|atan_into|exp_into|ln_into|log10_into|expm1_into|log1p_into|open|exists|remove|savebin|loadbin|binwriter|binreader|savetxt|loadtxt|textwriter|textreader|range|now|cycles|unix_ms|argc|argv)\\b(?=\\s*\\()"
         }
       ]
     },

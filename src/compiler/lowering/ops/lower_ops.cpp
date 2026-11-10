@@ -200,6 +200,9 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
     case ::bucle::sem::TypeKind::Complex:
       return C.B.typeStruct("complex", {C.B.typeF64(), C.B.typeF64()});
     case ::bucle::sem::TypeKind::String:  return C.B.typePtr(C.B.typeI8());
+    // BUCHAR/5-38: an ARC-managed opaque pointer, as the language's own
+    // sem_to_bir mapping must also say.
+    case ::bucle::sem::TypeKind::BigInt:  return C.B.typePtr(C.B.typeI8());
     case ::bucle::sem::TypeKind::FixedString:
       return C.B.typeFixedString(ty->fixedStringCapacity);
     case ::bucle::sem::TypeKind::Record: {
@@ -449,6 +452,8 @@ static bool is_arc_pointer_global(const ::bucle::sem::Type* ty) {
     // <unit>_final, which is what closes a file a module opened in its
     // `initialization:` block and never closed.
     case ::bucle::sem::TypeKind::Resource:
+    // BUCHAR/5-38: a unit-level bigint owns its value like a string.
+    case ::bucle::sem::TypeKind::BigInt:
       return true;
     default:
       return false;
@@ -555,7 +560,9 @@ static void ensure_slot(LoweringContext& C, const ::bucle::sem::Symbol* sym) {
                     // declared before its `initialization:` block opens it, so
                     // the slot has to be releasable before anything is stored
                     // in it.
-                    || ty->kind == ::bucle::sem::TypeKind::Resource)) {
+                    || ty->kind == ::bucle::sem::TypeKind::Resource
+                    // BUCHAR/5-38: null reads as zero and releases as nothing.
+                    || ty->kind == ::bucle::sem::TypeKind::BigInt)) {
     // String / dynarray / list / resource slot holds an ARC-managed heap
     // pointer (i8*); initialised to null for null-safe copy-on-assign and
     // scope-exit release.
@@ -1142,6 +1149,15 @@ static std::vector<ValueId> collect_call_args(
               impl_widen_to_complex(C, paramTy, argTy, vit->second));
           continue;
         }
+        // BUCHAR/5-38: and into an arbitrary-precision parameter. The callee
+        // borrows its argument, so the widened +1 stays a statement temporary
+        // and the drain releases it after the call.
+        if (paramTy && argTy &&
+            paramTy->kind == ::bucle::sem::TypeKind::BigInt) {
+          callArgs.push_back(
+              impl_widen_to_bigint(C, paramTy, argTy, vit->second));
+          continue;
+        }
         // PASCALLI/ARC-FIX-2: a record a call returns by value holds its leaves
         // at +1 and nothing names it. The callee copies a value parameter in,
         // so the caller drains the result with the statement, as a field read
@@ -1609,7 +1625,8 @@ static void lower_subroutine_body(
         // that held no reference let a callee's append to the global it was
         // passed change the parameter (DG-1-58-A).
         if (sym->declaredType &&
-            sym->declaredType->kind == ::bucle::sem::TypeKind::String &&
+            (sym->declaredType->kind == ::bucle::sem::TypeKind::String ||
+             sym->declaredType->kind == ::bucle::sem::TypeKind::BigInt) &&
             (sym->paramMode == ::bucle::sem::ParamMode::Value ||
              sym->paramMode == ::bucle::sem::ParamMode::Const ||
              sym->paramMode == ::bucle::sem::ParamMode::Copy)) {
@@ -1640,7 +1657,8 @@ static void lower_subroutine_body(
     Type* rty = bir_type(C, retType);
     C.resultSlot = C.B.alloca_ty(rty);
     // Null-init string result slots so copy-on-assign free(old) is null-safe.
-    if (retType->kind == ::bucle::sem::TypeKind::String)
+    if (retType->kind == ::bucle::sem::TypeKind::String ||
+        retType->kind == ::bucle::sem::TypeKind::BigInt)
       C.B.store_ty(rty, C.resultSlot, C.B.ptr_null(rty));
     // PASCALLI/FIELD-INDEX: a record result returned by value starts with null
     // ARC leaves for the same reason ARC-FIX-2 gave the hidden destination
@@ -1924,6 +1942,25 @@ bool impl_is_unsigned_wide(const LoweringContext& C,
   return C.unsignedIntegers && semTy
       && ::bucle::sem::helpers::isUnsignedIntKind(semTy->kind)
       && !impl_is_narrow_int(semTy);
+}
+
+ValueId impl_widen_to_bigint(LoweringContext& C,
+                             const ::bucle::sem::Type* dstTy,
+                             const ::bucle::sem::Type* srcTy,
+                             ValueId value) {
+  if (value == kNoValue || !dstTy || !srcTy) return value;
+  if (dstTy->kind != ::bucle::sem::TypeKind::BigInt) return value;
+  if (!::bucle::sem::helpers::isIntegerFamilyKind(srcTy->kind)) return value;
+  // A narrow unsigned value is already zero-extended in flight, so only a
+  // 64-bit unsigned one needs the unsigned entry point.
+  const bool unsignedWide = impl_is_unsigned_wide(C, srcTy);
+  const std::string& name = unsignedWide ? C.bigIntFromU64Fn : C.bigIntFromI64Fn;
+  if (name.empty()) return value;
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  Function* fn = ensure_fn(C, name, ptrTy, {C.B.typeI64()});
+  ValueId widened = C.B.call(*fn, {value}, ptrTy);
+  C.noteArcTemp(widened);
+  return widened;
 }
 
 ValueId impl_int_to_f64(LoweringContext& C,
@@ -2291,6 +2328,35 @@ void impl_emit_number_const(LoweringContext& C,
   std::string text;
   node.getFieldStr("text", text);
   const auto lexeme = ::bucle::sem::helpers::readNumberLexeme(text);
+  // BUCHAR/5-38: a literal semantics typed as the arbitrary-precision integer
+  // - one past int64, or a whole number in a slot of that type - is built at
+  // run time from its exact digits through the language's entry points, as a
+  // fresh +1 statement temporary. Every such lexeme semantics admitted is
+  // Exact or OutOfRange with digits.
+  if (ty && ty->kind == ::bucle::sem::TypeKind::BigInt) {
+    Type* ptrTy = C.B.typePtr(C.B.typeI8());
+    ValueId big = kNoValue;
+    if (lexeme.status == ::bucle::sem::helpers::NumberLexeme::Status::Exact
+        && !C.bigIntFromI64Fn.empty()) {
+      Function* fn = ensure_fn(C, C.bigIntFromI64Fn, ptrTy, {C.B.typeI64()});
+      big = C.B.call(*fn, {C.B.const_i64(lexeme.value)}, ptrTy);
+    } else if (!lexeme.digits.empty() && !C.bigIntFromDecimalFn.empty()) {
+      Function* fn = ensure_fn(C, C.bigIntFromDecimalFn, ptrTy,
+                               {ptrTy, C.B.typeI64()});
+      big = C.B.call(*fn,
+          {C.B.const_cstr(lexeme.digits),
+           C.B.const_i64(static_cast<long long>(lexeme.digits.size()))},
+          ptrTy);
+    }
+    if (big == kNoValue) {
+      set_lower_error(C, &node,
+          "internal: no arbitrary-precision constant for literal " + text);
+      return;
+    }
+    C.noteArcTemp(big);
+    C.val[&node] = big;
+    return;
+  }
   if (lexeme.status == ::bucle::sem::helpers::NumberLexeme::Status::Exact)
     C.val[&node] = C.B.const_i64(lexeme.value);
   else
@@ -4377,6 +4443,9 @@ static void emit_std_function(LoweringContext& C,
           const bool isFixed_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::FixedString;
           const bool isQty_i  = ty_i && ty_i->kind == ::bucle::sem::TypeKind::PhysicalQuantity;
           const bool isComplex_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::Complex;
+          // BUCHAR/5-38: an arbitrary-precision integer prints through the
+          // language's writer for its handle (Tier B), never the i64 one.
+          const bool isBigInt_i = ty_i && ty_i->kind == ::bucle::sem::TypeKind::BigInt;
           // BUCHAR/1-38: a character prints as the character. Without this arm
           // it takes the integer writer below and prints its code point, which
           // is exactly what `for c in s` used to do before `char` existed.
@@ -4471,6 +4540,7 @@ static void emit_std_function(LoweringContext& C,
           const std::string fn_noeol = isReal_i  ? getFn("PrintF64NoEol")
                                       : isBool_i  ? getFn("PrintBoolNoEol")
                                       : isStr_i   ? getFn("PrintStringNoEol")
+                                      : isBigInt_i ? getFn("PrintBigIntNoEol")
                                       : isFixed_i ? std::string(rt::kFixedPrint)
                                       : isU64_i   ? std::string(rt::kPrintU64)
                                       // A language that spells `char` but names
@@ -4485,6 +4555,7 @@ static void emit_std_function(LoweringContext& C,
                 isReal_i  ? C.B.typeF64()
               : isBool_i  ? C.B.typeI1()
               : isStr_i   ? C.B.typePtr(C.B.typeI8())
+              : isBigInt_i ? C.B.typePtr(C.B.typeI8())
               : isFixed_i ? C.B.typePtr(C.B.typeI8())
               : C.B.typeI64();
             Function* pf = ensure_pure_fn(fn_noeol, C.B.typeVoid(), {birTy_i});
@@ -5389,6 +5460,8 @@ static bool set_key_type_supported(const ::bucle::sem::Type* t) {
     // function pointer.
     case K::Char:
     case K::String:
+    // BUCHAR/5-38: hashed and compared by value through the language's runtime.
+    case K::BigInt:
       return true;
     case K::Complex:
       return false;  // BUCHAR/1-3F: explicit defensive mirror of the SG1 gate.
@@ -5424,6 +5497,7 @@ static void collect_key_leaves(
     case K::Enum:
     case K::Char:
     case K::String:
+    case K::BigInt:
     // Collection leaves (S-2b) are leaves here: the slot holds the ARC pointer;
     // their *contents* are hashed/compared by the runtime `*_with` helpers.
     case K::List:
@@ -5498,9 +5572,10 @@ std::string impl_ensure_set_key_witness(LoweringContext& C,
 
   // Hash of one leaf value at `laddr`.
   auto leafHash = [&](const ::bucle::sem::Type* lt, ValueId laddr) -> ValueId {
-    if (lt->kind == K::String) {
+    if (lt->kind == K::String || lt->kind == K::BigInt) {
+      const char* name = lt->kind == K::String ? fns.stringHash : fns.bigintHash;
       ValueId sp = C.B.load_ty(ptrTy, laddr);
-      Function* hf = ensure_fn(C, fns.stringHash ? fns.stringHash : "", i64Ty, {ptrTy});
+      Function* hf = ensure_fn(C, name ? name : "", i64Ty, {ptrTy});
       return C.B.call(*hf, {sp}, i64Ty);
     }
     if (lt->kind == K::List || lt->kind == K::DynArray) {
@@ -5519,10 +5594,11 @@ std::string impl_ensure_set_key_witness(LoweringContext& C,
 
   // i1 "leaf a == leaf b".
   auto leafEq = [&](const ::bucle::sem::Type* lt, ValueId aAddr, ValueId bAddr) -> ValueId {
-    if (lt->kind == K::String) {
+    if (lt->kind == K::String || lt->kind == K::BigInt) {
+      const char* name = lt->kind == K::String ? fns.stringEq : fns.bigintEq;
       ValueId pa = C.B.load_ty(ptrTy, aAddr);
       ValueId pb = C.B.load_ty(ptrTy, bAddr);
-      Function* ef = ensure_fn(C, fns.stringEq ? fns.stringEq : "", i64Ty, {ptrTy, ptrTy});
+      Function* ef = ensure_fn(C, name ? name : "", i64Ty, {ptrTy, ptrTy});
       ValueId e = C.B.call(*ef, {pa, pb}, i64Ty);
       return C.B.icmp_i64(::bucle::bir::ICmpPred::NE, e, C.B.const_i64(0));
     }
@@ -6960,6 +7036,10 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
         // supply keeps the previous move.
         ValueId elemVal = impl_widen_to_complex(
             C, elemSemTy, resolved_type(C, leaf), C.val[leaf]);
+        // BUCHAR/5-38: an integer element of a `bigint` array is widened into a
+        // registered +1, which the retain below shares with the array.
+        elemVal = impl_widen_to_bigint(
+            C, elemSemTy, resolved_type(C, leaf), elemVal);
         // BUCHAR/1-77: a sparse element is a value collection too, and was moved
         // as a pointer, so `[k, k]` over a sparse variable aliased it.
         using K = ::bucle::sem::TypeKind;
@@ -6986,8 +7066,12 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
         // Element-ARC (follow-up B): the dynarray co-owns a shared-immutable
         // (string) element stored by value — retain it. Balanced by the
         // per-element release in the dynarray destructor.
+        // BUCHAR/5-38: a `bigint` is shared-immutable too, and is retained the
+        // same way.
         if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
           C.B.arc_retain(C.val[leaf]);
+        else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::BigInt)
+          C.B.arc_retain(elemVal);
       }
     }
     ++idx;
@@ -7122,6 +7206,10 @@ static void emit_collection_elem_mark(
   std::string markFn;
   switch (elemSemTy->kind) {
     case ::bucle::sem::TypeKind::String:   markFn = name("dynarray_mark_string");   break;
+    // BUCHAR/5-38: the string witness is retain-to-copy and release-to-drop,
+    // with no knowledge of the payload, so it is the witness of every
+    // shared-immutable ARC leaf and a `bigint` installs it too.
+    case ::bucle::sem::TypeKind::BigInt:   markFn = name("dynarray_mark_string");   break;
     case ::bucle::sem::TypeKind::DynArray: markFn = name("dynarray_mark_dynarray"); break;
     case ::bucle::sem::TypeKind::List:     markFn = name("dynarray_mark_list");     break;
     case ::bucle::sem::TypeKind::HashSet:  markFn = name("dynarray_mark_set");      break;
@@ -7480,6 +7568,21 @@ void impl_assign_value_at(LoweringContext& C,
           C.B.memcpy(dst, srcAddr, C.B.size_of_ty(elemInlineBir));
       } else if (!impl_copy_aggregate(C, elemSemTy, dst, leaf)) {
         if (C.val.count(leaf) && C.val[leaf] != kNoValue) {
+          // BUCHAR/5-38: a `bigint` element owns its handle: a fresh value
+          // (a widened integer, an operation's result) is moved in, and a
+          // borrowed one - a variable, an element - is retained.
+          if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::BigInt) {
+            const ValueId v = C.val[leaf];
+            ValueId owned =
+                impl_widen_to_bigint(C, elemSemTy, resolved_type(C, leaf), v);
+            if (owned != v)
+              C.consumeArcTemp(owned);
+            else if (!C.consumeArcTemp(v))
+              owned = C.B.arc_retain(v);
+            C.B.store_ty(elemInlineBir, dst, owned);
+            ++idx;
+            continue;
+          }
           // 1-11/R1: the array takes the element's +1 without retaining, so the
           // value stops being a frame temporary and is not freed under it.
           C.consumeArcTemp(C.val[leaf]);
@@ -7816,6 +7919,29 @@ void impl_assign_value_at(LoweringContext& C,
         return;
       }
     }
+  }
+
+  // BUCHAR/5-38: an arbitrary-precision integer is an immutable ARC value, so
+  // `a = b` shares it - the Resource arm's retain-or-move below, for String's
+  // reason rather than a socket's. A machine integer source is widened first;
+  // the widening is a fresh +1, and this store moves it like any owned rvalue.
+  if (storeSemTy && rhsV != kNoValue
+      && storeSemTy->kind == ::bucle::sem::TypeKind::BigInt) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    const ValueId widened =
+        impl_widen_to_bigint(C, storeSemTy, resolved_type(C, rhsNode), rhsV);
+    ValueId owned = widened;
+    if (widened != rhsV) {
+      C.consumeArcTemp(widened);
+    } else if (!C.consumeArcTemp(rhsV)) {
+      // Not a temporary this statement produced: a borrowed value, retained
+      // BEFORE the old one is released, so `a = a` is safe.
+      owned = C.B.arc_retain(rhsV);
+    }
+    ValueId oldV = C.B.load_ty(ptrTy, addrV);
+    C.B.arc_release(oldV);
+    C.B.store_ty(ptrTy, addrV, owned);
+    return;
   }
 
   // BUCHAR/1-39: the resource handle, and the last ARC-pointer kind with no

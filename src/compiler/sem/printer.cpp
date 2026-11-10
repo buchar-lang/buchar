@@ -113,6 +113,7 @@ const char* type_kind_name(TypeKind kind) {
     case TypeKind::Resource: return "Resource";
     case TypeKind::HashMap: return "HashMap";
     case TypeKind::TaggedUnion: return "TaggedUnion";
+    case TypeKind::BigInt: return "BigInt";
   }
   return "Unknown";
 }

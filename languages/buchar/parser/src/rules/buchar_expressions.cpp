@@ -911,7 +911,7 @@ static const ::bucle::ast::assembler::Instr g_code_primary_expr_77[] = {
   ::bucle::ast::assembler::Reg::RA,
   "",
   "name",
-  { ::bucle::ast::assembler::ValueKind::Literal, "str", true }
+  { ::bucle::ast::assembler::ValueKind::Literal, "bigint", true }
 },
 {
   ::bucle::ast::assembler::Op::Push,
@@ -937,7 +937,7 @@ static const ::bucle::ast::assembler::Instr g_code_primary_expr_78[] = {
   ::bucle::ast::assembler::Reg::RA,
   "",
   "name",
-  { ::bucle::ast::assembler::ValueKind::Literal, "bool", true }
+  { ::bucle::ast::assembler::ValueKind::Literal, "str", true }
 },
 {
   ::bucle::ast::assembler::Op::Push,
@@ -949,6 +949,32 @@ static const ::bucle::ast::assembler::Instr g_code_primary_expr_78[] = {
 }
 };
 static const ::bucle::ast::assembler::Instr g_code_primary_expr_79[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "IdentifierASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "name",
+  { ::bucle::ast::assembler::ValueKind::Literal, "bool", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::ast::assembler::Instr g_code_primary_expr_80[] = {
 {
   ::bucle::ast::assembler::Op::Create,
   ::bucle::ast::assembler::Reg::RA,
@@ -1003,9 +1029,10 @@ static const ::bucle::syntax::SnippetSite g_site_primary_expr_73 = { "primary_ex
 static const ::bucle::syntax::SnippetSite g_site_primary_expr_74 = { "primary_expr", "buchar_expressions.bg", 651u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_primary_expr_75 = { "primary_expr", "buchar_expressions.bg", 657u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_primary_expr_76 = { "primary_expr", "buchar_expressions.bg", 663u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_77 = { "primary_expr", "buchar_expressions.bg", 669u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_78 = { "primary_expr", "buchar_expressions.bg", 675u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_77 = { "primary_expr", "buchar_expressions.bg", 670u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_78 = { "primary_expr", "buchar_expressions.bg", 676u, 5u };
 static const ::bucle::syntax::SnippetSite g_site_primary_expr_79 = { "primary_expr", "buchar_expressions.bg", 682u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_80 = { "primary_expr", "buchar_expressions.bg", 689u, 5u };
 struct _Node_primary_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -1030,63 +1057,63 @@ static const _Node_primary_expr g_nodes_primary_expr[] = {
   { 1, 1003, -1, 1, g_code_primary_expr_0, (int)(sizeof(g_code_primary_expr_0)/sizeof(g_code_primary_expr_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_0 },
   { 1, 1005, -1, 2, g_code_primary_expr_1, (int)(sizeof(g_code_primary_expr_1)/sizeof(g_code_primary_expr_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_1 },
   { 1, 1028, -1, 3, g_code_primary_expr_2, (int)(sizeof(g_code_primary_expr_2)/sizeof(g_code_primary_expr_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_2 },
-  { 1, 2048, -1, 4, g_code_primary_expr_3, (int)(sizeof(g_code_primary_expr_3)/sizeof(g_code_primary_expr_3[0])), -1, "'true'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_3 },
-  { 1, 2049, -1, 5, g_code_primary_expr_4, (int)(sizeof(g_code_primary_expr_4)/sizeof(g_code_primary_expr_4[0])), -1, "'false'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_4 },
+  { 1, 2049, -1, 4, g_code_primary_expr_3, (int)(sizeof(g_code_primary_expr_3)/sizeof(g_code_primary_expr_3[0])), -1, "'true'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_3 },
+  { 1, 2050, -1, 5, g_code_primary_expr_4, (int)(sizeof(g_code_primary_expr_4)/sizeof(g_code_primary_expr_4[0])), -1, "'false'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_4 },
   { 2, 0, -1, 6, nullptr, 0, 127, "<sym_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 7, 8, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 8, "<array_literal_rest>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2050, 9, 10, nullptr, 0, -1, "'{'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2051, 9, 10, nullptr, 0, -1, "'{'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 85, "<listing_literal_rest>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2028, 11, 15, nullptr, 0, -1, "'array'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2029, 11, 15, nullptr, 0, -1, "'array'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 12, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 13, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 14, -1, g_code_primary_expr_13, (int)(sizeof(g_code_primary_expr_13)/sizeof(g_code_primary_expr_13[0])), 9, "<array_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_13 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2029, 16, 20, nullptr, 0, -1, "'dynarray'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2030, 16, 20, nullptr, 0, -1, "'dynarray'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 17, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 18, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 19, -1, g_code_primary_expr_18, (int)(sizeof(g_code_primary_expr_18)/sizeof(g_code_primary_expr_18[0])), 45, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_18 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2031, 21, 25, nullptr, 0, -1, "'vector'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2032, 21, 25, nullptr, 0, -1, "'vector'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 22, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 23, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 24, -1, g_code_primary_expr_23, (int)(sizeof(g_code_primary_expr_23)/sizeof(g_code_primary_expr_23[0])), 45, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_23 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2032, 26, 30, nullptr, 0, -1, "'matrix'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2033, 26, 30, nullptr, 0, -1, "'matrix'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 27, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 28, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 29, -1, g_code_primary_expr_28, (int)(sizeof(g_code_primary_expr_28)/sizeof(g_code_primary_expr_28[0])), 45, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_28 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2036, 31, 35, nullptr, 0, -1, "'list'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2037, 31, 35, nullptr, 0, -1, "'list'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 32, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 33, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, 34, -1, g_code_primary_expr_33, (int)(sizeof(g_code_primary_expr_33)/sizeof(g_code_primary_expr_33[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_33 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2037, 36, 40, nullptr, 0, -1, "'set'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2038, 36, 40, nullptr, 0, -1, "'set'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 37, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 38, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, 39, -1, g_code_primary_expr_38, (int)(sizeof(g_code_primary_expr_38)/sizeof(g_code_primary_expr_38[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_38 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2038, 41, 47, nullptr, 0, -1, "'assoc'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2039, 41, 47, nullptr, 0, -1, "'assoc'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 42, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 43, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2010, 44, -1, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 45, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, 46, -1, g_code_primary_expr_45, (int)(sizeof(g_code_primary_expr_45)/sizeof(g_code_primary_expr_45[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_45 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2034, 48, 52, nullptr, 0, -1, "'sparsematrix'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2035, 48, 52, nullptr, 0, -1, "'sparsematrix'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 49, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 50, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 51, -1, g_code_primary_expr_50, (int)(sizeof(g_code_primary_expr_50)/sizeof(g_code_primary_expr_50[0])), 120, "<sparsematrix_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_50 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2030, 53, 59, nullptr, 0, -1, "'view'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2031, 53, 59, nullptr, 0, -1, "'view'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 54, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 55, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2010, 56, -1, g_code_primary_expr_55, (int)(sizeof(g_code_primary_expr_55)/sizeof(g_code_primary_expr_55[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_55 },
   { 2, 0, 57, -1, nullptr, 0, 116, "<slice_spec_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, 58, -1, g_code_primary_expr_57, (int)(sizeof(g_code_primary_expr_57)/sizeof(g_code_primary_expr_57[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_57 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2026, 60, 66, nullptr, 0, -1, "'string'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2027, 60, 66, nullptr, 0, -1, "'string'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 61, -1, g_code_primary_expr_60, (int)(sizeof(g_code_primary_expr_60)/sizeof(g_code_primary_expr_60[0])), -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_60 },
   { 2, 0, 62, -1, nullptr, 0, 116, "<slice_spec_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, 63, -1, g_code_primary_expr_62, (int)(sizeof(g_code_primary_expr_62)/sizeof(g_code_primary_expr_62[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_62 },
@@ -1104,11 +1131,12 @@ static const _Node_primary_expr g_nodes_primary_expr[] = {
   { 1, 2021, -1, 75, g_code_primary_expr_74, (int)(sizeof(g_code_primary_expr_74)/sizeof(g_code_primary_expr_74[0])), -1, "'uint64'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_74 },
   { 1, 2022, -1, 76, g_code_primary_expr_75, (int)(sizeof(g_code_primary_expr_75)/sizeof(g_code_primary_expr_75[0])), -1, "'float'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_75 },
   { 1, 2023, -1, 77, g_code_primary_expr_76, (int)(sizeof(g_code_primary_expr_76)/sizeof(g_code_primary_expr_76[0])), -1, "'complex'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_76 },
-  { 1, 2051, -1, 78, g_code_primary_expr_77, (int)(sizeof(g_code_primary_expr_77)/sizeof(g_code_primary_expr_77[0])), -1, "'str'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_77 },
-  { 1, 2011, -1, 79, g_code_primary_expr_78, (int)(sizeof(g_code_primary_expr_78)/sizeof(g_code_primary_expr_78[0])), -1, "'bool'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_78 },
-  { 1, 1004, -1, 80, g_code_primary_expr_79, (int)(sizeof(g_code_primary_expr_79)/sizeof(g_code_primary_expr_79[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_79 },
-  { 1, 2000, 81, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 82, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2024, -1, 78, g_code_primary_expr_77, (int)(sizeof(g_code_primary_expr_77)/sizeof(g_code_primary_expr_77[0])), -1, "'bigint'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_77 },
+  { 1, 2052, -1, 79, g_code_primary_expr_78, (int)(sizeof(g_code_primary_expr_78)/sizeof(g_code_primary_expr_78[0])), -1, "'str'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_78 },
+  { 1, 2011, -1, 80, g_code_primary_expr_79, (int)(sizeof(g_code_primary_expr_79)/sizeof(g_code_primary_expr_79[0])), -1, "'bool'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_79 },
+  { 1, 1004, -1, 81, g_code_primary_expr_80, (int)(sizeof(g_code_primary_expr_80)/sizeof(g_code_primary_expr_80[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_80 },
+  { 1, 2000, 82, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 83, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 137, "<tuple_or_paren_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -1567,7 +1595,7 @@ struct _Node_first_name_or_value_tail {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_first_name_or_value_tail g_nodes_first_name_or_value_tail[] = {
-  { 1, 2042, 1, 2, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2043, 1, 2, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, g_code_first_name_or_value_tail_1, (int)(sizeof(g_code_first_name_or_value_tail_1)/sizeof(g_code_first_name_or_value_tail_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_first_name_or_value_tail_1 },
   { 0, 0, -1, -1, g_code_first_name_or_value_tail_2, (int)(sizeof(g_code_first_name_or_value_tail_2)/sizeof(g_code_first_name_or_value_tail_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_first_name_or_value_tail_2 },
 };
@@ -1848,7 +1876,7 @@ struct _Node_rest_name_or_value_tail {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_rest_name_or_value_tail g_nodes_rest_name_or_value_tail[] = {
-  { 1, 2042, 1, 2, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2043, 1, 2, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, g_code_rest_name_or_value_tail_1, (int)(sizeof(g_code_rest_name_or_value_tail_1)/sizeof(g_code_rest_name_or_value_tail_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_rest_name_or_value_tail_1 },
   { 0, 0, -1, -1, g_code_rest_name_or_value_tail_2, (int)(sizeof(g_code_rest_name_or_value_tail_2)/sizeof(g_code_rest_name_or_value_tail_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_rest_name_or_value_tail_2 },
 };
@@ -2872,11 +2900,11 @@ struct _Node_member_access_tail {
 static const _Node_member_access_tail g_nodes_member_access_tail[] = {
   { 1, 1004, 1, 2, g_code_member_access_tail_0, (int)(sizeof(g_code_member_access_tail_0)/sizeof(g_code_member_access_tail_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_access_tail_0 },
   { 2, 0, -1, -1, nullptr, 0, 88, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2043, 3, 4, g_code_member_access_tail_2, (int)(sizeof(g_code_member_access_tail_2)/sizeof(g_code_member_access_tail_2[0])), -1, "'dim'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_access_tail_2 },
+  { 1, 2044, 3, 4, g_code_member_access_tail_2, (int)(sizeof(g_code_member_access_tail_2)/sizeof(g_code_member_access_tail_2[0])), -1, "'dim'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_access_tail_2 },
   { 2, 0, -1, -1, nullptr, 0, 88, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2044, 5, 6, g_code_member_access_tail_4, (int)(sizeof(g_code_member_access_tail_4)/sizeof(g_code_member_access_tail_4[0])), -1, "'unit'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_access_tail_4 },
+  { 1, 2045, 5, 6, g_code_member_access_tail_4, (int)(sizeof(g_code_member_access_tail_4)/sizeof(g_code_member_access_tail_4[0])), -1, "'unit'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_access_tail_4 },
   { 2, 0, -1, -1, nullptr, 0, 88, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2030, 7, -1, g_code_member_access_tail_6, (int)(sizeof(g_code_member_access_tail_6)/sizeof(g_code_member_access_tail_6[0])), -1, "'view'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_access_tail_6 },
+  { 1, 2031, 7, -1, g_code_member_access_tail_6, (int)(sizeof(g_code_member_access_tail_6)/sizeof(g_code_member_access_tail_6[0])), -1, "'view'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_access_tail_6 },
   { 2, 0, -1, -1, nullptr, 0, 88, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -3533,7 +3561,7 @@ struct _Node_slice_spec {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_slice_spec g_nodes_slice_spec[] = {
-  { 1, 2045, 1, 2, g_code_slice_spec_0, (int)(sizeof(g_code_slice_spec_0)/sizeof(g_code_slice_spec_0[0])), -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_spec_0 },
+  { 1, 2046, 1, 2, g_code_slice_spec_0, (int)(sizeof(g_code_slice_spec_0)/sizeof(g_code_slice_spec_0[0])), -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_spec_0 },
   { 2, 0, -1, -1, nullptr, 0, 117, "<slice_upper_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 3, -1, g_code_slice_spec_2, (int)(sizeof(g_code_slice_spec_2)/sizeof(g_code_slice_spec_2[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_spec_2 },
   { 2, 0, -1, -1, nullptr, 0, 114, "<slice_dotdot_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
@@ -3907,7 +3935,7 @@ struct _Node_slice_dotdot_opt {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_slice_dotdot_opt g_nodes_slice_dotdot_opt[] = {
-  { 1, 2045, 1, 2, g_code_slice_dotdot_opt_0, (int)(sizeof(g_code_slice_dotdot_opt_0)/sizeof(g_code_slice_dotdot_opt_0[0])), -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_dotdot_opt_0 },
+  { 1, 2046, 1, 2, g_code_slice_dotdot_opt_0, (int)(sizeof(g_code_slice_dotdot_opt_0)/sizeof(g_code_slice_dotdot_opt_0[0])), -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_dotdot_opt_0 },
   { 2, 0, -1, -1, nullptr, 0, 117, "<slice_upper_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -4325,9 +4353,9 @@ struct _Node_listing_literal_rest {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_listing_literal_rest g_nodes_listing_literal_rest[] = {
-  { 1, 2046, -1, 1, g_code_listing_literal_rest_0, (int)(sizeof(g_code_listing_literal_rest_0)/sizeof(g_code_listing_literal_rest_0[0])), -1, "'}'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_listing_literal_rest_0 },
+  { 1, 2047, -1, 1, g_code_listing_literal_rest_0, (int)(sizeof(g_code_listing_literal_rest_0)/sizeof(g_code_listing_literal_rest_0[0])), -1, "'}'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_listing_literal_rest_0 },
   { 2, 0, 2, -1, nullptr, 0, 53, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2046, -1, -1, g_code_listing_literal_rest_2, (int)(sizeof(g_code_listing_literal_rest_2)/sizeof(g_code_listing_literal_rest_2[0])), -1, "'}'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_listing_literal_rest_2 },
+  { 1, 2047, -1, -1, g_code_listing_literal_rest_2, (int)(sizeof(g_code_listing_literal_rest_2)/sizeof(g_code_listing_literal_rest_2[0])), -1, "'}'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_listing_literal_rest_2 },
 };
 
 int BucharParser::parse_listing_literal_rest() {
@@ -4577,7 +4605,7 @@ static const _Node_postfix_suffix g_nodes_postfix_suffix[] = {
   { 1, 2000, 1, 3, g_code_postfix_suffix_0, (int)(sizeof(g_code_postfix_suffix_0)/sizeof(g_code_postfix_suffix_0[0])), -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_suffix_0 },
   { 2, 0, 2, -1, nullptr, 0, 7, "<arg_list_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2047, 4, 5, nullptr, 0, -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2048, 4, 5, nullptr, 0, -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 87, "<member_access_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 6, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 7, -1, nullptr, 0, 53, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
@@ -5286,10 +5314,10 @@ static const ::bucle::ast::assembler::Instr g_code_tuple_or_paren_tail_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_1 = { "tuple_or_paren_tail", "buchar_expressions.bg", 700u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_2 = { "tuple_or_paren_tail", "buchar_expressions.bg", 708u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_4 = { "tuple_or_paren_tail", "buchar_expressions.bg", 718u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_5 = { "tuple_or_paren_tail", "buchar_expressions.bg", 718u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_1 = { "tuple_or_paren_tail", "buchar_expressions.bg", 707u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_2 = { "tuple_or_paren_tail", "buchar_expressions.bg", 715u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_4 = { "tuple_or_paren_tail", "buchar_expressions.bg", 725u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_5 = { "tuple_or_paren_tail", "buchar_expressions.bg", 725u, 5u };
 struct _Node_tuple_or_paren_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -5621,12 +5649,12 @@ static const ::bucle::ast::assembler::Instr g_code_unary_expr_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_0 = { "unary_expr", "buchar_expressions.bg", 740u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_1 = { "unary_expr", "buchar_expressions.bg", 741u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_2 = { "unary_expr", "buchar_expressions.bg", 750u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_3 = { "unary_expr", "buchar_expressions.bg", 751u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_4 = { "unary_expr", "buchar_expressions.bg", 765u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_5 = { "unary_expr", "buchar_expressions.bg", 766u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_0 = { "unary_expr", "buchar_expressions.bg", 747u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_1 = { "unary_expr", "buchar_expressions.bg", 748u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_2 = { "unary_expr", "buchar_expressions.bg", 757u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_3 = { "unary_expr", "buchar_expressions.bg", 758u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_4 = { "unary_expr", "buchar_expressions.bg", 772u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_5 = { "unary_expr", "buchar_expressions.bg", 773u, 5u };
 struct _Node_unary_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -5652,7 +5680,7 @@ static const _Node_unary_expr g_nodes_unary_expr[] = {
   { 2, 0, -1, -1, g_code_unary_expr_1, (int)(sizeof(g_code_unary_expr_1)/sizeof(g_code_unary_expr_1[0])), 141, "<unary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_1 },
   { 1, 2005, 3, 4, g_code_unary_expr_2, (int)(sizeof(g_code_unary_expr_2)/sizeof(g_code_unary_expr_2[0])), -1, "'+'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_2 },
   { 2, 0, -1, -1, g_code_unary_expr_3, (int)(sizeof(g_code_unary_expr_3)/sizeof(g_code_unary_expr_3[0])), 141, "<unary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_3 },
-  { 1, 2035, 5, 6, g_code_unary_expr_4, (int)(sizeof(g_code_unary_expr_4)/sizeof(g_code_unary_expr_4[0])), -1, "'ref'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_4 },
+  { 1, 2036, 5, 6, g_code_unary_expr_4, (int)(sizeof(g_code_unary_expr_4)/sizeof(g_code_unary_expr_4[0])), -1, "'ref'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_4 },
   { 2, 0, -1, -1, g_code_unary_expr_5, (int)(sizeof(g_code_unary_expr_5)/sizeof(g_code_unary_expr_5[0])), 94, "<postfix_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_5 },
   { 2, 0, -1, -1, nullptr, 0, 94, "<postfix_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -5837,7 +5865,7 @@ static const ::bucle::ast::assembler::Instr g_code_variant_as_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_variant_as_expr_2 = { "variant_as_expr", "buchar_expressions.bg", 783u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_variant_as_expr_2 = { "variant_as_expr", "buchar_expressions.bg", 790u, 12u };
 struct _Node_variant_as_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -5860,7 +5888,7 @@ struct _Node_variant_as_expr {
 };
 static const _Node_variant_as_expr g_nodes_variant_as_expr[] = {
   { 2, 0, 1, -1, nullptr, 0, 141, "<unary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2052, 2, 3, nullptr, 0, -1, "'as'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2053, 2, 3, nullptr, 0, -1, "'as'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 1, -1, g_code_variant_as_expr_2, (int)(sizeof(g_code_variant_as_expr_2)/sizeof(g_code_variant_as_expr_2[0])), 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_variant_as_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -6071,8 +6099,8 @@ static const ::bucle::ast::assembler::Instr g_code_power_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_power_expr_1 = { "power_expr", "buchar_expressions.bg", 796u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_power_expr_2 = { "power_expr", "buchar_expressions.bg", 797u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_power_expr_1 = { "power_expr", "buchar_expressions.bg", 803u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_power_expr_2 = { "power_expr", "buchar_expressions.bg", 804u, 7u };
 struct _Node_power_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -6359,11 +6387,11 @@ static const ::bucle::ast::assembler::Instr g_code_mul_op_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_0 = { "mul_op", "buchar_expressions.bg", 823u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_1 = { "mul_op", "buchar_expressions.bg", 825u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_2 = { "mul_op", "buchar_expressions.bg", 827u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_3 = { "mul_op", "buchar_expressions.bg", 829u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_4 = { "mul_op", "buchar_expressions.bg", 831u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_0 = { "mul_op", "buchar_expressions.bg", 830u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_1 = { "mul_op", "buchar_expressions.bg", 832u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_2 = { "mul_op", "buchar_expressions.bg", 834u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_3 = { "mul_op", "buchar_expressions.bg", 836u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_4 = { "mul_op", "buchar_expressions.bg", 838u, 5u };
 struct _Node_mul_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -6386,10 +6414,10 @@ struct _Node_mul_op {
 };
 static const _Node_mul_op g_nodes_mul_op[] = {
   { 1, 2002, -1, 1, g_code_mul_op_0, (int)(sizeof(g_code_mul_op_0)/sizeof(g_code_mul_op_0[0])), -1, "'*'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_mul_op_0 },
-  { 1, 2053, -1, 2, g_code_mul_op_1, (int)(sizeof(g_code_mul_op_1)/sizeof(g_code_mul_op_1[0])), -1, "'//'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_mul_op_1 },
+  { 1, 2054, -1, 2, g_code_mul_op_1, (int)(sizeof(g_code_mul_op_1)/sizeof(g_code_mul_op_1[0])), -1, "'//'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_mul_op_1 },
   { 1, 2003, -1, 3, g_code_mul_op_2, (int)(sizeof(g_code_mul_op_2)/sizeof(g_code_mul_op_2[0])), -1, "'/'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_mul_op_2 },
   { 1, 2007, -1, 4, g_code_mul_op_3, (int)(sizeof(g_code_mul_op_3)/sizeof(g_code_mul_op_3[0])), -1, "'%'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_mul_op_3 },
-  { 1, 2054, -1, -1, g_code_mul_op_4, (int)(sizeof(g_code_mul_op_4)/sizeof(g_code_mul_op_4[0])), -1, "'><'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_mul_op_4 },
+  { 1, 2055, -1, -1, g_code_mul_op_4, (int)(sizeof(g_code_mul_op_4)/sizeof(g_code_mul_op_4[0])), -1, "'><'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_mul_op_4 },
 };
 
 int BucharParser::parse_mul_op() {
@@ -6570,7 +6598,7 @@ static const ::bucle::ast::assembler::Instr g_code_term_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_term_expr_2 = { "term_expr", "buchar_expressions.bg", 836u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_term_expr_2 = { "term_expr", "buchar_expressions.bg", 843u, 16u };
 struct _Node_term_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -6780,8 +6808,8 @@ static const ::bucle::ast::assembler::Instr g_code_add_op_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_add_op_0 = { "add_op", "buchar_expressions.bg", 848u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_add_op_1 = { "add_op", "buchar_expressions.bg", 850u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_add_op_0 = { "add_op", "buchar_expressions.bg", 855u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_add_op_1 = { "add_op", "buchar_expressions.bg", 857u, 5u };
 struct _Node_add_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -6985,7 +7013,7 @@ static const ::bucle::ast::assembler::Instr g_code_additive_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_additive_expr_2 = { "additive_expr", "buchar_expressions.bg", 855u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_additive_expr_2 = { "additive_expr", "buchar_expressions.bg", 862u, 16u };
 struct _Node_additive_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -7247,10 +7275,10 @@ static const ::bucle::ast::assembler::Instr g_code_shift_op_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_0 = { "shift_op", "buchar_expressions.bg", 873u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_1 = { "shift_op", "buchar_expressions.bg", 875u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_2 = { "shift_op", "buchar_expressions.bg", 877u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_3 = { "shift_op", "buchar_expressions.bg", 879u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_0 = { "shift_op", "buchar_expressions.bg", 880u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_1 = { "shift_op", "buchar_expressions.bg", 882u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_2 = { "shift_op", "buchar_expressions.bg", 884u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_3 = { "shift_op", "buchar_expressions.bg", 886u, 5u };
 struct _Node_shift_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -7272,10 +7300,10 @@ struct _Node_shift_op {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_shift_op g_nodes_shift_op[] = {
-  { 1, 2055, -1, 1, g_code_shift_op_0, (int)(sizeof(g_code_shift_op_0)/sizeof(g_code_shift_op_0[0])), -1, "'shl'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_shift_op_0 },
-  { 1, 2056, -1, 2, g_code_shift_op_1, (int)(sizeof(g_code_shift_op_1)/sizeof(g_code_shift_op_1[0])), -1, "'<<'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_shift_op_1 },
-  { 1, 2057, -1, 3, g_code_shift_op_2, (int)(sizeof(g_code_shift_op_2)/sizeof(g_code_shift_op_2[0])), -1, "'shr'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_shift_op_2 },
-  { 1, 2058, -1, -1, g_code_shift_op_3, (int)(sizeof(g_code_shift_op_3)/sizeof(g_code_shift_op_3[0])), -1, "'>>'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_shift_op_3 },
+  { 1, 2056, -1, 1, g_code_shift_op_0, (int)(sizeof(g_code_shift_op_0)/sizeof(g_code_shift_op_0[0])), -1, "'shl'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_shift_op_0 },
+  { 1, 2057, -1, 2, g_code_shift_op_1, (int)(sizeof(g_code_shift_op_1)/sizeof(g_code_shift_op_1[0])), -1, "'<<'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_shift_op_1 },
+  { 1, 2058, -1, 3, g_code_shift_op_2, (int)(sizeof(g_code_shift_op_2)/sizeof(g_code_shift_op_2[0])), -1, "'shr'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_shift_op_2 },
+  { 1, 2059, -1, -1, g_code_shift_op_3, (int)(sizeof(g_code_shift_op_3)/sizeof(g_code_shift_op_3[0])), -1, "'>>'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_shift_op_3 },
 };
 
 int BucharParser::parse_shift_op() {
@@ -7456,7 +7484,7 @@ static const ::bucle::ast::assembler::Instr g_code_shift_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_shift_expr_2 = { "shift_expr", "buchar_expressions.bg", 884u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_shift_expr_2 = { "shift_expr", "buchar_expressions.bg", 891u, 18u };
 struct _Node_shift_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -7664,7 +7692,7 @@ static const ::bucle::ast::assembler::Instr g_code_variant_is_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_variant_is_expr_2 = { "variant_is_expr", "buchar_expressions.bg", 898u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_variant_is_expr_2 = { "variant_is_expr", "buchar_expressions.bg", 905u, 12u };
 struct _Node_variant_is_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -7687,7 +7715,7 @@ struct _Node_variant_is_expr {
 };
 static const _Node_variant_is_expr g_nodes_variant_is_expr[] = {
   { 2, 0, 1, -1, nullptr, 0, 110, "<shift_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2059, 2, 3, nullptr, 0, -1, "'is'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 1, 2060, 2, 3, nullptr, 0, -1, "'is'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 1, -1, g_code_variant_is_expr_2, (int)(sizeof(g_code_variant_is_expr_2)/sizeof(g_code_variant_is_expr_2[0])), 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_variant_is_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -7978,12 +8006,12 @@ static const ::bucle::ast::assembler::Instr g_code_cmp_op_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_0 = { "cmp_op", "buchar_expressions.bg", 912u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_1 = { "cmp_op", "buchar_expressions.bg", 914u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_2 = { "cmp_op", "buchar_expressions.bg", 916u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_3 = { "cmp_op", "buchar_expressions.bg", 918u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_4 = { "cmp_op", "buchar_expressions.bg", 920u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_5 = { "cmp_op", "buchar_expressions.bg", 922u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_0 = { "cmp_op", "buchar_expressions.bg", 919u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_1 = { "cmp_op", "buchar_expressions.bg", 921u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_2 = { "cmp_op", "buchar_expressions.bg", 923u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_3 = { "cmp_op", "buchar_expressions.bg", 925u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_4 = { "cmp_op", "buchar_expressions.bg", 927u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_5 = { "cmp_op", "buchar_expressions.bg", 929u, 5u };
 struct _Node_cmp_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -8005,12 +8033,12 @@ struct _Node_cmp_op {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_cmp_op g_nodes_cmp_op[] = {
-  { 1, 2060, -1, 1, g_code_cmp_op_0, (int)(sizeof(g_code_cmp_op_0)/sizeof(g_code_cmp_op_0[0])), -1, "'=='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_0 },
-  { 1, 2061, -1, 2, g_code_cmp_op_1, (int)(sizeof(g_code_cmp_op_1)/sizeof(g_code_cmp_op_1[0])), -1, "'!='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_1 },
-  { 1, 2062, -1, 3, g_code_cmp_op_2, (int)(sizeof(g_code_cmp_op_2)/sizeof(g_code_cmp_op_2[0])), -1, "'<'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_2 },
-  { 1, 2063, -1, 4, g_code_cmp_op_3, (int)(sizeof(g_code_cmp_op_3)/sizeof(g_code_cmp_op_3[0])), -1, "'>'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_3 },
-  { 1, 2064, -1, 5, g_code_cmp_op_4, (int)(sizeof(g_code_cmp_op_4)/sizeof(g_code_cmp_op_4[0])), -1, "'<='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_4 },
-  { 1, 2065, -1, -1, g_code_cmp_op_5, (int)(sizeof(g_code_cmp_op_5)/sizeof(g_code_cmp_op_5[0])), -1, "'>='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_5 },
+  { 1, 2061, -1, 1, g_code_cmp_op_0, (int)(sizeof(g_code_cmp_op_0)/sizeof(g_code_cmp_op_0[0])), -1, "'=='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_0 },
+  { 1, 2062, -1, 2, g_code_cmp_op_1, (int)(sizeof(g_code_cmp_op_1)/sizeof(g_code_cmp_op_1[0])), -1, "'!='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_1 },
+  { 1, 2063, -1, 3, g_code_cmp_op_2, (int)(sizeof(g_code_cmp_op_2)/sizeof(g_code_cmp_op_2[0])), -1, "'<'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_2 },
+  { 1, 2064, -1, 4, g_code_cmp_op_3, (int)(sizeof(g_code_cmp_op_3)/sizeof(g_code_cmp_op_3[0])), -1, "'>'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_3 },
+  { 1, 2065, -1, 5, g_code_cmp_op_4, (int)(sizeof(g_code_cmp_op_4)/sizeof(g_code_cmp_op_4[0])), -1, "'<='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_4 },
+  { 1, 2066, -1, -1, g_code_cmp_op_5, (int)(sizeof(g_code_cmp_op_5)/sizeof(g_code_cmp_op_5[0])), -1, "'>='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_cmp_op_5 },
 };
 
 int BucharParser::parse_cmp_op() {
@@ -8191,7 +8219,7 @@ static const ::bucle::ast::assembler::Instr g_code_expr_tail_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_expr_tail_1 = { "expr_tail", "buchar_expressions.bg", 929u, 14u };
+static const ::bucle::syntax::SnippetSite g_site_expr_tail_1 = { "expr_tail", "buchar_expressions.bg", 936u, 14u };
 struct _Node_expr_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -8563,8 +8591,8 @@ static const ::bucle::ast::assembler::Instr g_code_not_expr_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_not_expr_0 = { "not_expr", "buchar_expressions.bg", 955u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_not_expr_1 = { "not_expr", "buchar_expressions.bg", 956u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_not_expr_0 = { "not_expr", "buchar_expressions.bg", 962u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_not_expr_1 = { "not_expr", "buchar_expressions.bg", 963u, 5u };
 struct _Node_not_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -8586,7 +8614,7 @@ struct _Node_not_expr {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_not_expr g_nodes_not_expr[] = {
-  { 1, 2066, 1, 2, g_code_not_expr_0, (int)(sizeof(g_code_not_expr_0)/sizeof(g_code_not_expr_0[0])), -1, "'not'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_not_expr_0 },
+  { 1, 2067, 1, 2, g_code_not_expr_0, (int)(sizeof(g_code_not_expr_0)/sizeof(g_code_not_expr_0[0])), -1, "'not'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_not_expr_0 },
   { 2, 0, -1, -1, g_code_not_expr_1, (int)(sizeof(g_code_not_expr_1)/sizeof(g_code_not_expr_1[0])), 92, "<not_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_not_expr_1 },
   { 2, 0, -1, -1, nullptr, 0, 20, "<cmp_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -8773,8 +8801,8 @@ static const ::bucle::ast::assembler::Instr g_code_and_op_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_and_op_0 = { "and_op", "buchar_expressions.bg", 969u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_and_op_1 = { "and_op", "buchar_expressions.bg", 971u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_and_op_0 = { "and_op", "buchar_expressions.bg", 976u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_and_op_1 = { "and_op", "buchar_expressions.bg", 978u, 5u };
 struct _Node_and_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -8796,8 +8824,8 @@ struct _Node_and_op {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_and_op g_nodes_and_op[] = {
-  { 1, 2067, -1, 1, g_code_and_op_0, (int)(sizeof(g_code_and_op_0)/sizeof(g_code_and_op_0[0])), -1, "'and'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_and_op_0 },
-  { 1, 2068, -1, -1, g_code_and_op_1, (int)(sizeof(g_code_and_op_1)/sizeof(g_code_and_op_1[0])), -1, "'nand'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_and_op_1 },
+  { 1, 2068, -1, 1, g_code_and_op_0, (int)(sizeof(g_code_and_op_0)/sizeof(g_code_and_op_0[0])), -1, "'and'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_and_op_0 },
+  { 1, 2069, -1, -1, g_code_and_op_1, (int)(sizeof(g_code_and_op_1)/sizeof(g_code_and_op_1[0])), -1, "'nand'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_and_op_1 },
 };
 
 int BucharParser::parse_and_op() {
@@ -8978,7 +9006,7 @@ static const ::bucle::ast::assembler::Instr g_code_and_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_and_expr_2 = { "and_expr", "buchar_expressions.bg", 976u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_and_expr_2 = { "and_expr", "buchar_expressions.bg", 983u, 16u };
 struct _Node_and_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -9212,8 +9240,8 @@ static const ::bucle::ast::assembler::Instr g_code_xor_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_xor_expr_1 = { "xor_expr", "buchar_expressions.bg", 986u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_xor_expr_2 = { "xor_expr", "buchar_expressions.bg", 987u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_xor_expr_1 = { "xor_expr", "buchar_expressions.bg", 993u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_xor_expr_2 = { "xor_expr", "buchar_expressions.bg", 994u, 7u };
 struct _Node_xor_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -9236,7 +9264,7 @@ struct _Node_xor_expr {
 };
 static const _Node_xor_expr g_nodes_xor_expr[] = {
   { 2, 0, 1, -1, nullptr, 0, 5, "<and_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2069, 2, 3, g_code_xor_expr_1, (int)(sizeof(g_code_xor_expr_1)/sizeof(g_code_xor_expr_1[0])), -1, "'xor'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_xor_expr_1 },
+  { 1, 2070, 2, 3, g_code_xor_expr_1, (int)(sizeof(g_code_xor_expr_1)/sizeof(g_code_xor_expr_1[0])), -1, "'xor'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_xor_expr_1 },
   { 2, 0, 1, -1, g_code_xor_expr_2, (int)(sizeof(g_code_xor_expr_2)/sizeof(g_code_xor_expr_2[0])), 5, "<and_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_xor_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -9446,8 +9474,8 @@ static const ::bucle::ast::assembler::Instr g_code_or_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_or_expr_1 = { "or_expr", "buchar_expressions.bg", 997u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_or_expr_2 = { "or_expr", "buchar_expressions.bg", 998u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_or_expr_1 = { "or_expr", "buchar_expressions.bg", 1004u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_or_expr_2 = { "or_expr", "buchar_expressions.bg", 1005u, 7u };
 struct _Node_or_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -9470,7 +9498,7 @@ struct _Node_or_expr {
 };
 static const _Node_or_expr g_nodes_or_expr[] = {
   { 2, 0, 1, -1, nullptr, 0, 156, "<xor_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 1, 2070, 2, 3, g_code_or_expr_1, (int)(sizeof(g_code_or_expr_1)/sizeof(g_code_or_expr_1[0])), -1, "'or'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_or_expr_1 },
+  { 1, 2071, 2, 3, g_code_or_expr_1, (int)(sizeof(g_code_or_expr_1)/sizeof(g_code_or_expr_1[0])), -1, "'or'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_or_expr_1 },
   { 2, 0, 1, -1, g_code_or_expr_2, (int)(sizeof(g_code_or_expr_2)/sizeof(g_code_or_expr_2[0])), 156, "<xor_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_or_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };

@@ -50,7 +50,7 @@ _KEYWORD = re.compile(
 # presentation, not language policy: every name here is in the derived set, and
 # one that disappears from the language simply stops being matched.
 TYPE_KEYWORDS = frozenset({
-    "array", "assoc", "bool", "char", "complex", "dynarray", "float", "int",
+    "array", "assoc", "bigint", "bool", "char", "complex", "dynarray", "float", "int",
     "int8", "int16", "int32", "int64", "list", "matrix", "quantity", "record",
     "set", "sparsearray", "sparsematrix", "str", "string", "tuple", "uint8",
     "uint16", "uint32", "uint64", "variant", "vector", "view", "void",

@@ -779,6 +779,8 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   // builtin binding of a call in one, for the same two consumers and the same
   // reason.
   auto bridgePowerExponent    = std::move(sem.powerExponent);
+  // BUCHAR/5-38: an over-wide integer literal such a body left unresolved.
+  auto bridgeUnresolvedIntegerLiterals = std::move(sem.unresolvedIntegerLiterals);
   auto bridgeResolvedCall     = std::move(sem.resolvedCall);
   auto bridgeDimSystems       = std::move(sem.dimSystems);
   auto bridgeDimNamespaces    = std::move(sem.dimNamespaces);
@@ -832,6 +834,7 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.resolvedType    = std::move(bridgeResolvedType);
   sem.resolvedSymbol  = std::move(bridgeResolvedSymbol);
   sem.powerExponent   = std::move(bridgePowerExponent);
+  sem.unresolvedIntegerLiterals = std::move(bridgeUnresolvedIntegerLiterals);
   sem.resolvedCall    = std::move(bridgeResolvedCall);
   sem.dimSystems      = std::move(bridgeDimSystems);
   sem.dimNamespaces   = std::move(bridgeDimNamespaces);

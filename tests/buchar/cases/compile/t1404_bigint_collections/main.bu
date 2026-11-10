@@ -1,0 +1,77 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1404_bigint_collections\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-38: a `bigint` is an element of every collection a `string` is,
+# a record field and a tuple element, and a set or assoc key compared by
+# value. It is immutable, so every copy shares the value and a write replaces
+# it: assigning a collection or passing `own` leaves the source unchanged. An
+# integer stored into a `bigint` element widens. The heap balances.
+
+type Account = record:
+    name: string;
+    balance: bigint = 0;
+::
+
+def nth(q: list[bigint], i: int) -> bigint:
+    return q[i];
+::
+
+def grown(own x: bigint) -> bigint:
+    x = x * 10;
+    return x;
+::
+
+def split(x: bigint) -> tuple[bigint, bigint]:
+    return x // 1000, x % 1000;
+::
+
+let big: bigint = 100000000000000000000;
+
+var l: list[bigint] = [big, 1, big * 3];
+l.append(big + 7);
+l.append(5);
+print(l[0], l[1], l[2], l[3], l[4], l.len, nth(l, 3));
+var total: bigint = 0;
+for v in l:
+    total = total + v;
+::
+print(total);
+var copy: list[bigint] = l;
+copy[0] = 0;
+print(l[0], copy[0]);
+
+var d: dynarray[bigint, 3] = [big, 2, 3];
+d[1] = big * big;
+print(d[0], d[1], d[2]);
+
+var a: array[bigint, 3] = [1, big, -big];
+a[0] = a[1] + a[2] + 4;
+print(a[0], a[1], a[2]);
+
+var s: set[bigint] = [big, 1, big, 100000000000000000000];
+s.add(2 * big);
+s.add(1);
+print(s.len, s.contains(big), s.contains(3), s.contains(big + big));
+
+var m: assoc[bigint, string];
+m.insert(big, "big");
+m.insert(1, "one");
+m[1] = "uno";
+print(m.len, m[big], m[1], m.contains(big * 1), m.contains(2));
+var score: assoc[string, bigint] = [("a", big), ("b", 2)];
+score["b"] = score["b"] + big;
+print(score["a"], score["b"]);
+
+var acct: Account = Account(name = "x", balance = big);
+acct.balance = acct.balance * 2;
+let blank: Account = Account(name = "y");
+print(acct.name, acct.balance, blank.balance);
+
+let (thousands, rest) := split(big + 123);
+print(thousands, rest);
+print(grown(big), big);

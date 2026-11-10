@@ -233,6 +233,106 @@
   },
   {
    "owner": "buchar",
+   "name": "buchar_bigint_add",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_cmp",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_div",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_eq",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_from_decimal",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_from_i64",
+   "sig": "ptr(i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_from_string",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_from_u64",
+   "sig": "ptr(i64)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_hash",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_init",
+   "sig": "void()"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_mod",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_mul",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_neg",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_pow",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_print_noeol",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_sub",
+   "sig": "ptr(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_to_f64",
+   "sig": "double(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_to_i64",
+   "sig": "i64(ptr, i64, i64, ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_to_str",
+   "sig": "ptr(ptr)"
+  },
+  {
+   "owner": "buchar",
+   "name": "buchar_bigint_to_u64",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "buchar",
    "name": "buchar_bud_reshape_dynarray",
    "sig": "i64(ptr, ptr, i64, i64, i64, i64, ptr, ptr, ptr)"
   },

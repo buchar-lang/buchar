@@ -634,6 +634,9 @@ bool is_global_storable(const ::bucle::sem::Type* t) {
     // storage nobody has thought about.
     case K::List: case K::HashSet: case K::HashMap: case K::DynArray:
     case K::SparseArray: case K::SparseMatrix:
+    // BUCHAR/5-38: a `bigint` is the same class-1 shape, and `storage_class`
+    // in BUCHAR's lowering names it too.
+    case K::BigInt:
       return true;
     // BUCHAR/5-35: a resource handle is the same class-1 shape - one ARC-owning
     // pointer, released once in `<module>_final` - so nothing beyond the

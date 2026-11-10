@@ -1,5 +1,5 @@
 <repo>\tests\buchar\cases\compile\ai152_derive_a_replayable_recipe\main.bu:24:5: error: Unexpected token. Expected <derive_body>, got 'let'. While matching rule: derive_decl.
     let t := 1.;                # error: a derive body does not admit `let`
 ----^~~
-  got token: id=2108, lexeme='let'
+  got token: id=2109, lexeme='let'
 Failed to parse: <repo>\tests\buchar\cases\compile\ai152_derive_a_replayable_recipe\main.bu

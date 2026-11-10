@@ -1,0 +1,36 @@
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:16:18: error[B0002]: type mismatch: cannot initialize 'variant' from 'bigint'
+var v: variant = big;               # error: cannot initialize 'variant' from 'bigint'
+-----------------^
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:17:14: error[B0002]: type mismatch: cannot initialize 'int' from 'bigint'
+var n: int = big;                   # error: cannot initialize 'int' from 'bigint'
+-------------^
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:18:11: error[B0015]: no operator '+' between 'string' and 'bigint'
+print("x" + big);                   # error: no operator '+' between 'string' and 'bigint'
+----------^
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:19:11: error[B0015]: no operator '+' between 'bigint' and 'float'
+print(big + 1.5);                   # error: no operator '+' between 'bigint' and 'float'
+----------^
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:20:11: error[B0015]: no operator '/' between 'bigint' and 'int'
+print(big / 3);                     # error: no operator '/' between 'bigint' and 'int'
+----------^
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:21:11: error[B0015]: no operator 'and' between 'bigint' and 'int'
+print(big and 1);                   # error: no operator 'and' between 'bigint' and 'int'
+----------^
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:22:11: error[B0015]: no operator 'shl' between 'bigint' and 'int'
+print(big shl 2);                   # error: no operator 'shl' between 'bigint' and 'int'
+----------^
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:23:11: error[B0057]: 'abs' requires a number or a physical quantity, got 'bigint'
+print(abs(big));                    # error: 'abs' requires a number or a physical quantity
+----------^
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:24:14: error[B0057]: 'bigint' takes a decimal string or an integer, got 'float'
+print(bigint(2.5));                 # error: 'bigint' takes a decimal string or an integer
+-------------^
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:25:14: error[B0057]: 'bigint' takes a decimal string or an integer, got 'bool'
+print(bigint(true));                # error: 'bigint' takes a decimal string or an integer
+-------------^
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:26:13: error[B0056]: 'bigint' expects 1 argument, got 2
+print(bigint(1, 2));                # error: 'bigint' expects 1 argument
+------------^
+<repo>\tests\buchar\cases\compile\t1406_bigint_type_errors\main.bu:27:14: error[B0019]: division by zero: the divisor of '//' is zero
+print(big // 0);                    # error: division by zero
+-------------^

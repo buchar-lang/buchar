@@ -56,7 +56,7 @@ import platform
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -225,6 +225,7 @@ class Sweep:
     reference: list[str] | None
     reference_label: str
     oracle: str | None
+    extra_references: list[Lane] = field(default_factory=list)
 
 
 def sweep(*, sizes: list[int], size_key: str, size_label: Callable[[int], str],
@@ -234,12 +235,17 @@ def sweep(*, sizes: list[int], size_key: str, size_label: Callable[[int], str],
           stdin_for: Callable[[int], pathlib.Path] | None = None,
           validate_reference: Callable[[int, list[str]], str | None] | None = None,
           oracle: str | None = None,
+          extra_references: list[Lane] | None = None,
           ) -> Sweep:
     """Run every lane at every size against the oracle; print the tables.
 
     The oracle is the `reference` program, or, when `reference` is None, the
     lane named `oracle`. `validate_reference` judges the oracle's tokens.
+    `extra_references` are further reference rows - another tuned library -
+    checked against the oracle like a lane and printed beside the reference,
+    never ranked.
     """
+    extra_references = list(extra_references or [])
     if (reference is None) == (oracle is None):
         sys.exit("error: a benchmark names a reference program or an oracle "
                  "lane, and not both")
@@ -299,9 +305,32 @@ def sweep(*, sizes: list[int], size_key: str, size_label: Callable[[int], str],
         print(f"  {'(reference: ' + reference_label + ')':<26}"
               f"{expected['seconds']:>12.4g}{'':>10}"
               f"{expected['seconds_process']:>12.3f}")
-        results.append({size_key: size, "lanes": rows, "reference": expected})
+        extras = []
+        for extra in extra_references:
+            if extra.max_size is not None and size > extra.max_size:
+                extras.append({"label": extra.name, "status": "skipped"})
+                continue
+            row = run_program(extra.command + [str(size), str(trials)],
+                              timeout, stdin)
+            if row["status"] == "ran" and not check(row.pop("tokens"),
+                                                    oracle_tokens):
+                row["status"] = "wrong"
+            row["label"] = extra.name
+            extras.append(row)
+            if row["status"] != "ran":
+                failures += 1
+                print(f"  {'(reference: ' + extra.name + ')':<26}"
+                      f"{row['status'].upper():>12}")
+                continue
+            print(f"  {'(reference: ' + extra.name + ')':<26}"
+                  f"{row['seconds']:>12.4g}{'':>10}"
+                  f"{row['seconds_process']:>12.3f}")
+        entry = {size_key: size, "lanes": rows, "reference": expected}
+        if extras:
+            entry["extra_references"] = extras
+        results.append(entry)
     return Sweep(results, failures, size_key, lanes, reference,
-                 reference_label, oracle)
+                 reference_label, oracle, extra_references)
 
 
 def git(*arguments: str) -> str:
@@ -413,6 +442,10 @@ def record(args: argparse.Namespace, toolchain: Toolchain, run: Sweep,
         "sizes": [entry[run.size_key] for entry in run.results],
         "lanes": [lane_record(lane, benchmark) for lane in run.lanes],
         "reference": reference,
+        "extra_references": [{"label": extra.name,
+                              "source": extra.source.relative_to(benchmark)
+                              .as_posix() if extra.source else None}
+                             for extra in run.extra_references],
         "oracle": ({"lane": run.oracle, "label": run.reference_label}
                    if run.oracle else None),
         "results": run.results,

@@ -199,6 +199,10 @@ void hook_buchar_check_unknown_identifier(::bucle::sem::SemOpState& s);
 // typically a `def` reading a program-level `let`/`var` (BUCHAR/1-7).
 void hook_buchar_check_cross_frame_read(::bucle::sem::SemOpState& s);
 
+// Refuse an integer literal past int64 that no `bigint` position claimed
+// (BUCHAR/5-38). Runs at the program root, after every claiming position.
+void hook_buchar_check_wide_literals(::bucle::sem::SemOpState& s);
+
 // Reject structural mutation of the iterated collection inside a foreach body or
 // predicate (BUCHAR/5-11D).
 void hook_buchar_check_foreach_structural_mutation(::bucle::sem::SemOpState& s);

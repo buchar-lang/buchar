@@ -200,6 +200,16 @@ struct Context {
   // across interpretSemanticPackage's reset, because a retained module's `expr`
   // bodies are typed by a bridge pass (rule P2).
   std::unordered_map<const bucle::ast::BaseASTNode*, Rational> powerExponent;
+  // BUCHAR/5-38 (DG-5-38-C): integer literals past int64 that number typing
+  // could not refuse yet. A language with an arbitrary-precision integer type
+  // types such a literal with it and records it here, because whether it is
+  // legal depends on where it stands, which number typing - a post-order op
+  // with no expected type - cannot see. The language removes a literal when a
+  // position claims it and reports whatever is left. A language with no such
+  // type never records one: its literal is refused where it is typed.
+  // Saved/restored across interpretSemanticPackage's reset with powerExponent,
+  // for the same bridge-pass reason (rule P2).
+  std::unordered_set<const bucle::ast::BaseASTNode*> unresolvedIntegerLiterals;
   std::unordered_map<const bucle::ast::BaseASTNode*, CallBinding> resolvedCall;
   std::unordered_map<const bucle::ast::BaseASTNode*, ValueCategory> valueCategory;
   std::unordered_map<const bucle::ast::BaseASTNode*, IterationInfo> iterationInfo;

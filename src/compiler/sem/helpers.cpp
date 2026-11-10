@@ -36,6 +36,7 @@ TypeKind builtin_type_kind(const std::string& name) {
   if (name == "bool")     return TypeKind::Boolean;
   if (name == "float")    return TypeKind::Real;
   if (name == "complex")  return TypeKind::Complex;
+  if (name == "bigint")   return TypeKind::BigInt;
   if (name == "int"    || name == "int64"  || name == "int32"
    || name == "int16"  || name == "int8")  return TypeKind::Integer;
   if (name == "uint64" || name == "uint32"
@@ -90,6 +91,13 @@ bool type_matches_name(const Type* type, const std::string& name) {
         || type->kind == TypeKind::Complex;
   }
   if (name == "complex") return type->kind == TypeKind::Complex;
+  // BUCHAR/5-38: the operands an arbitrary-precision integer operation takes
+  // beside a BigInt - another BigInt or any machine integer, which widens. A
+  // row spells it only opposite an exact BigInt operand, so two machine
+  // integers never reach such a row through it.
+  if (name == "biginteger") {
+    return type->kind == TypeKind::BigInt || isIntegerFamilyKind(type->kind);
+  }
   // "integer"/"real" are type-kind categories, not literal type names — they
   // must match any type of that kind (e.g. BUCHAR's concretely-named "int"),
   // not just types whose name happens to be the literal string "integer"/
@@ -259,7 +267,14 @@ NumberLexeme readNumberLexeme(const std::string& text) {
     scale = 0;
   }
   // INT64_MAX has 19 digits, so 20 or more is out of range on length alone.
+  // BUCHAR/5-38: the digits are kept either way, for a language whose
+  // arbitrary-precision integer reads the value past INT64_MAX. The exponent
+  // saturated at 100000 cannot be expanded, so it keeps none.
   if (static_cast<long long>(digits.size()) + scale > 19) {
+    if (scale < 100000) {
+      out.digits = digits;
+      out.digits.append(static_cast<std::size_t>(scale), '0');
+    }
     out.status = NumberLexeme::Status::OutOfRange;
     return out;
   }
@@ -267,6 +282,7 @@ NumberLexeme readNumberLexeme(const std::string& text) {
 
   std::uint64_t magnitude = 0;
   std::from_chars(digits.data(), digits.data() + digits.size(), magnitude);
+  out.digits = digits;
   if (magnitude > static_cast<std::uint64_t>(
                       std::numeric_limits<std::int64_t>::max())) {
     out.status = NumberLexeme::Status::OutOfRange;
@@ -275,6 +291,13 @@ NumberLexeme readNumberLexeme(const std::string& text) {
   out.status = NumberLexeme::Status::Exact;
   out.value = static_cast<std::int64_t>(magnitude);
   return out;
+}
+
+const Type* languageBigIntegerType(Context& sem, const SemanticPackage& package) {
+  for (const auto& name : package.builtinTypes)
+    if (builtin_type_kind(name) == TypeKind::BigInt)
+      return ensureBuiltinType(sem, name);
+  return nullptr;
 }
 
 // The kind of a node's resolved type, or Error when it has none yet.
@@ -470,7 +493,9 @@ bool isArcOwning(const Type* type) {
                   // collection, and this is what gives it scope-exit release -
                   // which is what runs the descriptor's destructor and closes an
                   // open file the program never closed.
-                  || type->kind == TypeKind::Resource);
+                  || type->kind == TypeKind::Resource
+                  // BUCHAR/5-38: an immutable ARC value, retained to copy.
+                  || type->kind == TypeKind::BigInt);
 }
 
 bool transitivelyOwnsArc(const Type* type) {
@@ -517,6 +542,8 @@ bool arcLeavesAllString(const Type* type) {
     // with a file field - but answering "are all leaves strings" wrongly here
     // would silently pick the wrong copy discipline if one ever appears.
     case TypeKind::Resource: return false;
+    // BUCHAR/5-38: an ARC leaf that is not a string, for Resource's reason.
+    case TypeKind::BigInt:   return false;
     case TypeKind::Record:
       for (const Type* ft : type->fieldTypes)
         if (!arcLeavesAllString(ft)) return false;
@@ -634,6 +661,7 @@ static bool equivalentUnder(const Type* lhs, const Type* rhs,
     case TypeKind::Complex:
     case TypeKind::Boolean:
     case TypeKind::String:
+    case TypeKind::BigInt:
     case TypeKind::Char:
     case TypeKind::Byte:
     case TypeKind::Shortint:
@@ -674,6 +702,7 @@ bool isTriviallyCopyable(const Type* type) {
     case TypeKind::Error:
     case TypeKind::Void:
     case TypeKind::String:
+    case TypeKind::BigInt:
     case TypeKind::SymbolicExpr:
     case TypeKind::Expression:
     case TypeKind::UserDefined:
@@ -699,6 +728,7 @@ bool needsDrop(const Type* type) {
   if (!type) return false;
   switch (type->kind) {
     case TypeKind::String:
+    case TypeKind::BigInt:
       return true;
     case TypeKind::Array:
       return needsDrop(type->elementType);
@@ -842,6 +872,7 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "CastStr")   return BuiltinKind::CastStr;
   if (value == "CastBool")  return BuiltinKind::CastBool;
   if (value == "MakeComplex") return BuiltinKind::MakeComplex;
+  if (value == "CastBigInt") return BuiltinKind::CastBigInt;
   if (value == "RealPart") return BuiltinKind::RealPart;
   if (value == "ImagPart") return BuiltinKind::ImagPart;
   if (value == "Conjugate") return BuiltinKind::Conjugate;

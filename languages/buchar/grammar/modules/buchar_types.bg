@@ -459,6 +459,13 @@
             PUSH RA
         }
     ,
+    // BUCHAR/5-38: the arbitrary-precision integer.
+    'bigint' : {
+            CREATE RA PrimitiveTypeASTNode;
+            SETA name 'bigint';
+            PUSH RA
+        }
+    ,
     // BUCHAR/1-38: one byte of a byte string, and the element type `for c in s`
     // and `s[i]` yield. It is an ordinal, not an arithmetic domain: `ord`, `chr`
     // and `str` are the only doors to `int` and `string`, exactly as `enum` has

@@ -1,5 +1,5 @@
 <repo>\tests\buchar\cases\compile\ai147_symbolic_syntax\main.bu:22:12: error: Unexpected token. Expected '=', got ':'. While matching rule: expr_decl_tail.
 expr bad(l): meter = l - L0;    # error: no result annotation
 -----------^
-  got token: id=2071, lexeme=':'
+  got token: id=2072, lexeme=':'
 Failed to parse: <repo>\tests\buchar\cases\compile\ai147_symbolic_syntax\main.bu

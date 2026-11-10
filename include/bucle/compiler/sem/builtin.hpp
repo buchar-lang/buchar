@@ -54,6 +54,10 @@ enum class BuiltinKind {
   // that the result inhabits NumericDomain::Complex and is laid out as the
   // { f64, f64 } pair both sem-to-BIR mappings agree on.
   MakeComplex,
+  // BUCHAR/5-38: an arbitrary-precision integer from a decimal string or a
+  // machine integer. Language-neutral as a conversion; the spelling and the
+  // argument contract are language policy, as for MakeComplex.
+  CastBigInt,
   // Language-neutral complex projections and operations. Languages own their
   // spellings, argument contracts and runtime names through semantic/lowering
   // tables; core carries only the call identities shared by those mechanisms.

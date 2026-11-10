@@ -183,6 +183,15 @@ reports a compiler defect, is the exception. A feature the compiler lacks is
 feature". A message shared between operators, as `@save` and `@load` share
 the extension check, says only what is true of each one.
 
+**An integer literal past int64 is claimed, never typed by its context**
+(`5-38`, DG-5-38-C). Number typing types it `bigint` and records it in
+`unresolvedIntegerLiterals`; a `bigint` slot claims it through
+`buchar_check_narrow_int_literal`, an operand beside a `bigint` through the
+integer binary hook, and the program-root check refuses whatever is left. A new
+expected-type position that reads its value without going through the
+narrow-literal check leaves the literal unclaimed, so `bigint` slots there
+refuse a literal they should accept.
+
 ## Symbolic VM
 
 **A power's exponent has one reading**, `sem::Context::powerExponent`, written
@@ -356,6 +365,17 @@ parameter and every use of `m` in the branch the table of a subscript or of a
 member access. A widening of those rules must keep both properties, and a
 runtime change that moves a key's slot or empties it clears `memo`
 (BUCHAR/5-42).
+
+**A `bigint` is widened before it is copied in** (`5-38`). Widening an
+integer into a `bigint` slot builds a fresh +1 registered as a statement
+temporary; a copy-in that runs first sees a machine word, and one that runs
+after it moves the fresh value. `buchar_value_for_typed_store` therefore widens
+before `copyin_arc_decl_value` and calls only the complex widening after it,
+because a second bigint widening would hand a handle to `from_i64`. A staging
+buffer widens through `buchar_widen_value_for_typed_store`, and the container's
+element witness retains what it copies. The string element witness is retain
+and release and knows no payload, so it is every shared-immutable ARC leaf's
+witness; a `bigint` element installs the string markers.
 
 ## Runtime
 
