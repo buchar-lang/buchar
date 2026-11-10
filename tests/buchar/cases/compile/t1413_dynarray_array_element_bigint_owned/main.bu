@@ -1,0 +1,34 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1413_dynarray_array_element_bigint_owned\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-43: A `dynarray` LITERAL OWNS THE `bigint` LEAVES OF ITS `array` ELEMENTS.
+#
+# A `bigint` sub-literal element was stored without a retain and a machine
+# integer without widening, so the program segfaulted. Each leaf is now
+# retained, or widened into a fresh value, as a `dynarray[bigint, n]` element
+# already was; a named row is copied in.
+
+def use(n: int) -> int:
+    var b: bigint = 123456789012345678901234567890;
+    var row: array[bigint, 2] = [b, b * b];
+
+    var g: dynarray[array[bigint, 2], 2] = [[b, b + 1], [n, 5]];
+    var h: dynarray[array[bigint, 2], 1] = [row];
+    b = 0;
+    row[1] = 0;
+    print(g[0][0]);                     # 123456789012345678901234567890
+    print(g[0][1]);                     # 123456789012345678901234567891
+    print(g[1][0] + g[1][1]);           # 8
+    print(h[0][1]);                     # 15241578753238836750495351562536198787501905199875019052100
+
+    g = [[b, n], row];
+    print(g[0][1] + g[1][0]);           # 123456789012345678901234567893
+    return 0;
+::
+
+print(use(3));                          # 0

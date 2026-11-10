@@ -1,0 +1,34 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1415_dynarray_array_element_variant_owned\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-43: A `dynarray` LITERAL BOXES THE `variant` LEAVES OF ITS `array` ELEMENTS.
+#
+# A sub-literal stored each scalar raw into a variant slot, so the first read
+# failed with an invalid tag; a named row shared its string payloads. A
+# sub-literal is now boxed by the `array` literal's construction and moved in,
+# and a named row is copied in, in the declaration and the assignment form.
+
+def use(n: int) -> int:
+    var s: string = "v" + str(n);
+    var r: array[variant, 2] = [s + "r", 2.5];
+
+    var g: dynarray[array[variant, 2], 2] = [[s, 4], r];
+    s = "gone";
+    r[0] = "gone";
+    print(g[0][0]);                     # v6
+    print(g[0][1]);                     # 4
+    print(g[1][0]);                     # v6r
+    print(g[1][1]);                     # 2.5
+
+    g = [[s, 1], r];
+    print(g[0][0]);                     # gone
+    print(g[1][0]);                     # gone
+    return 0;
+::
+
+print(use(6));                          # 0

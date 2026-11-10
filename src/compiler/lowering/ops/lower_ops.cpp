@@ -5226,6 +5226,30 @@ bool impl_source_is_borrowed_lvalue(LoweringContext& C,
               || sym->kind == ::bucle::sem::SymbolKind::Parameter);
 }
 
+// Take ownership of the ARC leaves an inline aggregate copy just bulk-copied from
+// `srcAddr` into `destination`: copy each leaf in for a BORROWED source, withdraw
+// the source's temporary registration for an OWNED one (a move). Shared by
+// impl_copy_aggregate and the dynarray literal's static-array element
+// (BUCHAR/5-43), so the two decide borrowed-or-owned in one place.
+static void take_copied_aggregate_leaves(LoweringContext& C,
+                                         const ::bucle::sem::Type* storeSemTy,
+                                         ValueId destination,
+                                         ValueId srcAddr,
+                                         bool sourceIsBorrowed) {
+  if (sourceIsBorrowed && ::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy)) {
+    if (Function* w = aggregate_witness_if_defined(C, storeSemTy))
+      call_aggregate_witness(C, w, kWitnessCopyin, destination);
+    else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
+      emit_aggregate_arc_walk(C, storeSemTy, destination, AggArcOp::Copyin);
+  } else if (!sourceIsBorrowed) {
+    // The destination took the source's ARC leaves, so the source temp stops
+    // being a statement temporary — the aggregate form of consumeArcTemp on a
+    // moved pointer. Without this the statement boundary would destroy leaves
+    // the destination still holds.
+    C.consumeArcAggregateTemp(srcAddr);
+  }
+}
+
 bool impl_copy_aggregate(LoweringContext& C,
                          const ::bucle::sem::Type* storeSemTy,
                          ValueId destination,
@@ -5278,18 +5302,8 @@ bool impl_copy_aggregate(LoweringContext& C,
   // destroys the staging buffer, so an owned rvalue source has to stay registered
   // and drain at the statement boundary as usual.
   if (destinationIsStagingBuffer) return true;
-  if (sourceIsBorrowed && ::bucle::sem::helpers::transitivelyOwnsArc(storeSemTy)) {
-    if (Function* w = aggregate_witness_if_defined(C, storeSemTy))
-      call_aggregate_witness(C, w, kWitnessCopyin, destination);
-    else if (::bucle::sem::helpers::arcLeavesAllString(storeSemTy))
-      emit_aggregate_arc_walk(C, storeSemTy, destination, AggArcOp::Copyin);
-  } else if (!sourceIsBorrowed) {
-    // The destination took the source's ARC leaves, so the source temp stops
-    // being a statement temporary — the aggregate form of consumeArcTemp on a
-    // moved pointer. Without this the statement boundary would destroy leaves
-    // the destination still holds.
-    C.consumeArcAggregateTemp(srcAddr);
-  }
+  take_copied_aggregate_leaves(C, storeSemTy, destination, srcAddr,
+                               sourceIsBorrowed);
   return true;
 }
 
@@ -6867,6 +6881,80 @@ std::string impl_ensure_bud_witness(LoweringContext& C,
   return C.B.call(*newF, {C.B.const_i64(rank), elemSize, extents}, ptrTy);
 }
 
+// Store one already-lowered scalar or ARC-pointer literal element `leaf` of type
+// `elemSemTy` at `dst`, taking ownership of it: move a fresh value, retain a
+// `string` or `bigint`, deep-clone a borrowed collection. `packNarrow` stores a
+// narrow integer at its declared width, as an element of an inline static-array
+// buffer is packed. BUCHAR/5-43: shared by a dynarray's own elements and the
+// scalars of a static-array element, which stored raw and so took no ownership.
+static void store_dynarray_literal_scalar(LoweringContext& C,
+                                          const ::bucle::sem::Type* elemSemTy,
+                                          Type* storeBirTy, ValueId dst,
+                                          const ::bucle::ast::BaseASTNode* leaf,
+                                          const DynArrayRuntimeFns& fns,
+                                          bool packNarrow) {
+  if (!C.val.count(leaf) || C.val[leaf] == kNoValue) return;
+  // BUCHAR/1-12: a collection element is MOVED into the array — the array
+  // takes the producer's +1 and the value stops being a frame temporary.
+  // Without this the element was stored borrowed while the frame still
+  // released it, so `var a: dynarray[list[int], 2] = [list[int](1, 2), …]`
+  // left the array pointing at freed lists: correct output most runs and
+  // an intermittent segfault otherwise. The static-array literal path has
+  // consumed since 1-11/R1; this is the same rule for the dynarray form.
+  // A `string` element is the exception below — it is retained, not moved,
+  // so its temporary release is what balances the retain.
+  //
+  // B3b-(2): only an OWNED element may be moved. `[x, y]` over collection
+  // VARIABLES stored their pointers unretained, so the array aliased them —
+  // growing `x` grew `d[0]`, a wrong answer in stdout — and then both the
+  // array and the variable released the one allocation. A borrowed element
+  // is deep-cloned instead, giving the array its own copy, which is the
+  // value semantics every other collection position already has. The clone
+  // helpers are Tier B: an element kind whose name the language did not
+  // supply keeps the previous move.
+  ValueId elemVal = impl_widen_to_complex(
+      C, elemSemTy, resolved_type(C, leaf), C.val[leaf]);
+  // BUCHAR/5-38: an integer element of a `bigint` array is widened into a
+  // registered +1, which the retain below shares with the array.
+  elemVal = impl_widen_to_bigint(
+      C, elemSemTy, resolved_type(C, leaf), elemVal);
+  // BUCHAR/1-77: a sparse element is a value collection too, and was moved
+  // as a pointer, so `[k, k]` over a sparse variable aliased it.
+  using K = ::bucle::sem::TypeKind;
+  if (elemSemTy &&
+      (elemSemTy->kind == K::List || elemSemTy->kind == K::DynArray ||
+       elemSemTy->kind == K::HashSet || elemSemTy->kind == K::HashMap ||
+       elemSemTy->kind == K::SparseArray ||
+       elemSemTy->kind == K::SparseMatrix)) {
+    const std::string& elemCloneFn =
+        elemSemTy->kind == K::List         ? fns.listCloneFn
+      : elemSemTy->kind == K::HashSet      ? fns.setCloneFn
+      : elemSemTy->kind == K::HashMap      ? fns.mapCloneFn
+      : elemSemTy->kind == K::SparseArray  ? fns.sparseArrayCloneFn
+      : elemSemTy->kind == K::SparseMatrix ? fns.sparseMatrixCloneFn
+                                           : fns.cloneFn;
+    if (!C.consumeArcTemp(elemVal) && !elemCloneFn.empty() &&
+        impl_source_is_borrowed_lvalue(C, leaf)) {
+      auto* ptrTy = C.B.typePtr(C.B.typeI8());
+      Function* cf = ensure_fn(C, elemCloneFn, ptrTy, {ptrTy});
+      elemVal = C.B.call(*cf, {elemVal}, ptrTy);
+    }
+  }
+  if (packNarrow)
+    impl_store_scalar(C, elemSemTy, storeBirTy, dst, elemVal);
+  else
+    C.B.store_ty(storeBirTy, dst, elemVal);
+  // Element-ARC (follow-up B): the dynarray co-owns a shared-immutable
+  // (string) element stored by value — retain it. Balanced by the
+  // per-element release in the dynarray destructor.
+  // BUCHAR/5-38: a `bigint` is shared-immutable too, and is retained the
+  // same way.
+  if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
+    C.B.arc_retain(C.val[leaf]);
+  else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::BigInt)
+    C.B.arc_retain(elemVal);
+}
+
 void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
                                          const ::bucle::sem::Type* semTy,
                                          const ::bucle::ast::BaseASTNode* litNode,
@@ -6970,109 +7058,63 @@ void impl_populate_dynarray_from_literal(LoweringContext& C, ValueId arr,
     if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::FixedString) {
       (void)impl_initialize_fixed_string(C, dst, elemSemTy, leaf);
     } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
-               && !elemSemTy->params.empty()
-               && node_type_is(*leaf, "ArrayLiteralASTNode")) {
-      // BUCHAR/5-26: a static-array element written as a sub-literal has no
-      // address to copy from — it is not an lvalue — so its scalars are stored
-      // straight into the inline element buffer `dst`. Routing it through the
-      // memcpy below instead is what made `dynarray[array[int, 2], 2]` fail BIR
-      // verification with "memcpy source must be a pointer".
-      Type* subElemBir = bir_storage_type(C, elemSemTy->params[0]);
-      const long long subTotal =
-          elemSemTy->arraySize > 0 ? elemSemTy->arraySize : 0;
-      std::vector<const ::bucle::ast::BaseASTNode*> subLeaves;
-      std::function<void(const ::bucle::ast::BaseASTNode*)> subFlatten =
-          [&](const ::bucle::ast::BaseASTNode* n) {
-        if (node_type_is(*n, "ArrayLiteralASTNode")) {
-          const ::bucle::ast::BaseASTNode* head = nullptr;
-          n->getField("ELEMENTS", head);
-          for (const auto* item : collect_sequence_items(head)) subFlatten(item);
-        } else {
-          subLeaves.push_back(n);
-        }
-      };
-      subFlatten(leaf);
-      long long sub = 0;
-      for (const auto* subLeaf : subLeaves) {
-        if (sub >= subTotal) break;
-        C.lowerExprCallback(subLeaf);
-        if (!C.val.count(subLeaf) || C.val[subLeaf] == kNoValue) { ++sub; continue; }
-        ValueId subValue = impl_widen_to_complex(
-            C, elemSemTy->params[0], resolved_type(C, subLeaf), C.val[subLeaf]);
-        impl_store_scalar(C, elemSemTy->params[0], subElemBir,
-                          C.B.gep(subElemBir, dst, C.B.const_i64(sub)),
-                          subValue);
-        ++sub;
-      }
-    } else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::StaticArray
                && !elemSemTy->params.empty()) {
       // A static-array element is its base address (exposed via C.addr); bulk-copy
-      // its inline [n x T] buffer (impl_copy_aggregate declines a StaticArray).
+      // its inline [n x T] buffer (impl_copy_aggregate declines a StaticArray,
+      // whose `bir_type` decays to a pointer).
+      //
+      // BUCHAR/5-43: the copy takes ownership of what the buffer holds, as every
+      // other aggregate copy does. A sub-literal is no exception: the language
+      // lowered it above into an owned buffer, which this MOVES. A named row (a
+      // variable, field or element) is borrowed and is copied in through the
+      // element type's witness. Both arms used to copy bytes alone: a sub-literal
+      // re-lowered its scalars raw, and a row shared its leaves with its source,
+      // so every ARC element was released twice and a `variant`, a `string[N]` or
+      // a nested array element was stored as a bare scalar.
       ValueId srcAddr = kNoValue;
       auto ait = C.addr.find(leaf);
       if (ait != C.addr.end()) srcAddr = ait->second;
       if (srcAddr == kNoValue && C.val.count(leaf)) srcAddr = C.val[leaf];
-      if (srcAddr != kNoValue)
+      if (srcAddr != kNoValue) {
         C.B.memcpy(dst, srcAddr, C.B.size_of_ty(elemInlineBir));
-    } else if (!impl_copy_aggregate(C, elemSemTy, dst, leaf)) {
-      if (C.val.count(leaf) && C.val[leaf] != kNoValue) {
-        // BUCHAR/1-12: a collection element is MOVED into the array — the array
-        // takes the producer's +1 and the value stops being a frame temporary.
-        // Without this the element was stored borrowed while the frame still
-        // released it, so `var a: dynarray[list[int], 2] = [list[int](1, 2), …]`
-        // left the array pointing at freed lists: correct output most runs and
-        // an intermittent segfault otherwise. The static-array literal path has
-        // consumed since 1-11/R1; this is the same rule for the dynarray form.
-        // A `string` element is the exception below — it is retained, not moved,
-        // so its temporary release is what balances the retain.
-        //
-        // B3b-(2): only an OWNED element may be moved. `[x, y]` over collection
-        // VARIABLES stored their pointers unretained, so the array aliased them —
-        // growing `x` grew `d[0]`, a wrong answer in stdout — and then both the
-        // array and the variable released the one allocation. A borrowed element
-        // is deep-cloned instead, giving the array its own copy, which is the
-        // value semantics every other collection position already has. The clone
-        // helpers are Tier B: an element kind whose name the language did not
-        // supply keeps the previous move.
-        ValueId elemVal = impl_widen_to_complex(
-            C, elemSemTy, resolved_type(C, leaf), C.val[leaf]);
-        // BUCHAR/5-38: an integer element of a `bigint` array is widened into a
-        // registered +1, which the retain below shares with the array.
-        elemVal = impl_widen_to_bigint(
-            C, elemSemTy, resolved_type(C, leaf), elemVal);
-        // BUCHAR/1-77: a sparse element is a value collection too, and was moved
-        // as a pointer, so `[k, k]` over a sparse variable aliased it.
-        using K = ::bucle::sem::TypeKind;
-        if (elemSemTy &&
-            (elemSemTy->kind == K::List || elemSemTy->kind == K::DynArray ||
-             elemSemTy->kind == K::HashSet || elemSemTy->kind == K::HashMap ||
-             elemSemTy->kind == K::SparseArray ||
-             elemSemTy->kind == K::SparseMatrix)) {
-          const std::string& elemCloneFn =
-              elemSemTy->kind == K::List         ? fns.listCloneFn
-            : elemSemTy->kind == K::HashSet      ? fns.setCloneFn
-            : elemSemTy->kind == K::HashMap      ? fns.mapCloneFn
-            : elemSemTy->kind == K::SparseArray  ? fns.sparseArrayCloneFn
-            : elemSemTy->kind == K::SparseMatrix ? fns.sparseMatrixCloneFn
-                                                 : fns.cloneFn;
-          if (!C.consumeArcTemp(elemVal) && !elemCloneFn.empty() &&
-              impl_source_is_borrowed_lvalue(C, leaf)) {
-            auto* ptrTy = C.B.typePtr(C.B.typeI8());
-            Function* cf = ensure_fn(C, elemCloneFn, ptrTy, {ptrTy});
-            elemVal = C.B.call(*cf, {elemVal}, ptrTy);
+        take_copied_aggregate_leaves(C, elemSemTy, dst, srcAddr,
+                                     impl_source_is_borrowed_lvalue(C, leaf));
+      } else if (node_type_is(*leaf, "ArrayLiteralASTNode")) {
+        // BUCHAR/5-26: a language whose lowering builds no buffer for a
+        // sub-literal leaves no address to copy from, so its scalars are stored
+        // straight into the inline element buffer `dst`, each by the element
+        // rule. Routing it through the memcpy above instead is what made
+        // `dynarray[array[int, 2], 2]` fail BIR verification with "memcpy source
+        // must be a pointer".
+        Type* subElemBir = bir_storage_type(C, elemSemTy->params[0]);
+        const long long subTotal =
+            elemSemTy->arraySize > 0 ? elemSemTy->arraySize : 0;
+        std::vector<const ::bucle::ast::BaseASTNode*> subLeaves;
+        std::function<void(const ::bucle::ast::BaseASTNode*)> subFlatten =
+            [&](const ::bucle::ast::BaseASTNode* n) {
+          if (node_type_is(*n, "ArrayLiteralASTNode")) {
+            const ::bucle::ast::BaseASTNode* head = nullptr;
+            n->getField("ELEMENTS", head);
+            for (const auto* item : collect_sequence_items(head)) subFlatten(item);
+          } else {
+            subLeaves.push_back(n);
           }
+        };
+        subFlatten(leaf);
+        long long sub = 0;
+        for (const auto* subLeaf : subLeaves) {
+          if (sub >= subTotal) break;
+          C.lowerExprCallback(subLeaf);
+          store_dynarray_literal_scalar(
+              C, elemSemTy->params[0], subElemBir,
+              C.B.gep(subElemBir, dst, C.B.const_i64(sub)), subLeaf, fns,
+              /*packNarrow=*/true);
+          ++sub;
         }
-        C.B.store_ty(elemInlineBir, dst, elemVal);
-        // Element-ARC (follow-up B): the dynarray co-owns a shared-immutable
-        // (string) element stored by value — retain it. Balanced by the
-        // per-element release in the dynarray destructor.
-        // BUCHAR/5-38: a `bigint` is shared-immutable too, and is retained the
-        // same way.
-        if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
-          C.B.arc_retain(C.val[leaf]);
-        else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::BigInt)
-          C.B.arc_retain(elemVal);
       }
+    } else if (!impl_copy_aggregate(C, elemSemTy, dst, leaf)) {
+      store_dynarray_literal_scalar(C, elemSemTy, elemInlineBir, dst, leaf, fns,
+                                    /*packNarrow=*/false);
     }
     ++idx;
   }
