@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-43 - the `@solve` documentation states what the solver does
 
-**Commit:** pending (2026-11-11)
+**Commit:** `34e91167` (2026-11-11)
 
 **Kind:** other-maintenance
 
