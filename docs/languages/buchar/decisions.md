@@ -1881,6 +1881,80 @@ same way. The options were:
   What a reader writing a helper inside a recipe expects, at the cost of a local
   binding kind in the replay and in the `@dimcheck` fold.
 
+### DG-3-25-A - `@solve` bounds a linear system by measured size and solves it block by block
+
+**Governs:** `languages/buchar/sem/src/symbolic_solve.cpp` · **Phase:** `BUCHAR/3-25` · **Resolved:** 2026-11-11 · **Status:** in force
+
+Resolved: **(B) a measured size budget, and a block-triangular decomposition
+before Cramer's rule.** `kMaxSystemSize = 6` capped the number of unknowns
+because the cofactor determinant behind Cramer's rule grows as `n!` for dense
+symbolic entries. The count was a poor stand-in for that cost. Measured on Dev
+before the change, a dense numeric 6x6 system took 0.26 s and a symbolic
+tridiagonal resistor ladder 6x6 took 0.42 s. A dense symbolic 5x5 took 3.8 s,
+and a dense symbolic 6x6 was refused after 6.6 s because substitution could not
+prove its residual zero. So the cap refused cheap systems and was not what
+stopped the expensive one. Network models, the motivating case, are large
+because most of their equations are bookkeeping (`v_k = R_k * i_k`, branch
+definitions), while their coupled cores are small.
+
+The system is matched equation-to-unknown and split into its strongly connected
+blocks (Tarjan), the ordering Modelica compilers call BLT. The blocks are solved
+in order, each result substituted forward. A block is solved by the existing
+Cramer path, with its determinant expanded along the row or column holding the
+most provably zero entries and its minors memoised. The count limit becomes a
+budget on expression nodes. Nodes, not time, keep the refusal deterministic
+across both compilation modes and every machine. The whole solution is still
+verified against the equations as written, so the decomposition needs no proof
+of its own.
+
+Rejected: **(A) the budget and the sparse expansion alone**, because a
+bookkeeping-heavy model would still go to one Cramer solve over all its
+unknowns, which is the cost the decomposition removes.
+
+Rejected for now: **(C) B plus exact Gaussian elimination on numeric pivots.**
+Since BUCHAR/3-15 exact rationals make numeric elimination exact and
+polynomial in `n`, which a large mostly numeric mesh needs. But it is a second
+solve path beside Cramer's, the drift this file's design argues against, and no
+measured case needs it yet. It is kept as a planned deferred phase, because
+finite-element models and numerical meshes will need it.
+
+Rejected: **(D) raise the constant**, because a dense 12x12 is 479 million
+cofactor terms, so the compiler would hang where it now refuses.
+
+Amended (2026-11-11, `BUCHAR/3-25`): a decomposed system is verified block by
+block, not as a whole, by DG-3-25-B.
+
+### DG-3-25-B - a decomposed system is solved and verified block by block, in its own terms
+
+**Governs:** `languages/buchar/sem/src/symbolic_solve.cpp` · **Phase:** `BUCHAR/3-25` · **Resolved:** 2026-11-11 · **Status:** in force
+
+Resolved: **(A) each block is solved and verified with the unknowns of earlier
+blocks left as free symbols, and their answers are substituted in afterwards.**
+Implementing DG-3-25-A as first recorded, substituting each block's answer into
+the right-hand sides of later blocks and verifying the whole solution against
+every equation at the end, measured badly on its motivating case. A chain of
+twenty one-unknown blocks with symbolic coefficients took 87 s: 25 s solving,
+because every later determinant carried the earlier answers' nested quotients,
+and the rest verifying, because each equation received them all. Solved in
+its own terms, each block is as small as it is written.
+
+It remains a proof. A block's equations contain only its own unknowns and
+earlier ones, which is what the block order guarantees, so a block answer
+verified with the earlier unknowns free satisfies its equations identically in
+them, and therefore at the values verified for them. Substituting introduces no
+division the check did not see, because a block's denominator is its
+determinant and holds coefficients only. A system that does not decompose is
+one block, and is verified exactly as before.
+
+Rejected: **(B) verify the whole solution at the end**, because its cost grows
+with the depth of the chain. A model that decomposes into many small blocks,
+the case DG-3-25-A exists for, would pay most for its own structure.
+
+The composition still calls `simplify`, which is exponential in the depth of
+nested quotients, so the twenty-block chain takes 24 s even so, against 0.24 s
+without it. That is a defect of `simplify`, recorded as `BUCHAR/3-27`. The
+work budget counts nodes and cannot see it.
+
 ## Collections, ownership, and numerical types
 
 ### Core collection decisions

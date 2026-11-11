@@ -10,6 +10,7 @@
 
 #include <bucle/langs/buchar/symbolic/symbolic_poly.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <map>
@@ -22,13 +23,26 @@ namespace bucle::langs::buchar::symbolic {
 
 namespace {
 
-// How large a system this will attempt. Not a correctness parameter — the
-// construction is sound at any size — but a compile-time resource guarantee, on
-// the `kMaxListingElements` precedent. The determinant below is a cofactor
-// expansion, so the term count grows as n!, and 6 is where 720 monomials of
-// symbolic entries stops being an expression anyone wants emitted. Beyond it the
-// honest answer is a runtime linear solver, and the diagnostic says so.
-constexpr std::size_t kMaxSystemSize = 6;
+// How much work a linear solve may do (BUCHAR/3-25, DG-3-25-A). Not a
+// correctness parameter — the construction is sound at any size — but a
+// compile-time resource guarantee, on the `kMaxListingElements` precedent.
+//
+// WHY WORK AND NOT A COUNT OF UNKNOWNS. A cap of six unknowns stood here, and
+// it measured the wrong thing in both directions: a 6x6 numeric or tridiagonal
+// system costs a fraction of a second, while a dense symbolic 6x6 already
+// failed verification below the cap. What a cofactor expansion costs is the
+// minors it evaluates and the size of each, so that is what is charged: every
+// minor evaluated pays the node count of its value, a numeric minor one unit
+// and a symbolic one its expression; so does every answer, once composed. The
+// sum bounds the minors evaluated and the size of what is emitted alike, and it
+// is a property of the terms, never of a clock, so both compilation modes and
+// every machine refuse the same system.
+//
+// The value admits every system the six-unknown cap admitted and could verify:
+// a dense symbolic 5x5 charges about 0.09 of it, and the largest dense numeric
+// system it admits, 13x13, about 2.5 s of compile time. Beyond it the honest
+// answer is a runtime linear solver, and the diagnostic says so.
+constexpr std::size_t kMaxSolveWork = 200000;
 
 // Is `t` provably the zero of the term algebra? The one question the whole unit
 // turns on, asked in exactly one place. It is the 3-2F decision layer's entire
@@ -105,8 +119,10 @@ bool vanishes(const Real& part, double scale) {
 bool satisfies(const TermPtr& equation, const std::vector<std::string>& unknowns,
                const Solution& solution) {
     std::map<std::string, TermPtr> bindings;
+    // An unknown with no entry stays a free symbol: a block of a decomposed
+    // system is verified with the unknowns of earlier blocks unsolved.
     for (std::size_t i = 0; i < unknowns.size() && i < solution.size(); ++i)
-        bindings.emplace(unknowns[i], solution[i]);
+        if (solution[i]) bindings.emplace(unknowns[i], solution[i]);
     // Simplified BEFORE the zero test, unlike everywhere else in this engine
     // where the written shape is deliberately preserved. The reason is specific:
     // a candidate root carries `sqrt(disc)`, and only simplify() knows that a
@@ -537,7 +553,40 @@ bool linearRow(const TermPtr& equation, const std::vector<std::string>& unknowns
     return true;
 }
 
-// The determinant, by cofactor expansion along the first row.
+// ── The work budget ──────────────────────────────────────────────────────────
+
+// The work one solve has spent, shared by every determinant it evaluates, so
+// a system split into many blocks is bounded as a whole rather than per block.
+struct SolveBudget {
+    std::size_t spent = 0;
+    bool exhausted = false;
+};
+
+// Count `t`'s nodes into `n`, stopping once `n` passes `limit`. Occurrences are
+// counted, not distinct nodes: a shared subterm is emitted once per occurrence,
+// so that is the size the budget is about.
+void countNodes(const TermPtr& t, std::size_t& n, std::size_t limit) {
+    if (!t || n > limit) return;
+    ++n;
+    for (const TermPtr& arg : t->args) countNodes(arg, n, limit);
+}
+
+// Pay for one evaluated value. Returns false, and marks the budget exhausted,
+// when the payment overdraws it.
+bool charge(SolveBudget& budget, const TermPtr& value) {
+    if (budget.exhausted) return false;
+    std::size_t n = budget.spent;
+    countNodes(value, n, kMaxSolveWork);
+    budget.spent = n;
+    if (budget.spent > kMaxSolveWork) budget.exhausted = true;
+    return !budget.exhausted;
+}
+
+// ── The determinant ──────────────────────────────────────────────────────────
+
+using Matrix = std::vector<std::vector<TermPtr>>;
+
+// The determinant of a square submatrix, by cofactor expansion.
 //
 // WHY NOT GAUSSIAN ELIMINATION, which the phase roadmap named. Fraction-free
 // (Bareiss) elimination is the standard answer for symbolic entries because it
@@ -545,48 +594,232 @@ bool linearRow(const TermPtr& equation, const std::vector<std::string>& unknowns
 // divide polynomials, and simplify() deliberately cannot (polynomial GCD is
 // @factor's territory, and 3-2S records that even @together stops short of it).
 // An uncancelled Bareiss quotient is a WORSE expression than the cofactor sum it
-// was meant to improve on. At the size this operator exists for — the two to
-// four unknowns of a coupled element or time step — n! is 2 to 24 terms and the
-// expansion is both smaller and exact. kMaxSystemSize is what keeps that
-// argument true.
-TermPtr determinant(const std::vector<std::vector<TermPtr>>& m) {
-    const std::size_t n = m.size();
-    if (n == 0) return makeNum(1.0);
-    if (n == 1) return m[0][0];
-    if (n == 2) {
-        return simplify(makeSub(makeMul({ m[0][0], m[1][1] }),
-                                makeMul({ m[0][1], m[1][0] })));
+// was meant to improve on. Elimination on exact NUMERIC pivots has no such
+// problem, and is BUCHAR/3-26.
+//
+// TWO THINGS KEEP THE EXPANSION AFFORDABLE (BUCHAR/3-25). It expands along the
+// row or column holding the most provably zero entries, because a zero entry
+// skips its whole minor; a tridiagonal row has two non-zero entries however
+// large the matrix. And it memoises each minor by the rows and columns it
+// keeps, because every expansion order reaches the same minor along many
+// paths: memoised, a dense n x n evaluates at most 2^n minors instead of n!.
+// On a dense matrix no line holds a zero and the first row wins, so a dense
+// expansion is exactly the one this function always performed.
+class Determinant {
+public:
+    Determinant(const Matrix& m, SolveBudget& budget)
+        : m_(m), budget_(budget) {
+        zero_.resize(m.size());
+        for (std::size_t i = 0; i < m.size(); ++i) {
+            zero_[i].resize(m[i].size());
+            for (std::size_t j = 0; j < m[i].size(); ++j)
+                zero_[i][j] = provablyZero(m[i][j]);
+        }
     }
 
-    std::vector<TermPtr> summands;
-    for (std::size_t j = 0; j < n; ++j) {
-        if (provablyZero(m[0][j])) continue;   // skip the whole minor, not just its term
+    // The whole matrix. Null when the budget is exhausted.
+    TermPtr whole() {
+        std::vector<std::size_t> all(m_.size());
+        for (std::size_t i = 0; i < all.size(); ++i) all[i] = i;
+        return of(all, all);
+    }
 
-        std::vector<std::vector<TermPtr>> minor;
-        minor.reserve(n - 1);
-        for (std::size_t i = 1; i < n; ++i) {
-            std::vector<TermPtr> line;
-            line.reserve(n - 1);
-            for (std::size_t k = 0; k < n; ++k)
-                if (k != j) line.push_back(m[i][k]);
-            minor.push_back(std::move(line));
+private:
+    using Key = std::pair<std::vector<std::size_t>, std::vector<std::size_t>>;
+
+    TermPtr of(const std::vector<std::size_t>& rows,
+               const std::vector<std::size_t>& cols) {
+        const std::size_t n = rows.size();
+        if (n == 0) return makeNum(1.0);
+        if (n == 1) return m_[rows[0]][cols[0]];
+
+        Key key{ rows, cols };
+        const auto hit = memo_.find(key);
+        if (hit != memo_.end()) return hit->second;
+
+        TermPtr value;
+        if (n == 2) {
+            value = simplify(makeSub(
+                makeMul({ m_[rows[0]][cols[0]], m_[rows[1]][cols[1]] }),
+                makeMul({ m_[rows[0]][cols[1]], m_[rows[1]][cols[0]] })));
+        } else {
+            value = expand(rows, cols);
+            if (!value) return nullptr;
+        }
+        if (!charge(budget_, value)) return nullptr;
+        memo_.emplace(std::move(key), value);
+        return value;
+    }
+
+    // Choose the line with the most zeros. Rows are considered before columns
+    // and earlier lines before later ones, and only a strictly larger count
+    // displaces the choice, so the order is content-determined (rule P6).
+    TermPtr expand(const std::vector<std::size_t>& rows,
+                   const std::vector<std::size_t>& cols) {
+        const std::size_t n = rows.size();
+        bool alongRow = true;
+        std::size_t line = 0;
+        std::size_t mostZeros = 0;
+        for (std::size_t p = 0; p < n; ++p) {
+            std::size_t zeros = 0;
+            for (std::size_t q = 0; q < n; ++q)
+                if (zero_[rows[p]][cols[q]]) ++zeros;
+            if (p == 0 || zeros > mostZeros) { line = p; mostZeros = zeros; }
+        }
+        for (std::size_t q = 0; q < n; ++q) {
+            std::size_t zeros = 0;
+            for (std::size_t p = 0; p < n; ++p)
+                if (zero_[rows[p]][cols[q]]) ++zeros;
+            if (zeros > mostZeros) { alongRow = false; line = q; mostZeros = zeros; }
         }
 
-        const TermPtr cofactor = makeMul({ m[0][j], determinant(minor) });
-        summands.push_back((j % 2 == 0) ? cofactor : makeNeg(cofactor));
+        std::vector<TermPtr> summands;
+        for (std::size_t k = 0; k < n; ++k) {
+            const std::size_t r = alongRow ? rows[line] : rows[k];
+            const std::size_t c = alongRow ? cols[k] : cols[line];
+            if (zero_[r][c]) continue;   // skip the whole minor, not just its term
+
+            std::vector<std::size_t> minorRows;
+            std::vector<std::size_t> minorCols;
+            minorRows.reserve(n - 1);
+            minorCols.reserve(n - 1);
+            for (const std::size_t i : rows) if (i != r) minorRows.push_back(i);
+            for (const std::size_t j : cols) if (j != c) minorCols.push_back(j);
+
+            const TermPtr minor = of(minorRows, minorCols);
+            if (!minor) return nullptr;
+            const TermPtr cofactor = makeMul({ m_[r][c], minor });
+            summands.push_back(((line + k) % 2 == 0) ? cofactor : makeNeg(cofactor));
+        }
+        if (summands.empty()) return makeNum(0.0);
+        return simplify(makeAdd(std::move(summands)));
     }
-    if (summands.empty()) return makeNum(0.0);
-    return simplify(makeAdd(std::move(summands)));
+
+    const Matrix& m_;
+    SolveBudget& budget_;
+    std::vector<std::vector<bool>> zero_;
+    std::map<Key, TermPtr> memo_;
+};
+
+// ── The block-triangular decomposition ───────────────────────────────────────
+
+// Which unknowns each equation actually contains, read from the coefficient
+// matrix rather than from the written equations: a coefficient that cancels
+// to zero is no occurrence, exactly as it is no term of the determinant.
+using Incidence = std::vector<std::vector<std::size_t>>;
+
+// One augmenting-path step of Kuhn's matching. Unknowns are tried in column
+// order and equations in row order, so the matching is content-determined.
+bool augment(std::size_t equation, const Incidence& uses,
+             std::vector<char>& visited, std::vector<std::size_t>& equationOf,
+             std::vector<std::size_t>& unknownOf, std::size_t none) {
+    for (const std::size_t unknown : uses[equation]) {
+        if (visited[unknown]) continue;
+        visited[unknown] = 1;
+        if (equationOf[unknown] == none ||
+            augment(equationOf[unknown], uses, visited, equationOf, unknownOf,
+                    none)) {
+            equationOf[unknown] = equation;
+            unknownOf[equation] = unknown;
+            return true;
+        }
+    }
+    return false;
 }
 
-// Cramer's rule. The singular case is a decline rather than an answer: a zero
-// determinant means the tangent system has no unique solution, and inventing one
-// would compile a wrong update into a Newton iteration.
+// Tarjan's strongly connected components over equations, where an equation
+// depends on the equation matched to each other unknown it contains. Tarjan
+// completes a component only after every component it reaches, so the order
+// it emits them in is the order they can be solved in.
+class BlockOrder {
+public:
+    BlockOrder(const Incidence& uses, const std::vector<std::size_t>& unknownOf,
+               const std::vector<std::size_t>& equationOf)
+        : uses_(uses), unknownOf_(unknownOf), equationOf_(equationOf),
+          index_(uses.size(), kUnvisited), low_(uses.size(), 0),
+          onStack_(uses.size(), 0) {}
+
+    std::vector<std::vector<std::size_t>> blocks() {
+        for (std::size_t e = 0; e < uses_.size(); ++e)
+            if (index_[e] == kUnvisited) visit(e);
+        return std::move(blocks_);
+    }
+
+private:
+    static constexpr std::size_t kUnvisited = static_cast<std::size_t>(-1);
+
+    void visit(std::size_t e) {
+        index_[e] = low_[e] = next_++;
+        stack_.push_back(e);
+        onStack_[e] = 1;
+        for (const std::size_t unknown : uses_[e]) {
+            if (unknown == unknownOf_[e]) continue;
+            const std::size_t d = equationOf_[unknown];
+            if (index_[d] == kUnvisited) {
+                visit(d);
+                low_[e] = std::min(low_[e], low_[d]);
+            } else if (onStack_[d]) {
+                low_[e] = std::min(low_[e], index_[d]);
+            }
+        }
+        if (low_[e] != index_[e]) return;
+
+        std::vector<std::size_t> block;
+        while (true) {
+            const std::size_t top = stack_.back();
+            stack_.pop_back();
+            onStack_[top] = 0;
+            block.push_back(top);
+            if (top == e) break;
+        }
+        std::sort(block.begin(), block.end());
+        blocks_.push_back(std::move(block));
+    }
+
+    const Incidence& uses_;
+    const std::vector<std::size_t>& unknownOf_;
+    const std::vector<std::size_t>& equationOf_;
+    std::vector<std::size_t> index_;
+    std::vector<std::size_t> low_;
+    std::vector<char> onStack_;
+    std::vector<std::size_t> stack_;
+    std::vector<std::vector<std::size_t>> blocks_;
+    std::size_t next_ = 0;
+};
+
+// ── The linear system ────────────────────────────────────────────────────────
+
+std::string budgetError(std::size_t coupled) {
+    return "solving for the " + std::to_string(coupled) +
+           " unknowns this system couples together would cost more than the "
+           "work budget of " + std::to_string(kMaxSolveWork) +
+           ", which is beyond what a closed form is worth emitting; assemble "
+           "the system and call a runtime solver instead";
+}
+
+// Solve the system block by block (BUCHAR/3-25, DG-3-25-A).
+//
+// WHY DECOMPOSE FIRST. A model is large mostly because of bookkeeping: an
+// equation such as `v3 = r3 * i3` couples two unknowns, and a network of a few
+// dozen of them has a coupled core of two or three. Matching every equation to
+// an unknown and taking the strongly connected components of what remains is
+// the block lower triangular (BLT) ordering equation-based modelling compilers
+// use. Each block is a small square system, solved by Cramer's rule with the
+// unknowns of earlier blocks already known; a system that does not decompose
+// is one block, and solved exactly as before.
+//
+// A STRUCTURALLY singular system has no perfect matching — some set of
+// equations contains fewer unknowns than it has members — and is refused here
+// with the same reason as a numerically singular block: no unique solution.
+//
+// Cramer's rule within a block. The singular case is a decline rather than an
+// answer: a zero determinant means the tangent system has no unique solution,
+// and inventing one would compile a wrong update into a Newton iteration.
 bool solveLinearSystem(const std::vector<TermPtr>& equations,
                        const std::vector<std::string>& unknowns,
                        std::vector<Solution>& out, std::string& error) {
     const std::size_t n = unknowns.size();
-    std::vector<std::vector<TermPtr>> a;
+    Matrix a;
     std::vector<TermPtr> rhs;
     a.reserve(n);
     rhs.reserve(n);
@@ -602,25 +835,113 @@ bool solveLinearSystem(const std::vector<TermPtr>& equations,
         rhs.push_back(simplify(makeNeg(constant)));
     }
 
-    const TermPtr det = determinant(a);
-    if (provablyZero(det)) {
+    Incidence uses(n);
+    for (std::size_t i = 0; i < n; ++i)
+        for (std::size_t j = 0; j < n; ++j)
+            if (!provablyZero(a[i][j])) uses[i].push_back(j);
+
+    const std::size_t none = n;
+    std::vector<std::size_t> equationOf(n, none);
+    std::vector<std::size_t> unknownOf(n, none);
+    for (std::size_t i = 0; i < n; ++i) {
+        std::vector<char> visited(n, 0);
+        if (augment(i, uses, visited, equationOf, unknownOf, none)) continue;
         error = "the system is singular, so it has no unique solution";
         return false;
     }
 
-    Solution solution;
-    solution.reserve(n);
-    for (std::size_t j = 0; j < n; ++j) {
-        std::vector<std::vector<TermPtr>> replaced = a;
-        for (std::size_t i = 0; i < n; ++i) replaced[i][j] = rhs[i];
-        solution.push_back(simplify(makeDiv(determinant(replaced), det)));
-    }
+    // Each block is solved, and verified, with the unknowns of earlier blocks
+    // left as FREE SYMBOLS, and only then are their answers substituted in.
+    //
+    // WHY NOT SUBSTITUTE FIRST. Carrying an earlier block's answer into a later
+    // block's right-hand side makes every later determinant, and every later
+    // verification, work on an expression that grows along the chain: a chain
+    // of twenty one-unknown blocks took 87 s that way. Solved in its own terms
+    // each block is as small as it is written.
+    //
+    // WHY THIS IS STILL A PROOF. A block's equations contain only its own
+    // unknowns and earlier ones - the ordering guarantees it - so a block
+    // answer verified with the earlier unknowns free satisfies its equations
+    // IDENTICALLY in them, and therefore at the values the earlier blocks
+    // verified for them. Substituting introduces no new division: a block's
+    // denominator is its determinant, which holds coefficients only.
+    SolveBudget budget;
+    Solution solution(n);
+    std::map<std::string, TermPtr> known;
+    for (const std::vector<std::size_t>& block :
+         BlockOrder(uses, unknownOf, equationOf).blocks()) {
+        std::vector<std::size_t> columns;
+        columns.reserve(block.size());
+        for (const std::size_t e : block) columns.push_back(unknownOf[e]);
+        std::sort(columns.begin(), columns.end());
 
-    for (const TermPtr& equation : equations) {
-        if (satisfies(equation, unknowns, solution)) continue;
-        error = "a candidate solution could not be verified by substituting it "
-                "back into the system";
-        return false;
+        // The block's own matrix, and its right-hand side with every unknown
+        // an earlier block solved moved across, still as a symbol. A block
+        // never contains an unknown a LATER block solves: that is what the
+        // ordering guarantees.
+        Matrix sub;
+        std::vector<TermPtr> subRhs;
+        sub.reserve(block.size());
+        subRhs.reserve(block.size());
+        for (const std::size_t e : block) {
+            std::vector<TermPtr> line;
+            line.reserve(columns.size());
+            for (const std::size_t j : columns) line.push_back(a[e][j]);
+            sub.push_back(std::move(line));
+
+            std::vector<TermPtr> parts{ rhs[e] };
+            for (const std::size_t j : uses[e]) {
+                if (std::binary_search(columns.begin(), columns.end(), j))
+                    continue;
+                parts.push_back(makeNeg(makeMul({ a[e][j], makeSym(unknowns[j]) })));
+            }
+            subRhs.push_back(parts.size() == 1 ? parts.front()
+                                               : simplify(makeAdd(std::move(parts))));
+        }
+
+        const TermPtr det = Determinant(sub, budget).whole();
+        if (!det) {
+            error = budgetError(block.size());
+            return false;
+        }
+        if (provablyZero(det)) {
+            error = "the system is singular, so it has no unique solution";
+            return false;
+        }
+
+        Solution local(n);
+        for (std::size_t k = 0; k < columns.size(); ++k) {
+            Matrix replaced = sub;
+            for (std::size_t i = 0; i < replaced.size(); ++i)
+                replaced[i][k] = subRhs[i];
+            const TermPtr numerator = Determinant(replaced, budget).whole();
+            if (!numerator) {
+                error = budgetError(block.size());
+                return false;
+            }
+            local[columns[k]] = simplify(makeDiv(numerator, det));
+        }
+
+        for (const std::size_t e : block) {
+            if (satisfies(equations[e], unknowns, local)) continue;
+            error = "a candidate solution could not be verified by substituting "
+                    "it back into the system";
+            return false;
+        }
+
+        // Charged after composition, because the composed answer is what is
+        // emitted: a chain whose blocks are each one unknown still pays for
+        // the expression its last answer has grown into.
+        for (const std::size_t j : columns) {
+            solution[j] = known.empty()
+                ? local[j]
+                : simplify(substituteSymbols(local[j], known));
+            if (!charge(budget, solution[j])) {
+                error = budgetError(block.size());
+                return false;
+            }
+        }
+        for (const std::size_t j : columns) known.emplace(unknowns[j], solution[j]);
     }
 
     out.clear();
@@ -635,13 +956,6 @@ bool solveSystem(const std::vector<TermPtr>& equations,
                  std::vector<Solution>& out, std::string& error) {
     if (unknowns.empty() || equations.empty()) {
         error = "there is nothing to solve";
-        return false;
-    }
-    if (unknowns.size() > kMaxSystemSize) {
-        error = "a system of " + std::to_string(unknowns.size()) +
-                " unknowns is beyond what a closed form is worth emitting "
-                "(the limit is " + std::to_string(kMaxSystemSize) +
-                "); assemble it and call a runtime solver instead";
         return false;
     }
     if (equations.size() != unknowns.size()) {

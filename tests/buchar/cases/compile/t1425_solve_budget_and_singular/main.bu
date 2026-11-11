@@ -1,0 +1,34 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1425_solve_budget_and_singular\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Symbolic VM (BUCHAR/3-25, DG-3-25-A): what a linear `@solve` refuses now that
+# no count of unknowns is a limit.
+
+# 1. THE WORK BUDGET. Seven unknowns coupled by fully symbolic coefficients: no
+# entry is zero, so the system is one block and its determinant has 5040
+# products. The budget is charged for every minor the expansion evaluates, and
+# this one overdraws it. The refusal names the coupled count, which is what
+# separates it from a large system that decomposes.
+print(@text(@length(@solve[x0, x1, x2, x3, x4, x5, x6](
+    a00*x0 + a01*x1 + a02*x2 + a03*x3 + a04*x4 + a05*x5 + a06*x6 - b0,
+    a10*x0 + a11*x1 + a12*x2 + a13*x3 + a14*x4 + a15*x5 + a16*x6 - b1,
+    a20*x0 + a21*x1 + a22*x2 + a23*x3 + a24*x4 + a25*x5 + a26*x6 - b2,
+    a30*x0 + a31*x1 + a32*x2 + a33*x3 + a34*x4 + a35*x5 + a36*x6 - b3,
+    a40*x0 + a41*x1 + a42*x2 + a43*x3 + a44*x4 + a45*x5 + a46*x6 - b4,
+    a50*x0 + a51*x1 + a52*x2 + a53*x3 + a54*x4 + a55*x5 + a56*x6 - b5,
+    a60*x0 + a61*x1 + a62*x2 + a63*x3 + a64*x4 + a65*x5 + a66*x6 - b6))));
+
+# 2. STRUCTURALLY SINGULAR. Two equations hold only `x`, so `y` and `z` share
+# the one equation left: no matching gives every unknown its own equation, and
+# no choice of coefficients could make the solution unique.
+print(@text(@solve[x, y, z](x - 2., x - 3., y + z - 1.)));
+
+# 3. NUMERICALLY SINGULAR, inside a system that decomposes. `x` is a block of
+# its own and solves; the block of `y` and `z` has a determinant that cancels
+# to zero, so the whole system has no unique solution.
+print(@text(@solve[x, y, z](x - 1., y + z - 2., 2.*y + 2.*z - x - 3.)));
