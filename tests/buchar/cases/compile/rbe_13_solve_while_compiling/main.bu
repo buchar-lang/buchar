@@ -1,0 +1,28 @@
+# =============================================
+# File: tests\buchar\cases\compile\rbe_13_solve_while_compiling\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# The system from the dense-solve page, written as three equations and
+# solved by the compiler. The answer is three constants.
+var x: array[float, 3] = @solve[x0, x1, x2](
+    4.*x0 - x1 == 2.,
+    -x0 + 4.*x1 - x2 == 4.,
+    -x1 + 4.*x2 == 10.);
+print(x[0], x[1], x[2]);
+
+# Leave one right-hand side as a symbol, and the answer is a formula in it.
+expr solution(c) = @solve[x0, x1, x2](
+    4.*x0 - x1 == c,
+    -x0 + 4.*x1 - x2 == 4.,
+    -x1 + 4.*x2 == 10.);
+print(@text(solution(c)));
+
+# At run time the formula is ordinary arithmetic; nothing is solved.
+for c in [2., 9.]:
+    let y: array[float, 3] = solution(c);
+    print(c, y[0], y[1], y[2]);
+::
