@@ -1,0 +1,33 @@
+<repo>\tests\pascalli\cases\compile\string_insert_delete_target_error\main.pas:33:15: error: cannot assign to 'const' parameter 't'
+  Insert('a', t, 1);
+--------------^
+<repo>\tests\pascalli\cases\compile\string_insert_delete_target_error\main.pas:34:10: error: cannot assign to 'const' parameter 't'
+  Delete(t, 1, 1);
+---------^
+<repo>\tests\pascalli\cases\compile\string_insert_delete_target_error\main.pas:35:15: error: cannot assign to 'const' parameter 'k'
+  Insert('a', k.s, 1);
+--------------^
+<repo>\tests\pascalli\cases\compile\string_insert_delete_target_error\main.pas:36:10: error: cannot assign to 'const' parameter 'k'
+  Delete(k.a[1], 1, 1);
+---------^
+<repo>\tests\pascalli\cases\compile\string_insert_delete_target_error\main.pas:37:15: error: cannot assign to 'const' parameter 'a'
+  Insert('a', a[2], 1)
+--------------^
+<repo>\tests\pascalli\cases\compile\string_insert_delete_target_error\main.pas:42:15: error: Insert requires a variable argument
+  Insert('a', 'lit', 1);
+--------------^
+<repo>\tests\pascalli\cases\compile\string_insert_delete_target_error\main.pas:43:10: error: Delete requires a variable argument
+  Delete('lit', 1, 1);
+---------^
+<repo>\tests\pascalli\cases\compile\string_insert_delete_target_error\main.pas:44:15: error: Insert requires a variable argument
+  Insert('a', c, 1);
+--------------^
+<repo>\tests\pascalli\cases\compile\string_insert_delete_target_error\main.pas:45:10: error: Delete requires a variable argument
+  Delete(c, 1, 1);
+---------^
+<repo>\tests\pascalli\cases\compile\string_insert_delete_target_error\main.pas:46:15: error: Insert requires a variable argument
+  Insert('a', F, 1);
+--------------^
+<repo>\tests\pascalli\cases\compile\string_insert_delete_target_error\main.pas:47:12: error: Delete requires a variable argument
+  Delete(s + s, 1, 1)
+-----------^
