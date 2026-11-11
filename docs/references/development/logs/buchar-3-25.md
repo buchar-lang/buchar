@@ -3,7 +3,7 @@
 
 # BUCHAR/3-25 - `@solve` solves a linear system block by block, bounded by work
 
-**Commit:** pending (2026-11-11)
+**Commit:** `990e64b8` (2026-11-11)
 
 **Kind:** feature-implementation
 
