@@ -1,0 +1,30 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1426_simplify_nested_quotient_depth\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Symbolic VM (BUCHAR/3-27): simplifying a deeply nested quotient costs time
+# linear in its depth, not exponential.
+#
+# A chain of one-unknown blocks with symbolic coefficients is solved block by
+# block, and each answer is composed from the previous one, so the k-th answer
+# nests k quotients. Simplifying it used to redo each level's work once more per
+# level above it, and twenty blocks took 24 s. Thirty blocks now compile in well
+# under a second; a return of the old cost would run past the harness's timeout.
+
+print(@length(@solve[z0, z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11, z12,
+    z13, z14, z15, z16, z17, z18, z19, z20, z21, z22, z23, z24, z25, z26, z27,
+    z28, z29](
+    a0*z0 - c0, a1*z1 + b1*z0 - c1, a2*z2 + b2*z1 - c2, a3*z3 + b3*z2 - c3,
+    a4*z4 + b4*z3 - c4, a5*z5 + b5*z4 - c5, a6*z6 + b6*z5 - c6,
+    a7*z7 + b7*z6 - c7, a8*z8 + b8*z7 - c8, a9*z9 + b9*z8 - c9,
+    a10*z10 + b10*z9 - c10, a11*z11 + b11*z10 - c11, a12*z12 + b12*z11 - c12,
+    a13*z13 + b13*z12 - c13, a14*z14 + b14*z13 - c14, a15*z15 + b15*z14 - c15,
+    a16*z16 + b16*z15 - c16, a17*z17 + b17*z16 - c17, a18*z18 + b18*z17 - c18,
+    a19*z19 + b19*z18 - c19, a20*z20 + b20*z19 - c20, a21*z21 + b21*z20 - c21,
+    a22*z22 + b22*z21 - c22, a23*z23 + b23*z22 - c23, a24*z24 + b24*z23 - c24,
+    a25*z25 + b25*z24 - c25, a26*z26 + b26*z25 - c26, a27*z27 + b27*z26 - c27,
+    a28*z28 + b28*z27 - c28, a29*z29 + b29*z28 - c29)));

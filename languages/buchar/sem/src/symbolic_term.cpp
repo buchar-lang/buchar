@@ -16,10 +16,12 @@
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <map>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -2180,10 +2182,100 @@ TermPtr simplifyPow(const TermPtr& rawBase, const TermPtr& rawExponent) {
     return makePow(base, exponent);
 }
 
+// ── Remembering what simplify() has already done (BUCHAR/3-27) ──────────────
+//
+// WHY. simplify() re-simplifies what it has just produced: simplifyAdd hands a
+// collected summand's already simplified `rest` to simplifyMul, simplifyMul
+// hands a collected base to simplifyPow, and each simplifies its operands
+// again. Every nesting level therefore doubled the work, and composing the
+// answers of a chain of twenty symbolic blocks in `@solve` took 24 s.
+//
+// WHY A MEMO AND NOT A SKIP. Skipping the second pass returns the same term
+// only if simplify() is idempotent, which nothing here proves. A memo changes
+// no result at all: simplify() is a pure function of an immutable term, so the
+// second request for one node is answered with what the first computed.
+//
+// WHY THE SHARING. The second pass asks about pieces of a result, not of an
+// input, and a rebuilt result is a fresh node the memo has never seen. So a
+// result that is field-for-field the term it came from is handed back as that
+// term, by pointer, the way substituteSymbols and the rewriters already hand
+// back a subtree nothing touched. The pieces the second pass asks about are then
+// nodes the first pass saw as inputs. Equal structure is the same value, so the
+// sharing returns nothing it would not have returned.
+//
+// The memo lives for one outermost simplify() call. Each entry holds its input
+// alive, so a freed node's address cannot be reused by a different term while
+// it is remembered.
+
+// Bit-for-bit, not `==`: `-0.` and `0.` are different terms, and a NaN must
+// equal itself to be shared.
+bool sameBits(double a, double b) {
+    std::uint64_t x = 0;
+    std::uint64_t y = 0;
+    std::memcpy(&x, &a, sizeof x);
+    std::memcpy(&y, &b, sizeof y);
+    return x == y;
+}
+
+// Every field of Term, so a field added to Term must be added here: a field this
+// misses would let two different terms share one result.
+bool sameStructure(const TermPtr& a, const TermPtr& b) {
+    if (a == b) return true;
+    if (!a || !b) return false;
+    if (a->kind != b->kind || a->hasRatio != b->hasRatio
+        || a->ratio.num != b->ratio.num || a->ratio.den != b->ratio.den
+        || !sameBits(a->number, b->number) || !sameBits(a->imag, b->imag)
+        || a->name != b->name || a->args.size() != b->args.size())
+        return false;
+    for (std::size_t i = 0; i < a->args.size(); ++i)
+        if (!sameStructure(a->args[i], b->args[i])) return false;
+    return true;
+}
+
+struct SimplifyMemo {
+    struct Entry {
+        TermPtr input;     // keeps the key's address from being reused
+        TermPtr result;
+    };
+    std::unordered_map<const Term*, Entry> entries;
+};
+
+// Trivially constructed, so no global construction or destruction.
+thread_local SimplifyMemo* activeSimplifyMemo = nullptr;
+
+class SimplifyMemoScope {
+public:
+    explicit SimplifyMemoScope(SimplifyMemo& memo) { activeSimplifyMemo = &memo; }
+    ~SimplifyMemoScope() { activeSimplifyMemo = nullptr; }
+    SimplifyMemoScope(const SimplifyMemoScope&) = delete;
+    SimplifyMemoScope& operator=(const SimplifyMemoScope&) = delete;
+};
+
+TermPtr simplifyNode(const TermPtr& t);
+
 } // namespace
 
 TermPtr simplify(const TermPtr& t) {
     if (!t) return nullptr;
+    // A leaf costs less to simplify than to look up.
+    if (t->args.empty()) return simplifyNode(t);
+    if (!activeSimplifyMemo) {
+        SimplifyMemo memo;
+        const SimplifyMemoScope scope(memo);
+        return simplify(t);
+    }
+    SimplifyMemo& memo = *activeSimplifyMemo;
+    const auto found = memo.entries.find(t.get());
+    if (found != memo.entries.end()) return found->second.result;
+    TermPtr result = simplifyNode(t);
+    if (sameStructure(result, t)) result = t;
+    memo.entries.emplace(t.get(), SimplifyMemo::Entry{ t, result });
+    return result;
+}
+
+namespace {
+
+TermPtr simplifyNode(const TermPtr& t) {
     struct V {
         std::vector<TermPtr> mapped(const TermPtr& t) const {
             std::vector<TermPtr> out;
@@ -2244,6 +2336,8 @@ TermPtr simplify(const TermPtr& t) {
     };
     return visitTerm(t, V{});
 }
+
+} // namespace
 
 // ── The complex domain (BUCHAR/3-11) ─────────────────────────────────────────
 
