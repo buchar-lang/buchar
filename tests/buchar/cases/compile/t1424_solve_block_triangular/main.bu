@@ -1,0 +1,74 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1424_solve_block_triangular\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Symbolic VM (BUCHAR/3-25, DG-3-25-A and -B): `@solve` over linear systems
+# larger than six unknowns, split into blocks and bounded by work.
+#
+# Six unknowns used to be a hard cap. A model is large mostly because of
+# bookkeeping - a resistor law per branch, a current balance per node - while
+# the part that is truly coupled is small. The system is matched equation to
+# unknown and split into blocks that can be solved one after another; each block
+# is solved by Cramer's rule with the earlier unknowns still symbols, verified,
+# and only then given their values.
+
+# 1. A RESISTOR DIVIDER of four sections: 13 unknowns, every one a node voltage
+# or a branch current, and no coefficient left symbolic but the source `u`. The
+# series law `v(k-1) - v(k) = r(k) * i(k)`, the current balance at each node, and
+# the shunt law `v(k) = q(k) * ig(k)`. Every answer is a multiple of `u`, exact.
+print(@text(@solve[v0, v1, i1, ig1, v2, i2, ig2, v3, i3, ig3, v4, i4, ig4](
+    v0 - u,
+    v0 - v1 - 1.*i1, i1 - ig1 - i2, v1 - 2.*ig1,
+    v1 - v2 - 1.*i2, i2 - ig2 - i3, v2 - 2.*ig2,
+    v2 - v3 - 1.*i3, i3 - ig3 - i4, v3 - 2.*ig3,
+    v3 - v4 - 1.*i4, i4 - ig4,      v4 - 2.*ig4)));
+
+# 2. The same divider of two sections with every resistance symbolic. It is one
+# coupled block behind the source, and the answer is Cramer's rule for it.
+print(@text(@solve[v0, v1, i1, ig1, v2, i2, ig2](
+    v0 - u,
+    v0 - v1 - r1*i1, i1 - ig1 - i2, v1 - q1*ig1,
+    v1 - v2 - r2*i2, i2 - ig2,      v2 - q2*ig2)));
+
+# 3. A TRIANGULAR system decomposes completely, into one block per unknown.
+# The equations are written out of order; the answers come back in the order the
+# unknowns were written, whatever order the blocks were solved in.
+print(@text(@solve[x1, x2, x3, x4, x5, x6, x7, x8](
+    x8 - x7 - 1., x2 - 2.*x1, x1 - 1., x4 - x3 - x2, x3 - x2 - x1,
+    x6 - x5 - x4, x5 - x4 - x3, x7 - x6 - x5)));
+
+# 4. A chain of blocks with SYMBOLIC coefficients. Each block is verified with
+# the previous unknown still a symbol, so checking the tenth answer does not
+# substitute nine nested quotients into the tenth equation.
+print(@text(@solve[y0, y1, y2, y3](a0*y0 - c0, a1*y1 + b1*y0 - c1,
+                                   a2*y2 + b2*y1 - c2, a3*y3 + b3*y2 - c3)));
+print(@text(@length(@solve[z0, z1, z2, z3, z4, z5, z6, z7, z8, z9](
+    a0*z0 - c0, a1*z1 + b1*z0 - c1, a2*z2 + b2*z1 - c2, a3*z3 + b3*z2 - c3,
+    a4*z4 + b4*z3 - c4, a5*z5 + b5*z4 - c5, a6*z6 + b6*z5 - c6,
+    a7*z7 + b7*z6 - c7, a8*z8 + b8*z7 - c8, a9*z9 + b9*z8 - c9))));
+
+# 5. A coupled 2x2 core inside definitions: `p` and `q` are bound to each other,
+# `s` and `t` merely follow from them. The core is solved by Cramer's rule and
+# the definitions afterwards.
+print(@text(@solve[s, p, t, q](s - p - q, p + q - 3., p - q - 1., t - 2.*s)));
+
+# 6. A FULLY COUPLED system with no zero to exploit beyond its band: a
+# tridiagonal ladder of 12 unknowns. It is one block; the expansion runs along
+# the rows holding the most zeros and remembers every minor it has met. The
+# answer is a compile-time listing, so it initialises run-time storage directly,
+# and the executable holds the twelve numbers and no solver.
+var ladder: array[float, 12] = @solve[w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11, w12](
+    2.*w1 - w2, -w1 + 2.*w2 - w3, -w2 + 2.*w3 - w4, -w3 + 2.*w4 - w5,
+    -w4 + 2.*w5 - w6, -w5 + 2.*w6 - w7, -w6 + 2.*w7 - w8, -w7 + 2.*w8 - w9,
+    -w8 + 2.*w9 - w10, -w9 + 2.*w10 - w11, -w10 + 2.*w11 - w12,
+    -w11 + 2.*w12 - 13.);
+var total: float = 0.;
+for x in ladder:
+    print(x);
+    total += x;
+::
+print(total);

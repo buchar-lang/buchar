@@ -115,8 +115,7 @@ The `OTHER/LICENCE` campaign is delivered; its specification is archived at
 
 ## What a release ships without
 
-Nothing locked under *Deferred until the first BUCHAR compiler release* blocks
-a release. Two of those phases have names that suggest otherwise:
+Nothing under *Deferred* in `docs/todo.md` blocks a release. Two of those phases have names that suggest otherwise:
 
 - **`BUCLE/DEBUGINFO`** is absent, so a shipped compiler emits no source-level
   debug information - a known limitation rather than an oversight.

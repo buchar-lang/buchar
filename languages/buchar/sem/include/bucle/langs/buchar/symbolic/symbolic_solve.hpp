@@ -39,7 +39,10 @@ namespace bucle::langs::buchar::symbolic {
 // a textbook:
 //
 //   - a LINEAR SYSTEM of n equations in n unknowns, which is the tangent solve
-//     a Newton step needs and the reason the phase exists;
+//     a Newton step needs and the reason the phase exists. It is split into
+//     its block-triangular order first and each block solved by Cramer's rule,
+//     bounded by a work budget rather than by a count of unknowns
+//     (BUCHAR/3-25);
 //   - a UNIVARIATE polynomial of degree 1 or 2;
 //   - ISOLATION of an unknown inside a chain of invertible calls.
 //
@@ -82,7 +85,8 @@ using Solution = std::vector<TermPtr>;
 // pointer or a hash anywhere below.
 //
 // Returns false and writes `error` when no rule applies, when the system is not
-// square, or when a candidate solution fails verification. `error` is a sentence
+// square or is singular, when solving it would exceed the work budget, or when
+// a candidate solution fails verification. `error` is a sentence
 // fragment naming the scope, in `@factor`'s and `@integrate`'s voice; the caller
 // positions it.
 bool solveSystem(const std::vector<TermPtr>& equations,

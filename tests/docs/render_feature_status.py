@@ -36,7 +36,7 @@ import render_snippet_docs  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs" / "languages"
 TODO = ROOT / "docs" / "todo.md"
-DEFERRED = ROOT / "docs" / "references" / "phases" / "deferred-until-first-release.md"
+DEFERRED = ROOT / "docs" / "references" / "phases" / "deferred.md"
 PHASES = ROOT / "docs" / "references" / "phases"
 OUTPUT = "overview/implementation_status.md"
 NAMES = {"buchar": "BUCHAR", "pascalli": "PASCALLI", "bubas": "BUBAS"}

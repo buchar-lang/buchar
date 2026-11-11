@@ -1,0 +1,9 @@
+<repo>\tests\buchar\cases\compile\t1425_solve_budget_and_singular\main.bu:17:22: error[B0105]: '@solve' cannot solve this: solving for the 7 unknowns this system couples together would cost more than the work budget of 200000, which is beyond what a closed form is worth emitting; assemble the system and call a runtime solver instead
+print(@text(@length(@solve[x0, x1, x2, x3, x4, x5, x6](
+---------------------^
+<repo>\tests\buchar\cases\compile\t1425_solve_budget_and_singular\main.bu:29:14: error[B0105]: '@solve' cannot solve this: the system is singular, so it has no unique solution
+print(@text(@solve[x, y, z](x - 2., x - 3., y + z - 1.)));
+-------------^
+<repo>\tests\buchar\cases\compile\t1425_solve_budget_and_singular\main.bu:34:14: error[B0105]: '@solve' cannot solve this: the system is singular, so it has no unique solution
+print(@text(@solve[x, y, z](x - 1., y + z - 2., 2.*y + 2.*z - x - 3.)));
+-------------^

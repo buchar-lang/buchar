@@ -41,7 +41,7 @@ rg -n -F -- '<prompt term>' docs/todo.md docs/decisions docs/languages --glob '*
   [Release Constraints](release_constraints.md) for packaging and release.
   They hold the rules closed phases measured that the code does not show.
 - A deferred phase is listed in one table in `docs/todo.md`; its full entry is
-  in `docs/references/phases/deferred-until-first-release.md`.
+  in `docs/references/phases/deferred.md`.
 - Never copy live counts or highest test numbers. Use
   [Live Repository Inventory](live_repository_inventory.md).
 
