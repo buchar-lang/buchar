@@ -22,8 +22,9 @@ THE FIGURES (DG-WEB-3-B, F1). A small writer below draws the three chart kinds
 the pages need, with nothing to install:
 
 * `ratio.svg` - each lane's time relative to C++, per size, on a logarithmic
-  axis whose bars grow from C++'s line. A reference row is drawn apart, below a
-  rule, in a neutral grey, and never ranked with the lanes.
+  axis whose bars grow from C++'s line. Every reference row is drawn apart,
+  below a rule, in a neutral grey, and never ranked with the lanes; a second
+  one - a record's `extra_references` - is the first's variant.
 * `seconds.svg` - seconds against size on logarithmic axes, one line per lane.
 * a paired figure, where `PAIRS` names one - for `heat2d`, the units lane
   relative to the plain BUCHAR lane: the run-time cost of checked dimensions;
@@ -187,8 +188,33 @@ def seconds_of(entry: dict, lane: str) -> float | None:
     return row["seconds"]
 
 
-def reference_label(record: dict) -> str | None:
-    return record["reference"]["label"] if record["reference"] else None
+def reference_labels(record: dict) -> list[str]:
+    """Every reference row's label: the reference, then each extra one."""
+    labels = [record["reference"]["label"]] if record["reference"] else []
+    return labels + [extra["label"] for extra in record["extra_references"]]
+
+
+def reference_rows(record: dict, entry: dict) -> list[tuple[str, dict]]:
+    """One size's reference rows, in `reference_labels` order."""
+    rows = [(record["reference"]["label"], entry["reference"])] \
+        if record["reference"] else []
+    extras = {row["label"]: row for row in entry.get("extra_references", [])}
+    for extra in record["extra_references"]:
+        if extra["label"] not in extras:
+            raise ContentError(f"{record['benchmark']}: no {extra['label']!r} "
+                               f"row at {record['size_key']} = "
+                               f"{entry[record['size_key']]}")
+        rows.append((extra["label"], extras[extra["label"]]))
+    return rows
+
+
+def reference_classes(index: int) -> str:
+    """The reference takes the neutral grey; a further one is its variant."""
+    return "k-ref" + (" variant" if index else "")
+
+
+def reference_seconds(row: dict) -> float | None:
+    return row["seconds"] if row["status"] == "ran" else None
 
 
 # --- Numbers as text ---------------------------------------------------------
@@ -231,9 +257,9 @@ def size_heading(record: dict, size: int) -> str:
 
 def results_table(record: dict, name: str) -> str:
     lanes = [lane["name"] for lane in record["lanes"]]
-    label = reference_label(record)
-    head = [record["size_key"]] + lanes + ([f"{label} (reference)"]
-                                           if label else [])
+    labels = reference_labels(record)
+    head = ([record["size_key"]] + lanes
+            + [f"{label} (reference)" for label in labels])
     lines = ["| " + " | ".join(head) + " |",
              "| " + " | ".join("---:" for _ in head) + " |"]
     for entry in record["results"]:
@@ -248,14 +274,20 @@ def results_table(record: dict, name: str) -> str:
                 cells.append(fmt_seconds(value))
             else:
                 cells.append(f"{fmt_seconds(value)} ({fmt_ratio(value / base)})")
-        if label:
-            cells.append(fmt_seconds(entry["reference"]["seconds"]))
+        for _label, row in reference_rows(record, entry):
+            value = reference_seconds(row)
+            cells.append(row["status"] if value is None
+                         else fmt_seconds(value))
         lines.append("| " + " | ".join(cells) + " |")
     note = (f"Smallest of {record['trials']} trials. The ratio in brackets is "
             f"to {BASELINE_LANE}.")
-    if label:
-        note += (f" {label} is the reference row: a tuned library, shown for "
-                 "where tuned code stands, and not ranked with the lanes.")
+    if len(labels) == 1:
+        note += (f" {labels[0]} is the reference row: a tuned library, shown "
+                 "for where tuned code stands, and not ranked with the lanes.")
+    elif labels:
+        note += (f" {', '.join(labels[:-1])} and {labels[-1]} are the "
+                 "reference rows: tuned libraries, shown for where tuned code "
+                 "stands, and not ranked with the lanes.")
     if record["oracle"]:
         note += (f" {record['oracle']['lane']} is the oracle every other lane "
                  "is checked against.")
@@ -372,7 +404,6 @@ def ratio_chart(record: dict, *, lanes: list[str], baseline: str,
     The axis is logarithmic, so a bar grows from the baseline's line - right
     when slower, left when faster - and its length is the ratio's logarithm.
     """
-    label = reference_label(record) if with_reference else None
     groups = []
     values = [1.0]
     for entry in record["results"]:
@@ -384,11 +415,16 @@ def ratio_chart(record: dict, *, lanes: list[str], baseline: str,
             rows.append((lane, ratio, lane_rows(entry)[lane]["status"]))
             if ratio:
                 values.append(ratio)
-        reference = None
-        if label and base:
-            reference = entry["reference"]["seconds"] / base
-            values.append(reference)
-        groups.append((entry[record["size_key"]], rows, reference))
+        references = []
+        if with_reference and base:
+            for index, (label, row) in enumerate(reference_rows(record, entry)):
+                value = reference_seconds(row)
+                ratio = value / base if value is not None else None
+                references.append((label, ratio, row["status"],
+                                   reference_classes(index)))
+                if ratio:
+                    values.append(ratio)
+        groups.append((entry[record["size_key"]], rows, references))
     # A faster lane's label sits left of its bar's tip; the margin keeps it
     # clear of the row labels however close the tip is to the axis floor.
     lower, upper, ticks = log_ticks(min(values) / 1.8, max(values))
@@ -402,8 +438,9 @@ def ratio_chart(record: dict, *, lanes: list[str], baseline: str,
     row_height, bar = 24.0, 14.0
     top = 58.0
     height = top + sum(26 + row_height * len(rows)
-                       + (row_height + 8 if reference is not None else 0) + 10
-                       for _size, rows, reference in groups) + 30
+                       + (8 + row_height * len(references) if references else 0)
+                       + 10
+                       for _size, rows, references in groups) + 30
     bottom = height - 30
     body = [text(0, 20, title, cls="title"),
             text(0, 40, f"Time relative to {baseline}, logarithmic: right of "
@@ -417,7 +454,7 @@ def ratio_chart(record: dict, *, lanes: list[str], baseline: str,
                 f'x2="{num(x(1))}" y2="{num(bottom)}"/>')
 
     y = top
-    for size, rows, reference in groups:
+    for size, rows, references in groups:
         body.append(text(0, y + 17, size_heading(record, size), cls="title"))
         y += 26
         for lane, ratio, status in rows:
@@ -430,26 +467,30 @@ def ratio_chart(record: dict, *, lanes: list[str], baseline: str,
                 body.append(value_label(x(1), x(ratio), y + 16,
                                         fmt_ratio(ratio)))
             y += row_height
-        if reference is not None:
+        if references:
             body.append(f'<line class="axis" x1="{num(left - 120)}" '
                         f'y1="{num(y + 4)}" x2="{num(right)}" '
                         f'y2="{num(y + 4)}"/>')
             y += 8
+        for label, ratio, status, cls in references:
             body.append(text(left - 10, y + 16, f"{label}, reference",
                              cls="soft", anchor="end"))
-            body.append(bar_rect(x(1), x(reference), y + (row_height - bar) / 2,
-                                 bar, classes(None)))
-            body.append(value_label(x(1), x(reference), y + 16,
-                                    fmt_ratio(reference)))
+            if ratio is None:
+                body.append(text(x(1) + 8, y + 16, status, cls="soft"))
+            else:
+                body.append(bar_rect(x(1), x(ratio), y + (row_height - bar) / 2,
+                                     bar, cls))
+                body.append(value_label(x(1), x(ratio), y + 16,
+                                        fmt_ratio(ratio)))
             y += row_height
         y += 10
     description = "; ".join(
         f"{size_heading(record, size)}: "
         + ", ".join(f"{lane} {fmt_ratio(r) if r else status}"
                     for lane, r, status in rows)
-        + (f", {label} reference {fmt_ratio(reference)}"
-           if reference is not None else "")
-        for size, rows, reference in groups)
+        + "".join(f", {label} reference {fmt_ratio(r) if r else status}"
+                  for label, r, status, _cls in references)
+        for size, rows, references in groups)
     return svg(height, title, description, body)
 
 
@@ -468,20 +509,22 @@ def value_label(origin: float, tip: float, y: float, content: str) -> str:
 
 def seconds_chart(record: dict, title: str) -> str:
     """Seconds against size, both logarithmic, one line per lane."""
-    label = reference_label(record)
-    series: list[tuple[str | None, str, list[tuple[int, float]]]] = []
+    # Each series: its lane (None for a reference row), its classes, its name
+    # and its points.
+    series: list[tuple[str | None, str, str, list[tuple[int, float]]]] = []
     for lane in record["lanes"]:
         points = [(entry[record["size_key"]], seconds_of(entry, lane["name"]))
                   for entry in record["results"]]
-        series.append((lane["name"], lane["name"],
+        series.append((lane["name"], classes(lane["name"]), lane["name"],
                        [(s, v) for s, v in points if v is not None]))
-    if label:
-        series.append((None, f"{label} (reference)",
-                       [(entry[record["size_key"]],
-                         entry["reference"]["seconds"])
-                        for entry in record["results"]]))
+    for index, label in enumerate(reference_labels(record)):
+        points = [(entry[record["size_key"]],
+                   reference_seconds(reference_rows(record, entry)[index][1]))
+                  for entry in record["results"]]
+        series.append((None, reference_classes(index), f"{label} (reference)",
+                       [(s, v) for s, v in points if v is not None]))
     sizes = record["sizes"]
-    values = [v for _lane, _name, points in series for _s, v in points]
+    values = [v for _lane, _cls, _name, points in series for _s, v in points]
     y_low, y_high, y_ticks = log_ticks(min(values), max(values))
     x_low, x_high = min(sizes) / 1.25, max(sizes) * 1.25
 
@@ -503,10 +546,9 @@ def seconds_chart(record: dict, title: str) -> str:
     body = [text(0, 20, title, cls="title"),
             text(0, 40, "Seconds against size, both axes logarithmic; lower "
                         "is faster.", cls="soft")]
-    for index, (lane, name, _points) in enumerate(series):
+    for index, (lane, cls, name, _points) in enumerate(series):
         lx = (index % 3) * 236.0
         ly = 58.0 + 22 * (index // 3)
-        cls = classes(lane)
         body.append(f'<line class="line {cls}" x1="{num(lx)}" y1="{num(ly)}" '
                     f'x2="{num(lx + 28)}" y2="{num(ly)}"/>')
         body.append(marker(lx + 14, ly, lane, cls))
@@ -525,8 +567,7 @@ def seconds_chart(record: dict, title: str) -> str:
                 f'x2="{num(right)}" y2="{num(bottom)}"/>')
     body.append(text((left + right) / 2, bottom + 38, record["size_key"],
                      cls="soft", anchor="middle"))
-    for lane, _name, points in series:
-        cls = classes(lane)
+    for lane, cls, _name, points in series:
         if len(points) > 1:
             path = " ".join(f"{num(x(s))},{num(y(v))}" for s, v in points)
             body.append(f'<polyline class="line {cls}" points="{path}"/>')
@@ -534,7 +575,7 @@ def seconds_chart(record: dict, title: str) -> str:
     description = "; ".join(
         f"{name}: " + ", ".join(f"{fmt_size(s)} {fmt_seconds(v)}"
                                 for s, v in points)
-        for _lane, name, points in series)
+        for _lane, _cls, name, points in series)
     return svg(height, title, description, body)
 
 

@@ -9,7 +9,7 @@ written as the same program in BUCHAR, C++ and Python, timed on one machine.
 
 | Benchmark | What it exercises in BUCHAR | Reference row |
 | --- | --- | --- |
-| [`chudnovsky/`](chudnovsky/README.md) | 64-bit integer arithmetic over `dynarray[int, 1]`, recursion, `ref` results - pi to 100 000 digits on a hand-written bignum | Python `int` |
+| [`chudnovsky/`](chudnovsky/README.md) | 64-bit integer arithmetic over `dynarray[int, 1]`, recursion, `ref` results - pi to 100 000 digits on a hand-written bignum | Python `int`, and BUCHAR's `bigint` |
 | [`dijkstra/`](dijkstra/README.md) | a hand-written binary heap over `dynarray[int, 1]`, and a `list[int]` grown by `append` as a breadth-first queue | `heapq` |
 | [`heat2d/`](heat2d/README.md) | floating-point loops over `dynarray[float, 2]`, and the run-time cost of units | NumPy |
 | [`interpreter/`](interpreter/README.md) | a `match` over an `enum` of opcodes in a bytecode interpreter; `dynarray` indexing in its handlers | none - C++ is the oracle |

@@ -12,7 +12,7 @@ each benchmark's own page says what it measures and how its answer is checked.
 
 | Benchmark | What it exercises in BUCHAR | Reference row |
 | --- | --- | --- |
-| [Chudnovsky pi](chudnovsky.md) | 64-bit integer arithmetic over `dynarray[int, 1]`, recursion, `ref` results - pi to 100 000 digits on a hand-written bignum | Python `int` |
+| [Chudnovsky pi](chudnovsky.md) | 64-bit integer arithmetic over `dynarray[int, 1]`, recursion, `ref` results - pi to 100 000 digits on a hand-written bignum | Python `int`, and BUCHAR's `bigint` |
 | [Dijkstra](dijkstra.md) | a binary heap in `dynarray[int, 1]`, and a `list[int]` grown by `append` as a queue, on a grid larger than the cache | `heapq` |
 | [Heat stencil](heat2d.md) | floating-point loops over `dynarray[float, 2]`, and the run-time cost of units | NumPy |
 | [Interpreter](interpreter.md) | a `match` over an `enum` of opcodes, executed over a thousand million times | none - C++ is the oracle |
