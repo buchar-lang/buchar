@@ -625,6 +625,26 @@ static bool is_assignable_reference(const ::bucle::sem::Context& sem,
          symbol->isMutable;
 }
 
+// PASCALLI/SEM-FIX-11: the name of the `const` parameter a reference is part
+// of, bare or through fields and elements, as core's validate_assignment_lhs
+// finds it; null when it is no such part or crosses a '^'.
+static const ::bucle::ast::BaseASTNode* const_parameter_root(
+    const ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* node) {
+  while (node) {
+    const ::bucle::ast::BaseASTNode* inner = nullptr;
+    if (node->getField("POINTER", inner)) return nullptr;
+    if (node->getField("ARRAY_VAR", inner) || node->getField("RECORD_VAR", inner)) {
+      node = inner;
+      continue;
+    }
+    auto symbolIt = sem.resolvedSymbol.find(node);
+    if (symbolIt == sem.resolvedSymbol.end() || !symbolIt->second) return nullptr;
+    return symbolIt->second->paramMode == ::bucle::sem::ParamMode::Const ? node
+                                                                         : nullptr;
+  }
+  return nullptr;
+}
+
 // The kinds core has a reader for: every integer kind and subrange, real, char
 // and both string kinds.
 static bool is_readable_type(const ::bucle::sem::Type* type) {
@@ -1304,6 +1324,27 @@ void hook_validate_fixed_string_call(::bucle::sem::SemOpState& _s) {
     if (builtin == Bk::Insert) {
       require_string(1);
       require_integer(2);
+    }
+    // PASCALLI/SEM-FIX-11: Insert stores into its second argument and Delete
+    // into its first, so each target must be a variable Read could store
+    // into. A literal, a constant, a call's result, an expression or a `const`
+    // parameter, bare or selected, compiled and the store was lost. A `const`
+    // parameter is reported at its name, as an assignment to it is.
+    if (builtin == Bk::Insert || builtin == Bk::Delete) {
+      const auto* target = args[builtin == Bk::Insert ? 1U : 0U];
+      if (::bucle::sem::helpers::isStringLike(resolved_type(_s.sem, target)) &&
+          !is_assignable_reference(_s.sem, target)) {
+        if (const auto* root = const_parameter_root(_s.sem, target))
+          ::bucle::sem::helpers::addDiagnostic(
+              _s.sem, root,
+              "cannot assign to 'const' parameter '" +
+                  _s.sem.resolvedSymbol.find(root)->second->name + "'");
+        else
+          ::bucle::sem::helpers::addDiagnostic(
+              _s.sem, target,
+              std::string(builtin == Bk::Insert ? "Insert" : "Delete") +
+                  " requires a variable argument");
+      }
     }
     return;
   }
