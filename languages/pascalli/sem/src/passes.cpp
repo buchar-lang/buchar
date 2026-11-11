@@ -401,10 +401,12 @@ static bool pascalli_resolve_types_process(
   // rule: new_stmt_validate
   if (nmatch(node, "NewStmtASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_new_stmt(_s, "POINTER_VAR");
+      ::bucle::sem::ops::impl_sem_validate_assignment_lhs(_s, "POINTER_VAR", "ARRAY_VAR", "RECORD_VAR", "POINTER");
   }
   // rule: dispose_stmt_validate
   if (nmatch(node, "DisposeStmtASTNode")) {
       ::bucle::sem::ops::impl_sem_resolve_dispose_stmt(_s, "POINTER_VAR");
+      ::bucle::sem::ops::impl_sem_validate_assignment_lhs(_s, "POINTER_VAR", "ARRAY_VAR", "RECORD_VAR", "POINTER");
   }
   // rule: number_literal
   if (nmatch(node, "NumberASTNode")) {
@@ -489,7 +491,7 @@ static bool pascalli_resolve_types_process(
   }
   // rule: assignment_lhs_mutability
   if (nmatch(node, "AssignmentStatementASTNode")) {
-      ::bucle::sem::ops::impl_sem_validate_assignment_lhs(_s, "LHS");
+      ::bucle::sem::ops::impl_sem_validate_assignment_lhs(_s, "LHS", "ARRAY_VAR", "RECORD_VAR", "POINTER");
   }
   return true;
 }

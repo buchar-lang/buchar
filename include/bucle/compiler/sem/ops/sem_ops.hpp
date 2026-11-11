@@ -159,7 +159,14 @@ void impl_sem_validate_call_arguments(SemOpState& s,
 
 // lhsField: AST field name of the assignment left-hand-side child.
 // If the LHS symbol has paramMode == Const, emits a diagnostic and marks as error.
-void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField);
+// elementBaseField / fieldBaseField / dereferenceField: as for
+//   impl_sem_validate_call_arguments. When given, an element or a field reached
+//   from a const parameter without crossing a dereference is refused too, at
+//   the parameter's name. Empty skips it.
+void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField,
+                                      const std::string& elementBaseField = "",
+                                      const std::string& fieldBaseField = "",
+                                      const std::string& dereferenceField = "");
 
 // Checks that the RHS type is assignment-compatible with the LHS declared type.
 // In Pascalli: integer←real is forbidden (lossy narrowing requires explicit conversion).

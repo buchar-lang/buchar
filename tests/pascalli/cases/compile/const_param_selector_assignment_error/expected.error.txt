@@ -1,0 +1,33 @@
+<repo>\tests\pascalli\cases\compile\const_param_selector_assignment_error\main.pas:33:3: error: cannot assign to 'const' parameter 'k'
+  k.n := 5;
+--^
+<repo>\tests\pascalli\cases\compile\const_param_selector_assignment_error\main.pas:34:3: error: cannot assign to 'const' parameter 'k'
+  k.a[1] := 6;
+--^
+<repo>\tests\pascalli\cases\compile\const_param_selector_assignment_error\main.pas:35:3: error: cannot assign to 'const' parameter 'k'
+  k.s[1] := 'x';
+--^
+<repo>\tests\pascalli\cases\compile\const_param_selector_assignment_error\main.pas:36:3: error: cannot assign to 'const' parameter 'k'
+  k.inner.m := 7;
+--^
+<repo>\tests\pascalli\cases\compile\const_param_selector_assignment_error\main.pas:37:3: error: cannot assign to 'const' parameter 'k'
+  k.items[2].m := 8;
+--^
+<repo>\tests\pascalli\cases\compile\const_param_selector_assignment_error\main.pas:38:7: error: cannot assign to 'const' parameter 'k'
+  new(k.p);
+------^
+<repo>\tests\pascalli\cases\compile\const_param_selector_assignment_error\main.pas:39:11: error: cannot assign to 'const' parameter 'k'
+  dispose(k.p)
+----------^
+<repo>\tests\pascalli\cases\compile\const_param_selector_assignment_error\main.pas:44:3: error: cannot assign to 'const' parameter 'a'
+  a[2] := 1;
+--^
+<repo>\tests\pascalli\cases\compile\const_param_selector_assignment_error\main.pas:45:3: error: cannot assign to 'const' parameter 's'
+  s[1] := 'y'
+--^
+<repo>\tests\pascalli\cases\compile\const_param_selector_assignment_error\main.pas:50:7: error: cannot assign to 'const' parameter 'p'
+  new(p);
+------^
+<repo>\tests\pascalli\cases\compile\const_param_selector_assignment_error\main.pas:51:11: error: cannot assign to 'const' parameter 'p'
+  dispose(p)
+----------^

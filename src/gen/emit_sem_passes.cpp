@@ -710,8 +710,16 @@ void emit_step_body(std::ostringstream& os, const ::bucle::sem::SemanticInstruct
   }
 
   if (op == "validate_assignment_lhs") {
+    const std::string elementBaseField = args.value("elementBaseField", "");
+    const std::string fieldBaseField   = args.value("fieldBaseField", "");
+    const std::string dereferenceField = args.value("dereferenceField", "");
     os << I << NS << "impl_sem_validate_assignment_lhs(_s, "
-       << ::bucle::gen::cxx_string_literal(args.value("lhsField", "")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(args.value("lhsField", ""));
+    if (!elementBaseField.empty() || !fieldBaseField.empty() || !dereferenceField.empty())
+      os << ", " << ::bucle::gen::cxx_string_literal(elementBaseField)
+         << ", " << ::bucle::gen::cxx_string_literal(fieldBaseField)
+         << ", " << ::bucle::gen::cxx_string_literal(dereferenceField);
+    os << ");\n";
     return;
   }
 
