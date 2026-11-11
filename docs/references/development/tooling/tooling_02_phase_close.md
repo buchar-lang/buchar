@@ -63,8 +63,18 @@ python tests/runtime/check_license_notices.py --build dev  # [M]
 python tests/providers/check_direct_providers.py --build dev  # [M]
 # guide/page master, or a case a guide cites
 python tests/docs/render_snippet_docs.py; python tests/docs/render_snippet_docs.py --check  # [M]
+# feature added/changed (feature-implementation), or a case a catalogue cites
+# <lang>: buchar | pascalli | bubas
+code docs/languages/<lang>/authoring/<lang>_features.json  # (edit) add or flip the entry, cite its case
+python tests/docs/render_snippet_docs.py; python tests/docs/render_snippet_docs.py --check  # [M] regenerates the status page
+# decision gate resolved
+# <governing-path>: the file or folder the chosen answer changes (DR3)
+python tests/docs/decision_routes.py <governing-path>  # [M] the one home; append the record there
+python tests/docs/decision_routes.py --check  # [M] DR1-DR7
 # render_snippet_docs.py itself
 python tests/docs/render_snippet_docs.py --self-test; python tests/docs/test_render_snippet_docs.py  # [R]
+# render_feature_status.py, decision_routes.py, or the routing table
+python tests/docs/render_feature_status.py --self-test; python tests/docs/decision_routes.py --self-test  # [R]
 # editor adapter, fixture, icon, diagnostic format
 python tests/editors/check_buchar_syntax.py --build dev  # [R]
 # diagnostic code, registry, a call site emitting a code or core key, or an error page master
@@ -85,9 +95,11 @@ Benchmark changed -> sheet 7 or 8 content half.
 
 ```powershell
 # (edit) write docs/references/development/logs/<part>-<code>.md with **Commit:** pending + date
+#        and **Kind:** <kind>; feature-implementation also **Features:** <lang>:<id>, ... (or none)  (DT11)
+# (edit) every gate the phase resolved is recorded in its home (sheet line above)
 # (edit) remove the phase from docs/todo.md; move the spec beside the log as <part>-<code>.spec.md
 python tests/docs/generate_phase_index.py  # [M] log appears under its code
-python tests/docs/validate_agent_docs.py  # [M] end of every phase
+python tests/docs/validate_agent_docs.py  # [M] end of every phase; includes DR1-DR7, DT11, status pages
 python tests/runtime/check_reproducible_paths.py --tracked  # [M if a doc quotes a command/diagnostic]
 python tests/docs/check_license_headers.py  # [R if files were added]
 git diff --check  # [R] whitespace / line endings

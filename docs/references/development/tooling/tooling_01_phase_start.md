@@ -40,7 +40,11 @@ No `bucle.exe` in either tree yet: build `build-llvm-mingw-release-stable` first
 ```powershell
 python tests/docs/generate_phase_index.py  # [M] rebuild out/docs/phase_index.md
 code out/docs/phase_index.md  # read "Codes in use" - is <CODE> free?
-# (edit) add the capped phase entry to docs/todo.md
+# (edit) add the capped phase entry to docs/todo.md, with its line:
+#   **Kind:** feature-implementation | fix | other-maintenance   (DT11)
+# (edit) a gate the phase opens: code DG-<CODE>-<letter>, forecast Route (DR4)
+# <governing-path>: the file or folder the gate's likely answer would change
+python tests/docs/decision_routes.py <governing-path>  # [M if a gate opens] prints the Route
 python tests/docs/validate_agent_docs.py  # [M] todo.md changed
 ```
 

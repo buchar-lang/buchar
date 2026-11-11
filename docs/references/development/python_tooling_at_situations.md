@@ -96,8 +96,11 @@ Then the Python sequence:
 #        code is not already in use for this part; read out/docs/phase_index.md.
 python tests/docs/generate_phase_index.py
 
-# 2  [M] Add the phase's capped entry to docs/todo.md (by hand), then validate:
-#        editing todo.md makes the validator mandatory.
+# 2  [M] Add the phase's capped entry to docs/todo.md (by hand), with its
+#        **Kind:** feature-implementation | fix | other-maintenance (DT11), and
+#        any gate it opens, with a forecast Route, in a gate table or the
+#        specification (DR4). Then validate: editing todo.md makes the
+#        validator mandatory.
 python tests/docs/validate_agent_docs.py
 
 # 3  [M if step 2 reports stale log metadata (DT5)] A phase the maintainer
@@ -160,9 +163,12 @@ Run every row that matches the phase. Start narrow, with `--case` or
 | The direct-solver provider registry, loader or pack layout | `python tests/providers/check_direct_providers.py --build dev` | [M] |
 | An example, or anything its output depends on | situation 4, content half | [M] |
 | A guide or page master, or a case a guide cites | `python tests/docs/render_snippet_docs.py`, then `--check` | [M] |
+| A language feature added or changed (a `feature-implementation` phase), or a case a feature catalogue cites | edit `docs/languages/<lang>/authoring/<lang>_features.json`, then `python tests/docs/render_snippet_docs.py` and `--check`, which regenerate and check the status page ([Feature Catalogue Contract](feature_catalogue_contract.md)) | [M] |
+| A decision gate resolved | `python tests/docs/decision_routes.py <governing-path>` names the home; append the record there, then `python tests/docs/decision_routes.py --check` ([Decision Record Contract](decision_record_contract.md)) | [M] |
 | A shipped documentation page | situation 5, content half | [R] |
 | A benchmark, its record, `driver.py` or `generate_content.py` | situation 7 or 8, content half | [M] |
 | `render_snippet_docs.py` itself | `python tests/docs/render_snippet_docs.py --self-test`; `python tests/docs/test_render_snippet_docs.py` | [R] |
+| `render_feature_status.py` or `decision_routes.py` itself, or the routing table | `python tests/docs/render_feature_status.py --self-test`; `python tests/docs/decision_routes.py --self-test` | [R] |
 | An editor adapter, fixture, icon or the diagnostic format | `python tests/editors/check_buchar_syntax.py --build dev` | [R] |
 | A diagnostic code, a language's diagnostic registry, a call site emitting a code or core key, or an error page master (`docs/languages/<lang>/authoring/errors/`) | `python tests/diagnostics/check_diagnostic_codes.py` | [M] |
 | A formatter | `python tests/<lang>/fmt/run_fmt.py` | [R] |
@@ -179,13 +185,19 @@ Run every row that matches the phase. Start narrow, with `--case` or
 
 ```powershell
 # 1  (by hand) Write docs/references/development/logs/<part>-<code>.md with
-#    **Commit:** pending and the date; remove the phase from docs/todo.md;
-#    move a closed specification beside the log as <part>-<code>.spec.md.
+#    **Commit:** pending and the date, **Kind:**, and - for a
+#    feature-implementation phase, or any phase that changed a catalogue entry -
+#    **Features:** <lang>:<id>, ... (or `none` for a capability no catalogue
+#    covers) (DT11). Record every gate the phase resolved in its home. Remove
+#    the phase from docs/todo.md; move a closed specification beside the log
+#    as <part>-<code>.spec.md.
 
 # 2  [M] Regenerate the index: the new log must appear under its code.
 python tests/docs/generate_phase_index.py
 
-# 3  [M] The validator, at the end of every phase.
+# 3  [M] The validator, at the end of every phase. It includes the
+#        decision-record rules (DR1-DR7), the phase kinds (DT11) and the
+#        render check of every generated page, the status pages among them.
 python tests/docs/validate_agent_docs.py
 
 # 4  [M if a document written by the phase quotes a command or a compiler
@@ -246,10 +258,12 @@ python tests/harness/test.py run all all --strategy parity --jobs auto --build d
 #        submitted sources, so it is the tree a release will use.
 python tests/harness/test.py run <lang> <suite> --strategy hardcoded --jobs auto --build stable
 
-# 3  [M if the merge needed a hand resolution in docs/todo.md, a log, AGENTS.md,
-#        CLAUDE.md or GEMINI.md; R otherwise] The validator. It also renders every
-#        generated page in memory, so two phases that left a page stale
-#        between them fail here.
+# 3  [M if the merge needed a hand resolution in docs/todo.md, a log, a
+#        decision home, a feature catalogue, AGENTS.md, CLAUDE.md or GEMINI.md;
+#        R otherwise] The validator. It also renders every generated page in
+#        memory, the status pages among them, so two phases that left a page
+#        stale between them fail here; and it checks every decision record's
+#        route and every phase kind.
 python tests/docs/validate_agent_docs.py
 
 # 4  [R] The submitted Stable sources match what the generator produces now.
@@ -270,6 +284,16 @@ python benchmarks/generate_content.py --check
 python tests/harness/test.py diagnose --build dev
 ```
 
+**Resolving a conflict in a derived or routed file.** Never hand-merge a
+generated page: take either side, then run `python tests/docs/render_snippet_docs.py`
+and commit what it writes. That covers the status pages, whose two sides differ
+only because two phases changed the catalogue. Merge the catalogue
+`<lang>_features.json` itself by hand: it keeps one feature per line, so the
+two phases' entries are separate lines. A conflict in a decision home is two
+appended records; keep both. A record a phase branch added to a file that no
+longer exists, such as the former `docs/visions.md`, is re-homed:
+`python tests/docs/decision_routes.py <its governing path>` names the file.
+
 A change left by step 4 or 5 means a merged phase did not commit a
 regeneration. G3 says to fix forward with a commit on `integration`, and
 `git reset --hard ORIG_HEAD` is the only sanctioned unwind, while `main` has
@@ -280,7 +304,8 @@ After the merge commit, record the phase's hash in its log - the
 history are this step:
 
 ```powershell
-# 8  [M] pending -> hash and date; then the index and the validator
+# 8  [M] pending -> hash and date; then the indexes and the validator.
+#        generate_phase_index.py writes out/docs/decision_index.md as well.
 python tests/docs/sync_log_metadata.py --check
 python tests/docs/sync_log_metadata.py
 python tests/docs/generate_phase_index.py
