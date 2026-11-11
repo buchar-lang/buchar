@@ -3,7 +3,7 @@
 
 # BUCHAR/3-27 - `simplify` is linear, not exponential, in the depth of nested quotients
 
-**Commit:** pending (2026-11-11)
+**Commit:** `5ef6ce9b` (2026-11-11)
 
 **Kind:** fix
 
