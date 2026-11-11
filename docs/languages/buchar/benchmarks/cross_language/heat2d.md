@@ -52,9 +52,9 @@ sums pairwise and the lanes in order. The pure-Python lane stops at
 
 | n | BUCHAR | BUCHAR (units) | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 100 | 259 µs (1.1x) | 259 µs (1.1x) | 229 µs | 102 ms (445x) | 3.10 ms |
-| 300 | 2.11 ms (1.0x) | 2.11 ms (1.0x) | 2.07 ms | 985 ms (476x) | 81.1 ms |
-| 1 000 | 50.1 ms (1.0x) | 50.2 ms (1.0x) | 48.7 ms | skipped | 1.75 s |
+| 100 | 279 µs (1.1x) | 281 µs (1.1x) | 253 µs | 105 ms (414x) | 3.09 ms |
+| 300 | 2.10 ms (1.0x) | 2.12 ms (1.0x) | 2.05 ms | 1.00 s (489x) | 76.1 ms |
+| 1 000 | 49.5 ms (1.0x) | 49.6 ms (1.0x) | 47.8 ms | skipped | 1.74 s |
 
 Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -254,7 +254,7 @@ using SI:
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-10-21, at commit `fe780b94` |
+| Recorded | 2026-11-11, at commit `800b5bce` |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0, NumPy 2.5.4 |

@@ -49,9 +49,9 @@ rows, so its factors differ from the lanes', and it ships in a second library.
 
 | n | BUCHAR | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 42.0 µs (1.2x) | 36.1 µs | 10.6 ms (294x) | 875 µs |
-| 300 | 1.10 ms (1.0x) | 1.08 ms | 299 ms (277x) | 13.0 ms |
-| 1 000 | 67.6 ms (1.0x) | 67.0 ms | skipped | 525 ms |
+| 100 | 37.6 µs (1.0x) | 36.8 µs | 10.7 ms (291x) | 846 µs |
+| 300 | 1.09 ms (1.0x) | 1.08 ms | 308 ms (286x) | 13.5 ms |
+| 1 000 | 68.4 ms (1.0x) | 67.7 ms | skipped | 506 ms |
 
 Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -163,7 +163,7 @@ print(int(checksum(factors, n) * 1.0e6));
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-10-21, at commit `fe780b94` |
+| Recorded | 2026-11-11, at commit `800b5bce` |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0, NumPy 2.5.4 |

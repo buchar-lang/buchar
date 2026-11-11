@@ -4,8 +4,8 @@
 
 | n | BUCHAR | C++ | Python | heapq (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 719 µs (1.2x) | 618 µs | 11.6 ms (19x) | 5.46 ms |
-| 500 | 22.6 ms (1.2x) | 19.3 ms | 366 ms (19x) | 175 ms |
-| 2 000 | 479 ms (1.2x) | 412 ms | skipped | 3.71 s |
+| 100 | 705 µs (1.1x) | 652 µs | 11.6 ms (18x) | 5.44 ms |
+| 500 | 22.9 ms (1.2x) | 19.7 ms | 365 ms (19x) | 174 ms |
+| 2 000 | 485 ms (1.2x) | 408 ms | skipped | 3.71 s |
 
 Smallest of 10 trials. The ratio in brackets is to C++. heapq is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.

@@ -55,9 +55,9 @@ bracket. The pure-Python lane stops at 10 000 digits.
 
 | digits | BUCHAR | C++ | Python | Python int (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 1 000 | 226 µs (1.00x) | 227 µs | 8.42 ms (37x) | 92.7 µs |
-| 10 000 | 7.66 ms (0.99x) | 7.73 ms | 402 ms (52x) | 4.23 ms |
-| 100 000 | 352 ms (1.1x) | 322 ms | skipped | 171 ms |
+| 1 000 | 216 µs (1.00x) | 217 µs | 8.31 ms (38x) | 92.2 µs |
+| 10 000 | 7.97 ms (1.0x) | 7.75 ms | 386 ms (50x) | 4.20 ms |
+| 100 000 | 326 ms (1.1x) | 303 ms | skipped | 163 ms |
 
 Smallest of 10 trials. The ratio in brackets is to C++. Python int is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -79,7 +79,7 @@ three languages. The pure-Python lane runs that bignum in the interpreter.
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-11-09, at commit `ba945123`, with uncommitted changes |
+| Recorded | 2026-11-11, at commit `800b5bce` |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0 |

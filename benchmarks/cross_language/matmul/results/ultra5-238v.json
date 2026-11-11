@@ -3,9 +3,9 @@
   "benchmark": "cross_language/matmul",
   "machine": "ultra5-238v",
   "provenance": {
-    "commit": "fe780b94f21f6b5a7e67896f316f29b4fb32a7b4",
+    "commit": "800b5bce9d8d06c4c36789a3d3cac692b9143d4d",
     "dirty": false,
-    "date": "2026-10-21",
+    "date": "2026-11-11",
     "cpu": "Intel(R) Core(TM) Ultra 5 238V",
     "os": "Windows-11-10.0.26300-SP0",
     "buchar": {
@@ -67,6 +67,7 @@
     "label": "NumPy",
     "source": "matmul_reference.py"
   },
+  "extra_references": [],
   "oracle": null,
   "results": [
     {
@@ -74,33 +75,33 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 9.31e-05,
-          "seconds_process": 0.07587339996825904,
+          "seconds": 9.27e-05,
+          "seconds_process": 0.06351759994868189,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 9.02e-05,
-          "seconds_process": 0.04249719996005297,
+          "seconds": 9.1e-05,
+          "seconds_process": 0.05858239997178316,
           "lane": "BUCHAR (operator)"
         },
         {
           "status": "ran",
-          "seconds": 0.0001127,
-          "seconds_process": 0.07703640003455803,
+          "seconds": 0.0001361,
+          "seconds_process": 0.0365557000041008,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.030741,
-          "seconds_process": 0.3486354000051506,
+          "seconds": 0.0307077,
+          "seconds_process": 0.3646633999887854,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 7.02e-05,
-        "seconds_process": 0.10799980000592768
+        "seconds": 6.59e-05,
+        "seconds_process": 0.11728380003478378
       }
     },
     {
@@ -108,33 +109,33 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0022313,
-          "seconds_process": 0.03302600001916289,
+          "seconds": 0.0024211,
+          "seconds_process": 0.0376493000658229,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0021755,
-          "seconds_process": 0.03457269998034462,
+          "seconds": 0.0023746,
+          "seconds_process": 0.03825789992697537,
           "lane": "BUCHAR (operator)"
         },
         {
           "status": "ran",
-          "seconds": 0.0023782,
-          "seconds_process": 0.04193800000939518,
+          "seconds": 0.0021795,
+          "seconds_process": 0.042805699980817735,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.847975,
-          "seconds_process": 8.75791109999409,
+          "seconds": 0.870904,
+          "seconds_process": 9.974564200034365,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0006071,
-        "seconds_process": 0.11788629996590316
+        "seconds": 0.0004437,
+        "seconds_process": 0.12869329995010048
       }
     },
     {
@@ -142,20 +143,20 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.166121,
-          "seconds_process": 1.7282033000374213,
+          "seconds": 0.169488,
+          "seconds_process": 1.7846578999888152,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.173873,
-          "seconds_process": 1.836101500026416,
+          "seconds": 0.171013,
+          "seconds_process": 1.780893100076355,
           "lane": "BUCHAR (operator)"
         },
         {
           "status": "ran",
-          "seconds": 0.170151,
-          "seconds_process": 1.7835349999950267,
+          "seconds": 0.170408,
+          "seconds_process": 1.757782300002873,
           "lane": "C++"
         },
         {
@@ -165,8 +166,8 @@
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0088823,
-        "seconds_process": 0.31459490000270307
+        "seconds": 0.0097221,
+        "seconds_process": 0.31879329995717853
       }
     }
   ]

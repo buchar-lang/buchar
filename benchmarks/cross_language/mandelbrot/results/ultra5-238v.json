@@ -3,9 +3,9 @@
   "benchmark": "cross_language/mandelbrot",
   "machine": "ultra5-238v",
   "provenance": {
-    "commit": "fe780b94f21f6b5a7e67896f316f29b4fb32a7b4",
+    "commit": "800b5bce9d8d06c4c36789a3d3cac692b9143d4d",
     "dirty": false,
-    "date": "2026-10-21",
+    "date": "2026-11-11",
     "cpu": "Intel(R) Core(TM) Ultra 5 238V",
     "os": "Windows-11-10.0.26300-SP0",
     "buchar": {
@@ -70,6 +70,7 @@
     "label": "NumPy",
     "source": "mandelbrot_reference.py"
   },
+  "extra_references": [],
   "oracle": null,
   "results": [
     {
@@ -77,33 +78,33 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0015735,
-          "seconds_process": 0.06374809995759279,
+          "seconds": 0.0015665,
+          "seconds_process": 0.0724231000058353,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0020371,
-          "seconds_process": 0.10018479998689145,
+          "seconds": 0.0020361,
+          "seconds_process": 0.07211080007255077,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.001612,
-          "seconds_process": 0.05659880000166595,
+          "seconds": 0.001601,
+          "seconds_process": 0.050529600004665554,
           "lane": "C++ (unguarded)"
         },
         {
           "status": "ran",
-          "seconds": 0.0909428,
-          "seconds_process": 0.9993670999538153,
+          "seconds": 0.0904535,
+          "seconds_process": 1.026739799999632,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.004801,
-        "seconds_process": 0.1570064999978058
+        "seconds": 0.0039729,
+        "seconds_process": 0.16042420000303537
       }
     },
     {
@@ -111,33 +112,33 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.040734,
-          "seconds_process": 0.4228896999848075,
+          "seconds": 0.041086,
+          "seconds_process": 0.4265995000023395,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0513198,
-          "seconds_process": 0.5307297999970615,
+          "seconds": 0.0515653,
+          "seconds_process": 0.5330274000298232,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.0416294,
-          "seconds_process": 0.4283577000023797,
+          "seconds": 0.0416939,
+          "seconds_process": 0.4313871000194922,
           "lane": "C++ (unguarded)"
         },
         {
           "status": "ran",
-          "seconds": 2.29348,
-          "seconds_process": 23.29735269997036,
+          "seconds": 2.29976,
+          "seconds_process": 23.869807700044475,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0883361,
-        "seconds_process": 1.094754199963063
+        "seconds": 0.09865,
+        "seconds_process": 1.222899700049311
       }
     },
     {
@@ -145,20 +146,20 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.636154,
-          "seconds_process": 6.4039210000191815,
+          "seconds": 0.654028,
+          "seconds_process": 7.401384299970232,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.805944,
-          "seconds_process": 8.13535920000868,
+          "seconds": 0.808285,
+          "seconds_process": 9.023173099965788,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.648964,
-          "seconds_process": 6.562796099984553,
+          "seconds": 0.653404,
+          "seconds_process": 7.411608800059184,
           "lane": "C++ (unguarded)"
         },
         {
@@ -168,8 +169,8 @@
       ],
       "reference": {
         "status": "ran",
-        "seconds": 1.30321,
-        "seconds_process": 13.792778100003488
+        "seconds": 1.62331,
+        "seconds_process": 19.307654100004584
       }
     }
   ]

@@ -45,18 +45,18 @@ text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
 <rect class="bar k-buchar" x="233.6" y="89" width="2.1" height="14" rx="2"/>
 <text x="241.7" y="100" class="value">1.0x</text>
 <text x="160" y="124" text-anchor="end">Python</text>
-<rect class="bar k-python" x="233.6" y="113" width="381" height="14" rx="2"/>
-<text x="620.6" y="124" class="value">64x</text>
+<rect class="bar k-python" x="233.6" y="113" width="381.7" height="14" rx="2"/>
+<text x="621.3" y="124" class="value">64x</text>
 <text x="0" y="159" class="title">n = 100 000</text>
 <text x="160" y="184" text-anchor="end">BUCHAR</text>
-<rect class="bar k-buchar" x="233.6" y="173" width="1.8" height="14" rx="2"/>
-<text x="241.4" y="184" class="value">1.0x</text>
+<rect class="bar k-buchar" x="233.6" y="173" width="1.9" height="14" rx="2"/>
+<text x="241.5" y="184" class="value">1.0x</text>
 <text x="160" y="208" text-anchor="end">Python</text>
-<rect class="bar k-python" x="233.6" y="197" width="382.8" height="14" rx="2"/>
-<text x="622.4" y="208" class="value">65x</text>
+<rect class="bar k-python" x="233.6" y="197" width="382.5" height="14" rx="2"/>
+<text x="622.1" y="208" class="value">65x</text>
 <text x="0" y="243" class="title">n = 1 000 000</text>
 <text x="160" y="268" text-anchor="end">BUCHAR</text>
-<rect class="bar k-buchar" x="233.6" y="257" width="2" height="14" rx="2"/>
+<rect class="bar k-buchar" x="233.6" y="257" width="2.1" height="14" rx="2"/>
 <text x="241.6" y="268" class="value">1.0x</text>
 <text x="160" y="292" text-anchor="end">Python</text>
 <text x="241.6" y="292" class="soft">skipped</text>

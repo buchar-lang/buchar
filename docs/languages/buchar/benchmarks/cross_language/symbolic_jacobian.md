@@ -71,9 +71,9 @@ each to one of two roots: the published one and
 
 | side | BUCHAR | BUCHAR (hand-written) | C++ | Python |
 | ---: | ---: | ---: | ---: | ---: |
-| 22 | 3.45 ms (0.92x) | 3.27 ms (0.87x) | 3.76 ms | 164 ms (44x) |
-| 47 | 33.6 ms (0.89x) | 31.8 ms (0.84x) | 37.9 ms | 1.57 s (41x) |
-| 100 | 314 ms (0.92x) | 298 ms (0.87x) | 343 ms | skipped |
+| 22 | 5.04 ms (1.3x) | 4.06 ms (1.1x) | 3.75 ms | 161 ms (43x) |
+| 47 | 49.4 ms (1.3x) | 39.2 ms (1.1x) | 36.7 ms | 1.60 s (44x) |
+| 100 | 467 ms (1.4x) | 372 ms (1.1x) | 343 ms | skipped |
 
 Smallest of 10 trials. The ratio in brackets is to C++. C++ is the oracle every other lane is checked against.
 
@@ -443,7 +443,7 @@ print(int(root[2] * 1.0e9));
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-10-21, at commit `fe780b94` |
+| Recorded | 2026-11-11, at commit `800b5bce` |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0 |
