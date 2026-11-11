@@ -55,7 +55,8 @@ static ValueId construct_dynarray_value(Context& C,
                                         const ::bucle::sem::Type* semType,
                                         const ::bucle::ast::BaseASTNode* valNode,
                                         ::bucle::bir::Type* birType,
-                                        const ::bucle::ast::BaseASTNode* typeNode = nullptr);
+                                        const ::bucle::ast::BaseASTNode* typeNode = nullptr,
+                                        const std::vector<ValueId>* knownExtents = nullptr);
 
 // BUCHAR/5-8a: default-empty sparse allocation. Declared at ops scope (NOT inside
 // the anonymous namespace below) so it names the same entity as its definition
@@ -12935,6 +12936,28 @@ static ValueId construct_variant_dynarray_literal(
 
   auto* ptrTy = C.B.typePtr(C.B.typeI8());
   auto* i64Ty = C.B.typeI64();
+  // BUCHAR/1-93: a runtime extent is known only once the array is allocated, so
+  // the leaf count is checked against it here, by the trap core's literal
+  // population uses (DG-INIT-B). `buchar_dynarray_flat_addr` checks no bound, and
+  // without this a literal longer than its runtime extent wrote past the buffer.
+  // A compile-time extent is checked by sem; `[]` stores nothing.
+  if (runtimeExtents && !leaves.empty() && C.currentFn) {
+    ValueId have = dynarray_rt_call(C, "buchar_dynarray_len", i64Ty, {ptrTy},
+                                    {array});
+    ValueId want = C.B.const_i64(static_cast<long long>(leaves.size()));
+    ValueId ne = C.B.icmp_i64(::bucle::bir::ICmpPred::NE, want, have);
+    // createBlock moves the insertion point, so branch from the captured block.
+    auto* preBB = C.B.BB;
+    auto& errBB = C.B.createBlock(*C.currentFn, C.freshLabel("initlen.err"));
+    auto& okBB  = C.B.createBlock(*C.currentFn, C.freshLabel("initlen.ok"));
+    C.B.positionAtEnd(preBB);
+    C.B.cond_br(ne, errBB.name, okBB.name);
+    C.B.positionAtEnd(&errBB);
+    (void)dynarray_rt_call(C, "buchar_collection_convert_length_error",
+                           C.B.typeVoid(), {i64Ty, i64Ty}, {want, have});
+    C.B.br(okBB.name);  // the helper exits(1); keep the CFG well-formed
+    C.B.positionAtEnd(&okBB);
+  }
   for (std::size_t index = 0; index < leaves.size(); ++index) {
     ValueId destination = dynarray_rt_call(
         C, "buchar_dynarray_flat_addr", ptrTy, {ptrTy, i64Ty},
@@ -12949,15 +12972,18 @@ static ValueId construct_dynarray_value(Context& C,
                                         const ::bucle::sem::Type* semType,
                                         const ::bucle::ast::BaseASTNode* valNode,
                                         ::bucle::bir::Type* birType,
-                                        const ::bucle::ast::BaseASTNode* typeNode) {
+                                        const ::bucle::ast::BaseASTNode* typeNode,
+                                        const std::vector<ValueId>* knownExtents) {
   // 5-19: if the declaration's dynarray type carries any runtime extent
   // (arrayDims[i] < 0), lower every DIMS expression of its type-spec node to a
   // runtime i64 and hand the full extent vector to the core allocator. A purely
   // compile-time-extent type (or no type node — e.g. the module-global path)
   // passes nullptr and lowers exactly as before (no golden churn).
+  // BUCHAR/1-93: an assignment has no type node; it passes the extents it read
+  // off the array it replaces as `knownExtents`, which are used as given.
   std::vector<ValueId> extents;
-  const std::vector<ValueId>* extentsPtr = nullptr;
-  if (typeNode && semType
+  const std::vector<ValueId>* extentsPtr = knownExtents;
+  if (!extentsPtr && typeNode && semType
       && semType->kind == ::bucle::sem::TypeKind::DynArray
       && C.lowerExprCallback) {
     bool anyRuntime = false;
@@ -16112,6 +16138,57 @@ void impl_buchar_lower_ref_expr(
     C.val[&node] = ait->second;
 }
 
+// BUCHAR/1-93: `c = [s, 4]` into a `dynarray[variant, …]` is built by the
+// declaration's construction, which boxes each leaf through
+// `buchar_store_variant`. Core's literal population stored each scalar raw,
+// because boxing is BUCHAR's, and the first read found no valid tag. `c = []`
+// names no element to box and stays on core's path.
+static bool buchar_assigns_variant_dynarray_literal(
+    const ::bucle::sem::Type* targetType,
+    const ::bucle::ast::BaseASTNode* rhsNode) {
+  return targetType && targetType->kind == ::bucle::sem::TypeKind::DynArray
+      && !targetType->params.empty() && targetType->params[0]
+      && targetType->params[0]->kind == ::bucle::sem::TypeKind::TaggedUnion
+      && rhsNode && node_type_is(*rhsNode, "ArrayLiteralASTNode")
+      && !buchar_literal_names_no_elements(rhsNode);
+}
+
+// The rest is core's whole-dynarray assignment, restated at `address`: a
+// runtime-extent target keeps the shape it has now (1-14), read before the RHS
+// is lowered, and the old array is released only after the new one is built,
+// so `c = [c[1], c[0]]` reads the old elements.
+static void buchar_assign_variant_dynarray_literal(
+    Context& C, ValueId address, const ::bucle::sem::Type* targetType,
+    const ::bucle::ast::BaseASTNode* rhsNode) {
+  auto* ptrTy = C.B.typePtr(C.B.typeI8());
+  auto* i64Ty = C.B.typeI64();
+  std::vector<ValueId> extents;
+  const std::vector<ValueId>* extentsPtr = nullptr;
+  const long long rank =
+      targetType->dynArrayRank >= 1 ? targetType->dynArrayRank : 1;
+  const bool anyRuntime = std::any_of(
+      targetType->arrayDims.begin(), targetType->arrayDims.end(),
+      [](long long d) { return d < 0; });
+  if (anyRuntime
+      && static_cast<long long>(targetType->arrayDims.size()) == rank) {
+    ValueId shapeSrc = C.B.load_ty(ptrTy, address);
+    for (long long i = 0; i < rank; ++i) {
+      // A null target falls back to the declared extent, as in core.
+      const long long declared =
+          targetType->arrayDims[i] < 0 ? 0 : targetType->arrayDims[i];
+      extents.push_back(dynarray_rt_call(
+          C, "buchar_dynarray_dimension_or", i64Ty, {ptrTy, i64Ty, i64Ty},
+          {shapeSrc, C.B.const_i64(i), C.B.const_i64(declared)}));
+    }
+    extentsPtr = &extents;
+  }
+  ValueId owned = construct_dynarray_value(
+      C, targetType, rhsNode, ptrTy, /*typeNode=*/nullptr, extentsPtr);
+  ValueId oldV = C.B.load_ty(ptrTy, address);
+  C.B.arc_release(oldV);
+  C.B.store_ty(ptrTy, address, owned);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_assign — assignment with `ref[T]` target awareness.
 // A reference target is either written through (RHS is a value of type T) or
@@ -16171,6 +16248,13 @@ void impl_buchar_lower_assign(
       ValueId refAddr = C.B.load_ty(ptrTy, slot);
       (void)buchar_store_variant(C, refAddr, referentType, rhsNode,
                                  /*overwrite=*/true);
+      return;
+    }
+    if (!rebind
+        && buchar_assigns_variant_dynarray_literal(referentType, rhsNode)) {
+      buchar_assign_variant_dynarray_literal(
+          C, buchar_record_slot_address(C, lhsSym, slot), referentType,
+          rhsNode);
       return;
     }
 
@@ -16238,6 +16322,25 @@ void impl_buchar_lower_assign(
     if (buchar_store_variant(C, address, targetType, rhsNode,
                              /*overwrite=*/true))
       return;
+  }
+
+  if (buchar_assigns_variant_dynarray_literal(targetType, rhsNode) && lhsNode) {
+    ValueId address = kNoValue;
+    auto ait = C.addr.find(lhsNode);
+    if (ait != C.addr.end()) address = ait->second;
+    if (address == kNoValue && lhsSym) {
+      (void)::bucle::lower::ops::impl_materialize_global_slot(C, lhsSym);
+      address = slot_for(C, lhsSym);
+    }
+    if (address == kNoValue && C.lowerExprCallback) {
+      C.lowerExprCallback(lhsNode);
+      ait = C.addr.find(lhsNode);
+      if (ait != C.addr.end()) address = ait->second;
+    }
+    if (address != kNoValue) {
+      buchar_assign_variant_dynarray_literal(C, address, targetType, rhsNode);
+      return;
+    }
   }
 
   // BUCHAR/1-14: claim an array-literal RHS before core lowers it. Core allocates
