@@ -1,0 +1,293 @@
+module bucle-module {
+  func main(): i32 {
+    entry:
+      call void @pascal_strings_init()
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
+      %77 = const.i64 1
+      %78 = gep.struct.struct record(%1)
+      store.i64(%78, %77)
+      %79 = const.i64 2
+      %80 = gep.struct.struct record(%1)
+      %81 = load.i64(%80)
+      %82 = const.i64 1
+      %83 = const.i64 1
+      %84 = const.i64 1
+      %85 = sub.i64 %83, %84
+      %86 = gep.ptr(%80, %85)
+      store.i64(%86, %79)
+      %87 = const.i64 0
+      %88 = gep.struct.struct record(%1)
+      %89 = load.i64(%88)
+      %90 = const.i64 2
+      %91 = const.i64 2
+      %92 = const.i64 1
+      %93 = sub.i64 %91, %92
+      %94 = gep.ptr(%88, %93)
+      store.i64(%94, %87)
+      %95 = gep.struct.struct record(%1)
+      %96 = new.i64()
+      %97 = ptr.null.ptr()
+      %98 = icmp.eq.i1 %96, %97
+      condbr %98, oom.err0, oom.ok1
+    oom.err0:
+      %99 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%99)
+      br oom.ok1
+    oom.ok1:
+      store.ptr(%95, %96)
+      %100 = const.i64 7
+      %101 = gep.struct.struct record(%1)
+      %102 = load.ptr(%101)
+      store.i64(%102, %100)
+      %103 = load.struct record(%1)
+      call void @__bucle.src.12.throughfield(%103)
+      %104 = gep.struct.struct record(%1)
+      %105 = load.ptr(%104)
+      %106 = load.i64(%105)
+      call void @write_i64(%106)
+      call void @write_newline()
+      %107 = new.i64()
+      %108 = ptr.null.ptr()
+      %109 = icmp.eq.i1 %107, %108
+      condbr %109, oom.err2, oom.ok3
+    oom.err2:
+      %110 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%110)
+      br oom.ok3
+    oom.ok3:
+      store.ptr(%3, %107)
+      %111 = new.struct record()
+      %112 = ptr.null.ptr()
+      %113 = icmp.eq.i1 %111, %112
+      condbr %113, oom.err4, oom.ok5
+    oom.err4:
+      %114 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%114)
+      br oom.ok5
+    oom.ok5:
+      store.ptr(%2, %111)
+      %115 = load.ptr(%3)
+      %116 = load.ptr(%2)
+      call void @__bucle.src.15.throughpointers(%115, %116)
+      %117 = load.ptr(%3)
+      %118 = load.i64(%117)
+      call void @write_i64(%118)
+      %119 = const.cstr " "
+      %120 = const.i64 1
+      %121 = call ptr @pascal_string_from_literal(%119, %120)
+      call void @write_cstr(%121)
+      %122 = load.ptr(%2)
+      %123 = load.struct record(%122)
+      %124 = gep.struct.struct record(%122)
+      %125 = load.i64(%124)
+      call void @write_i64(%125)
+      %126 = const.cstr " "
+      %127 = const.i64 1
+      %128 = call ptr @pascal_string_from_literal(%126, %127)
+      call void @write_cstr(%128)
+      %129 = load.ptr(%2)
+      %130 = load.struct record(%129)
+      %131 = gep.struct.struct record(%129)
+      %132 = load.i64(%131)
+      %133 = const.i64 1
+      %134 = const.i64 1
+      %135 = const.i64 1
+      %136 = sub.i64 %134, %135
+      %137 = gep.ptr(%131, %136)
+      %138 = load.i64(%137)
+      call void @write_i64(%138)
+      %139 = const.cstr " "
+      %140 = const.i64 1
+      %141 = call ptr @pascal_string_from_literal(%139, %140)
+      call void @write_cstr(%141)
+      %142 = load.ptr(%2)
+      %143 = load.struct record(%142)
+      %144 = gep.struct.struct record(%142)
+      %145 = load.ptr(%144)
+      %146 = load.i64(%145)
+      call void @write_i64(%146)
+      call void @write_newline()
+      arc.release(%141)
+      arc.release(%128)
+      arc.release(%121)
+      %147 = load.ptr(%2)
+      call void @__bucle.src.12.releasefield(%147)
+      %148 = load.struct record(%1)
+      call void @__bucle.src.7.byvalue(%148)
+      %149 = gep.struct.struct record(%1)
+      %150 = load.i64(%149)
+      call void @write_i64(%150)
+      %151 = const.cstr " "
+      %152 = const.i64 1
+      %153 = call ptr @pascal_string_from_literal(%151, %152)
+      call void @write_cstr(%153)
+      %154 = gep.struct.struct record(%1)
+      %155 = load.i64(%154)
+      %156 = const.i64 2
+      %157 = const.i64 2
+      %158 = const.i64 1
+      %159 = sub.i64 %157, %158
+      %160 = gep.ptr(%154, %159)
+      %161 = load.i64(%160)
+      call void @write_i64(%161)
+      call void @write_newline()
+      arc.release(%153)
+      %162 = load.struct record(%1)
+      call void @__bucle.src.11.byreference(%1)
+      %163 = gep.struct.struct record(%1)
+      %164 = load.i64(%163)
+      call void @write_i64(%164)
+      %165 = const.cstr " "
+      %166 = const.i64 1
+      %167 = call ptr @pascal_string_from_literal(%165, %166)
+      call void @write_cstr(%167)
+      %168 = gep.struct.struct record(%1)
+      %169 = load.i64(%168)
+      %170 = const.i64 2
+      %171 = const.i64 2
+      %172 = const.i64 1
+      %173 = sub.i64 %171, %172
+      %174 = gep.ptr(%168, %173)
+      %175 = load.i64(%174)
+      call void @write_i64(%175)
+      call void @write_newline()
+      arc.release(%167)
+      %176 = load.ptr(%2)
+      dispose(%176)
+      %177 = load.ptr(%3)
+      dispose(%177)
+      %178 = gep.struct.struct record(%1)
+      %179 = load.ptr(%178)
+      dispose(%179)
+      %180 = const.i64 0
+      ret.i32 %180
+  }
+  func pascal_strings_init(): void {
+  }
+  func __bucle.src.12.throughfield(): void {
+    entry:
+      %4 = arg 0
+      %5 = alloca.ptr()
+      store.struct record(%5, %4)
+      %6 = gep.struct.struct record(%5)
+      %7 = load.ptr(%6)
+      %8 = load.i64(%7)
+      %9 = const.i64 10
+      %10 = add.i64 %8, %9
+      %11 = gep.struct.struct record(%5)
+      %12 = load.ptr(%11)
+      store.i64(%12, %10)
+      ret.void
+  }
+  func __bucle.src.15.throughpointers(): void {
+    entry:
+      %13 = arg 0
+      %14 = alloca.ptr()
+      store.ptr(%14, %13)
+      %15 = arg 1
+      %16 = alloca.ptr()
+      store.ptr(%16, %15)
+      %17 = const.i64 3
+      %18 = load.ptr(%14)
+      store.i64(%18, %17)
+      %19 = const.i64 4
+      %20 = load.ptr(%16)
+      %21 = load.struct record(%20)
+      %22 = gep.struct.struct record(%20)
+      store.i64(%22, %19)
+      %23 = const.i64 5
+      %24 = load.ptr(%16)
+      %25 = load.struct record(%24)
+      %26 = gep.struct.struct record(%24)
+      %27 = load.i64(%26)
+      %28 = const.i64 1
+      %29 = const.i64 1
+      %30 = const.i64 1
+      %31 = sub.i64 %29, %30
+      %32 = gep.ptr(%26, %31)
+      store.i64(%32, %23)
+      %33 = load.ptr(%16)
+      %34 = load.struct record(%33)
+      %35 = gep.struct.struct record(%33)
+      %36 = new.i64()
+      %37 = ptr.null.ptr()
+      %38 = icmp.eq.i1 %36, %37
+      condbr %38, oom.err0, oom.ok1
+    oom.err0:
+      %39 = const.cstr "new"
+      call void @bucle_rt_out_of_memory(%39)
+      br oom.ok1
+    oom.ok1:
+      store.ptr(%35, %36)
+      %40 = const.i64 6
+      %41 = load.ptr(%16)
+      %42 = load.struct record(%41)
+      %43 = gep.struct.struct record(%41)
+      %44 = load.ptr(%43)
+      store.i64(%44, %40)
+      ret.void
+  }
+  func __bucle.src.12.releasefield(): void {
+    entry:
+      %45 = arg 0
+      %46 = alloca.ptr()
+      store.ptr(%46, %45)
+      %47 = load.ptr(%46)
+      %48 = load.struct record(%47)
+      %49 = gep.struct.struct record(%47)
+      %50 = load.ptr(%49)
+      dispose(%50)
+      ret.void
+  }
+  func __bucle.src.7.byvalue(): void {
+    entry:
+      %51 = arg 0
+      %52 = alloca.ptr()
+      store.struct record(%52, %51)
+      %53 = const.i64 99
+      %54 = gep.struct.struct record(%52)
+      store.i64(%54, %53)
+      %55 = const.i64 99
+      %56 = gep.struct.struct record(%52)
+      %57 = load.i64(%56)
+      %58 = const.i64 2
+      %59 = const.i64 2
+      %60 = const.i64 1
+      %61 = sub.i64 %59, %60
+      %62 = gep.ptr(%56, %61)
+      store.i64(%62, %55)
+      ret.void
+  }
+  func __bucle.src.11.byreference(): void {
+    entry:
+      %63 = arg 0
+      %64 = gep.struct.struct record(%63)
+      %65 = load.i64(%64)
+      %66 = const.i64 1
+      %67 = add.i64 %65, %66
+      %68 = gep.struct.struct record(%63)
+      store.i64(%68, %67)
+      %69 = const.i64 8
+      %70 = gep.struct.struct record(%63)
+      %71 = load.i64(%70)
+      %72 = const.i64 2
+      %73 = const.i64 2
+      %74 = const.i64 1
+      %75 = sub.i64 %73, %74
+      %76 = gep.ptr(%70, %75)
+      store.i64(%76, %69)
+      ret.void
+  }
+  func bucle_rt_out_of_memory(): void {
+  }
+  func write_i64(): void {
+  }
+  func write_newline(): void {
+  }
+  func pascal_string_from_literal(): ptr {
+  }
+  func write_cstr(): void {
+  }
+}

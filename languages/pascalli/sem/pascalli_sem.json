@@ -2020,6 +2020,15 @@
               "args": {
                 "ptrVarField": "POINTER_VAR"
               }
+            },
+            {
+              "op": "validate_assignment_lhs",
+              "args": {
+                "lhsField": "POINTER_VAR",
+                "elementBaseField": "ARRAY_VAR",
+                "fieldBaseField": "RECORD_VAR",
+                "dereferenceField": "POINTER"
+              }
             }
           ],
           "control": "continue"
@@ -2041,6 +2050,15 @@
               "op": "resolve_dispose_stmt",
               "args": {
                 "ptrVarField": "POINTER_VAR"
+              }
+            },
+            {
+              "op": "validate_assignment_lhs",
+              "args": {
+                "lhsField": "POINTER_VAR",
+                "elementBaseField": "ARRAY_VAR",
+                "fieldBaseField": "RECORD_VAR",
+                "dereferenceField": "POINTER"
               }
             }
           ],
@@ -2657,7 +2675,10 @@
             {
               "op": "validate_assignment_lhs",
               "args": {
-                "lhsField": "LHS"
+                "lhsField": "LHS",
+                "elementBaseField": "ARRAY_VAR",
+                "fieldBaseField": "RECORD_VAR",
+                "dereferenceField": "POINTER"
               }
             }
           ],

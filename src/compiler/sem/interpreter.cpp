@@ -379,7 +379,11 @@ bool exec_instruction(const SemanticInstruction& step, SemOpState& s, std::strin
   }
 
   if (op == "validate_assignment_lhs") {
-    semops::impl_sem_validate_assignment_lhs(s, args.value("lhsField", ""));
+    semops::impl_sem_validate_assignment_lhs(s,
+        args.value("lhsField", ""),
+        args.value("elementBaseField", ""),
+        args.value("fieldBaseField", ""),
+        args.value("dereferenceField", ""));
     return true;
   }
 

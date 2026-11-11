@@ -1553,10 +1553,39 @@ void impl_sem_resolve_set_element_range_type(SemOpState& s, const std::string& l
   if (ty) s.sem.resolvedType[s.currentNode] = ty;
 }
 
-void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField) {
+void impl_sem_validate_assignment_lhs(SemOpState& s, const std::string& lhsField,
+                                      const std::string& elementBaseField,
+                                      const std::string& fieldBaseField,
+                                      const std::string& dereferenceField) {
   if (!s.currentNode) return;
   const auto* lhsNode = child_field_node(*s.currentNode, lhsField);
   if (!lhsNode) return;
+  // PASCALLI/SEM-FIX-10: an element or a field of a const parameter is part of
+  // it, so a store to one is refused as one to the parameter is, at its name;
+  // what a pointer points at is not, so a chain crossing a dereference is
+  // accepted. A chain rooted in a call's result is reported where it is typed.
+  if (!s.sem.resolvedSymbol.count(lhsNode) &&
+      (!elementBaseField.empty() || !fieldBaseField.empty())) {
+    const auto* node = lhsNode;
+    while (node && !s.sem.resolvedSymbol.count(node)) {
+      if (s.sem.resolvedCall.count(node)) return;
+      if (!dereferenceField.empty() && child_field_node(*node, dereferenceField))
+        return;
+      const auto* base = elementBaseField.empty()
+                             ? nullptr : child_field_node(*node, elementBaseField);
+      if (!base && !fieldBaseField.empty())
+        base = child_field_node(*node, fieldBaseField);
+      node = base;
+    }
+    if (!node) return;
+    const Symbol* root = s.sem.resolvedSymbol.find(node)->second;
+    if (root && root->paramMode == ParamMode::Const) {
+      helpers::addDiagnostic(s.sem, node,
+          "cannot assign to 'const' parameter '" + root->name + "'");
+      s.sem.resolvedType[lhsNode] = helpers::ensureBuiltinType(s.sem, "error");
+    }
+    return;
+  }
   auto catIt = s.sem.valueCategory.find(lhsNode);
   if (catIt == s.sem.valueCategory.end() || catIt->second == ValueCategory::LValue) return;
   auto symIt = s.sem.resolvedSymbol.find(lhsNode);
