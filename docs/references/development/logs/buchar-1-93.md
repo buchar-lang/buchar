@@ -3,7 +3,7 @@
 
 # BUCHAR/1-93 - an assigned `dynarray[variant]` literal boxes its scalars
 
-**Commit:** pending (2026-11-11)
+**Commit:** `29cad78e` (2026-11-11)
 
 **Kind:** fix
 
