@@ -47,9 +47,9 @@ The reference is itself checked before it is trusted: at `n = 100` and
 
 | n | BUCHAR | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 306 µs (1.0x) | 305 µs | 26.4 ms (87x) | 101 µs |
-| 1 000 | 31.1 ms (1.0x) | 31.0 ms | 2.83 s (92x) | 22.6 ms |
-| 5 500 | 937 ms (1.0x) | 925 ms | skipped | 607 ms |
+| 100 | 305 µs (1.0x) | 305 µs | 26.8 ms (88x) | 102 µs |
+| 1 000 | 31.6 ms (1.0x) | 31.5 ms | 2.87 s (91x) | 22.4 ms |
+| 5 500 | 944 ms (1.0x) | 934 ms | skipped | 587 ms |
 
 Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -162,7 +162,7 @@ print(int(answer * 1.0e15));
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-11-11, at commit `800b5bce` |
+| Recorded | 2026-11-11, at commit `db038003` |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0, NumPy 2.5.4 |

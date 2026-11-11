@@ -3,7 +3,7 @@
   "benchmark": "cross_language/knucleotide",
   "machine": "ultra5-238v",
   "provenance": {
-    "commit": "800b5bce9d8d06c4c36789a3d3cac692b9143d4d",
+    "commit": "db03800346bd2586db89a2bf1443b7f0c20b04d0",
     "dirty": false,
     "date": "2026-11-11",
     "cpu": "Intel(R) Core(TM) Ultra 5 238V",
@@ -67,27 +67,27 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0298391,
-          "seconds_process": 0.3603492999682203,
+          "seconds": 0.0307202,
+          "seconds_process": 0.429267100058496,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0316517,
-          "seconds_process": 0.48464609996881336,
+          "seconds": 0.0341087,
+          "seconds_process": 0.4852802000241354,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.0584154,
-          "seconds_process": 0.6862089999485761,
+          "seconds": 0.0581502,
+          "seconds_process": 0.6931174999335781,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0557075,
-        "seconds_process": 0.5968500999733806
+        "seconds": 0.0545138,
+        "seconds_process": 0.6022619999712333
       }
     },
     {
@@ -95,27 +95,27 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.115401,
-          "seconds_process": 1.2108616000041366,
+          "seconds": 0.120155,
+          "seconds_process": 1.3023988999193534,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.23811,
-          "seconds_process": 2.4932893000077456,
+          "seconds": 0.245034,
+          "seconds_process": 2.6519404000137,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.514146,
-          "seconds_process": 5.258499999996275,
+          "seconds": 0.525337,
+          "seconds_process": 5.341411800007336,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.509755,
-        "seconds_process": 5.306762500084005
+        "seconds": 0.505469,
+        "seconds_process": 5.264428900089115
       }
     }
   ]

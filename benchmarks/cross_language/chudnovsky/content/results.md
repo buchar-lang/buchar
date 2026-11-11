@@ -4,8 +4,8 @@
 
 | digits | BUCHAR | C++ | Python | Python int (reference) | BUCHAR bigint (reference) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 000 | 216 µs (1.00x) | 217 µs | 8.31 ms (38x) | 92.2 µs | 93.3 µs |
-| 10 000 | 7.97 ms (1.0x) | 7.75 ms | 386 ms (50x) | 4.20 ms | 3.38 ms |
-| 100 000 | 326 ms (1.1x) | 303 ms | skipped | 163 ms | 142 ms |
+| 1 000 | 225 µs (1.1x) | 214 µs | 8.33 ms (39x) | 120 µs | 95.7 µs |
+| 10 000 | 7.74 ms (1.00x) | 7.76 ms | 381 ms (49x) | 4.19 ms | 3.42 ms |
+| 100 000 | 329 ms (1.1x) | 303 ms | skipped | 163 ms | 143 ms |
 
 Smallest of 10 trials. The ratio in brackets is to C++. Python int and BUCHAR bigint are the reference rows: tuned libraries, shown for where tuned code stands, and not ranked with the lanes.

@@ -4,8 +4,8 @@
 
 | side | BUCHAR | BUCHAR (hand-written) | C++ | Python |
 | ---: | ---: | ---: | ---: | ---: |
-| 22 | 5.04 ms (1.3x) | 4.06 ms (1.1x) | 3.75 ms | 161 ms (43x) |
-| 47 | 49.4 ms (1.3x) | 39.2 ms (1.1x) | 36.7 ms | 1.60 s (44x) |
-| 100 | 467 ms (1.4x) | 372 ms (1.1x) | 343 ms | skipped |
+| 22 | 5.04 ms (1.4x) | 4.05 ms (1.1x) | 3.73 ms | 165 ms (44x) |
+| 47 | 49.1 ms (1.3x) | 39.3 ms (1.1x) | 36.5 ms | 1.62 s (44x) |
+| 100 | 468 ms (1.4x) | 377 ms (1.1x) | 347 ms | skipped |
 
 Smallest of 10 trials. The ratio in brackets is to C++. C++ is the oracle every other lane is checked against.

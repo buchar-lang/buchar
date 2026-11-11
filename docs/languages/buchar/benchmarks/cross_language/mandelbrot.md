@@ -76,9 +76,9 @@ stops at `n = 1000`.
 
 | n | BUCHAR | C++ | C++ (unguarded) | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 200 | 1.57 ms (0.77x) | 2.04 ms | 1.60 ms (0.79x) | 90.5 ms (44x) | 3.97 ms |
-| 1 000 | 41.1 ms (0.80x) | 51.6 ms | 41.7 ms (0.81x) | 2.30 s (45x) | 98.7 ms |
-| 4 000 | 654 ms (0.81x) | 808 ms | 653 ms (0.81x) | skipped | 1.62 s |
+| 200 | 1.57 ms (0.77x) | 2.04 ms | 1.60 ms (0.78x) | 91.6 ms (45x) | 4.47 ms |
+| 1 000 | 41.4 ms (0.79x) | 52.1 ms | 41.8 ms (0.80x) | 2.30 s (44x) | 91.9 ms |
+| 4 000 | 644 ms (0.79x) | 813 ms | 657 ms (0.81x) | skipped | 1.31 s |
 
 Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -167,7 +167,7 @@ print(inside, escapes);
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-11-11, at commit `800b5bce` |
+| Recorded | 2026-11-11, at commit `db038003` |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | C++ (unguarded) | as C++, and `-fcx-limited-range` |

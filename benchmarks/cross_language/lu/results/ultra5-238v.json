@@ -3,7 +3,7 @@
   "benchmark": "cross_language/lu",
   "machine": "ultra5-238v",
   "provenance": {
-    "commit": "800b5bce9d8d06c4c36789a3d3cac692b9143d4d",
+    "commit": "db03800346bd2586db89a2bf1443b7f0c20b04d0",
     "dirty": false,
     "date": "2026-11-11",
     "cpu": "Intel(R) Core(TM) Ultra 5 238V",
@@ -70,27 +70,27 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 3.75999e-05,
-          "seconds_process": 0.06403949996456504,
+          "seconds": 3.83001e-05,
+          "seconds_process": 0.0712624000152573,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 3.68e-05,
-          "seconds_process": 0.038790900027379394,
+          "seconds": 3.65e-05,
+          "seconds_process": 0.09822409995831549,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.0106928,
-          "seconds_process": 0.1425774999661371,
+          "seconds": 0.0108296,
+          "seconds_process": 0.14651280001271516,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0008457,
-        "seconds_process": 0.13078000000678003
+        "seconds": 0.000872,
+        "seconds_process": 0.1340286999475211
       }
     },
     {
@@ -98,27 +98,27 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0010937,
-          "seconds_process": 0.022069500060752034,
+          "seconds": 0.0012802,
+          "seconds_process": 0.025951899937354028,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0010783,
-          "seconds_process": 0.022097900044173002,
+          "seconds": 0.0011688,
+          "seconds_process": 0.02619899995625019,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.307922,
-          "seconds_process": 3.3101320000132546,
+          "seconds": 0.305887,
+          "seconds_process": 3.2666393000399694,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0135212,
-        "seconds_process": 0.2673619999550283
+        "seconds": 0.0134272,
+        "seconds_process": 0.30053490004502237
       }
     },
     {
@@ -126,14 +126,14 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0683719,
-          "seconds_process": 0.7026824000058696,
+          "seconds": 0.0678022,
+          "seconds_process": 0.7053300000261515,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0677374,
-          "seconds_process": 0.7021412000758573,
+          "seconds": 0.0673178,
+          "seconds_process": 0.6994496000697836,
           "lane": "C++"
         },
         {
@@ -143,8 +143,8 @@
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.506296,
-        "seconds_process": 5.476256599999033
+        "seconds": 0.494557,
+        "seconds_process": 5.300057700020261
       }
     }
   ]
