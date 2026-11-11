@@ -1,0 +1,71 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1423_bigint_division_recursive\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-45: A LONG `bigint` DIVISION IS RECURSIVE.
+#
+# A divisor longer than 80 limbs of 32 bits, with a quotient of at least 40,
+# is divided by Burnikel and Ziegler's recursion rather than by Knuth's
+# algorithm D. Each division below is shaped to reach one of its paths: a
+# quotient several divisor blocks long, a quotient digit estimated as B^n - 1,
+# an estimate corrected once and twice, a divisor whose top bit is already
+# set, and every combination of signs.
+#
+# Each line checks a == (a // b) * b + a % b, |a % b| < |b| and the
+# remainder's sign, then prints the quotient and remainder modulo a prime.
+
+let PRIME: bigint = 1000000007;
+
+# 2^(32 limbs) - 1: every limb all ones.
+def ones(limbs: int) -> bigint:
+    return bigint(2) ^ (32 * limbs) - 1;
+::
+
+def magnitude(x: bigint) -> bigint:
+    if x < 0:
+        return -x;
+    ::
+    return x;
+::
+
+def check(a: bigint, b: bigint) -> void:
+    let q: bigint = a // b;
+    let r: bigint = a % b;
+    let exact: bool = q * b + r == a;
+    let bounded: bool = magnitude(r) < magnitude(b);
+    let signed: bool = r == 0 or (r < 0) == (a < 0);
+    print(exact, bounded, signed, q % PRIME, r % PRIME);
+::
+
+# An exact quotient of all-ones limbs: (B^3k - 1) / (B^k - 1).
+let q3: bigint = ones(360) // ones(120);
+print(q3 == bigint(2) ^ 7680 + bigint(2) ^ 3840 + 1, ones(360) % ones(120));
+
+# The remainder at its largest, b - 1: quotient digits estimated as B^n - 1.
+let wide: bigint = ones(500) * ones(200) + ones(200) - 1;
+print(wide // ones(200) == ones(500), wide % ones(200) == ones(200) - 1);
+check(wide, ones(200));
+
+# A divisor whose top half is a lone top bit and whose bottom half is all
+# ones: estimates that must be corrected once and twice.
+let lean: bigint = bigint(2) ^ 6399 + ones(100);
+check((lean - 1) * ones(400), lean);
+check(ones(600), lean);
+
+# A quotient ten divisor blocks long, in every combination of signs.
+let tall: bigint = bigint(10) ^ 20000 + 12345;
+let base: bigint = bigint(3) ^ 4000 + 1;
+check(tall, base);
+check(-tall, base);
+check(tall, -base);
+check(-tall, -base);
+
+# A divisor with its top bit set, so nothing is shifted to normalize it.
+check(bigint(5) ^ 30000, bigint(2) ^ 4800 - 12345);
+
+# A power of two: one bit, shifted 31 places to normalize it.
+check(bigint(7) ^ 20000, bigint(2) ^ 5152);

@@ -33,8 +33,11 @@
  * Division truncates toward zero and the remainder takes the dividend's sign
  * (DG-5-38-D), as the 64-bit integer types do, so `a == (a // b) * b + a % b`.
  * Multiplication is schoolbook below KARATSUBA_LIMBS limbs and Karatsuba above
- * it; division is Knuth's algorithm D. Conversion to and from decimal text is
- * quadratic, a base-10^9 digit at a time.
+ * it. Division is Knuth's algorithm D up to BURNIKEL_ZIEGLER_LIMBS divisor
+ * limbs and Burnikel and Ziegler's recursive division above (BUCHAR/5-45),
+ * which costs a few Karatsuba products where algorithm D is quadratic.
+ * Conversion to and from decimal text is quadratic, a base-10^9 digit at a
+ * time.
  */
 
 #include "bucle_rt_platform.h"
@@ -50,6 +53,13 @@ typedef struct BigPayload {
 /* Below this many limbs in the shorter operand, schoolbook multiplication
  * beats Karatsuba's extra additions. */
 #define KARATSUBA_LIMBS 40
+
+/* Algorithm D divides a divisor of at most this many limbs, and is the
+ * recursion's base case. Above it, Burnikel-Ziegler takes over unless the
+ * quotient is shorter than BURNIKEL_ZIEGLER_QUOTIENT_LIMBS, where algorithm
+ * D's cost, quotient limbs times divisor limbs, is already near linear. */
+#define BURNIKEL_ZIEGLER_LIMBS 80
+#define BURNIKEL_ZIEGLER_QUOTIENT_LIMBS 40
 
 /* The magnitude of one decimal chunk: nine digits per 32-bit limb operation. */
 #define DECIMAL_CHUNK 1000000000u
@@ -364,6 +374,169 @@ static void divide_knuth(uint32_t* q, uint32_t* r, const uint32_t* u,
   bucle_rt_free(vn);
 }
 
+/* ── Burnikel-Ziegler division ──────────────────────────────────────────── */
+
+/* r = a << s over n limbs, for s in [0, 32); returns the bits shifted out. */
+static uint32_t shift_left(uint32_t* r, const uint32_t* a, int64_t n, int s) {
+  if (s == 0) {
+    copy_limbs(r, a, n);
+    return 0;
+  }
+  uint32_t carry = 0;
+  for (int64_t i = 0; i < n; ++i) {
+    const uint32_t x = a[i];
+    r[i] = (x << s) | carry;
+    carry = x >> (32 - s);
+  }
+  return carry;
+}
+
+/* r = a >> s over n limbs, for s in [0, 32). */
+static void shift_right(uint32_t* r, const uint32_t* a, int64_t n, int s) {
+  if (s == 0) {
+    copy_limbs(r, a, n);
+    return;
+  }
+  for (int64_t i = 0; i < n - 1; ++i)
+    r[i] = (a[i] >> s) | (a[i + 1] << (32 - s));
+  r[n - 1] = a[n - 1] >> s;
+}
+
+/* a -= 1 over n limbs, a > 0. */
+static void decrement(uint32_t* a, int64_t n) {
+  for (int64_t i = 0; i < n; ++i)
+    if (a[i]-- != 0) break;
+}
+
+/* magnitude_compare over two buffers that may carry leading zero limbs. */
+static int compare_padded(const uint32_t* a, int64_t an, const uint32_t* b,
+                          int64_t bn) {
+  return magnitude_compare(a, normalized_length(a, an), b,
+                           normalized_length(b, bn));
+}
+
+static void divide_2n1n(uint32_t* q, uint32_t* r, const uint32_t* a,
+                        const uint32_t* b, int64_t n);
+
+/* q = a / b over n limbs and r = a % b over 2n limbs, for a of 3n limbs, b of
+ * 2n limbs with its top bit set, and a < b * B^n. The quotient is estimated
+ * from b's top half, and one multiplication by its bottom half corrects it;
+ * because b is normalized the estimate is at most two too large. */
+static void divide_3n2n(uint32_t* q, uint32_t* r, const uint32_t* a,
+                        const uint32_t* b, int64_t n) {
+  const uint32_t* b1 = b + n;
+  /* rem = (a's top 2n limbs mod b1) * B^n + a's bottom n limbs. */
+  uint32_t* rem = scratch(2 * n + 1);
+  copy_limbs(rem, a, n);
+  if (magnitude_compare(a + 2 * n, n, b1, n) == 0) {
+    /* The estimate a / b1 would be B^n, one past what n limbs hold, so take
+     * B^n - 1, whose remainder against b1 is a's middle n limbs plus b1. */
+    for (int64_t i = 0; i < n; ++i) q[i] = 0xFFFFFFFFu;
+    copy_limbs(rem + n, a + n, n);
+    rem[2 * n] = add_into(rem + n, n, b1, n);
+  } else {
+    divide_2n1n(q, rem + n, a + n, b1, n);
+    rem[2 * n] = 0;
+  }
+  /* r = rem - q * b0, adding b back while that is negative. */
+  uint32_t* d = scratch(2 * n);
+  zero_limbs(d, 2 * n);
+  const int64_t qn = normalized_length(q, n);
+  const int64_t b0n = normalized_length(b, n);
+  if (qn > 0 && b0n > 0) multiply_magnitudes(d, q, qn, b, b0n);
+  if (compare_padded(rem, 2 * n + 1, d, 2 * n) >= 0) {
+    sub_from(rem, 2 * n + 1, d, 2 * n);
+  } else {
+    /* d becomes the deficit d - rem, then r = b - deficit once it fits. */
+    sub_from(d, 2 * n, rem, 2 * n);
+    decrement(q, n);
+    while (compare_padded(d, 2 * n, b, 2 * n) > 0) {
+      sub_from(d, 2 * n, b, 2 * n);
+      decrement(q, n);
+    }
+    copy_limbs(rem, b, 2 * n);
+    sub_from(rem, 2 * n, d, 2 * n);
+  }
+  copy_limbs(r, rem, 2 * n);
+  bucle_rt_free(d);
+  bucle_rt_free(rem);
+}
+
+/* q = a / b and r = a % b over n limbs each, for a of 2n limbs, b of n limbs
+ * with its top bit set, and a < b * B^n. Two half-size divide_3n2n steps,
+ * down to algorithm D at an odd or short length. Neither output may alias an
+ * input. */
+static void divide_2n1n(uint32_t* q, uint32_t* r, const uint32_t* a,
+                        const uint32_t* b, int64_t n) {
+  if ((n & 1) || n <= BURNIKEL_ZIEGLER_LIMBS) {
+    const int64_t an = normalized_length(a, 2 * n);
+    zero_limbs(q, n);
+    if (magnitude_compare(a, an, b, n) < 0) {
+      copy_limbs(r, a, an);
+      zero_limbs(r + an, n - an);
+      return;
+    }
+    /* a < b * B^n, so the quotient's limb n, if algorithm D writes one, is
+     * zero. */
+    uint32_t* qt = scratch(an - n + 1);
+    divide_knuth(qt, r, a, an, b, n);
+    copy_limbs(q, qt, an - n + 1 < n ? an - n + 1 : n);
+    bucle_rt_free(qt);
+    return;
+  }
+  const int64_t h = n / 2;
+  uint32_t* mid = scratch(n);
+  uint32_t* low = scratch(3 * h);
+  divide_3n2n(q + h, mid, a + h, b, h);
+  copy_limbs(low, a, h);
+  copy_limbs(low + h, mid, n);
+  divide_3n2n(q, r, low, b, h);
+  bucle_rt_free(low);
+  bucle_rt_free(mid);
+}
+
+/* q = u / v over m - n + 1 limbs and r = u % v over n limbs, as divide_knuth,
+ * in O(M(n) log n) for M(n) the cost of an n-limb product. v is scaled to a
+ * block of j * 2^k limbs with j <= BURNIKEL_ZIEGLER_LIMBS and its top bit
+ * set, so every halving is exact; u is scaled alike and divided a block at a
+ * time, long division in base B^block. */
+static void divide_burnikel_ziegler(uint32_t* q, uint32_t* r,
+                                    const uint32_t* u, int64_t m,
+                                    const uint32_t* v, int64_t n) {
+  int64_t block = n;
+  int levels = 0;
+  while (block > BURNIKEL_ZIEGLER_LIMBS) {
+    block = (block + 1) / 2;
+    ++levels;
+  }
+  block <<= levels;
+  const int64_t pad = block - n;
+  const int s = leading_zeros(v[n - 1]);
+  uint32_t* vs = scratch(block);
+  zero_limbs(vs, pad);
+  (void)shift_left(vs + pad, v, n, s);
+  const int64_t blocks = (pad + m + 1 + block - 1) / block;
+  uint32_t* us = scratch(blocks * block);
+  zero_limbs(us, blocks * block);
+  us[pad + m] = shift_left(us + pad, u, m, s);
+  uint32_t* qs = scratch(blocks * block);
+  uint32_t* window = scratch(2 * block);
+  uint32_t* rem = scratch(block);
+  zero_limbs(window + block, block);
+  for (int64_t i = blocks - 1; i >= 0; --i) {
+    copy_limbs(window, us + i * block, block);
+    divide_2n1n(qs + i * block, rem, window, vs, block);
+    copy_limbs(window + block, rem, block);
+  }
+  copy_limbs(q, qs, m - n + 1);
+  shift_right(r, rem + pad, n, s);
+  bucle_rt_free(rem);
+  bucle_rt_free(window);
+  bucle_rt_free(qs);
+  bucle_rt_free(us);
+  bucle_rt_free(vs);
+}
+
 /* ── run-time errors ────────────────────────────────────────────────────── */
 
 /* The 64-bit integer types' wording, so a program reads one message whichever
@@ -550,8 +723,11 @@ static void divide_signed(const BucharBigInt* a, const BucharBigInt* b,
   BigPayload* r = new_value(bn);
   if (bn == 1) {
     r->limb[0] = divide_by_limb(q->limb, al, an, bl[0]);
-  } else {
+  } else if (bn <= BURNIKEL_ZIEGLER_LIMBS
+             || an - bn < BURNIKEL_ZIEGLER_QUOTIENT_LIMBS) {
     divide_knuth(q->limb, r->limb, al, an, bl, bn);
+  } else {
+    divide_burnikel_ziegler(q->limb, r->limb, al, an, bl, bn);
   }
   if (quotient) {
     *quotient = finish(q, an - bn + 1, qneg);
