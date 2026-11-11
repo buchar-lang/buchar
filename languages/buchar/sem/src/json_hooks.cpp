@@ -4123,78 +4123,6 @@ static void buchar_report_type_mismatch(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// buchar_check_static_array_literal
-//
-// Validate an ArrayLiteralASTNode against a declared StaticArray type: the flat
-// leaf-element count must equal the declared size (product of dimensions), and
-// each leaf must be type-compatible with the element type. The element-count
-// diagnostic is positioned at `countErrNode` so the same routine can serve both
-// a declaration (report at the decl) and a tuple-literal element (report at the
-// literal). SG1: all mismatches are reported here, never at LLVM emission.
-// ─────────────────────────────────────────────────────────────────────────────
-static void buchar_check_static_array_literal(
-    ::bucle::sem::SemOpState& s,
-    const ::bucle::sem::Type* declTy,
-    const ::bucle::ast::BaseASTNode* valNode,
-    const ::bucle::ast::BaseASTNode* countErrNode) {
-    if (!declTy || declTy->kind != ::bucle::sem::TypeKind::StaticArray || !valNode)
-        return;
-
-    std::string tn;
-    ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(valNode->nodeTypeId(), tn);
-    if (tn.find("ArrayLiteralASTNode") == std::string::npos) return;
-
-    const long long expected = declTy->arraySize > 0 ? declTy->arraySize : 1;
-
-    // Recursively count scalar leaf elements (flattening nested ArrayLiterals).
-    long long leafCount = 0;
-    std::vector<const ::bucle::ast::BaseASTNode*> leafNodes;
-    std::function<void(const ::bucle::ast::BaseASTNode*)> countLeaves =
-        [&](const ::bucle::ast::BaseASTNode* n) {
-        std::string tname;
-        ::bucle::ast::ASTNodeFactory::tryGetTypeNameById(n->nodeTypeId(), tname);
-        if (tname.find("ArrayLiteralASTNode") != std::string::npos) {
-            const ::bucle::ast::BaseASTNode* head = nullptr;
-            n->getField("ELEMENTS", head);
-            const ::bucle::ast::BaseASTNode* cur = head;
-            while (cur) {
-                const ::bucle::ast::BaseASTNode* item = nullptr;
-                cur->getField("ITEM", item);
-                if (item) countLeaves(item);
-                const ::bucle::ast::BaseASTNode* next = nullptr;
-                cur->getField("NEXT", next);
-                cur = next;
-            }
-        } else {
-            ++leafCount;
-            leafNodes.push_back(n);
-        }
-    };
-    countLeaves(valNode);
-
-    if (leafCount != expected) {
-        s.sem.errors.push_back({countErrNode->getToken().loc, 1,
-            "array initializer has " + std::to_string(leafCount)
-            + " element(s) but declared size is " + std::to_string(expected), "B0005"});
-    }
-
-    const ::bucle::sem::Type* elementType =
-        declTy->params.empty() ? nullptr : declTy->params.front();
-    for (const auto* leaf : leafNodes) {
-        auto typeIt = s.sem.resolvedType.find(leaf);
-        const ::bucle::sem::Type* leafType =
-            typeIt == s.sem.resolvedType.end() ? nullptr : typeIt->second;
-        // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
-        if (buchar_check_narrow_int_literal(s, elementType, leaf)) {
-            // handled: retyped in range, or the range error reported
-        } else if (!buchar_types_compatible(elementType, leafType))
-            buchar_report_type_mismatch(s, leaf, elementType, leafType);
-        else
-            buchar_validate_fixed_string_value(s, elementType, leaf);
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // buchar_propagate_tuple_literal_expected_type  (BUCHAR/TUPLELITERALTYPING)
 //
 // Threads a declared tuple type into a positional tuple literal used as a
@@ -4239,18 +4167,16 @@ static bool buchar_propagate_tuple_literal_expected_type(
         const ::bucle::ast::BaseASTNode* elem = elems[i];
         if (!expectedElem || !elem) continue;
 
-        if (expectedElem->kind == ::bucle::sem::TypeKind::StaticArray
-            && fwd_nmatch(*elem, "ArrayLiteralASTNode")) {
-            // Bare array-literal element: adopt the declared StaticArray type so
-            // its own sem_to_bir yields the inline [n x elem] layout, and check
-            // the leaf count / element types here (SG1), reporting at the literal.
-            buchar_check_static_array_literal(s, expectedElem, elem, elem);
-            s.sem.resolvedType[elem] = expectedElem;
-        } else if (fwd_nmatch(*elem, "ArrayLiteralASTNode")
-                   && buchar_literal_nesting_depth(expectedElem) > 0) {
+        if (fwd_nmatch(*elem, "ArrayLiteralASTNode")
+            && buchar_literal_nesting_depth(expectedElem) > 0) {
             // BUCHAR/1-70: a `list`, `dynarray`, `set` or `assoc` element is
             // bracket-constructible too. Unclaimed, the literal kept its
             // structural self-type and lowering never built the collection.
+            //
+            // BUCHAR/5-44: an `array` element is claimed here too, by the dense
+            // helper, which partitions the literal's levels at the element's
+            // own dimensions. A private arm flattened every leaf against the
+            // outer size, so an `array` of arrays was refused.
             if (!buchar_propagate_bracket_literal_expected_type(
                     s, expectedElem, elem))
                 buchar_report_type_mismatch(s, elem, expectedElem,
@@ -4365,19 +4291,18 @@ static bool buchar_propagate_list_literal_expected_type(
         if (fwd_nmatch(*elem, "ArrayLiteralASTNode")) {
             if (elemTy && elemTy->kind == ::bucle::sem::TypeKind::List) {
                 buchar_propagate_list_literal_expected_type(s, elemTy, elem);
-            } else if (elemTy
-                       && elemTy->kind == ::bucle::sem::TypeKind::StaticArray) {
-                // Mirrors the tuple helper's static-array arm: adopt the declared
-                // element type so the inner literal lowers to the inline [n x T]
-                // buffer, and check leaf count / leaf types at the literal (SG1).
-                buchar_check_static_array_literal(s, elemTy, elem, elem);
-                s.sem.resolvedType[elem] = elemTy;
             } else if (buchar_literal_nesting_depth(elemTy) > 0) {
                 // BUCHAR/5-26: a `dynarray` or `set` element is bracket-
                 // constructible too and was refused here only because no arm
                 // named it. The dispatcher hands the sub-literal to that kind's
                 // own helper, so `list[dynarray[int, 2]]` and `list[set[int]]`
                 // read exactly like the `list[list[T]]` case above.
+                //
+                // BUCHAR/5-44: an `array` element goes the same way. A private
+                // arm here flattened every leaf against the outer size, so an
+                // `array` of arrays was counted at its scalars and refused; the
+                // dense helper partitions the levels at the element's own
+                // dimensions, exactly as a declaration of that type does.
                 buchar_propagate_bracket_literal_expected_type(s, elemTy, elem);
             } else {
                 // Any other element type (scalar, record, …) has no
@@ -4908,9 +4833,8 @@ static bool buchar_reject_unclaimed_array_literal(
     if (!valueNode || !expected) return false;
     if (!fwd_nmatch(*valueNode, "ArrayLiteralASTNode")) return false;
     using K = ::bucle::sem::TypeKind;
-    // StaticArray is claimed by buchar_check_static_array_literal at its own
-    // declaration hook; DynArray by the dynarray declaration path; List by the
-    // propagate helper above. Anything else cannot be written as `[ … ]`.
+    // StaticArray and DynArray are claimed by the dense propagate helper, List
+    // by the list helper above. Anything else cannot be written as `[ … ]`.
     if (expected->kind == K::StaticArray || expected->kind == K::DynArray
         || expected->kind == K::List || expected->kind == K::Error)
         return false;

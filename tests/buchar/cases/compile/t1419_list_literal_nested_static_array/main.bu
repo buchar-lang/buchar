@@ -1,0 +1,49 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1419_list_literal_nested_static_array\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-44: A `list` LITERAL HOLDS AN `array` OF ARRAYS.
+#
+# A list element literal was counted at its scalars against the outer extent,
+# so `list[array[array[int, 2], 2]] = [[[1, 2], [3, 4]]]` was refused with
+# "4 element(s) but declared size is 2". Its levels are now split at the
+# element's own dimensions, as a declaration of the element type splits them.
+
+def make(n: int) -> list[array[array[int, 2], 2]]:
+    return [[[1, 2], [3, n]]];
+::
+
+def last(c: list[array[array[int, 2], 2]]) -> int:
+    return c[c.len - 1][1][1];
+::
+
+def use(n: int) -> int:
+    var c: list[array[array[int, 2], 2]] = [[[1, 2], [3, 4]], [[5, 6], [7, n]]];
+    print(c[0][0][1], c[0][1][0], c[1][1][1], c.len);   # 2 3 8 2
+    c = [[[10, 20], [30, 40]]];
+    print(c[0][1][1], c.len);                           # 40 1
+    c.append([[9, 8], [7, 6]]);
+    print(c[1][0][0], c.len);                           # 9 2
+
+    print(last(make(n)));                               # 8
+    print(last([[[5, 6], [7, n + 1]]]));                # 9
+
+    var g: list[list[array[array[int, 2], 2]]] = [[[[1, 2], [3, 4]]], [[[5, 6], [7, n]]]];
+    print(g[1][0][1][1], g.len);                        # 8 2
+
+    # A rank-2 element reads nested or flat, as its own declaration does.
+    var r: list[array[int, 2, 2]] = [[[1, 2], [3, n]], [5, 6, 7, n + 1]];
+    print(r[0][1, 1], r[1][1, 1]);                      # 8 9
+
+    var s: string = "n" + str(n);
+    var d: list[array[array[string, 2], 2]] = [[["a", s], ["c", s + "d"]]];
+    s = "gone";
+    print(d[0][0][1] + d[0][1][1]);                     # n8n8d
+    return 0;
+::
+
+print(use(8));                                          # 0

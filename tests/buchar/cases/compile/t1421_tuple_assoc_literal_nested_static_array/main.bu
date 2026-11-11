@@ -1,0 +1,31 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1421_tuple_assoc_literal_nested_static_array\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-44: A `tuple` OR `assoc` LITERAL HOLDS AN `array` OF ARRAYS.
+#
+# A tuple literal counted an `array` component at its scalars against the
+# outer extent, exactly as the `list` literal did, and an `assoc` entry is a
+# tuple literal, so `assoc[int, array[array[int, 2], 2]]` was refused too.
+
+def use(n: int) -> int:
+    var t: tuple[array[array[int, 2], 2], int] = ([[1, 2], [3, n]], 5);
+    let (a, b) := t;
+    print(a[0][1], a[1][1], b);                         # 2 8 5
+
+    var m: assoc[int, array[array[int, 2], 2]] = [(1, [[1, 2], [3, 4]]), (2, [[5, 6], [7, n]])];
+    print(m[2][1][1], m[1][0][1], m.len);               # 8 2 2
+
+    var s: string = "n" + str(n);
+    var u: tuple[array[array[string, 2], 2], string] = ([["a", s], ["c", s + "d"]], s);
+    s = "gone";
+    let (p, q) := u;
+    print(p[0][1] + p[1][1] + q);                       # n8n8dn8
+    return 0;
+::
+
+print(use(8));                                          # 0

@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1422_nested_static_array_element_literal_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-44: an `array` element of a `list` or a `tuple` literal is judged
+# by the rule a declaration of that element applies. Each line was refused
+# before, but at its scalars, with a cascade of mismatches against the inner
+# array type; each is now reported at the level that is wrong.
+
+var c: list[array[array[int, 2], 2]] = [[[1, 2], [3, 4], [5, 6]]];  # outer extent
+var d: list[array[array[int, 2], 2]] = [[[1, 2], [3, 4, 5]]];        # inner extent
+var f: list[array[array[int, 2], 2]] = [[1, 2, 3, 4]];               # flat is not an array of arrays
+var t: tuple[array[array[int, 2], 2], int] = ([[1, 2], [3, 4], [5, 6]], 1);
+var r: list[array[int, 2, 2]] = [[[1, 2], [3]]];                     # ragged
+print(1);

@@ -1,0 +1,18 @@
+<repo>\tests\buchar\cases\compile\t1422_nested_static_array_element_literal_errors\main.bu:14:64: error[B0005]: initializer has 3 element(s) in dimension 0 but 'array[array[int, 2], 2]' declares 2
+var c: list[array[array[int, 2], 2]] = [[[1, 2], [3, 4], [5, 6]]];  # outer extent
+---------------------------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1422_nested_static_array_element_literal_errors\main.bu:15:58: error[B0005]: array initializer has 3 element(s) but declared size is 2
+var d: list[array[array[int, 2], 2]] = [[[1, 2], [3, 4, 5]]];        # inner extent
+---------------------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1422_nested_static_array_element_literal_errors\main.bu:16:52: error[B0005]: initializer has 4 element(s) in dimension 0 but 'array[array[int, 2], 2]' declares 2
+var f: list[array[array[int, 2], 2]] = [[1, 2, 3, 4]];               # flat is not an array of arrays
+---------------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1422_nested_static_array_element_literal_errors\main.bu:17:70: error[B0005]: initializer has 3 element(s) in dimension 0 but 'array[array[int, 2], 2]' declares 2
+var t: tuple[array[array[int, 2], 2], int] = ([[1, 2], [3, 4], [5, 6]], 1);
+---------------------------------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1422_nested_static_array_element_literal_errors\main.bu:18:45: error: this initializer is ragged - every element at one nesting level must have the same length, and all values must sit at the same depth
+var r: list[array[int, 2, 2]] = [[[1, 2], [3]]];                     # ragged
+--------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1422_nested_static_array_element_literal_errors\main.bu:18:46: error[B0005]: array initializer has 3 element(s) but declared size is 4
+var r: list[array[int, 2, 2]] = [[[1, 2], [3]]];                     # ragged
+---------------------------------------------^
