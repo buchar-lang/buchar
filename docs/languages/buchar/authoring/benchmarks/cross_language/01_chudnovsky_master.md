@@ -55,13 +55,14 @@ bracket. The pure-Python lane stops at 10 000 digits.
 
 <!-- benchmark-table {"file":"content/results.md"} -->
 
-<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each digit count, on a logarithmic axis. Python's int, the reference row, is drawn apart: it is a tuned C library, not a lane."} -->
+<!-- benchmark-figure {"file":"content/ratio.svg","caption":"Each lane's time relative to C++ at each digit count, on a logarithmic axis. Python's int and BUCHAR's bigint, the two reference rows, are drawn apart: each is a tuned C library, not a lane."} -->
 
 <!-- benchmark-figure {"file":"content/seconds.svg","caption":"Seconds against the number of digits, both axes logarithmic."} -->
 
-Python's `int` is faster than both compiled lanes, which is what a reference
-row is for: it is tuned C, and the lanes are the same straightforward bignum in
-three languages. The pure-Python lane runs that bignum in the interpreter.
+Python's `int` and BUCHAR's builtin `bigint` are both faster than the compiled
+lanes, which is what a reference row is for: each is a tuned C library, and
+the lanes are the same straightforward bignum in three languages. The
+pure-Python lane runs that bignum in the interpreter.
 
 ## Recorded with
 

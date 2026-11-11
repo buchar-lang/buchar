@@ -53,25 +53,26 @@ bracket. The pure-Python lane stops at 10 000 digits.
 
 ## Results
 
-| digits | BUCHAR | C++ | Python | Python int (reference) |
-| ---: | ---: | ---: | ---: | ---: |
-| 1 000 | 216 µs (1.00x) | 217 µs | 8.31 ms (38x) | 92.2 µs |
-| 10 000 | 7.97 ms (1.0x) | 7.75 ms | 386 ms (50x) | 4.20 ms |
-| 100 000 | 326 ms (1.1x) | 303 ms | skipped | 163 ms |
+| digits | BUCHAR | C++ | Python | Python int (reference) | BUCHAR bigint (reference) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 000 | 216 µs (1.00x) | 217 µs | 8.31 ms (38x) | 92.2 µs | 93.3 µs |
+| 10 000 | 7.97 ms (1.0x) | 7.75 ms | 386 ms (50x) | 4.20 ms | 3.38 ms |
+| 100 000 | 326 ms (1.1x) | 303 ms | skipped | 163 ms | 142 ms |
 
-Smallest of 10 trials. The ratio in brackets is to C++. Python int is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
+Smallest of 10 trials. The ratio in brackets is to C++. Python int and BUCHAR bigint are the reference rows: tuned libraries, shown for where tuned code stands, and not ranked with the lanes.
 
-![Each lane's time relative to C++ at each digit count, on a logarithmic axis. Python's int, the reference row, is drawn apart: it is a tuned C library, not a lane.](../../../../../benchmarks/cross_language/chudnovsky/content/ratio.svg)
+![Each lane's time relative to C++ at each digit count, on a logarithmic axis. Python's int and BUCHAR's bigint, the two reference rows, are drawn apart: each is a tuned C library, not a lane.](../../../../../benchmarks/cross_language/chudnovsky/content/ratio.svg)
 
-*Figure 1.* Each lane's time relative to C++ at each digit count, on a logarithmic axis. Python's int, the reference row, is drawn apart: it is a tuned C library, not a lane.
+*Figure 1.* Each lane's time relative to C++ at each digit count, on a logarithmic axis. Python's int and BUCHAR's bigint, the two reference rows, are drawn apart: each is a tuned C library, not a lane.
 
 ![Seconds against the number of digits, both axes logarithmic.](../../../../../benchmarks/cross_language/chudnovsky/content/seconds.svg)
 
 *Figure 2.* Seconds against the number of digits, both axes logarithmic.
 
-Python's `int` is faster than both compiled lanes, which is what a reference
-row is for: it is tuned C, and the lanes are the same straightforward bignum in
-three languages. The pure-Python lane runs that bignum in the interpreter.
+Python's `int` and BUCHAR's builtin `bigint` are both faster than the compiled
+lanes, which is what a reference row is for: each is a tuned C library, and
+the lanes are the same straightforward bignum in three languages. The
+pure-Python lane runs that bignum in the interpreter.
 
 ## Recorded with
 
