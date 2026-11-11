@@ -3205,6 +3205,11 @@ solver, it is exact on integer offsets, it handles one-sided boundary windows
 by the same expression, and it produced the textbook fourth-order weights in
 0.2 s.
 
+**Premise superseded (2026-11-11, `DOCS/UPDATE-43`):** the `@solve` limit
+cited here no longer holds. Since `BUCHAR/3-13` (DG-3-13-A) it solves this 4x4,
+which `t1103` pins, and since `BUCHAR/3-25` (DG-3-25-A) no count of unknowns
+caps it. C1 stands on its other grounds.
+
 **DG-FDM-D - what the examples cover: staged, one idea each.** The 23 demo
 notebooks vary along six axes, and six of them differ from a sibling only in a
 parameter value. An example corpus reproducing them one-for-one would teach
@@ -3243,6 +3248,12 @@ The principle the resolution protects: **structure is compile-time, geometry is
 compile-time only when it is genuinely known then.** A cache blurs that line
 instead of drawing it, and adds an artifact whose staleness would be invisible -
 a wrong stencil still converges, only slower.
+
+**Premise superseded (2026-11-11, `DOCS/UPDATE-43`):** the `@solve` limits
+cited here no longer hold. Since `BUCHAR/3-13` (DG-3-13-A) it solves a 4x4,
+which `t1103` pins, and since `BUCHAR/3-25` (DG-3-25-A) a work budget replaces
+the cap of six unknowns. A dense system of 124 unknowns still exceeds that
+budget, so the multivariate solve remains out of reach, and the decision stands.
 
 **The trap this design must keep naming.** `@select` in a replayed `derive`
 body falls to its default, with no diagnostic, when its condition compares

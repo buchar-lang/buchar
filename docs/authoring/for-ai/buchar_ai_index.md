@@ -62,7 +62,8 @@ back here for anything it does not show.
 | You want | BUCHAR calls it | Read |
 | --- | --- | --- |
 | derivative, differentiate, gradient, `sympy.diff` | `@d` | § **`@d` — differentiation** |
-| solve an equation, root finding, `fsolve` | `@solve` | § **`@solve`** |
+| solve an equation, roots of a quadratic, a linear system, `sympy.solve` | `@solve` | § **`@solve`** |
+| numeric root finding, `fsolve`, a nonlinear system | not built in: `@solve` refuses it; write the iteration, with `@d` for the derivative | § **Symbolic solving**, § **`@d` — differentiation** |
 | integral, antiderivative, `sympy.integrate` | `@integrate` | § **`@integrate`** |
 | Taylor series, expansion, limit | `@limit` and `@series` | § **`@limit` and `@series`** |
 | expand, collect, factor, simplify | `@expand`, `@collect`, `@simplify` | § **`@expand`, `@collect`, `@coefficient`** |

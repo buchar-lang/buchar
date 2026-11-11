@@ -33,3 +33,6 @@ expr eq(x) = x == 1.;                   # error: a term holds no equation
 # snippet-doc:begin rejected_4
 @solve[x, x](x - 1.);                   # error: the unknown slot is a set
 # snippet-doc:end rejected_4
+# snippet-doc:begin rejected_5
+@solve[x, y](x*y - 1., x + y - 3.);     # error: a nonlinear system declines
+# snippet-doc:end rejected_5
