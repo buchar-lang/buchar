@@ -3,7 +3,7 @@
 
 # BUCHAR/5-44 - a `list` literal of nested static arrays is accepted
 
-**Commit:** pending (2026-11-11)
+**Commit:** `d0242628` (2026-11-11)
 
 **Kind:** fix
 
