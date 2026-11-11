@@ -61,9 +61,15 @@ git status --short  # must print nothing
 cmake --build --preset build-llvm-mingw-release-stable
 Get-ChildItem benchmarks/cross_language/*/results -Name  # confirm the machine name
 $machine = "ultra5-238v"
-Get-ChildItem benchmarks/cross_language -Directory |
-  Where-Object { Test-Path (Join-Path $_.FullName "results") } |
-  ForEach-Object { python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --trials 10 --record $machine }   # [M] every recorded benchmark
+$benchmarks = Get-ChildItem benchmarks/cross_language -Directory |
+  Where-Object { Test-Path (Join-Path $_.FullName "run.py") }  # every benchmark folder, recorded or not
+"$($benchmarks.Count) benchmarks: $($benchmarks.Name -join ', ')"  # confirm the list
+$failed = @()
+$benchmarks | ForEach-Object {
+  python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --trials 10 --record $machine
+  if ($LASTEXITCODE -ne 0) { $failed += $_.Name }
+}   # [M] every benchmark, default (full) sizes
+if ($failed) { Write-Error "NOT recorded: $($failed -join ', ') - stop, investigate" } else { "all $($benchmarks.Count) recorded" }
 python benchmarks/generate_content.py  # [M] content/ from the new records
 python benchmarks/generate_content.py --check  # [M]
 python tests/docs/render_snippet_docs.py  # [M] pages
