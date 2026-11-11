@@ -1,0 +1,30 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1420_set_literal_nested_static_array\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-44: A `set` LITERAL HOLDS AN `array` OF ARRAYS.
+#
+# The set literal already split its elements at the element's own dimensions,
+# which the `list` literal did not. This pins the set beside it: a duplicate
+# element is kept once, and membership compares every scalar of the element.
+
+def use(n: int) -> int:
+    var g: set[array[array[int, 2], 2]] = [[[1, 2], [3, 4]], [[1, 2], [3, 4]], [[5, 6], [7, n]]];
+    print(g.len);                                           # 2
+    print(g.contains([[5, 6], [7, n]]));                    # true
+    print(g.contains([[5, 6], [7, 0]]));                    # false
+    g.add([[0, 0], [0, 0]]);
+    print(g.len);                                           # 3
+
+    var s: string = "n" + str(n);
+    var h: set[array[array[string, 2], 2]] = [[["a", s], ["c", s + "d"]]];
+    s = "gone";
+    print(h.len, h.contains([["a", "n8"], ["c", "n8d"]]));  # 1 true
+    return 0;
+::
+
+print(use(8));                                              # 0
