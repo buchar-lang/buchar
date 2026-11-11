@@ -3,7 +3,7 @@
 
 # BUCHAR/5-45 - subquadratic `bigint` division
 
-**Commit:** pending (2026-11-11)
+**Commit:** `ba84684b` (2026-11-11)
 
 **Kind:** fix
 
