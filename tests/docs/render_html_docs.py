@@ -235,8 +235,8 @@ EXAMPLE_BUNDLE_TITLES = {
              "Accuracy and its rate: root finding, quadrature, dense and "
              "sparse linear solves."),
     "symbolic": ("Symbolic computation",
-                 "Derivatives, series, integrals and tables the compiler "
-                 "works out, checked at run time."),
+                 "Derivatives, series, integrals, tables and linear systems "
+                 "the compiler works out, checked at run time."),
     "data": ("Data",
              "Text and binary files written, read back and compared, and "
              "computed data plotted."),

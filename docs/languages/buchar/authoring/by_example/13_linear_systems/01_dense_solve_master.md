@@ -44,6 +44,8 @@ hand what `x` should be before you run it.
 ## See also
 
 - [Sparse matrices](02_sparse_matrices.md)
+- [A linear system solved while compiling](04_solve_while_compiling.md) -
+  the same system solved by `@solve`.
 - [Matrices](../10_vectors_and_matrices/02_matrices.md) - `*`, `transpose`
   and matrix literals.
 - [Linear algebra](../../reference/linear_algebra.md)

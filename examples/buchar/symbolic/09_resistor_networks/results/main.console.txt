@@ -1,0 +1,45 @@
+Example 09 - resistor networks solved by the compiler
+========================================================================
+
+A Wheatstone bridge, every resistance a symbol
+  7 unknowns: vb, vc and the current in each of the five resistors
+  the detector current, as the compiler derived it:
+  i5 = numerator / -(r5 * a + b), where
+    numerator  u * (-r2 * r3 + r1 * r4)
+    a          r1 * r2 + r1 * r4 + r2 * r3 + r3 * r4
+    b          r1 * r2 * r3 + r1 * r2 * r4 + r1 * r3 * r4 + r2 * r3 * r4
+  with r4 = r2 r3 / r1:  0
+
+The bridge at run time,  u = 10 V,  r1 = 100,  r2 = 200,  r3 = 300,  r5 = 50 Ohm
+      r4       derived formula [A]        nodal analysis [A]  difference
+  ----------------------------------------------------------------------
+     400    3.2258064516129032e-03    3.2258064516129176e-03    -1.5e-17
+     500    1.3333333333333332e-03    1.3333333333333464e-03    -1.3e-17
+     600    0.0000000000000000e+00    1.7763568394002504e-17    -1.8e-17
+     700   -9.9009900990099008e-04   -9.9009900990097328e-04    -1.7e-17
+     800   -1.7543859649122806e-03   -1.7543859649122596e-03    -2.1e-17
+  balance at r4 = r2 r3 / r1 = 600 Ohm; largest difference 2.1e-17 A
+
+An R-2R ladder of eight sections, 1 kOhm and 2 kOhm
+  26 unknowns: 9 node voltages, 8 series and 8 shunt currents, and the
+  terminating current; solved for any source u:
+    v8 = u / 256,  terminating current u / 512 mA
+    the source sees u / i1 = 2 kOhm
+
+The ladder at run time,  u = 5 V
+  node         v [V]   v 2^k / u   series [mA]   shunt [mA]
+  ---------------------------------------------------------
+     0   5.000000000         1.0
+     1   2.500000000         1.0   2.500000000  1.250000000
+     2   1.250000000         1.0   1.250000000  0.625000000
+     3   0.625000000         1.0   0.625000000  0.312500000
+     4   0.312500000         1.0   0.312500000  0.156250000
+     5   0.156250000         1.0   0.156250000  0.078125000
+     6   0.078125000         1.0   0.078125000  0.039062500
+     7   0.039062500         1.0   0.039062500  0.019531250
+     8   0.019531250         1.0   0.019531250  0.009765625
+  terminating current 0.009765625 mA; largest current imbalance at a node 0.0e+00
+
+Files
+  results/main.ladder.svg                               node voltages
+  results/main.bridge.svg                               detector current

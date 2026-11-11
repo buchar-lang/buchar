@@ -1,0 +1,67 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="440" viewBox="0 0 720 440">
+<rect x="0" y="0" width="720" height="440" fill="#ffffff"/>
+<rect x="72" y="40" width="624" height="344" fill="#ffffff"/>
+<line x1="72" y1="40" x2="72" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="176" y1="40" x2="176" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="280" y1="40" x2="280" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="384" y1="40" x2="384" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="488" y1="40" x2="488" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="592" y1="40" x2="592" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="696" y1="40" x2="696" y2="384" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="355.01" x2="696" y2="355.01" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="281.3" x2="696" y2="281.3" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="207.58" x2="696" y2="207.58" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="133.87" x2="696" y2="133.87" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="60.15" x2="696" y2="60.15" stroke="#dddddd" stroke-width="1"/>
+<rect x="72" y="40" width="624" height="344" fill="none" stroke="#333333" stroke-width="1"/>
+<line x1="72" y1="384" x2="72" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="72" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">300</text>
+<line x1="176" y1="384" x2="176" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="176" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">400</text>
+<line x1="280" y1="384" x2="280" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="280" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">500</text>
+<line x1="384" y1="384" x2="384" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="384" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">600</text>
+<line x1="488" y1="384" x2="488" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="488" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">700</text>
+<line x1="592" y1="384" x2="592" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="592" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">800</text>
+<line x1="696" y1="384" x2="696" y2="389" stroke="#333333" stroke-width="1"/>
+<text x="696" y="402" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">900</text>
+<line x1="67" y1="355.01" x2="72" y2="355.01" stroke="#333333" stroke-width="1"/>
+<text x="63" y="359.21" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">-2</text>
+<line x1="67" y1="281.3" x2="72" y2="281.3" stroke="#333333" stroke-width="1"/>
+<text x="63" y="285.5" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">0</text>
+<line x1="67" y1="207.58" x2="72" y2="207.58" stroke="#333333" stroke-width="1"/>
+<text x="63" y="211.78" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">2</text>
+<line x1="67" y1="133.87" x2="72" y2="133.87" stroke="#333333" stroke-width="1"/>
+<text x="63" y="138.07" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">4</text>
+<line x1="67" y1="60.15" x2="72" y2="60.15" stroke="#333333" stroke-width="1"/>
+<text x="63" y="64.35" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">6</text>
+<text x="384" y="26" fill="#222222" font-size="15.6" font-family="sans-serif" text-anchor="middle">Wheatstone bridge: detector current as r4 is varied</text>
+<text x="384" y="428" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle">r4 [Ohm]</text>
+<text x="16" y="212" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 16 212)">i5 [mA]</text>
+<defs><clipPath id="clip1"><rect x="72" y="40" width="624" height="344"/></clipPath></defs>
+<g clip-path="url(#clip1)">
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" points="72,55.64 77.2,62.3 82.4,68.8 87.6,75.12 92.8,81.29 98,87.31 103.2,93.18 108.4,98.9 113.6,104.49 118.8,109.94 124,115.27 129.2,120.47 134.4,125.56 139.6,130.53 144.8,135.39 150,140.14 155.2,144.79 160.4,149.33 165.6,153.78 170.8,158.14 176,162.4 181.2,166.58 186.4,170.67 191.6,174.67 196.8,178.6 202,182.44 207.2,186.22 212.4,189.91 217.6,193.54 222.8,197.1 228,200.59 233.2,204.01 238.4,207.37 243.6,210.67 248.8,213.91 254,217.08 259.2,220.21 264.4,223.27 269.6,226.29 274.8,229.25 280,232.15 285.2,235.01 290.4,237.82 295.6,240.58 300.8,243.3 306,245.97 311.2,248.6 316.4,251.18 321.6,253.72 326.8,256.22 332,258.69 337.2,261.11 342.4,263.49 347.6,265.84 352.8,268.15 358,270.42 363.2,272.67 368.4,274.87 373.6,277.05 378.8,279.19 384,281.3 389.2,283.38 394.4,285.42 399.6,287.44 404.8,289.43 410,291.4 415.2,293.33 420.4,295.24 425.6,297.12 430.8,298.97 436,300.8 441.2,302.6 446.4,304.38 451.6,306.14 456.8,307.87 462,309.58 467.2,311.26 472.4,312.93 477.6,314.57 482.8,316.19 488,317.79 493.2,319.37 498.4,320.93 503.6,322.47 508.8,323.99 514,325.49 519.2,326.97 524.4,328.44 529.6,329.89 534.8,331.32 540,332.73 545.2,334.12 550.4,335.5 555.6,336.86 560.8,338.21 566,339.54 571.2,340.85 576.4,342.15 581.6,343.44 586.8,344.71 592,345.96 597.2,347.2 602.4,348.43 607.6,349.64 612.8,350.84 618,352.03 623.2,353.2 628.4,354.36 633.6,355.51 638.8,356.64 644,357.77 649.2,358.88 654.4,359.98 659.6,361.06 664.8,362.14 670,363.2 675.2,364.26 680.4,365.3 685.6,366.33 690.8,367.35 696,368.36 "/>
+<polyline fill="none" stroke="#cc6600" stroke-width="0" stroke-linejoin="round" stroke-linecap="round" points="72,55.64 176,162.4 280,232.15 384,281.3 488,317.79 592,345.96 696,368.36 "/>
+<circle cx="72" cy="55.64" r="4" fill="#cc6600"/>
+<circle cx="176" cy="162.4" r="4" fill="#cc6600"/>
+<circle cx="280" cy="232.15" r="4" fill="#cc6600"/>
+<circle cx="384" cy="281.3" r="4" fill="#cc6600"/>
+<circle cx="488" cy="317.79" r="4" fill="#cc6600"/>
+<circle cx="592" cy="345.96" r="4" fill="#cc6600"/>
+<circle cx="696" cy="368.36" r="4" fill="#cc6600"/>
+<line x1="72" y1="281.3" x2="696" y2="281.3" stroke="#999999" stroke-width="1"/>
+<circle cx="384" cy="281.3" r="5" fill="#2e8b57"/>
+<text x="472.4" y="259.18" fill="#2e8b57" font-size="12" font-family="sans-serif" text-anchor="middle">balance: r1 r4 = r2 r3</text>
+</g>
+<rect x="511.94" y="50" width="174.06" height="46" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+<line x1="519.94" y1="64" x2="537.94" y2="64" stroke="#3b6ea5" stroke-width="1.6"/>
+<text x="541.94" y="68.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">the derived formula</text>
+<line x1="519.94" y1="82" x2="537.94" y2="82" stroke="#cc6600" stroke-width="0"/>
+<circle cx="528.94" cy="82" r="4" fill="#cc6600"/>
+<text x="541.94" y="86.2" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="start">nodal analysis at run time</text>
+</svg>

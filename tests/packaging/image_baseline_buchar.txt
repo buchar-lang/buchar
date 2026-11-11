@@ -113,6 +113,7 @@ docs/languages/buchar/by_example/12_symbolic_computation/03_derive_recipes.html
 docs/languages/buchar/by_example/13_linear_systems/01_dense_solve.html
 docs/languages/buchar/by_example/13_linear_systems/02_sparse_matrices.html
 docs/languages/buchar/by_example/13_linear_systems/03_iterative_solvers.html
+docs/languages/buchar/by_example/13_linear_systems/04_solve_while_compiling.html
 docs/languages/buchar/by_example/14_finite_differences/01_boundary_value_problem.html
 docs/languages/buchar/by_example/14_finite_differences/02_newton.html
 docs/languages/buchar/by_example/15_modules/01_importing_modules.html
@@ -285,6 +286,7 @@ docs/languages/buchar/examples/symbolic/05_integrate.html
 docs/languages/buchar/examples/symbolic/06_compile_time_table.html
 docs/languages/buchar/examples/symbolic/07_newton_raphson_symbolic.html
 docs/languages/buchar/examples/symbolic/08_quadrature_compare_symbolic.html
+docs/languages/buchar/examples/symbolic/09_resistor_networks.html
 docs/languages/buchar/overview/buchar_ai_guide.html
 docs/languages/buchar/reference/builtins.html
 docs/languages/buchar/reference/finite_differences.html
@@ -353,6 +355,7 @@ docs/markdown/languages/buchar/by_example/12_symbolic_computation/03_derive_reci
 docs/markdown/languages/buchar/by_example/13_linear_systems/01_dense_solve.md
 docs/markdown/languages/buchar/by_example/13_linear_systems/02_sparse_matrices.md
 docs/markdown/languages/buchar/by_example/13_linear_systems/03_iterative_solvers.md
+docs/markdown/languages/buchar/by_example/13_linear_systems/04_solve_while_compiling.md
 docs/markdown/languages/buchar/by_example/14_finite_differences/01_boundary_value_problem.md
 docs/markdown/languages/buchar/by_example/14_finite_differences/02_newton.md
 docs/markdown/languages/buchar/by_example/15_modules/01_importing_modules.md
@@ -523,6 +526,7 @@ docs/markdown/languages/buchar/examples/symbolic/05_integrate.md
 docs/markdown/languages/buchar/examples/symbolic/06_compile_time_table.md
 docs/markdown/languages/buchar/examples/symbolic/07_newton_raphson_symbolic.md
 docs/markdown/languages/buchar/examples/symbolic/08_quadrature_compare_symbolic.md
+docs/markdown/languages/buchar/examples/symbolic/09_resistor_networks.md
 docs/markdown/languages/buchar/overview/buchar_ai_guide.md
 docs/markdown/languages/buchar/reference/builtins.md
 docs/markdown/languages/buchar/reference/finite_differences.md
@@ -1142,6 +1146,10 @@ examples/buchar/symbolic/08_quadrature_compare_symbolic/main.bu
 examples/buchar/symbolic/08_quadrature_compare_symbolic/results/main.console.txt
 examples/buchar/symbolic/08_quadrature_compare_symbolic/results/main.error.svg
 examples/buchar/symbolic/08_quadrature_compare_symbolic/results/main.prediction.svg
+examples/buchar/symbolic/09_resistor_networks/main.bu
+examples/buchar/symbolic/09_resistor_networks/results/main.bridge.svg
+examples/buchar/symbolic/09_resistor_networks/results/main.console.txt
+examples/buchar/symbolic/09_resistor_networks/results/main.ladder.svg
 languages/buchar/stdlib/io/plot/canvas.bu
 languages/buchar/stdlib/io/plot/film.bu
 languages/buchar/stdlib/io/plot/listplot.bu

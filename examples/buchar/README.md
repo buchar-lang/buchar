@@ -92,13 +92,15 @@ film of the time steps a reused factorisation drives.
 - `06_compile_time_table` - a generated runtime table.
 - `07_newton_raphson_symbolic` - derivative generation for a runtime solver.
 - `08_quadrature_compare_symbolic` - generated quadrature formulas.
+- `09_resistor_networks` - circuit equations solved as linear systems.
 
 Each console prints what the compiler derived, as `@text` rendered it, and
 then checks it at run time: a derivative against finite differences, Taylor
 polynomials against the function, the Legendre Gram matrix as exact
 fractions, roots substituted back, antiderivatives against a trapezoid sum,
-and quadrature errors against their derived prediction. `07` draws quadratic
-and linear convergence side by side.
+quadrature errors against their derived prediction, and circuit currents
+against nodal analysis. `07` draws quadratic and linear convergence side by
+side.
 
 ## Data
 
