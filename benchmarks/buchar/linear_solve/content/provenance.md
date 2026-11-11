@@ -6,7 +6,7 @@
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-10-21, at commit `fe780b94` |
+| Recorded | 2026-11-11, at commit `99f2a51e`, with uncommitted changes |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win); its native direct solver is compiled into every program |
 | SuperLU | SuperLU (sequential), 7.0.1; BSD-3-Clause (Lawrence Berkeley National Laboratory) |
 | oneMKL | Intel oneMKL PARDISO, Intel(R) oneAPI Math Kernel Library Version 2026.1-Product Build 20260612 for Intel(R) 64 architecture applications; Intel Simplified Software License; optional - BUCHAR does not ship this library, and a reader needs their own copy to reproduce its rows |

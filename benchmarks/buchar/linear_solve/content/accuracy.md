@@ -4,40 +4,40 @@
 
 | Problem | Solver | Backend | n = 400 | n = 1 600 | n = 6 400 | n = 25 600 |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
-| Laplacian | cg | native | 66.4 µs, 56 it | 545 µs, 112 it | 4.56 ms, 221 it | 38.1 ms, 430 it |
-|  | jacobi | native | 1.95 ms, 1416 it | no convergence (7.9e-5) | no convergence (2.1e-3) | no convergence (2.8e-3) |
-|  | pcg | native | 96.2 µs, 56 it | 805 µs, 112 it | 6.48 ms, 221 it | 55.1 ms, 430 it |
-|  | bicgstab | native | 146 µs, 43 it | 1.10 ms, 79 it | 8.81 ms, 156 it | 73.8 ms, 311 it |
-|  | gmres | native | 430 µs, 3 it | 3.49 ms, 7 it | 54.4 ms, 24 it | 762 ms, 79 it |
-|  | minres | native | 85.6 µs, 55 it | 738 µs, 110 it | 5.97 ms, 215 it | 51.2 ms, 417 it |
-|  | tfqmr | native | 149 µs, 45 it | 1.29 ms, 92 it | 10.4 ms, 187 it | 94.0 ms, 376 it |
-|  | lsqr | native | 510 µs, 176 it | 8.24 ms, 666 it | no convergence (6.3e-3) | no convergence (6.4e-3) |
-|  | lsmr | native | 548 µs, 178 it | 8.44 ms, 668 it | no convergence (6.9e-3) | no convergence (7.4e-3) |
-|  | iccg | native | 145 µs, 23 it | 1.19 ms, 42 it | 8.61 ms, 79 it | 69.0 ms, 152 it |
-|  | icminres | native | 136 µs, 22 it | 1.16 ms, 41 it | 8.16 ms, 77 it | 63.2 ms, 138 it |
-|  | ilubicgstab | native | 150 µs, 15 it | 1.48 ms, 32 it | 10.0 ms, 54 it | 77.1 ms, 95 it |
-|  | pgmres | native | 249 µs, 1 it | 1.61 ms, 2 it | 15.8 ms, 4 it | 174 ms, 10 it |
-|  | fgmres | native | 323 µs, 1 it | 1.71 ms, 1 it | 12.1 ms, 1 it | 88.3 ms, 1 it |
-|  | lu factor+solve | native | 569 µs | 4.91 ms | 61.8 ms | 835 ms |
-|  | lu factor+solve | SuperLU | 2.17 ms | 8.53 ms | 40.5 ms | 236 ms |
-|  | lu factor+solve | oneMKL (optional) | 2.26 ms | 7.76 ms | 30.2 ms | 131 ms |
-|  | llt factor+solve | native | 268 µs | 1.54 ms | 14.3 ms | 184 ms |
+| Laplacian | cg | native | 66.3 µs, 56 it | 546 µs, 112 it | 4.57 ms, 221 it | 40.2 ms, 430 it |
+|  | jacobi | native | 1.85 ms, 1416 it | no convergence (7.9e-5) | no convergence (2.1e-3) | no convergence (2.8e-3) |
+|  | pcg | native | 96.0 µs, 56 it | 783 µs, 112 it | 6.52 ms, 221 it | 54.2 ms, 430 it |
+|  | bicgstab | native | 145 µs, 43 it | 1.10 ms, 79 it | 8.91 ms, 156 it | 76.5 ms, 311 it |
+|  | gmres | native | 431 µs, 3 it | 3.56 ms, 7 it | 54.3 ms, 24 it | 767 ms, 79 it |
+|  | minres | native | 93.9 µs, 55 it | 745 µs, 110 it | 5.97 ms, 215 it | 51.0 ms, 417 it |
+|  | tfqmr | native | 149 µs, 45 it | 1.35 ms, 92 it | 10.6 ms, 187 it | 94.1 ms, 376 it |
+|  | lsqr | native | 517 µs, 176 it | 8.37 ms, 666 it | no convergence (6.3e-3) | no convergence (6.4e-3) |
+|  | lsmr | native | 537 µs, 178 it | 8.47 ms, 668 it | no convergence (6.9e-3) | no convergence (7.4e-3) |
+|  | iccg | native | 145 µs, 23 it | 1.14 ms, 42 it | 8.59 ms, 79 it | 70.0 ms, 152 it |
+|  | icminres | native | 137 µs, 22 it | 1.13 ms, 41 it | 8.22 ms, 77 it | 63.0 ms, 138 it |
+|  | ilubicgstab | native | 149 µs, 15 it | 1.45 ms, 32 it | 10.1 ms, 54 it | 76.1 ms, 95 it |
+|  | pgmres | native | 208 µs, 1 it | 1.56 ms, 2 it | 15.9 ms, 4 it | 175 ms, 10 it |
+|  | fgmres | native | 281 µs, 1 it | 1.71 ms, 1 it | 12.3 ms, 1 it | 88.8 ms, 1 it |
+|  | lu factor+solve | native | 518 µs | 5.24 ms | 62.9 ms | 858 ms |
+|  | lu factor+solve | SuperLU | 2.18 ms | 8.82 ms | 41.3 ms | 237 ms |
+|  | lu factor+solve | oneMKL (optional) | 2.37 ms | 7.97 ms | 30.3 ms | 134 ms |
+|  | llt factor+solve | native | 241 µs | 1.58 ms | 14.1 ms | 185 ms |
 |  | llt factor+solve | SuperLU | unavailable | unavailable | unavailable | unavailable |
-|  | llt factor+solve | oneMKL (optional) | 2.00 ms | 6.23 ms | 24.5 ms | 105 ms |
-|  | ldlt factor+solve | native | 273 µs | 1.52 ms | 14.4 ms | 185 ms |
+|  | llt factor+solve | oneMKL (optional) | 2.16 ms | 6.41 ms | 24.5 ms | 106 ms |
+|  | ldlt factor+solve | native | 234 µs | 1.62 ms | 14.4 ms | 185 ms |
 |  | ldlt factor+solve | SuperLU | unavailable | unavailable | unavailable | unavailable |
-|  | ldlt factor+solve | oneMKL (optional) | 2.18 ms | 6.41 ms | 25.0 ms | 108 ms |
-| convection-diffusion | jacobi | native | 244 µs, 127 it | 891 µs, 144 it | 3.67 ms, 151 it | 17.3 ms, 154 it |
-|  | bicgstab | native | 90.7 µs, 26 it | 534 µs, 36 it | 1.86 ms, 31 it | 7.65 ms, 30 it |
-|  | gmres | native | 214 µs, 2 it | 998 µs, 2 it | 3.86 ms, 2 it | 16.1 ms, 2 it |
-|  | tfqmr | native | 110 µs, 31 it | 762 µs, 52 it | 2.49 ms, 43 it | 11.2 ms, 43 it |
-|  | lsqr | native | 336 µs, 116 it | 1.84 ms, 146 it | 7.99 ms, 154 it | 34.1 ms, 155 it |
-|  | lsmr | native | 361 µs, 117 it | 1.91 ms, 145 it | 8.23 ms, 153 it | 34.8 ms, 154 it |
-|  | ilubicgstab | native | 72.3 µs, 7 it | 451 µs, 7 it | 1.91 ms, 7 it | 7.96 ms, 7 it |
-|  | pgmres | native | 161 µs, 1 it | 643 µs, 1 it | 2.21 ms, 1 it | 8.66 ms, 1 it |
-|  | fgmres | native | 236 µs, 1 it | 921 µs, 1 it | 3.21 ms, 1 it | 12.4 ms, 1 it |
-|  | lu factor+solve | native | 557 µs | 5.08 ms | 62.6 ms | 839 ms |
-|  | lu factor+solve | SuperLU | 2.12 ms | 8.76 ms | 40.5 ms | 235 ms |
-|  | lu factor+solve | oneMKL (optional) | 2.38 ms | 7.69 ms | 29.9 ms | 130 ms |
+|  | ldlt factor+solve | oneMKL (optional) | 2.15 ms | 6.59 ms | 25.3 ms | 109 ms |
+| convection-diffusion | jacobi | native | 179 µs, 127 it | 823 µs, 144 it | 3.71 ms, 151 it | 16.9 ms, 154 it |
+|  | bicgstab | native | 89.0 µs, 26 it | 514 µs, 36 it | 1.86 ms, 31 it | 7.62 ms, 30 it |
+|  | gmres | native | 205 µs, 2 it | 997 µs, 2 it | 3.93 ms, 2 it | 16.0 ms, 2 it |
+|  | tfqmr | native | 106 µs, 31 it | 753 µs, 52 it | 2.55 ms, 43 it | 11.2 ms, 43 it |
+|  | lsqr | native | 340 µs, 116 it | 1.83 ms, 146 it | 8.02 ms, 154 it | 34.0 ms, 155 it |
+|  | lsmr | native | 351 µs, 117 it | 1.90 ms, 145 it | 8.35 ms, 153 it | 35.0 ms, 154 it |
+|  | ilubicgstab | native | 70.6 µs, 7 it | 422 µs, 7 it | 1.86 ms, 7 it | 7.79 ms, 7 it |
+|  | pgmres | native | 125 µs, 1 it | 601 µs, 1 it | 2.51 ms, 1 it | 8.64 ms, 1 it |
+|  | fgmres | native | 181 µs, 1 it | 815 µs, 1 it | 3.41 ms, 1 it | 12.2 ms, 1 it |
+|  | lu factor+solve | native | 530 µs | 5.08 ms | 63.9 ms | 845 ms |
+|  | lu factor+solve | SuperLU | 2.19 ms | 8.97 ms | 40.9 ms | 239 ms |
+|  | lu factor+solve | oneMKL (optional) | 2.34 ms | 7.77 ms | 30.5 ms | 131 ms |
 
 Time to a relative residual of 1e-8, the smallest of 7 trials, with the iterations it took. It includes every preconditioner or factorisation the method builds, and a direct solver's analysis, factorisation and solve. A method that does not converge within 2 000 iterations shows the residual it reached.
