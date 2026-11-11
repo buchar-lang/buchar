@@ -251,7 +251,7 @@
         {"id": "strings.sorting", "title": "Sorting a collection", "status": "absent", "limit": "user/current_limits.md#strings-and-sorting"},
         {"id": "strings.case-conversion", "title": "Case conversion", "status": "absent", "limit": "user/current_limits.md#strings-and-sorting"},
         {"id": "conversions.text-to-number-status", "title": "Converting text to a number with a status", "status": "absent", "limit": "user/current_limits.md#strings-and-sorting"},
-        {"id": "symbolic.solve-beyond-quadratic", "title": "Solving cubic, non-invertible and multivariate systems", "status": "absent", "limit": "user/current_limits.md#symbolic-solving"},
+        {"id": "symbolic.solve-beyond-quadratic", "title": "Solving cubic and non-invertible equations and nonlinear systems", "status": "absent", "limit": "user/current_limits.md#symbolic-solving"},
         {"id": "symbolic.runtime-structure", "title": "A runtime value deciding a series order, table bound or stencil", "status": "absent", "limit": "user/current_limits.md#symbolic-solving"},
         {"id": "modules.function-values", "title": "A function value across a module boundary", "status": "absent", "limit": "user/current_limits.md#functions-and-modules"},
         {"id": "finite-differences.multidimensional", "title": "Multidimensional finite-difference meshes", "status": "absent", "limit": "user/current_limits.md#finite-differences"},

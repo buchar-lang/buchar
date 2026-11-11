@@ -27,10 +27,22 @@ untrusted text checks it before converting it.
 
 ## Symbolic solving
 
-`@solve` handles the supported one-variable linear and quadratic forms. It
-declines cubic, non-invertible, and unsupported multivariate systems with a
-positioned compile-time diagnostic. Symbolic expressions are compile-time
-objects; no symbolic engine is linked into the executable.
+`@solve` solves a linear system with as many equations as unknowns, a
+one-variable equation of degree 1 or 2, and an equation whose one unknown can
+be isolated through invertible calls, taking the principal branch of `sin`,
+`cos` and `tan`. A linear system is limited by the work its closed form costs,
+not by its number of unknowns. A system made of small blocks that can be
+solved one after another solves at dozens of unknowns, while a dense numeric
+system solves up to 13 unknowns and a dense symbolic one up to 5.
+
+It declines, with a positioned compile-time diagnostic, a system that is not
+square, is singular, is nonlinear in more than one unknown, or would exceed
+the work budget; an equation of degree 3 or more; an unknown inside a call
+that cannot be inverted, such as `abs`; and an answer it cannot verify by
+substitution. It never falls back to numeric iteration: a nonlinear system is
+solved at run time by a loop the program writes, for which `@d` can supply the
+derivative. Symbolic expressions are compile-time objects; no symbolic engine
+is linked into the executable.
 
 Structural arguments such as series order, table bounds, replacement binders,
 and finite-difference stencil choices must be known while compiling. A runtime

@@ -3457,6 +3457,9 @@ expr eq(x) = x == 1.;                   # an equation is a symbolic value
 ```buchar
 @solve[x, x](x - 1.);                   # error: the unknown slot is a set
 ```
+```buchar
+@solve[x, y](x*y - 1., x + y - 3.);     # error: a nonlinear system declines
+```
 
 - A bare operand is a residual with `= 0` implied; `a == b` becomes `a - b`.
 - Several operands are a system; a listing operand contributes its elements.
@@ -3465,9 +3468,13 @@ expr eq(x) = x == 1.;                   # an equation is a symbolic value
   discriminant is negative.
 - `@solve[x]` names an unknown while free; `@solve[wrt = V]` waits until `V` binds.
 - Not both at once.
-- Scope: linear systems by Cramer's rule, univariate degree 1 and 2, and
-  isolation by inverting a chain of injective calls and odd powers.
-- Isolation needs the unknown exactly once, and takes the principal branch.
+- Scope: a linear system with as many equations as unknowns, univariate degree
+  1 and 2, and isolation through a chain of invertible calls and odd powers.
+- A linear system is bounded by a work budget, not a count of unknowns: dense,
+  up to 13 numeric or 5 symbolic unknowns; split into small blocks, dozens.
+- A system that is not square, is singular, or is nonlinear in several
+  unknowns declines, with no numeric fallback.
+- Isolation needs the unknown exactly once; `sin`, `cos` and `tan` give the principal branch.
 - Every answer is verified by substitution, so a cleared denominator invents no root.
 
 ### Compile-time initialization

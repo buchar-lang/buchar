@@ -7,3 +7,6 @@
 <repo>\tests\buchar\cases\compile\ai216_solve\main.bu:34:2: error[B0089]: '@solve' names 'x' twice; each unknown may appear once
 @solve[x, x](x - 1.);                   # error: the unknown slot is a set
 -^
+<repo>\tests\buchar\cases\compile\ai216_solve\main.bu:37:2: error[B0105]: '@solve' cannot solve this: the system is not linear in its unknowns, and nonlinear systems need a runtime solver rather than a closed form
+@solve[x, y](x*y - 1., x + y - 3.);     # error: a nonlinear system declines
+-^

@@ -292,7 +292,7 @@ says which cases carry each claim. The rules are in the
 | Sorting a collection | absent | [user/current_limits.md#strings-and-sorting](../user/current_limits.md#strings-and-sorting) |
 | Case conversion | absent | [user/current_limits.md#strings-and-sorting](../user/current_limits.md#strings-and-sorting) |
 | Converting text to a number with a status | absent | [user/current_limits.md#strings-and-sorting](../user/current_limits.md#strings-and-sorting) |
-| Solving cubic, non-invertible and multivariate systems | absent | [user/current_limits.md#symbolic-solving](../user/current_limits.md#symbolic-solving) |
+| Solving cubic and non-invertible equations and nonlinear systems | absent | [user/current_limits.md#symbolic-solving](../user/current_limits.md#symbolic-solving) |
 | A runtime value deciding a series order, table bound or stencil | absent | [user/current_limits.md#symbolic-solving](../user/current_limits.md#symbolic-solving) |
 | A function value across a module boundary | absent | [user/current_limits.md#functions-and-modules](../user/current_limits.md#functions-and-modules) |
 | Multidimensional finite-difference meshes | absent | [user/current_limits.md#finite-differences](../user/current_limits.md#finite-differences) |
