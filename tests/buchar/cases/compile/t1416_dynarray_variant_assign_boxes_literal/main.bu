@@ -1,0 +1,76 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1416_dynarray_variant_assign_boxes_literal\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-93: AN ASSIGNED `dynarray[variant]` LITERAL BOXES ITS SCALARS.
+#
+# The declaration boxed each element of the literal; the assignment stored each
+# scalar raw, so the first read failed with "variant holds '<invalid>'". The
+# assignment now builds the literal as the declaration does, for every target
+# that names one: a local, a module global, a `ref`, a record field, a list
+# element, a rank-2 array and a runtime-extent array.
+
+type H = record:
+    d: dynarray[variant, 2];
+::
+
+var gc: dynarray[variant, 2] = [1, 2];
+gc = ["top", 7];
+print(gc[0]);                           # top
+print(gc[1]);                           # 7
+
+def through(r: ref[dynarray[variant, 2]], s: string) -> int:
+    r = [s + "r", 9];
+    return 0;
+::
+
+def use(n: int) -> int:
+    var s: string = "v" + str(n);
+    var c: dynarray[variant, 2] = [0, 0];
+    c = [s, 4];
+    s = "gone";
+    print(c[0]);                        # v6
+    print(c[1]);                        # 4
+
+    # The old elements are read before the old array is released.
+    c = [c[1], c[0]];
+    print(c[0]);                        # 4
+    print(c[1]);                        # v6
+
+    gc = [s + "g", 2.5];
+    print(gc[0]);                       # goneg
+    print(gc[1]);                       # 2.5
+
+    print(through(ref c, s));           # 0
+    print(c[0]);                        # goner
+    print(c[1]);                        # 9
+
+    var h: H = H(d = [1, 2]);
+    h.d = [s + "h", 1.5];
+    print(h.d[0]);                      # goneh
+    print(h.d[1]);                      # 1.5
+
+    var l: list[dynarray[variant, 2]] = [];
+    l.append(c);
+    l[0] = [s + "l", 11];
+    print(l[0][0]);                     # gonel
+    print(c[0]);                        # goner
+
+    var g: dynarray[variant, 2, 2] = [[0, 0], [0, 0]];
+    g = [[s, 1], [2.5, s + "2"]];
+    print(g[0, 0]);                     # gone
+    print(g[1, 1]);                     # gone2
+
+    var m: int = n - 4;
+    var r: dynarray[variant, m] = [0, 0];
+    r = ["x" + str(n), 3.5];
+    print(r[0]);                        # x6
+    print(r[1]);                        # 3.5
+    return 0;
+::
+
+print(use(6));                          # 0
