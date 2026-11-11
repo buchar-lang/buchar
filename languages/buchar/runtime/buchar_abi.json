@@ -412,7 +412,7 @@
       ],
       "state": "crt",
       "provenance": "source",
-      "doc": "a // b truncated toward zero (DG-5-38-D), by Knuth's algorithm D; a zero divisor stops the program with the integer types' message."
+      "doc": "a // b truncated toward zero (DG-5-38-D), by Knuth's algorithm D, or Burnikel-Ziegler recursive division for a long divisor and quotient; a zero divisor stops the program with the integer types' message."
     },
     {
       "name": "bigint_mod",
