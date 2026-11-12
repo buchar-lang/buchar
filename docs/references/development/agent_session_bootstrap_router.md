@@ -45,6 +45,23 @@ rg -n -F -- '<prompt term>' docs/todo.md docs/decisions docs/languages --glob '*
 - Never copy live counts or highest test numbers. Use
   [Live Repository Inventory](live_repository_inventory.md).
 
+## Worktree roles and where products come from
+
+Identify each worktree with `git worktree list`.
+
+- **Agent worktrees** (`claude/...`, `codex/...`) are for development. They are
+  often dirty, and their `out/` reflects work in flight.
+- **The integration worktree** is the clean tree. It serves the install images
+  and the rendered documentation, including what the website imports.
+- **The canonical repository** is the backup of `main`. Nothing is compiled or
+  generated there.
+
+Before building an install image or rendering documentation for use outside
+your worktree - for a downstream project, for the website - look for a fresh
+one in the integration worktree's `out/install/` and `out/docs/`. Its
+`buchar --version` must name the current `integration` commit without
+`-dirty`. Build one in your own worktree only when none fits, and say why.
+
 ## Task routes
 
 ### Build, presets, source modes, or workflow
@@ -201,6 +218,21 @@ needed.
   `python tests/docs/decision_routes.py <governing-path>` prints the one home
   the record goes to.
 - Validate with `python tests/docs/decision_routes.py --check`.
+
+### Downstream defect report
+
+A project that builds with BUCHAR files what it finds in the mailbox
+`buchar-feedback/`, the sibling of the canonical checkout - the first row of
+`git worktree list`. Its `README.md` holds the protocol and both templates.
+
+- Discover: `rg -n -i -F -- '<symptom>' <canonical-parent>/buchar-feedback/reports -g report.md`.
+  A report folder without a `triage.md` is untriaged.
+- Reproduce with the compiler the report names, from a copy of its `repro/`
+  under `local/playground/buchar/`, artifacts under `local/tmp/<phase>/`.
+- Write only that report's `triage.md`, never its `report.md` or `repro/`,
+  and fill its *Reporting fields review* every time.
+- A confirmed defect becomes a `docs/todo.md` entry; the maintainer assigns
+  its code.
 
 ### Feature status or a feature catalogue
 
