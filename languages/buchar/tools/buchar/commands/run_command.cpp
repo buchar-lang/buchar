@@ -30,6 +30,7 @@ public:
   int run(const std::vector<std::string>& args) override {
     cxxopts::Options opts("buchar run", "Compile and execute one BUCHAR program in memory.");
     opts.add_options()
+      ("I,module-path", "Module search root (repeatable, in order; a path-separator list also works)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("O", "Code generation optimization level: 0|1|2|3", cxxopts::value<int>()->default_value("2"))
       ("ast-pass", "AST pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
       ("bir-pass", "BIR pass (repeatable, in order)", cxxopts::value<std::vector<std::string>>()->default_value({}))
@@ -80,6 +81,7 @@ public:
     runOptions.language = "buchar";
     runOptions.file = files.front();
     runOptions.program_args = std::move(programArgs);
+    runOptions.module_paths = parsed["module-path"].as<std::vector<std::string>>();
     const int optLevel = parsed["O"].as<int>();
     switch (optLevel) {
       case 0: runOptions.opt = cmd::OptLevel::O0; break;

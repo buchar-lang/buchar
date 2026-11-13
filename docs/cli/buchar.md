@@ -57,6 +57,7 @@ buchar compile --emit exe -O 2 -o build model.bu
 | `-O 0\|1\|2\|3` | Select optimization; default `2` |
 | `--lto[=thin\|full]` | Optimize a linked executable across its program modules; bare `--lto` means ThinLTO |
 | `-o`, `--output-dir DIR` | Put every emitted artifact under `DIR` |
+| `-I`, `--module-path DIR` | Add a module search root; repeatable, tried in order |
 | `--ast-pass NAME` | Append an AST pass; repeatable |
 | `--bir-pass NAME` | Append a BIR pass; repeatable |
 | `--print-sem` | Print checked semantic tables |
@@ -64,10 +65,10 @@ buchar compile --emit exe -O 2 -o build model.bu
 | `--verify-llvm BOOL` | Enable LLVM verification; default true |
 | `--verbosity 0\|1\|2` | Select diagnostic detail |
 
-`buchar` has no `-I`/`--module-path` option and no `--cpu native`. For an
-extra module root, set `BUCLE_MODULE_PATH`; on Windows, separate roots with
-`;`. The compiler searches beside the importing file first, then that
-environment variable, then the library the installation carries.
+An imported module is looked for beside the importing file first, then under
+each `-I` root in command-line order, then under each `BUCLE_MODULE_PATH` root
+(on Windows, separate roots with `;`), then in the library the installation
+carries. `buchar` has no `--cpu native`.
 
 `--lto` is valid only with `--emit exe`. ThinLTO is the usual first choice;
 full LTO trades more link time and memory for a more global optimization pass.
@@ -80,8 +81,9 @@ buchar run args.bu -- alpha "two words"
 ```
 
 `run` accepts one input file. Arguments following `--` become the program's
-`argv(1)`, `argv(2)`, and so on. It accepts `-O`, `--lto[=thin|full]`, repeated
-`--ast-pass` and `--bir-pass`, both verification switches, and `--verbosity`.
+`argv(1)`, `argv(2)`, and so on. It accepts `-I`/`--module-path`, `-O`,
+`--lto[=thin|full]`, repeated `--ast-pass` and `--bir-pass`, both verification
+switches, and `--verbosity`.
 It emits no persistent executable.
 
 ## `buchar version`

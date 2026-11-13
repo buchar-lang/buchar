@@ -125,6 +125,11 @@ pascalli compile [options] <files>...
 * `-o, --output-dir <dir>`
   Directory for emitted artifacts. Default: current directory.
 
+* `-I, --module-path <dir>` (repeatable)
+  Module search root, the same option as `bucle compile -I`; see
+  [Module search roots](./compile.md#module-search-roots). PASCALLI's `uses` looks for a unit beside the source only, so no
+  PASCALLI program consults it.
+
 * `--ast-pass <name>` (repeatable)
   Additional AST pass to append to the default plan, in order.
 
