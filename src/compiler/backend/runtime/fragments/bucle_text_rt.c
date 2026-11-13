@@ -95,10 +95,47 @@
 
 /* The delimiter vocabulary (DG-1-18-K4), in the ordinal order the BUCHAR
  * semantic layer folds its validated literal to. One table, one validation: the
- * words themselves appear only in json_hooks.cpp and never here. */
+ * words themselves appear only in json_hooks.cpp and never here.
+ *
+ * BUCHAR/1-95 (DG-1-95-D) added the CHARACTER delimiter: any value from
+ * TEXT_CHAR_MIN to TEXT_CHAR_MAX is the separator byte itself, read and written
+ * by the rules `csv` follows - one separator between fields, padding around it
+ * ignored, RFC 4180 quoting. The two ranges cannot meet, because the printable
+ * range starts at 33, and `csv` and `tsv` keep their ordinals, so the comma is
+ * folded to TEXT_CSV whichever way a program spells it. A character that would
+ * be read as part of a number, or as the whitespace family, is refused by the
+ * semantic layer; text_delim_valid is this file's own refusal of a value no
+ * surface folds to. */
 #define TEXT_WS   0
 #define TEXT_CSV  1
 #define TEXT_TSV  2
+#define TEXT_CHAR_MIN 33
+#define TEXT_CHAR_MAX 126
+
+/* The comment prefix a reader skips when its caller states none: `#`, numpy's
+ * savetxt header, which every reader before BUCHAR/1-95 skipped and nothing
+ * else. TEXT_COMMENT_MAX bounds a stated one, which the semantic layer also
+ * refuses past - the streaming reader keeps its copy inline in its handle. */
+#define TEXT_COMMENT_MAX 8
+
+static int text_delim_valid(int64_t delim) {
+  if (delim == TEXT_WS || delim == TEXT_CSV || delim == TEXT_TSV) return 1;
+  if (delim < TEXT_CHAR_MIN || delim > TEXT_CHAR_MAX) return 0;
+  if (delim == '"' || delim == '+' || delim == '-' || delim == '.') return 0;
+  if (delim >= '0' && delim <= '9') return 0;
+  if ((delim | 0x20) >= 'a' && (delim | 0x20) <= 'z') return 0;
+  return 1;
+}
+
+/* The one byte that separates two fields under `delim`. Under `whitespace` a
+ * space is what the WRITER puts between fields; the reader treats any run of
+ * blanks as one separator and never asks this. */
+static char text_sep_char(int delim) {
+  if (delim == TEXT_WS) return ' ';
+  if (delim == TEXT_CSV) return ',';
+  if (delim == TEXT_TSV) return '\t';
+  return (char)delim;
+}
 
 /* The significant-digit range a caller may ask for. Seventeen is the default
  * and the ceiling because it is what round-trips an IEEE double exactly; one is
@@ -347,7 +384,7 @@ static const char* text_skip_sep(const char* p, const char* limit, int delim,
     return p;
   }
   {
-    const char want = (delim == TEXT_CSV) ? ',' : '\t';
+    const char want = text_sep_char(delim);
     p = text_skip_pad(p, limit, delim);
     if (p < limit && *p == want) {
       *sawSep = 1;
@@ -388,7 +425,7 @@ static const char* text_skip_sep(const char* p, const char* limit, int delim,
  * empty string, and removes the case.
  */
 static int text_quote_needed(const char* bytes, int64_t len, int delim) {
-  const char want = (delim == TEXT_CSV) ? ',' : '\t';
+  const char want = text_sep_char(delim);
   int64_t i = 0;
   if (len == 0) return 1;                       /* see `""` above */
   if (bytes[0] == ' ' || bytes[0] == '\t') return 1;
@@ -539,7 +576,7 @@ static int text_field_scan(const char* p, const char* limit, int delim,
     f->end = q;
     f->next = q;
   } else {
-    const char want = (delim == TEXT_CSV) ? ',' : '\t';
+    const char want = text_sep_char(delim);
     const char* q = p;
     while (q < limit && *q != want) ++q;
     f->next = q;
@@ -597,10 +634,22 @@ static int text_line_open_quote(const char* line, const char* limit, int delim) 
  * have been written by something else. A `#` comment is what numpy's savetxt
  * writes its header as, so accepting one is what makes a file produced by the
  * tool a physicist already uses readable here without editing it. The writer
- * below emits neither. */
-static int text_line_skipped(const char* line, const char* limit) {
+ * below emits neither.
+ *
+ * BUCHAR/1-95 (DG-1-95-D) made the prefix the caller's: COMSOL writes its
+ * header as `%`, and a reader that knew only `#` could not read the export a
+ * downstream project had. `comment` is NUL terminated and non-empty; a null
+ * one is the `#` every reader skipped before. The prefix is matched at the
+ * first byte after blanks, where `#` always was. */
+static int text_line_skipped(const char* line, const char* limit,
+                             const char* comment) {
   const char* p = text_skip_blanks(line, limit);
-  return p >= limit || *p == '#';
+  int64_t i = 0;
+  if (p >= limit) return 1;
+  if (!comment || !comment[0]) return *p == '#';
+  for (i = 0; comment[i]; ++i)
+    if (p + i >= limit || p[i] != comment[i]) return 0;
+  return 1;
 }
 
 /* ONE SCANNER SERVES BOTH PASSES, and that is BUCHAR/1-28's fix rather than a
@@ -1057,7 +1106,7 @@ static void text_out_cell(struct TextOut* o, int elemClass, int digits,
 }
 
 static void text_out_sep(struct TextOut* o, int delim) {
-  const char c = (delim == TEXT_CSV) ? ',' : (delim == TEXT_TSV) ? '\t' : ' ';
+  const char c = text_sep_char(delim);
   text_out_bytes(o, &c, 1);
 }
 
@@ -1083,6 +1132,7 @@ int64_t bucle_text_save(const char* path, int64_t delim, int64_t digits,
 
   if (!path || rank < 1 || rank > 2 || elemSize <= 0) return BUCLE_IO_INVALID;
   if (count > 0 && !values) return BUCLE_IO_INVALID;
+  if (!text_delim_valid(delim)) return BUCLE_IO_INVALID;
 
   out.stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_TRUNCATE);
   if (!out.stream) return bucle_rt_io_category();
@@ -1150,7 +1200,8 @@ int64_t bucle_text_save(const char* path, int64_t delim, int64_t digits,
  * carries, for the same reason: the resize is the language's and cannot be
  * undone from here.
  */
-int64_t bucle_text_load(const char* path, int64_t delim, int64_t elemClass,
+int64_t bucle_text_load(const char* path, int64_t delim, const char* comment,
+                        int64_t elemClass,
                         int64_t elemSize, int64_t rank, const int64_t* declared,
                         void* values, int64_t capacity, void* owner,
                         void* reshape) {
@@ -1167,6 +1218,7 @@ int64_t bucle_text_load(const char* path, int64_t delim, int64_t elemClass,
 
   if (!path || rank < 1 || rank > 2 || elemSize <= 0) return BUCLE_IO_INVALID;
   if (!thunk && capacity > 0 && !values) return BUCLE_IO_INVALID;
+  if (!text_delim_valid(delim)) return BUCLE_IO_INVALID;
 
   rc = text_slurp(path, &file);
   if (rc != BUCLE_IO_OK) return rc;
@@ -1185,7 +1237,7 @@ int64_t bucle_text_load(const char* path, int64_t delim, int64_t elemClass,
       const char* ls = 0;
       const char* le = 0;
       const char* next = text_next_line(p, limit, dl, &ls, &le);
-      if (!text_line_skipped(ls, le)) {
+      if (!text_line_skipped(ls, le, comment)) {
         int64_t w = 0;
         rc = textual
             ? text_row_cells(ls, le, dl, 0, 0, cls, elemSize, 0, 0,
@@ -1270,7 +1322,7 @@ int64_t bucle_text_load(const char* path, int64_t delim, int64_t elemClass,
         const char* ls = 0;
         const char* le = 0;
         const char* next = text_next_line(p, limit, dl, &ls, &le);
-        if (!text_line_skipped(ls, le)) {
+        if (!text_line_skipped(ls, le, comment)) {
           int64_t got = 0;
           rc = textual
               ? text_row_cells(ls, le, dl, 0, 0, cls, elemSize,
@@ -1427,7 +1479,7 @@ static void text_writer_row_bytes(struct BucleTextWriter* w, const char* src,
 }
 
 static void text_writer_sep(struct BucleTextWriter* w) {
-  const char c = (w->delim == TEXT_CSV) ? ',' : (w->delim == TEXT_TSV) ? '\t' : ' ';
+  const char c = text_sep_char((int)w->delim);
   if (w->cells > 0) text_writer_row_bytes(w, &c, 1);
 }
 
@@ -1453,6 +1505,10 @@ BucleTextWriter* bucle_text_writer_open(const char* path, int64_t delim,
     w->digits = (int32_t)text_clamp_digits(digits);
     w->delim = (int32_t)delim;
     w->rowBad = 0;
+    if (!text_delim_valid(delim)) {
+      w->status = BUCLE_IO_INVALID;
+      return (BucleTextWriter*)w;
+    }
 
     w->stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_TRUNCATE);
     if (!w->stream) {
@@ -1699,6 +1755,9 @@ struct BucleTextReader {
   int32_t      delim;
   int32_t      eof;
   int32_t      reserved;
+  /* BUCHAR/1-95: the comment prefix, NUL terminated, held inline so the
+   * handle owns it outright and nothing the caller holds must outlive it. */
+  char         comment[TEXT_COMMENT_MAX + 1];
 };
 
 static const BucleArcTypeDesc kBucleTextReaderDesc = {
@@ -1817,7 +1876,8 @@ static int text_reader_line(struct BucleTextReader* r) {
   return 1;
 }
 
-BucleTextReader* bucle_text_reader_open(const char* path, int64_t delim) {
+BucleTextReader* bucle_text_reader_open(const char* path, int64_t delim,
+                                        const char* comment) {
   bucle_text_reader_init();
   {
     struct BucleTextReader* r = (struct BucleTextReader*)
@@ -1836,6 +1896,19 @@ BucleTextReader* bucle_text_reader_open(const char* path, int64_t delim) {
     r->delim = (int32_t)delim;
     r->eof = 0;
     r->reserved = 0;
+    r->comment[0] = '#';
+    r->comment[1] = '\0';
+    if (comment && comment[0]) {
+      int i = 0;
+      for (i = 0; i < TEXT_COMMENT_MAX && comment[i]; ++i)
+        r->comment[i] = comment[i];
+      r->comment[i] = '\0';
+    }
+    if (!text_delim_valid(delim)) {
+      r->status = BUCLE_IO_INVALID;
+      r->eof = 1;
+      return (BucleTextReader*)r;
+    }
 
     r->stream = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_READ);
     if (!r->stream) {
@@ -1876,7 +1949,7 @@ int64_t bucle_text_reader_next(BucleTextReader* handle, int64_t elemClass,
 
   for (;;) {
     if (!text_reader_line(r)) return 0;
-    if (!text_line_skipped(r->line, r->line + r->lineLen)) break;
+    if (!text_line_skipped(r->line, r->line + r->lineLen, r->comment)) break;
   }
 
   {
@@ -1986,7 +2059,7 @@ int64_t bucle_text_reader_row(BucleTextReader* handle, void* columns,
 
   for (;;) {
     if (!text_reader_line(r)) return 0;
-    if (!text_line_skipped(r->line, r->line + r->lineLen)) break;
+    if (!text_line_skipped(r->line, r->line + r->lineLen, r->comment)) break;
   }
 
   {

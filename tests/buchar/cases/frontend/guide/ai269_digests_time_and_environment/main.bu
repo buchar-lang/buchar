@@ -1,0 +1,21 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai269_digests_time_and_environment\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+print(sha256("abc"));
+# ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+
+var a: array[int, 2] = [1, 2];
+let w := savetxt("a.txt", a);
+var hex: string = "";
+let s := sha256_file("a.txt", ref hex);        # io_success
+print(hex.len);                                # 64
+let m := sha256_file("missing.txt", ref hex);  # io_not_found
+print(hex == "");                              # true
+
+print(local_time());                # 2026-11-13T14:05:09.123+01:00
+print(getenv("NO_SUCH_VARIABLE") == "");       # true

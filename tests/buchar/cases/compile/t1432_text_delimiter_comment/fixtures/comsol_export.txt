@@ -1,0 +1,7 @@
+% Model:              pump_probe.mph
+% Version:            COMSOL 6.2
+% Description:        Temperature
+% x;y;T (K)
+0;0;293.15
+0.5;0;294.5
+1;0;296.25

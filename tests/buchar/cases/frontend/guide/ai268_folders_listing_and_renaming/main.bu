@@ -1,0 +1,24 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai268_folders_listing_and_renaming\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+print(exists("."), isdir("."), isfile("."));    # true true false
+let made := mkdir("run.partial");               # io_success
+let again := mkdir("run.partial");              # io_exists - one level, once
+let deep := mkpath("run.partial/fields/2d");    # io_success - parents too
+let more := mkpath("run.partial/fields/2d");    # io_success - already there
+
+var a: array[float, 2] = [1.5, 2.5];
+let w := savetxt("run.partial/b.txt", a);
+var names: list[string] = ["stale"];
+let r := listdir("run.partial", ref names);     # io_success
+print(names.len, names[0], names[1]);           # 2 b.txt fields
+
+let done := rename("run.partial", "run");       # io_success
+let other := mkdir("other");
+let clash := rename("other", "run");            # io_exists - never replaces
+print(isdir("run"), exists("run.partial"));     # true false

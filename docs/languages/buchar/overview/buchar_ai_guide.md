@@ -3602,6 +3602,57 @@ print(exists("run.bin"));               # false
 
 - `exists(path)` answers a `bool`; `remove(path)` answers an `io_status` you
   must use, having no handle to latch on.
+- `exists` is true for a file and for a directory alike.
+
+### Folders, listing and renaming
+
+```buchar
+print(exists("."), isdir("."), isfile("."));    # true true false
+let made := mkdir("run.partial");               # io_success
+let again := mkdir("run.partial");              # io_exists - one level, once
+let deep := mkpath("run.partial/fields/2d");    # io_success - parents too
+let more := mkpath("run.partial/fields/2d");    # io_success - already there
+
+var a: array[float, 2] = [1.5, 2.5];
+let w := savetxt("run.partial/b.txt", a);
+var names: list[string] = ["stale"];
+let r := listdir("run.partial", ref names);     # io_success
+print(names.len, names[0], names[1]);           # 2 b.txt fields
+
+let done := rename("run.partial", "run");       # io_success
+let other := mkdir("other");
+let clash := rename("other", "run");            # io_exists - never replaces
+print(isdir("run"), exists("run.partial"));     # true false
+```
+
+- `isdir`, `isfile` answer a `bool`; `mkdir`, `mkpath`, `rename` and
+  `listdir` answer an `io_status` that must be used.
+- `listdir(path, ref names)` replaces a `list[string]` with the names in byte
+  order, `.` and `..` left out; on failure the list is empty.
+- `rename` stays on one volume: across volumes it answers `io_invalid`.
+
+### Digests, local time and the environment
+
+```buchar
+print(sha256("abc"));
+# ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+
+var a: array[int, 2] = [1, 2];
+let w := savetxt("a.txt", a);
+var hex: string = "";
+let s := sha256_file("a.txt", ref hex);        # io_success
+print(hex.len);                                # 64
+let m := sha256_file("missing.txt", ref hex);  # io_not_found
+print(hex == "");                              # true
+
+print(local_time());                # 2026-11-13T14:05:09.123+01:00
+print(getenv("NO_SUCH_VARIABLE") == "");       # true
+```
+
+- `sha256_file(path, ref hex)` writes `hex` on every outcome: the digest, or
+  `""` on failure.
+- `local_time()` changes each call; `getenv` answers `""` for an unset or
+  empty variable.
 
 ## Saving and reloading a value
 
@@ -3903,8 +3954,27 @@ var one: array[float, 1] = [0.1];
 let p := savetxt("short.txt", one, "whitespace", 3);  # 0.1
 ```
 
-- The separator is a literal `"whitespace"`, `"csv"` or `"tsv"`, whitespace
-  when omitted; the digit count is 1 to 17, and 17 when omitted.
+- The separator is a literal `"whitespace"`, `"csv"`, `"tsv"` or one
+  character, whitespace when omitted; the digit count is 1 to 17, and 17 when
+  omitted.
+
+```buchar
+var m: array[float, 2, 2] = [[1.5, 2.0], [3.0, 4.5]];
+let w := savetxt("m.txt", m, ";");              # 1.5;2 and 3;4.5
+var back: dynarray[float, 1, 1];
+let r := loadtxt("m.txt", ref back, ";");       # io_success
+
+# export.txt:   % x;T        then   0;293.15   and   1;296.25
+let c := loadtxt("export.txt", ref back, ";", "%");    # io_success
+print(back.dimensions(0), back[1, 1]);          # 2 296.25
+var rd: textreader = textreader("export.txt", ";", "%");
+```
+
+- A one-character separator follows the `"csv"` rules, quoting included;
+  `","` is `"csv"`. A space, a quote, a letter, a digit, `+`, `-` and `.` are
+  refused.
+- A reader skips lines starting with its comment prefix, `"#"` when omitted;
+  the prefix is one to eight characters.
 
 ### What the destination's shape decides
 

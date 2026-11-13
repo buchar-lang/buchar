@@ -1299,6 +1299,22 @@ bucle_add_runtime_fragment(bucle_args_rt
   SYMBOL    "kBucleArgsRuntimeBitcode"
   NAMESPACE "bucle::runtime::fragments")
 
+# BUCHAR/1-95 - SHA-256, and a BUCLE-owned fragment (DG-1-95-C: in-house rather
+# than Windows CNG, so no link library reaches the link line).
+#
+# BUCLE's on LA1's own test: hashing bytes contains no language decision. A
+# fragment of its own on DG-RT-B's closure rule: a program that hashes a string
+# must not acquire a file handle to do it. Its closure is its two symbols plus
+# the language's bucle_string_arc_from_bytes adapter; the file digest reaches
+# its file through the platform doors in bucle_rt_platform.h.
+#
+# No TARGET argument: the compression function is a serial dependency chain
+# that vectorizes nothing.
+bucle_add_runtime_fragment(bucle_digest_rt
+  SOURCE    "${CMAKE_SOURCE_DIR}/src/compiler/backend/runtime/fragments/bucle_digest_rt.c"
+  SYMBOL    "kBucleDigestRuntimeBitcode"
+  NAMESPACE "bucle::runtime::fragments")
+
 # BUCLE/NETWORKING - loopback TCP sockets, and BUCLE's ninth unowned fragment.
 #
 # BUCLE's on LA4's own words - the target platform's own entry points belong in
@@ -1404,7 +1420,8 @@ add_dependencies(bucle_runtime bucle_fragment_bucle_string_rt
                                bucle_fragment_bucle_net_rt
                                bucle_fragment_bucle_proc_rt
                                bucle_fragment_bucle_console_rt
-                               bucle_fragment_bucle_pool_rt)
+                               bucle_fragment_bucle_pool_rt
+                               bucle_fragment_bucle_digest_rt)
 
 # BUCHAR/5-8b's linear-algebra kernels, the fragment this mechanism generalizes.
 #

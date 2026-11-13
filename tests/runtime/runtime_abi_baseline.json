@@ -2173,6 +2173,21 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_dir_list",
+   "sig": "i64(ptr, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_dir_make",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_dir_make_path",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_dynlib_category_text",
    "sig": "ptr(i32)"
   },
@@ -2195,6 +2210,11 @@
    "owner": "bucle",
    "name": "bucle_dynlib_symbol",
    "sig": "i32(ptr, ptr, ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_env_get",
+   "sig": "ptr(ptr)"
   },
   {
    "owner": "bucle",
@@ -2233,6 +2253,16 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_file_is_dir",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_is_file",
+   "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_file_open",
    "sig": "ptr(ptr, i64)"
   },
@@ -2255,6 +2285,11 @@
    "owner": "bucle",
    "name": "bucle_file_remove",
    "sig": "i64(ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_file_rename",
+   "sig": "i64(ptr, ptr)"
   },
   {
    "owner": "bucle",
@@ -2663,6 +2698,16 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_sha256_file",
+   "sig": "i64(ptr, ptr)"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_sha256_hex",
+   "sig": "ptr(ptr, i64)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_string_arc_append",
    "sig": "ptr(ptr, ptr, i64)"
   },
@@ -2739,7 +2784,7 @@
   {
    "owner": "bucle",
    "name": "bucle_text_load",
-   "sig": "i64(ptr, i64, i64, i64, i64, ptr, ptr, i64, ptr, ptr)"
+   "sig": "i64(ptr, i64, ptr, i64, i64, i64, ptr, ptr, i64, ptr, ptr)"
   },
   {
    "owner": "bucle",
@@ -2779,7 +2824,7 @@
   {
    "owner": "bucle",
    "name": "bucle_text_reader_open",
-   "sig": "ptr(ptr, i64)"
+   "sig": "ptr(ptr, i64, ptr)"
   },
   {
    "owner": "bucle",
@@ -2865,6 +2910,11 @@
    "owner": "bucle",
    "name": "bucle_time_cycles",
    "sig": "i64()"
+  },
+  {
+   "owner": "bucle",
+   "name": "bucle_time_local_iso",
+   "sig": "ptr()"
   },
   {
    "owner": "bucle",

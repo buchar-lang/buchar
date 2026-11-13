@@ -16,17 +16,18 @@
     "math": "The elementary functions, 20 symbols, in src/compiler/backend/runtime/fragments/bucle_math_rt.c. BUCLE's rather than a language's because every one is a leaf over binary64 with no language policy in it: BUCHAR's nineteen scalar math builtins and BUBAS's eleven name these same symbols, and neither language defines one of its own. A language that adds a decision - PASCALLI's -0.0 reading of Abs, its half-away-from-zero Round into an int64 - keeps a symbol of its own and shares the implementation the other way, through the always_inline bucle_rt_* door in bucle_rt_platform.h.",
     "libm": "The program's own elementary functions, 17 symbols, in src/compiler/backend/runtime/fragments/bucle_libm_rt.cpp - LLVM libc at llvmorg-22.1.8, vendored under third_party/llvm-libc and compiled as the one C++ fragment (BUCLE/RUNTIME-15-LIBM, DG-7-23-A and -B). Every transcendental bucle_rt_* door in bucle_rt_platform.h calls one of these instead of the C runtime, so a program computes the same bits on every machine whatever ucrtbase.dll it finds, and the compiler folds constants with the same code (bucle::runtime::libm). No generated code names them: the doors inline into bucle_math_rt, buchar_complex_rt and bubas_rt, which is what selects this fragment. sin, cos, tan, asin, acos, exp, expm1, log, log2, log10, log1p and hypot are correctly rounded; pow, atan and atan2 are within one ulp; sinh and cosh are written in this repository over exp and expm1.",
     "arith": "The arithmetic contract's runtime half, 6 symbols, in src/compiler/backend/runtime/fragments/bucle_arith_rt.c. PASCALLI/ARRAY-BOUNDS added the array index and subrange range checks: each calls only the two platform doors the divisor's report does, so a program that indexes an array acquires nothing else. Separate from math because a fragment cluster is linked whole: a program that divides two integers must not acquire the whole libm surface to say so. Core lowering is its only emitter, which is why it carries no language name.",
-    "io": "The low-level file handle and the two filesystem probes, BUCHAR/1-18A. BUCLE's by DG-1-18-I on LA1's own test: opening a file, moving bytes and reporting a full device contain no language decision, so a language acquires files by adding a surface rather than a second runtime. Every handle's whole state - stream, mode, sticky status - lives in its own ARC payload, so the runtime holds no process-wide mutable state (DG-1-18-D). No entry point here terminates a program (DG-1-18-C): each records a category that latches on the handle until cleared and survives close.",
+    "io": "The low-level file handle, BUCHAR/1-18A, and the filesystem operations a program that writes a run needs - exists, isdir, isfile, remove, mkdir, mkpath, rename and a sorted listing - BUCHAR/1-95. BUCLE's by DG-1-18-I on LA1's own test: opening a file, moving bytes and reporting a full device contain no language decision, so a language acquires files by adding a surface rather than a second runtime. Every handle's whole state - stream, mode, sticky status - lives in its own ARC payload, so the runtime holds no process-wide mutable state (DG-1-18-D). No entry point here terminates a program (DG-1-18-C): each records a category that latches on the handle until cleared and survives close.",
     "oom": "The two terminating reports an allocation can end in, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_oom_rt.c. BUCLE/RUNTIME-8, on DG-RT-L option (a): a failure the caller has no channel for becomes a diagnostic rather than an access violation. BUCLE's because the allocator is, and a fragment of its own because a cluster links whole and practically every program links this one - it must stay two symbols over two platform doors. The checked doors that call them are always_inline in bucle_rt_alloc.h, so the call site still literally reads malloc and stays visible to --heaptrc and --fault-alloc. A caller that HAS a channel keeps using it: bucle_rt_ws_take stays nullable and sticky, bucle_arc_alloc keeps the null-returning contract arc.hpp documents, and RUNTIME-7C's reporting policy is unchanged.",
     "bud": "The `.bud` portable binary container, BUCHAR/1-18B. BUCLE's by DG-1-18-I and for DG-1-18-I's reason: framing a record, checksumming it and refusing a forward version contain no language decision, so a BUCHAR-written file is readable by any BUCLE language whose types match structurally. A second fragment rather than two more entries in `io`, on DG-RT-B's whole-cluster rule: a program that only writes raw bytes carries no CRC table and no descriptor comparison. The bytes are specified by docs/references/architecture/bud_format_reference.md, which is canonical - runtime output is evidence, never the contract. Neither entry point holds state, allocates, or terminates a program: each opens, transfers and closes within the call, and reports a BUCLE_IO_* category, with BUCLE_IO_FORMAT distinguishing a file that is not what it claims from a call that was wrong. BUCHAR/1-18C adds the appendable half of the same container: two ARC-managed handles, a writer and a reader, each holding all of its own state in its own payload (DG-1-18-D) so a stream opened in one unit can be closed in another. They add not one byte to the format - STREAM is a container kind version 1 already defines, and the footer index and the trailing length were written into the reference before either handle existed.",
     "text": "Buffered numerical text, BUCHAR/1-18D, in src/compiler/backend/runtime/fragments/bucle_text_rt.c. BUCLE's for the reason `io` and `bud` are: splitting a line on a comma, turning a run of digits into a double and formatting one back contain no language decision, so a language acquires text I/O by adding a surface rather than a second scanner. A third I/O fragment rather than more of `bud`, on DG-RT-B's whole-cluster rule and on the cut W4 named before either file existed: a program that only writes a .bud snapshot carries no strtod-class scanner, and a program that only writes a two-column log carries no CRC table. DG-1-18-K settles what the format is: one row per line, LF terminated, no header, the integer family and float only, with whitespace, csv and tsv as a closed delimiter vocabulary the language folds to an ordinal at compile time. A float is written at seventeen significant digits by default because that is what round-trips an IEEE double exactly (DG-1-18-K3). Reading is deliberately the more permissive direction - CRLF or LF, blank lines and `#` comment lines skipped - because the file may have been written by something else. The one-shot pair holds no state; the two handles hold all of theirs in their own ARC payload (DG-1-18-D). No entry point terminates a program (DG-1-18-C): each reports a BUCLE_IO_* category, with BUCLE_IO_FORMAT for a file that is not what it claims and BUCLE_IO_INVALID for a call that was wrong.",
     "dynlib": "Target-platform library loading, 5 symbols, in src/compiler/backend/runtime/fragments/bucle_dynlib_rt.c. BUCLE/DYNLOAD-1, kept out of BUCHAR/7-2D by DG-7-2-C-D because it is a new core subsystem with a platform surface rather than a header addition. BUCLE's on LA1's own test: opening a file the operating system happens to execute, resolving a name in it and counting references to it contain no language decision. Runtime rather than compiler because its caller is - 7-2D's provider registry lives behind the direct solver's backend vtable and runs inside the compiled program - and the C++ lang::ProviderRegistry that selects language frontends inside `bucle` is a different mechanism at a different time that must not be extended to serve it. The mechanism carries no discovery, no factor class, no provider name, no ABI negotiation and no fallback policy: a caller decides which file by itself and passes an absolute path. A fragment of its own on DG-RT-B's whole-cluster rule, read as bucle_arith_rt.c reads it - practically no program loads a library, so these five symbols must not ride into one on another cluster's back. It allocates nothing and holds no process-wide state, so it needs neither a workspace to abort nor a checked door to trap through (BUCLE/RUNTIME-8), and it has no `last error` a second caller could read by mistake (DG-1-18-D). Every platform call goes through a door in the `dynamic libraries` block of bucle_rt_platform.h, which states the BUCLE_DL_* category vocabulary the same way it states BUCLE_IO_* for errno.",
-    "args": "The program's command-line arguments, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_args_rt.c. BUCLE/CMDLN-ARGS-1. BUCLE's on LA1's own test: splitting a command line contains no language decision, and each language maps its own spelling onto these two. The fragment reads the platform's wide command line and splits it with the UCRT's rules on every call, holding no state; under the JIT, jit.cpp supplies the command line through a host thunk, so the splitter is one body in both domains.",
+    "args": "The program's command-line arguments and, since BUCHAR/1-95, its environment variables, 3 symbols, in src/compiler/backend/runtime/fragments/bucle_args_rt.c. BUCLE/CMDLN-ARGS-1. BUCLE's on LA1's own test: splitting a command line contains no language decision, and each language maps its own spelling onto these two. The fragment reads the platform's wide command line and splits it with the UCRT's rules on every call, holding no state; under the JIT, jit.cpp supplies the command line through a host thunk, so the splitter is one body in both domains.",
     "net": "Loopback TCP sockets, 11 symbols, in src/compiler/backend/runtime/fragments/bucle_net_rt.c. BUCLE/NETWORKING. BUCLE's on LA4's own words - the target platform's own entry points belong in bucle_rt_platform.h \"always\" - and on LA1's test beside it: a byte stream is not a BUCHAR idea, and accepting a connection contains no language decision. The split is the one the file surface already demonstrates, with bucle_io_rt.c the neutral fragment and a language runtime the caller; this phase writes the fragment and no language surface, so nothing can reach it when it lands, exactly as BUCLE/DYNLOAD-1 shipped. DG-NET-A keeps protocol out: no request line is parsed and no response composed here, because framing a text protocol is generic string handling with no platform in it and belongs where a harness can reach it. DG-NET-B makes every socket non-blocking before a caller sees it, so a solve loop reads step(); serve_poll(); and the runtime needs no threads. Loopback only, and enforced by shape rather than by check: bucle_rt_sock_bind_loopback takes no address, so no entry point here has an argument that could name another interface. A fragment of its own on DG-RT-B's whole-cluster rule, read as bucle_dynlib_rt.c's was and with one more reason - DG-NET-C makes this the first fragment that contributes an entry to the program's LINK LINE, so a program that acquired it on another cluster's back would acquire a ws2_32 import with it. It allocates nothing and holds no process-wide state, so it needs neither a workspace to abort nor a checked door to trap through (BUCLE/RUNTIME-8), and it keeps no \"is Winsock started\" flag beside the platform's own reference count (DG-1-18-D). No entry point terminates a program (DG-1-18-C): each returns a BUCLE_NET_* category and hands the platform's number back through an os_error out-parameter. The vocabulary is stated by the `loopback sockets` block of bucle_rt_platform.h the same way it states BUCLE_IO_* for errno and BUCLE_DL_* for the loader, and BUCLE_NET_WOULD_BLOCK is a normal answer rather than a failure, which is why it is not BUCLE_IO_*.",
-    "time": "The three clocks, 3 symbols, in src/compiler/backend/runtime/fragments/bucle_time_rt.c. BUCLE/RUNTIME-10. BUCLE's on LA1's own test, the same one RUNTIME-4 applied to the string algorithms and 7-I to the elementary functions: reading a clock contains no language decision, and a clock is a clock in BASIC and in BUCHAR. What a language decides is the spelling of its surface and the type it hands back, and those live in its own tables. Three symbols rather than one because they answer three questions that are not substitutes for each other - how long did that take, how many cycles did that take, and what time is it - and only the first is safe to subtract from itself while only the last can move backwards. A fourth, process CPU time through GetProcessTimes, was weighed and declined on granularity: about 15 ms beside a door measured at 100 ns would be read as an equal. A fragment of its own on DG-RT-B's whole-cluster rule, argued as bucle_arith_rt.c's was - folding three clocks into bucle_math_rt would put the whole libm declaration set into a program whose only sin is that it timed a loop. It allocates nothing, holds no process-wide state and caches nothing between calls, so it takes neither of RUNTIME-8's allocation doors and has no anchored epoch a second caller could read by mistake (DG-1-18-D). Every platform call goes through a door in the `clocks` block of bucle_rt_platform.h; the cycle counter reaches no symbol at all, being one rdtsc from an LLVM intrinsic.",
+    "time": "The three clocks and the local calendar as ISO 8601 (BUCHAR/1-95), 4 symbols, in src/compiler/backend/runtime/fragments/bucle_time_rt.c. BUCLE/RUNTIME-10. BUCLE's on LA1's own test, the same one RUNTIME-4 applied to the string algorithms and 7-I to the elementary functions: reading a clock contains no language decision, and a clock is a clock in BASIC and in BUCHAR. What a language decides is the spelling of its surface and the type it hands back, and those live in its own tables. Three symbols rather than one because they answer three questions that are not substitutes for each other - how long did that take, how many cycles did that take, and what time is it - and only the first is safe to subtract from itself while only the last can move backwards. A fourth, process CPU time through GetProcessTimes, was weighed and declined on granularity: about 15 ms beside a door measured at 100 ns would be read as an equal. A fragment of its own on DG-RT-B's whole-cluster rule, argued as bucle_arith_rt.c's was - folding three clocks into bucle_math_rt would put the whole libm declaration set into a program whose only sin is that it timed a loop. It allocates nothing, holds no process-wide state and caches nothing between calls, so it takes neither of RUNTIME-8's allocation doors and has no anchored epoch a second caller could read by mistake (DG-1-18-D). Every platform call goes through a door in the `clocks` block of bucle_rt_platform.h; the cycle counter reaches no symbol at all, being one rdtsc from an LLVM intrinsic.",
     "proc": "Child processes, 7 symbols, in src/compiler/backend/runtime/fragments/bucle_proc_rt.c. BUCLE/SYSTEM. BUCLE's on LA4's own words - the target platform's own entry points belong in bucle_rt_platform.h \"always\" - and on LA1's test beside it: an exit code is not a BUCHAR idea and waiting for a child contains no language decision. The split is the one the file surface already demonstrates, with bucle_io_rt.c the neutral fragment and a language runtime the caller; this phase writes the fragment and no language surface, so nothing can reach it when it lands, exactly as BUCLE/DYNLOAD-1 and BUCLE/NETWORKING shipped. DG-SYS-A puts the argument quoting here rather than on every caller, because this is the one place the C runtime's asymmetric backslash and quote rules can be tested - and the repository already holds their inverse in bucle_args_rt.c's splitter, which is the oracle check_child_process.py round-trips against. DG-SYS-B captures through temporary files rather than pipes: two pipes deadlock unless something drains both, and the runtime has no threads to spend on that, while a file cannot fill so neither side ever blocks. DG-SYS-C makes a child that could not be STARTED a distinguished category rather than a reserved exit code, because any value reserved here is a value a real program can return. DG-SYS-D admits an executable path and no shell line, enforced by the shape of the platform door rather than by a check: the spawn always passes the path as lpApplicationName, which is the parameter whose presence switches Windows' own search off. A fragment of its own on DG-RT-B's whole-cluster rule, read as bucle_dynlib_rt.c's and bucle_net_rt.c's were: practically no program starts another program, so these seven symbols must not ride into one on the file cluster's back. Unlike the socket fragment it claims no host library - every platform entry point it reaches is a kernel32 export, already in the target sysroot's defaultLibs and already mapped into every Windows process - so it adds no link-recipe line, no jit.cpp generator and no staging entry. It allocates, which the loader and the sockets do not, and it does so through bucle_rt_alloc directly rather than through a checked door: BUCLE/RUNTIME-8's DG-RT-L sends an allocation with nowhere to put a failure through a trap and says in the same breath that a caller which HAS a status channel keeps using it, and every allocation here is on a path that has one. It holds no process-wide state (DG-1-18-D): no table of running children, no last error, no cached temporary directory, and the only thing that outlives a call is the capture handle the caller was explicitly given and explicitly releases. No entry point terminates a program (DG-1-18-C): each returns a BUCLE_PROC_* category and hands the platform's number back through an os_error out-parameter. The vocabulary is stated by the `child processes` block of bucle_rt_platform.h the same way it states BUCLE_IO_* for errno, BUCLE_DL_* for the loader and BUCLE_NET_* for sockets, and BUCLE_PROC_CAPTURE is the one category reporting a child that RAN - the exit code is real and only the output was lost.",
     "console": "Console input, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_console_rt.c. PASCALLI/STR-PLUS. BUCLE's on LA1's own test: taking the next character or the rest of a line from standard input contains no language decision, and core's Read lowering is the caller. A fragment of its own on DG-RT-B's whole-cluster rule (DG-STR-PLUS-D): in bucle_string_rt, a program that reads only numbers acquired the string runtime, its adapters and ARC to discard a line end. Its closure is two platform doors.",
-    "alloc": "The program allocator, 4 symbols, in src/compiler/backend/runtime/fragments/bucle_pool_rt.c. BUCLE/ARC-UPGRADE-1, on DG-ARC-UPGRADE-1-B option (A): a size-class allocator owned by BUCLE serves every block of up to 256 bytes a program allocates, from 64 KiB chunks the C runtime provides, and passes anything larger to the C runtime. Its four entry points keep malloc, calloc, realloc and free's contracts exactly. Nothing names them: every runtime and core lowering still calls the C names, which HEAPTRC and --fault-alloc are keyed on, and bindProgramAllocator renames the calls that remain after both regimes have run in every module of a program, so a diagnostic run still counts every logical allocation and is served by this allocator underneath. Single-threaded, because no runtime code starts a thread, and its state is the program runtime module's, one per program (P5). It never returns a chunk."
+    "alloc": "The program allocator, 4 symbols, in src/compiler/backend/runtime/fragments/bucle_pool_rt.c. BUCLE/ARC-UPGRADE-1, on DG-ARC-UPGRADE-1-B option (A): a size-class allocator owned by BUCLE serves every block of up to 256 bytes a program allocates, from 64 KiB chunks the C runtime provides, and passes anything larger to the C runtime. Its four entry points keep malloc, calloc, realloc and free's contracts exactly. Nothing names them: every runtime and core lowering still calls the C names, which HEAPTRC and --fault-alloc are keyed on, and bindProgramAllocator renames the calls that remain after both regimes have run in every module of a program, so a diagnostic run still counts every logical allocation and is served by this allocator underneath. Single-threaded, because no runtime code starts a thread, and its state is the program runtime module's, one per program (P5). It never returns a chunk.",
+    "digest": "SHA-256 of a byte run and of a file, 2 symbols, in src/compiler/backend/runtime/fragments/bucle_digest_rt.c. BUCHAR/1-95. In-house rather than Windows CNG (DG-1-95-C), so no link library reaches the link line. BUCLE's on LA1's own test - hashing bytes contains no language decision - and a fragment of its own on DG-RT-B's closure rule: a program that hashes a string must not acquire a file handle to do it."
   },
   "functions": [
     {
@@ -2110,7 +2111,7 @@
       "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
-      "doc": "Non-zero when `path` can be opened for reading. Spelled as an open and a close rather than over a stat door, for the reason file_size is: the existing doors answer it and a fourth would widen the audited CRT surface. The consequence is stated rather than hidden - a file that exists but cannot be opened answers false, so the honest reading is 'can be read', which is what a program about to read it means."
+      "doc": "Non-zero when `path` exists, as a file or a directory (BUCHAR/1-95, DG-1-95-A). One attribute query at a platform door, so nothing is opened and a file that exists but cannot be read still answers true; whether it can be read is file_open's answer. It was an open-for-read probe before 1-95, which answered false for every directory."
     },
     {
       "name": "file_remove",
@@ -2128,6 +2129,120 @@
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Delete `path` and return the category. Together with file_exists it has no handle to latch on, which is exactly what makes these two the calls a surface's unused-result rule exists for."
+    },
+    {
+      "name": "file_is_dir",
+      "legacyName": "bucle_file_is_dir",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Non-zero when `path` exists and is a directory. The same attribute query file_exists makes, so the three predicates cannot disagree about one path; any failure answers zero."
+    },
+    {
+      "name": "file_is_file",
+      "legacyName": "bucle_file_is_file",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Non-zero when `path` exists and is not a directory. The same attribute query file_exists makes; any failure answers zero."
+    },
+    {
+      "name": "dir_make",
+      "legacyName": "bucle_dir_make",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Create one directory, whose parent must exist, and return the category. A path that already exists, as anything, is BUCLE_IO_EXISTS: the strict answer is what lets a program claim a run folder by making it (DG-1-95-B)."
+    },
+    {
+      "name": "dir_make_path",
+      "legacyName": "bucle_dir_make_path",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Create `path` and every missing parent, and return the category. Success when `path` is already a directory; BUCLE_IO_EXISTS at the first component that exists as something else. A drive, a UNC server and share, and leading separators are never created. Each component goes through dir_make's own door."
+    },
+    {
+      "name": "file_rename",
+      "legacyName": "bucle_file_rename",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "from",
+          "type": "cstr"
+        },
+        {
+          "name": "to",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Rename a file or a directory and return the category. An existing `to` is BUCLE_IO_EXISTS - never replaced, so a finished run cannot overwrite another - and a rename across volumes is BUCLE_IO_INVALID rather than a copy, which keeps the operation atomic (DG-1-95-B)."
+    },
+    {
+      "name": "dir_list",
+      "legacyName": "bucle_dir_list",
+      "domain": "io",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "list",
+          "type": "ptr"
+        },
+        {
+          "name": "append",
+          "type": "ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Append the names in directory `path` to a language collection and return the category. `append` is the language's append, called as append(list, &element) with a fresh language string the collection copies in; the reference made here is released after. Names are sorted by byte order, `.` and `..` excluded, and every name is collected before the first append, so a failure appends nothing. A path that is a file is BUCLE_IO_INVALID. The caller empties the collection first."
     },
     {
       "name": "bud_save",
@@ -3124,6 +3239,10 @@
           "type": "i64"
         },
         {
+          "name": "comment",
+          "type": "cstr"
+        },
+        {
           "name": "elem_class",
           "type": "i64"
         },
@@ -3159,7 +3278,7 @@
       "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
-      "doc": "Read a whole text file into a dense rank-1 or rank-2 destination. DG-1-18-K2's shape contract decides the destination: `reshape` null is a FIXED destination whose declared extents are the contract and a file that disagrees is BUCLE_IO_FORMAT; non-null is a heap collection resized to what the file holds through the language's own thunk, so this learns no collection layout. It is the same pair of pointers bucle_bud_load reads, so a language describes a destination once for both formats. A rank-1 fixed destination takes the file's values in order whatever its line structure and only the total must agree; a rank-2 one requires the row and column counts themselves, because a 2x3 file and a 3x2 file hold the same six numbers and are not the same matrix. The file is read once into one heap block and passed over twice in memory: the first pass learns the shape, which the destination has to know before it can be sized, and validates every field as a number, so a FIXED destination is left exactly as it was found when the load fails. A parsed value outside the destination's width is BUCLE_IO_FORMAT rather than a silent truncation."
+      "doc": "Read a whole text file into a dense rank-1 or rank-2 destination. DG-1-18-K2's shape contract decides the destination: `reshape` null is a FIXED destination whose declared extents are the contract and a file that disagrees is BUCLE_IO_FORMAT; non-null is a heap collection resized to what the file holds through the language's own thunk, so this learns no collection layout. It is the same pair of pointers bucle_bud_load reads, so a language describes a destination once for both formats. A rank-1 fixed destination takes the file's values in order whatever its line structure and only the total must agree; a rank-2 one requires the row and column counts themselves, because a 2x3 file and a 3x2 file hold the same six numbers and are not the same matrix. The file is read once into one heap block and passed over twice in memory: the first pass learns the shape, which the destination has to know before it can be sized, and validates every field as a number, so a FIXED destination is left exactly as it was found when the load fails. A parsed value outside the destination's width is BUCLE_IO_FORMAT rather than a silent truncation. `comment` is the comment prefix (BUCHAR/1-95, DG-1-95-D): a line whose first byte after padding begins it is skipped. Null means `#`."
     },
     {
       "name": "text_writer_init",
@@ -3448,12 +3567,16 @@
         {
           "name": "delim",
           "type": "i64"
+        },
+        {
+          "name": "comment",
+          "type": "cstr"
         }
       ],
       "state": "crt",
       "provenance": "source",
       "implementation": "bucle",
-      "doc": "Open a text file for streaming and return an ARC-managed reader handle. Never returns null, for bucle_text_writer_open's reason. It takes no prototype and no shape: a reader checks each DESTINATION as it fills it, which is what makes one file readable into rows of different widths only when the destination says so."
+      "doc": "Open a text file for streaming and return an ARC-managed reader handle. Never returns null, for bucle_text_writer_open's reason. It takes no prototype and no shape: a reader checks each DESTINATION as it fills it, which is what makes one file readable into rows of different widths only when the destination says so. `comment` is the comment prefix (BUCHAR/1-95, DG-1-95-D): a line whose first byte after padding begins it is skipped. Null means `#`."
     },
     {
       "name": "text_reader_next",
@@ -4221,6 +4344,65 @@
       "doc": "Command-line argument `index` as a fresh language ARC string, built through bucle_string_arc_from_bytes, so the caller owns a +1. Index 0 is the program name - the executable's path ahead of time, the source file's path under `bucle run`, and never equal between the two; 1..count are the user arguments, split with the UCRT's quote and backslash rules and converted from UTF-16 to UTF-8. Any other index yields an empty string rather than a trap: whether an index out of range is an error is a language's policy, not this primitive's (DG-CMDLN-B)."
     },
     {
+      "name": "env_get",
+      "legacyName": "bucle_env_get",
+      "domain": "args",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "name",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Environment variable `name` as a fresh language string, read wide and converted to UTF-8; the empty string when it is unset or empty, one answer for both as an index past the last argument is. Distinct from bucle_rt_env, BUCHAR/7-2D's narrow deployment-configuration door, which no surface reaches. Never pure (BUCHAR/1-95)."
+    },
+    {
+      "name": "sha256_hex",
+      "legacyName": "bucle_sha256_hex",
+      "domain": "digest",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [
+        {
+          "name": "bytes",
+          "type": "buf:const i8"
+        },
+        {
+          "name": "length",
+          "type": "i64"
+        }
+      ],
+      "state": "none",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The SHA-256 of `length` bytes as 64 lowercase hex digits, a fresh language string. Cannot fail: every byte sequence, the empty one included, has a digest. In-house per FIPS 180-4 (DG-1-95-C)."
+    },
+    {
+      "name": "sha256_file",
+      "legacyName": "bucle_sha256_file",
+      "domain": "digest",
+      "visibility": "abi",
+      "returns": "i64",
+      "params": [
+        {
+          "name": "path",
+          "type": "cstr"
+        },
+        {
+          "name": "hex",
+          "type": "buf:ptr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The SHA-256 of the file at `path` into the language string slot `*hex`, and the category. The string the slot held is released and replaced on every outcome - the digest on success, the empty string on failure - so a program never reads a stale digest. The file is read in 64 KiB blocks through the platform's file doors."
+    },
+    {
       "name": "time_monotonic_seconds",
       "legacyName": "bucle_time_monotonic_seconds",
       "domain": "time",
@@ -4255,6 +4437,18 @@
       "provenance": "source",
       "implementation": "bucle",
       "doc": "Milliseconds since the Unix epoch, from the wall clock. This one jumps - it is the calendar, so NTP stepping the machine or a daylight-saving transition moves it in either direction, and subtracting two readings to measure a duration is a defect wearing the shape of a measurement. The precise entry point is the point: GetSystemTimeAsFileTime advances on the timer tick, in steps of about 15 ms, so it would report a millisecond field that is wrong most of the time, while the Precise form interpolates against the same counter the monotonic door reads. The division truncates toward zero, which for a count since 1970 is truncation toward the past - the conventional reading of an epoch-milliseconds timestamp. Never pure, for time_monotonic_seconds' reason."
+    },
+    {
+      "name": "time_local_iso",
+      "legacyName": "bucle_time_local_iso",
+      "domain": "time",
+      "visibility": "abi",
+      "returns": "ptr",
+      "params": [],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "The local wall clock as ISO 8601 with milliseconds and the UTC offset, 2026-11-13T14:05:09.123+01:00, as a fresh language string through bucle_string_arc_from_bytes. Local and UTC fields come from one reading, so the offset is exactly the one in force at that instant. A UTC machine prints +00:00, never Z. Never pure (BUCHAR/1-95)."
     }
   ],
   "globals": [

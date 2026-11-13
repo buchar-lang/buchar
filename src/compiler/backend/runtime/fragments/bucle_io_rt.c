@@ -377,31 +377,263 @@ int64_t bucle_file_write_raw(BucleFile* handle, const int8_t* src, int64_t n) {
   return bucle_file_write_bytes(handle, src, n);
 }
 
-/* ── the filesystem, at its smallest ────────────────────────────────────────
+/* ── the filesystem ─────────────────────────────────────────────────────────
  *
- * DG-1-18-C9 admits exactly two operations, and neither has a handle to latch
- * on - which is what makes them the calls the surface's unused-result rule
- * exists for.
+ * DG-1-18-C9 admitted `exists` and `remove`, and neither has a handle to latch
+ * on - which is what makes them, and everything BUCHAR/1-95 added beside them,
+ * the calls the surface's unused-result rule exists for. Every one that can
+ * fail answers a category; none terminates a program.
  *
- * `exists` is spelled as an open and a close rather than over a stat door, for
- * the reason bucle_file_size is: three doors already answer the question, and a
- * fourth would widen the CRT surface the fragment audit guards. The cost is
- * that a file which exists but cannot be opened for reading answers false. That
- * is a real difference from a stat-based answer and it is stated here rather
- * than hidden: the honest reading of this predicate is "can be opened for
- * reading", which is what a program about to read it actually wants to know.
+ * BUCHAR/1-95 (DG-1-95-A) changed what `exists` answers. It was an open and a
+ * close, so a directory, and a file that existed but could not be read,
+ * answered false - and a downstream project found `exists(".")` false. It is
+ * now one attribute query: the path exists, as anything. "Can I read it" is
+ * `open`'s answer, and it is the honest place for it. The same query answers
+ * `isdir` and `isfile`, so the three can never disagree about one path.
  */
 
 int64_t bucle_file_exists(const char* path) {
-  if (!path) return 0;
-  BucleRtFile* probe = bucle_rt_file_open(path, BUCLE_RT_FILE_MODE_READ);
-  if (!probe) return 0;
-  (void)bucle_rt_file_close(probe);
-  return 1;
+  return bucle_rt_path_attributes(path) != BUCLE_RT_ATTRIBUTES_NONE;
+}
+
+int64_t bucle_file_is_dir(const char* path) {
+  const uint32_t attributes = bucle_rt_path_attributes(path);
+  return attributes != BUCLE_RT_ATTRIBUTES_NONE &&
+         (attributes & BUCLE_RT_ATTRIBUTE_DIR) != 0;
+}
+
+int64_t bucle_file_is_file(const char* path) {
+  const uint32_t attributes = bucle_rt_path_attributes(path);
+  return attributes != BUCLE_RT_ATTRIBUTES_NONE &&
+         (attributes & BUCLE_RT_ATTRIBUTE_DIR) == 0;
 }
 
 int64_t bucle_file_remove(const char* path) {
   if (!path) return BUCLE_IO_INVALID;
   if (bucle_rt_file_remove(path)) return bucle_rt_io_category();
+  return BUCLE_IO_OK;
+}
+
+/* One level, and an existing path of any kind is BUCLE_IO_EXISTS. The strict
+ * answer is the point (DG-1-95-B): a program claims a run folder by making it,
+ * so two runs given one name must not both believe they made it. */
+int64_t bucle_dir_make(const char* path) {
+  if (!path) return BUCLE_IO_INVALID;
+  return bucle_rt_dir_create(path);
+}
+
+static int dir_separator(char c) { return c == '/' || c == '\\'; }
+
+/* One component of mkpath: a directory that is already there is success, and
+ * anything else already there is BUCLE_IO_EXISTS. */
+static int dir_make_level(const char* prefix) {
+  const int made = bucle_rt_dir_create(prefix);
+  if (made != BUCLE_IO_EXISTS) return made;
+  {
+    const uint32_t attributes = bucle_rt_path_attributes(prefix);
+    if (attributes != BUCLE_RT_ATTRIBUTES_NONE &&
+        (attributes & BUCLE_RT_ATTRIBUTE_DIR) != 0)
+      return BUCLE_IO_OK;
+  }
+  return BUCLE_IO_EXISTS;
+}
+
+/* The first byte of `path` that names a component a program could create:
+ * past a drive (`C:`), past a UNC server and share (`\\server\share`), and past
+ * any separators that follow either or that begin the path. None of those can
+ * be made, so mkpath never asks. */
+static int64_t dir_first_component(const char* path, int64_t length) {
+  int64_t at = 0;
+  if (length >= 2 && path[1] == ':') {
+    at = 2;
+  } else if (length >= 2 && dir_separator(path[0]) && dir_separator(path[1])) {
+    int parts = 0;
+    at = 2;
+    while (at < length && parts < 2) {
+      while (at < length && !dir_separator(path[at])) ++at;
+      ++parts;
+      if (parts < 2) while (at < length && dir_separator(path[at])) ++at;
+    }
+  }
+  while (at < length && dir_separator(path[at])) ++at;
+  return at;
+}
+
+/* Every missing parent, then the directory; success when it already is one.
+ *
+ * Each prefix is made through the same door `mkdir` takes, by cutting the path
+ * at each separator in a private copy - so one conversion rule and one error
+ * vocabulary serve both, and the first component that cannot be made reports
+ * its own category. A component that exists as a FILE is BUCLE_IO_EXISTS at
+ * that component rather than BUCLE_IO_NOT_FOUND one level further down, which
+ * is the answer that says what is in the way. */
+int64_t bucle_dir_make_path(const char* path) {
+  int64_t length = 0;
+  int64_t at = 0;
+  char* copy = 0;
+  int rc = BUCLE_IO_OK;
+  if (!path || !path[0]) return BUCLE_IO_INVALID;
+  {
+    const uint32_t attributes = bucle_rt_path_attributes(path);
+    if (attributes != BUCLE_RT_ATTRIBUTES_NONE)
+      return (attributes & BUCLE_RT_ATTRIBUTE_DIR) ? BUCLE_IO_OK
+                                                   : BUCLE_IO_EXISTS;
+  }
+  while (path[length]) ++length;
+  copy = (char*)bucle_rt_alloc_checked(length + 1, "mkpath");
+  bucle_rt_copy(copy, path, (size_t)length + 1);
+
+  for (at = dir_first_component(copy, length); at < length; ++at) {
+    if (!dir_separator(copy[at]) || dir_separator(copy[at - 1])) continue;
+    copy[at] = '\0';
+    rc = dir_make_level(copy);
+    copy[at] = path[at];
+    if (rc != BUCLE_IO_OK) break;
+  }
+  if (rc == BUCLE_IO_OK && !dir_separator(copy[length - 1]))
+    rc = dir_make_level(copy);
+  bucle_rt_free(copy);
+  return rc;
+}
+
+/* On one volume, refusing an existing target: the atomic finish of a run, and
+ * never an overwrite of a finished one (DG-1-95-B). */
+int64_t bucle_file_rename(const char* from, const char* to) {
+  if (!from || !to) return BUCLE_IO_INVALID;
+  return bucle_rt_path_rename(from, to);
+}
+
+/* ── listing a directory ────────────────────────────────────────────────────
+ *
+ * The names, sorted by byte order, without `.` and `..`, appended to a
+ * language collection through the language's own append - so this file learns
+ * no collection layout, exactly as the readers resize through a reshape thunk.
+ * `append` is called as append(list, &element), where the element is a fresh
+ * language string; the collection copies it in (taking its own reference) and
+ * the reference made here is released after, so every name ends owned by the
+ * collection alone.
+ *
+ * SORTED, because the platform's order is the file system's and not a
+ * contract: NTFS happens to return names collated, FAT returns them in
+ * directory order, and a program whose output follows a listing would print
+ * differently on a USB stick. Byte order of UTF-8 is code-point order, which
+ * is the one order with no locale in it.
+ *
+ * ALL OR NOTHING. Every name is collected and sorted before the first append,
+ * so a listing that fails part way appends nothing and answers the failure;
+ * the caller emptied the collection before the call, so a failure leaves it
+ * empty rather than holding some of a directory.
+ *
+ * A path that is a FILE is BUCLE_IO_INVALID - the call asked to list something
+ * that is not a directory - asked of the attributes first, so the answer does
+ * not depend on which error a search pattern under a file happens to produce.
+ */
+
+typedef void (*BucleDirAppendFn)(void* list, void* element);
+
+typedef struct DirName {
+  char*   bytes;
+  int64_t length;
+} DirName;
+
+static int dir_name_less(const DirName* a, const DirName* b) {
+  const int64_t shorter = a->length < b->length ? a->length : b->length;
+  int64_t i = 0;
+  for (i = 0; i < shorter; ++i) {
+    const unsigned char x = (unsigned char)a->bytes[i];
+    const unsigned char y = (unsigned char)b->bytes[i];
+    if (x != y) return x < y;
+  }
+  return a->length < b->length;
+}
+
+/* Bottom-up merge sort: stable, n log n, and no recursion to size a stack for -
+ * a directory may hold tens of thousands of names. */
+static void dir_sort(DirName* names, int64_t count) {
+  DirName* scratch = 0;
+  int64_t width = 1;
+  if (count < 2) return;
+  scratch = (DirName*)bucle_rt_alloc_n_checked(count, sizeof(DirName),
+                                               "listdir");
+  for (width = 1; width < count; width *= 2) {
+    int64_t left = 0;
+    for (left = 0; left < count; left += 2 * width) {
+      const int64_t mid = left + width < count ? left + width : count;
+      const int64_t end = left + 2 * width < count ? left + 2 * width : count;
+      int64_t i = left, j = mid, k = left;
+      while (i < mid && j < end)
+        scratch[k++] = dir_name_less(&names[j], &names[i]) ? names[j++]
+                                                           : names[i++];
+      while (i < mid) scratch[k++] = names[i++];
+      while (j < end) scratch[k++] = names[j++];
+    }
+    bucle_rt_copy(names, scratch, (size_t)count * sizeof(DirName));
+  }
+  bucle_rt_free(scratch);
+}
+
+static void dir_names_free(DirName* names, int64_t count) {
+  int64_t i = 0;
+  for (i = 0; i < count; ++i) bucle_rt_free(names[i].bytes);
+  bucle_rt_free(names);
+}
+
+static int dir_is_dot(const uint16_t* name) {
+  return name[0] == '.' && (name[1] == 0 || (name[1] == '.' && name[2] == 0));
+}
+
+int64_t bucle_dir_list(const char* path, void* list, void* append) {
+  BucleDirAppendFn put = (BucleDirAppendFn)append;
+  BucleRtFindData data;
+  DirName* names = 0;
+  int64_t count = 0;
+  int64_t capacity = 0;
+  int why = BUCLE_IO_OK;
+  void* search = 0;
+
+  if (!path || !list || !put) return BUCLE_IO_INVALID;
+  {
+    const uint32_t attributes = bucle_rt_path_attributes(path);
+    if (attributes != BUCLE_RT_ATTRIBUTES_NONE &&
+        (attributes & BUCLE_RT_ATTRIBUTE_DIR) == 0)
+      return BUCLE_IO_INVALID;
+  }
+  search = bucle_rt_dir_first(path, &data, &why);
+  if (search == BUCLE_RT_FIND_INVALID) return why;
+
+  do {
+    int32_t units = 0;
+    int32_t bytes = 0;
+    if (dir_is_dot(data.name)) continue;
+    while (units < 260 && data.name[units]) ++units;
+    bytes = bucle_rt_name_utf8(data.name, units, 0, 0);
+    if (bytes <= 0) { why = BUCLE_IO_DEVICE; break; }
+    if (count == capacity) {
+      capacity = capacity ? capacity * 2 : 16;
+      names = (DirName*)bucle_rt_realloc_checked(names, capacity,
+                                                 sizeof(DirName), "listdir");
+    }
+    names[count].bytes = (char*)bucle_rt_alloc_checked(bytes, "listdir");
+    names[count].length = bucle_rt_name_utf8(data.name, units,
+                                             names[count].bytes, bytes);
+    ++count;
+  } while (bucle_rt_dir_next(search, &data, &why));
+  bucle_rt_dir_close(search);
+
+  if (why != BUCLE_IO_OK) {
+    dir_names_free(names, count);
+    return why;
+  }
+  dir_sort(names, count);
+  {
+    int64_t i = 0;
+    for (i = 0; i < count; ++i) {
+      void* element = bucle_string_arc_from_bytes(names[i].bytes,
+                                                  names[i].length);
+      put(list, &element);
+      bucle_arc_release(element);
+    }
+  }
+  dir_names_free(names, count);
   return BUCLE_IO_OK;
 }

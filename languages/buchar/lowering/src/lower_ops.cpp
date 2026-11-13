@@ -4850,6 +4850,22 @@ static ValueId buchar_text_delim(Context& C,
     return C.B.const_i64(it->second.intValue);
 }
 
+// BUCHAR/1-95 (DG-1-95-D) - the readers' comment prefix, folded by semantics
+// to a string constant on the argument, as a C string. Absent - or anything
+// semantics refused - is a null pointer, which the runtime reads as `#`.
+static ValueId buchar_text_comment(Context& C,
+                                   const std::vector<const ::bucle::ast::BaseASTNode*>& args,
+                                   std::size_t at) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    if (!C.S || args.size() <= at) return C.B.ptr_null(ptrTy);
+    auto it = C.S->constValue.find(args[at]);
+    if (it == C.S->constValue.end()
+        || it->second.kind != ::bucle::sem::ConstValue::Kind::String
+        || it->second.stringValue.empty())
+        return C.B.ptr_null(ptrTy);
+    return C.B.const_cstr(it->second.stringValue.c_str());
+}
+
 // The digit count, which is NOT folded: it is an ordinary integer expression,
 // because unlike a delimiter it selects no behaviour the compiler has to know.
 // Zero means unspecified, and the runtime reads that as its seventeen-digit
@@ -7667,6 +7683,29 @@ static void buchar_note_linalg_result(Context& C,
 static void buchar_emit_narrow_cast_guard(Context& C, ValueId value,
                                           const ::bucle::sem::Type* target);
 
+// A string argument as the NUL-terminated C string the runtime takes. Every
+// BUCHAR string payload maintains a trailing NUL (bucle_rt_string.h states that
+// invariant), so the data pointer is directly usable and nothing has to be
+// copied. BUCHAR/1-95 named it when `rename` became the first call with two
+// paths; kNoValue when the operand produced nothing.
+static ValueId buchar_io_path_arg(Context& C,
+                                  const ::bucle::ast::BaseASTNode* arg) {
+    auto* ptrTy = C.B.typePtr(C.B.typeI8());
+    lower_operand_once(C, arg);
+    auto pit = C.val.find(arg);
+    if (pit == C.val.end() || pit->second == kNoValue) return kNoValue;
+    const ::bucle::sem::Type* pathTy = nullptr;
+    {
+        auto tit = C.S->resolvedType.find(arg);
+        if (tit != C.S->resolvedType.end()) pathTy = tit->second;
+    }
+    const bool fixed = pathTy
+        && pathTy->kind == ::bucle::sem::TypeKind::FixedString;
+    return dynarray_rt_call(
+        C, fixed ? "bucle_fixed_string_data" : "bucle_string_arc_data",
+        ptrTy, {ptrTy}, {pit->second});
+}
+
 // BUCHAR/1-18A - the three free-function I/O builtins.
 //
 // They need a special case rather than a `builtinFns` table entry because each
@@ -7688,32 +7727,51 @@ static bool buchar_lower_io_call(Context& C,
         && bk != BK::SaveBin && bk != BK::LoadBin
         && bk != BK::BinWriter && bk != BK::BinReader
         && bk != BK::SaveTxt && bk != BK::LoadTxt
-        && bk != BK::TextWriter && bk != BK::TextReader)
+        && bk != BK::TextWriter && bk != BK::TextReader
+        && bk != BK::DirectoryTest && bk != BK::FileTest
+        && bk != BK::DirectoryMake && bk != BK::DirectoryMakePath
+        && bk != BK::FileRename && bk != BK::DirectoryList
+        && bk != BK::Sha256 && bk != BK::Sha256File
+        && bk != BK::LocalTime && bk != BK::EnvironmentGet)
         return false;
 
     const auto args = collect_sequence_items(child_field(node, argumentsField));
-    if (args.empty()) return true;   // semantics already reported the arity
-
     auto* ptrTy = C.B.typePtr(C.B.typeI8());
     auto* i64Ty = C.B.typeI64();
+
+    // BUCHAR/1-95 - the two that take no path, claimed before the path is
+    // lowered. Both answer a fresh +1 string, registered as a temporary so an
+    // assignment adopts it and an unused one is released.
+    if (bk == BK::LocalTime) {
+        C.val[&node] = dynarray_rt_call(C, "bucle_time_local_iso", ptrTy,
+                                        {}, {});
+        C.noteArcTemp(C.val[&node]);
+        return true;
+    }
+    if (bk == BK::Sha256) {
+        if (args.size() != 1) return true;   // semantics reported the arity
+        lower_operand_once(C, args[0]);
+        ValueId data = kNoValue, length = kNoValue;
+        const ::bucle::sem::Type* textTy = nullptr;
+        {
+            auto tit = C.S->resolvedType.find(args[0]);
+            if (tit != C.S->resolvedType.end()) textTy = tit->second;
+        }
+        if (!buchar_string_byte_view(C, args[0], textTy, data, length))
+            return true;
+        C.val[&node] = dynarray_rt_call(C, "bucle_sha256_hex", ptrTy,
+                                        {ptrTy, i64Ty}, {data, length});
+        C.noteArcTemp(C.val[&node]);
+        return true;
+    }
+
+    if (args.empty()) return true;   // semantics already reported the arity
 
     // The path, as a NUL-terminated C string. Every BUCHAR string payload
     // maintains a trailing NUL (bucle_rt_string.h states that invariant), so the
     // data pointer is directly usable and nothing has to be copied.
-    lower_operand_once(C, args[0]);
-    auto pit = C.val.find(args[0]);
-    if (pit == C.val.end() || pit->second == kNoValue) return true;
-
-    const ::bucle::sem::Type* pathTy = nullptr;
-    {
-        auto tit = C.S->resolvedType.find(args[0]);
-        if (tit != C.S->resolvedType.end()) pathTy = tit->second;
-    }
-    const bool fixed = pathTy
-        && pathTy->kind == ::bucle::sem::TypeKind::FixedString;
-    ValueId path = dynarray_rt_call(
-        C, fixed ? "bucle_fixed_string_data" : "bucle_string_arc_data",
-        ptrTy, {ptrTy}, {pit->second});
+    ValueId path = buchar_io_path_arg(C, args[0]);
+    if (path == kNoValue) return true;
 
     // BUCHAR/1-18B - the snapshot pair, and BUCHAR/1-18C - the two stream
     // constructors. All four describe one BUCHAR value to the container through
@@ -7886,9 +7944,10 @@ static bool buchar_lower_io_call(Context& C,
         // regardless of `needShape`.
         C.val[&node] = dynarray_rt_call(
             C, "bucle_text_load", i64Ty,
-            {ptrTy, i64Ty, i64Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty, ptrTy,
-             ptrTy},
-            {path, delim, C.B.const_i64(block.elemCode), block.elemSize,
+            {ptrTy, i64Ty, ptrTy, i64Ty, i64Ty, i64Ty, ptrTy, ptrTy, i64Ty,
+             ptrTy, ptrTy},
+            {path, delim, buchar_text_comment(C, args, 3),
+             C.B.const_i64(block.elemCode), block.elemSize,
              C.B.const_i64(block.rank), block.declaredBuf,
              values, capacity, owner, reshape});
         return true;
@@ -7908,8 +7967,9 @@ static bool buchar_lower_io_call(Context& C,
 
     if (bk == BK::TextReader) {
         C.val[&node] = dynarray_rt_call(
-            C, "bucle_text_reader_open", ptrTy, {ptrTy, i64Ty},
-            {path, buchar_text_delim(C, args, 1)});
+            C, "bucle_text_reader_open", ptrTy, {ptrTy, i64Ty, ptrTy},
+            {path, buchar_text_delim(C, args, 1),
+             buchar_text_comment(C, args, 2)});
         C.noteArcTemp(C.val[&node]);
         return true;
     }
@@ -7925,6 +7985,73 @@ static bool buchar_lower_io_call(Context& C,
     if (bk == BK::FileRemove) {
         C.val[&node] = dynarray_rt_call(C, "bucle_file_remove", i64Ty,
                                         {ptrTy}, {path});
+        return true;
+    }
+
+    // BUCHAR/1-95 (DG-1-95-B). The two predicates are `bool`s, an i1, as
+    // `exists` is; the rest answer the io_status ordinal the runtime returns.
+    if (bk == BK::DirectoryTest || bk == BK::FileTest) {
+        ValueId r = dynarray_rt_call(
+            C, bk == BK::DirectoryTest ? "bucle_file_is_dir"
+                                       : "bucle_file_is_file",
+            i64Ty, {ptrTy}, {path});
+        C.val[&node] = C.B.icmp_i64(::bucle::bir::ICmpPred::NE, r,
+                                    C.B.const_i64(0));
+        return true;
+    }
+    if (bk == BK::DirectoryMake || bk == BK::DirectoryMakePath) {
+        C.val[&node] = dynarray_rt_call(
+            C, bk == BK::DirectoryMake ? "bucle_dir_make"
+                                       : "bucle_dir_make_path",
+            i64Ty, {ptrTy}, {path});
+        return true;
+    }
+    if (bk == BK::EnvironmentGet) {
+        C.val[&node] = dynarray_rt_call(C, "bucle_env_get", ptrTy,
+                                        {ptrTy}, {path});
+        C.noteArcTemp(C.val[&node]);
+        return true;
+    }
+    if (bk == BK::FileRename) {
+        if (args.size() < 2) return true;
+        ValueId to = buchar_io_path_arg(C, args[1]);
+        if (to == kNoValue) return true;
+        C.val[&node] = dynarray_rt_call(C, "bucle_file_rename", i64Ty,
+                                        {ptrTy, ptrTy}, {path, to});
+        return true;
+    }
+    // The listing writes a `list[string]` the caller holds. The collection is
+    // emptied here and filled by the runtime through the collection's own
+    // append, so BUCLE learns no list layout and a failed listing - which
+    // appends nothing - leaves it empty rather than holding a stale one.
+    if (bk == BK::DirectoryList) {
+        if (args.size() < 2) return true;
+        ValueId list = load_dynarray_ptr(C, buchar_bud_operand(args[1]));
+        if (list == kNoValue) return true;
+        dynarray_rt_call(C, "buchar_list_clear", C.B.typeVoid(), {ptrTy},
+                         {list});
+        ::bucle::bir::Type* appendTy =
+            C.B.typeFnV(C.B.typeVoid(), {ptrTy, ptrTy});
+        if (!find_function(C.M, "buchar_list_append"))
+            C.B.createFunction("buchar_list_append", appendTy);
+        ValueId append = C.B.fn_addr("buchar_list_append",
+                                     C.B.typePtr(appendTy));
+        C.val[&node] = dynarray_rt_call(C, "bucle_dir_list", i64Ty,
+                                        {ptrTy, ptrTy, ptrTy},
+                                        {path, list, append});
+        return true;
+    }
+    // The file digest writes a `string` the caller holds: `ref hex` lowers to
+    // the address of its slot, and the runtime releases what the slot held
+    // and stores the new string - the assignment, performed where the value
+    // is made.
+    if (bk == BK::Sha256File) {
+        if (args.size() < 2) return true;
+        lower_operand_once(C, args[1]);
+        auto sit = C.val.find(args[1]);
+        if (sit == C.val.end() || sit->second == kNoValue) return true;
+        C.val[&node] = dynarray_rt_call(C, "bucle_sha256_file", i64Ty,
+                                        {ptrTy, ptrTy}, {path, sit->second});
         return true;
     }
 

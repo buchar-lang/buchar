@@ -44,11 +44,11 @@ let e10 := savetxt("out/test/t980.txt", ref a);
 
 # Arity, at both ends of each signature.
 let e11 := savetxt("out/test/t980.txt");
-let e12 := loadtxt("out/test/t980.txt", ref a, "csv", 4);
+let e12 := loadtxt("out/test/t980.txt", ref a, "csv", "#", 4);
 
 # The handle constructors take a path and nothing that is not a delimiter.
 var bad: textwriter = textwriter();
-var bad2: textreader = textreader("out/test/t980.txt", "csv", 3);
+var bad2: textreader = textreader("out/test/t980.txt", "csv", "#", 3);
 
 # The member families. A property is not a method, a method is not a property,
 # and a member the receiver does not have is named rather than silently lowered.
