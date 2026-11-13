@@ -12,7 +12,8 @@ syntax keyword bucharDeclaration let var def type record enum module import
 syntax keyword bucharDeclaration basedim dim unit prefix using rules rule
 syntax keyword bucharDeclaration initialization finalization expr derive ref own
 syntax keyword bucharKeyword if else while for in where at return match case
-syntax keyword bucharKeyword break continue with rebase show and or not is as
+syntax keyword bucharKeyword break continue with rebase show and nand or xor not
+syntax keyword bucharKeyword shl shr is as
 syntax keyword bucharType bool void int int8 int16 int32 int64 uint8 uint16
 syntax keyword bucharType uint32 uint64 float complex bigint char variant string str tuple
 syntax keyword bucharType array dynarray vector matrix sparsearray sparsematrix
@@ -50,7 +51,7 @@ syntax match bucharMember /\.[A-Za-z_][A-Za-z0-9_]*\ze\s*(/
 syntax match bucharProperty /\.[A-Za-z_][A-Za-z0-9_]*\>\%\(\s*(\)\@!/
 syntax match bucharFunction /\<[A-Za-z_][A-Za-z0-9_]*\ze\s*(/
 syntax match bucharNumber /\<\d\+\>\|\%(^\|[^A-Za-z0-9_]\)\zs\%\(\d\+\.\d*\|\.\d\+\)\%([eE][+-]\=\d\+\)\=\|\<\d\+[eE][+-]\=\d\+\>/
-syntax match bucharOperator /><\|==\|!=\|<=\|>=\|:=\|+=\|-=\|\*=\|\/=\|%=\|\.\.\|->\|\/\/\|[+\-*\/%^=<>]/
+syntax match bucharOperator /><\|<<\|>>\|==\|!=\|<=\|>=\|:=\|+=\|-=\|\*=\|\/=\|%=\|\.\.\|->\|\/\/\|[+\-*\/%^=<>]/
 syntax match bucharBlockTerminator /::/
 
 syntax region bucharDoubleString start=/"/ skip=/\\./ end=/"/

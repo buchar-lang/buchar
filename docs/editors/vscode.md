@@ -70,7 +70,7 @@ Each file is named from the extension's own `package.json`, so a version bump
 in the manifest is the only thing that renames a package:
 
 ```text
-out/editors/vscode/buchar-language-bu-0.9.0.vsix
+out/editors/vscode/buchar-language-bu-0.10.0.vsix
 out/editors/vscode/bucle-grammar-bg-0.4.0.vsix
 ```
 
@@ -95,7 +95,7 @@ The script reports what it built:
 ```text
 Extension           Version File                           Bytes
 ---------           ------- ----                           -----
-buchar-language-bu  0.9.0   buchar-language-bu-0.9.0.vsix  <reported size>
+buchar-language-bu  0.10.0  buchar-language-bu-0.10.0.vsix <reported size>
 bucle-grammar-bg 0.4.0   bucle-grammar-bg-0.4.0.vsix <reported size>
 ```
 

@@ -16,7 +16,7 @@
             <Keywords name="Numbers, suffix1"></Keywords>
             <Keywords name="Numbers, suffix2"></Keywords>
             <Keywords name="Numbers, range"></Keywords>
-            <Keywords name="Operators1">@ + - * / // % ^ &gt;&lt; == != &lt;= &gt;= &lt; &gt; := += -= *= /= %= = .. -&gt; . ; : :: , ( ) [ ] { }</Keywords>
+            <Keywords name="Operators1">@ + - * / // % ^ &gt;&lt; &lt;&lt; &gt;&gt; == != &lt;= &gt;= &lt; &gt; := += -= *= /= %= = .. -&gt; . ; : :: , ( ) [ ] { }</Keywords>
             <Keywords name="Operators2"></Keywords>
             <Keywords name="Folders in code1, open">:</Keywords>
             <Keywords name="Folders in code1, middle">else case</Keywords>
@@ -27,7 +27,7 @@
             <Keywords name="Folders in comment, open">/*</Keywords>
             <Keywords name="Folders in comment, middle"></Keywords>
             <Keywords name="Folders in comment, close">*/</Keywords>
-            <Keywords name="Keywords1">let var def type record enum module import basedim dim unit prefix using rules rule initialization finalization expr derive ref own if else while for in where at return match case break continue with rebase show and or not is as</Keywords>
+            <Keywords name="Keywords1">let var def type record enum module import basedim dim unit prefix using rules rule initialization finalization expr derive ref own if else while for in where at return match case break continue with rebase show and nand or xor not shl shr is as</Keywords>
             <Keywords name="Keywords2">bool void int int8 int16 int32 int64 uint8 uint16 uint32 uint64 float complex bigint char variant string str tuple array dynarray vector matrix sparsearray sparsematrix view list set assoc quantity file binwriter binreader textwriter textreader direct_analysis direct_factor</Keywords>
             <Keywords name="Keywords3">print input real imag conj arg abs2 len concat copy pos insert delete sqrt sin cos tan asin acos atan atan2 exp ln log2 log10 expm1 log1p abs min max round floor ceil trunc ord chr pred succ dot outer norm transpose adjoint axpy hadamard scale_into divide_into fill_into copy_into hadamard_into spmv_into spmv_transpose_into sptrsv_lower_into sptrsv_unit_lower_into sptrsv_diagonal_into sptrsv_upper_into sptrsv_lower_transpose_into sptrsv_unit_lower_transpose_into sptrsv_diagonal_transpose_into sptrsv_upper_transpose_into ilu0_into ic0_into ilu0_apply_into ic0_apply_into permute_rows permute_columns inverse_permutation scale_rows scale_columns direct_analyze_into direct_factor_into direct_solve_into direct_release axpby_into sum minimum maximum swap sqrt_into abs_into floor_into ceil_into sin_into cos_into tan_into asin_into acos_into atan_into exp_into ln_into log10_into expm1_into log1p_into open exists remove savebin loadbin savetxt loadtxt range now cycles unix_ms argc argv</Keywords>
             <Keywords name="Keywords4">true false pi e I csr io_success io_not_found io_permission io_exists io_closed io_invalid io_full io_device io_format dfc_llt dfc_ldlt dfc_lu dfc_qr dfp_native dfp_dense_reference dfp_auto dfp_external_required</Keywords>
