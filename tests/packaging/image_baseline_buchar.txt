@@ -549,7 +549,7 @@ docs/technology/jit.html
 docs/technology/llvm_back_end.html
 docs/technology/semantics_and_bir.html
 editors/LICENSE
-editors/buchar-language-bu-0.9.0.vsix
+editors/buchar-language-bu-0.10.0.vsix
 editors/emacs/README.md
 editors/emacs/buchar-mode.el
 editors/ksyntaxhighlighting/buchar.xml

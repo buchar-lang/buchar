@@ -74,7 +74,7 @@ add this optional palette to user settings:
 - Generic Symbolic VM `@name` operators, including future operator names
 - Symbolic `{...}` listings, visibly distinct from runtime `[...]` array literals
 - Primitive, collection, quantity, reference, function, and resource types,
-  including `complex`, `char`, `variant`, `assoc`, `file`, `binwriter`,
+  including `bigint`, `complex`, `char`, `variant`, `assoc`, `file`, `binwriter`,
   `binreader`, `textwriter`, and `textreader`
 - Variant inspection through `is`, checked projection through `as`, and
   `case type T name:` match arms
@@ -82,8 +82,9 @@ add this optional palette to user settings:
   keyword-shaped quantity specifiers such as `.dim` and `.view[unit]`
 - Current operators, `;` statement terminators, and `::` block terminators
 - The `><` infix outer product and its equivalent `outer(left, right)` builtin
-- Snippets for fixed-width integer conversion, complex and variant values,
-  associative containers, and binary or text record streams
+- Snippets for arbitrary-precision values, fixed-width integer conversion,
+  complex and variant values, associative containers, and binary or text
+  record streams
 - Parenthesis, bracket, and listing-brace pairing plus BUCHAR block indentation
 
 ## Compiler integration

@@ -61,6 +61,13 @@
     ],
     "description": "Insert a checked conversion to a fixed-width integer type"
   },
+  "Arbitrary-precision integer": {
+    "prefix": "bigint",
+    "body": [
+      "let ${1:value}: bigint = ${2:100000000000000000000};"
+    ],
+    "description": "Declare an arbitrary-precision integer"
+  },
   "Complex value": {
     "prefix": "complex",
     "body": [

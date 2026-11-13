@@ -20,7 +20,8 @@
       <item>in</item><item>where</item><item>at</item><item>return</item>
       <item>match</item><item>case</item><item>break</item><item>continue</item>
       <item>with</item><item>rebase</item><item>show</item>
-      <item>and</item><item>or</item><item>not</item><item>is</item><item>as</item>
+      <item>and</item><item>nand</item><item>or</item><item>xor</item><item>not</item>
+      <item>shl</item><item>shr</item><item>is</item><item>as</item>
     </list>
     <list name="types">
       <item>bool</item><item>void</item><item>int</item><item>int8</item>
@@ -101,7 +102,7 @@
         <RegExpr String="[A-Za-z_][A-Za-z0-9_]*(?=\s*\()" attribute="Function"/>
         <StringDetect String="::" attribute="Block Terminator" endRegion="block"/>
         <RegExpr String=":(?=\s*(?:#.*)?$)" attribute="Block Punctuation" beginRegion="block"/>
-        <RegExpr String="&gt;&lt;|==|!=|&lt;=|&gt;=|:=|\+=|-=|\*=|/=|%=|\.\.|-&gt;|//|[+\-*/%^=&lt;&gt;]" attribute="Operator"/>
+        <RegExpr String="&gt;&lt;|&lt;&lt;|&gt;&gt;|==|!=|&lt;=|&gt;=|:=|\+=|-=|\*=|/=|%=|\.\.|-&gt;|//|[+\-*/%^=&lt;&gt;]" attribute="Operator"/>
       </context>
       <context name="Line Comment" attribute="Comment" lineEndContext="#pop"/>
       <context name="Block Comment" attribute="Comment" lineEndContext="#stay">

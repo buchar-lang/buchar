@@ -75,7 +75,7 @@ An error may carry a stable code, as in `error[B0001]:'.")
 (defconst buchar--keywords
   '("if" "else" "while" "for" "in" "where" "at" "return" "match"
     "case" "break" "continue" "with" "rebase" "show" "and" "or"
-    "not" "is" "as"))
+    "nand" "xor" "not" "shl" "shr" "is" "as"))
 
 (defconst buchar--types
   '("bool" "void" "int" "int8" "int16" "int32" "int64" "uint8"

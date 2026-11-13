@@ -2,7 +2,7 @@
   "name": "buchar-language-bu",
   "displayName": "BUCHAR Language",
   "description": "BUCHAR editing, formatting, compiler tasks, diagnostics, and syntax highlighting.",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "author": "Pavel Mokry",
   "publisher": "pavel-mokry",
   "engines": {
