@@ -467,7 +467,19 @@ _Noreturn BUCLE_RT_INLINE void bucle_rt_exit(int status) { exit(status); }
 
 typedef struct BucleRtFile BucleRtFile;
 
-extern BucleRtFile* fopen(const char* path, const char* mode);
+/* BUCHAR/1-95, DG-1-95-E: the WIDE pair, and the reason is a divergence rather
+ * than a preference. The narrow fopen and remove read a path's bytes through
+ * the process's active code page, and the two domains do not share one:
+ * bucle.exe carries a UTF-8 activeCodePage manifest and a generated executable
+ * carries none. Every string a program holds is UTF-8, so a non-ASCII path
+ * named one file under `bucle run` and another in the built program. The doors
+ * below convert UTF-8 to UTF-16 exactly once and call these, so the path means
+ * the same thing in both - and the same thing the directory doors further down
+ * mean, which take the wide Win32 entry points for the same reason. Both are
+ * ucrtbase exports and in the sysroot's import library, so they link ahead of
+ * time and resolve under the JIT through jit.cpp's named ucrtbase.dll
+ * generator, exactly as the narrow pair did. */
+extern BucleRtFile* _wfopen(const uint16_t* path, const uint16_t* mode);
 extern int          fclose(BucleRtFile* stream);
 extern size_t       fread(void* dst, size_t size, size_t count, BucleRtFile* stream);
 extern size_t       fwrite(const void* src, size_t size, size_t count, BucleRtFile* stream);
@@ -475,7 +487,7 @@ extern int          fflush(BucleRtFile* stream);
 extern int          ferror(BucleRtFile* stream);
 extern int          _fseeki64(BucleRtFile* stream, int64_t offset, int origin);
 extern int          fgetpos(BucleRtFile* stream, int64_t* position);
-extern int          remove(const char* path);
+extern int          _wremove(const uint16_t* path);
 extern int*         _errno(void);
 
 /* Seek origins, spelled here so no caller includes <stdio.h> for SEEK_SET. The
@@ -550,6 +562,49 @@ BUCLE_RT_INLINE int bucle_rt_io_category(void) {
  * operation's cause. */
 BUCLE_RT_INLINE void bucle_rt_io_clear_error(void) { *_errno() = 0; }
 
+/* ── a path, as the platform spells it ──────────────────────────────────────
+ *
+ * BUCHAR/1-95, DG-1-95-E. Every path door converts the runtime's UTF-8 bytes to
+ * UTF-16 here, once, and hands the wide form to a wide entry point.
+ *
+ * THE BUFFER IS ON THE STACK, AND ITS BOUND IS THE PLATFORM'S. Neither a
+ * generated executable nor bucle.exe declares itself longPathAware, so every
+ * wide path call on this target already refuses a path past MAX_PATH (260
+ * units, 248 for a directory being created). 1024 units is four times that, so
+ * the bound never refuses a path the platform would have accepted, and keeping
+ * the conversion here - where no allocator is reachable - is what lets the
+ * file doors keep their UTF-8 signatures for all three I/O fragments. A path
+ * that does not fit, and bytes that are not well-formed UTF-8, are refused
+ * rather than truncated or replaced: either would name a DIFFERENT file. The
+ * refusal is reported through the errno slot as EINVAL, so every caller that
+ * already classifies a failed open through bucle_rt_io_category reports
+ * BUCLE_IO_INVALID with no change of its own. */
+#define BUCLE_RT_PATH_UNITS 1024
+
+/* CP_UTF8, and MB_ERR_INVALID_CHARS: refuse ill-formed input rather than
+ * substituting U+FFFD, for the reason above. */
+#define BUCLE_RT_PATH_CODEPAGE_UTF8 65001u
+#define BUCLE_RT_PATH_STRICT        0x00000008u
+
+/* Declared here as well as in the loader's block below, because the file doors
+ * reach it first. C admits the repeated, identical declaration. */
+extern int MultiByteToWideChar(uint32_t codepage, uint32_t flags,
+                               const char* bytes, int byte_count,
+                               uint16_t* wide, int wide_count);
+
+/* UTF-8 `path` into `wide`, which holds BUCLE_RT_PATH_UNITS units, terminator
+ * included. Returns 1 on success; 0, with EINVAL in the errno slot, for a null
+ * path, ill-formed UTF-8, or a path that does not fit. */
+BUCLE_RT_INLINE int bucle_rt_path_widen(const char* path, uint16_t* wide) {
+  if (!path ||
+      MultiByteToWideChar(BUCLE_RT_PATH_CODEPAGE_UTF8, BUCLE_RT_PATH_STRICT,
+                          path, -1, wide, BUCLE_RT_PATH_UNITS) <= 0) {
+    *_errno() = 22;
+    return 0;
+  }
+  return 1;
+}
+
 /* The four open modes, named for the CRT behaviour each selects rather than for
  * any surface word, and this block is their one definition.
  *
@@ -574,15 +629,27 @@ BUCLE_RT_INLINE void bucle_rt_io_clear_error(void) { *_errno() = 0; }
  * string never leaves this block either. The four spellings above are the four
  * modes a surface `open` selects between; an unrecognized one yields null
  * rather than guessing. */
+/* The mode is spelled narrow and widened here, one unit per byte, rather than
+ * held as `static const uint16_t` arrays: a function-local static is a named
+ * global the program-runtime check refuses as state with no stable name, and
+ * a mode string is four ASCII bytes. */
 BUCLE_RT_INLINE BucleRtFile* bucle_rt_file_open(const char* path, int mode) {
-  bucle_rt_io_clear_error();
+  const char* narrow = 0;
+  uint16_t wide_mode[4];
+  uint16_t wide[BUCLE_RT_PATH_UNITS];
+  int i = 0;
   switch (mode) {
-    case BUCLE_RT_FILE_MODE_READ:     return fopen(path, "rb");
-    case BUCLE_RT_FILE_MODE_TRUNCATE: return fopen(path, "wb");
-    case BUCLE_RT_FILE_MODE_APPEND:   return fopen(path, "ab");
-    case BUCLE_RT_FILE_MODE_UPDATE:   return fopen(path, "r+b");
+    case BUCLE_RT_FILE_MODE_READ:     narrow = "rb";  break;
+    case BUCLE_RT_FILE_MODE_TRUNCATE: narrow = "wb";  break;
+    case BUCLE_RT_FILE_MODE_APPEND:   narrow = "ab";  break;
+    case BUCLE_RT_FILE_MODE_UPDATE:   narrow = "r+b"; break;
     default: return 0;
   }
+  for (i = 0; narrow[i]; ++i) wide_mode[i] = (uint16_t)narrow[i];
+  wide_mode[i] = 0;
+  if (!bucle_rt_path_widen(path, wide)) return 0;
+  bucle_rt_io_clear_error();
+  return _wfopen(wide, wide_mode);
 }
 
 BUCLE_RT_INLINE int bucle_rt_file_close(BucleRtFile* stream) {
@@ -650,8 +717,10 @@ BUCLE_RT_INLINE int64_t bucle_rt_file_tell(BucleRtFile* stream) {
 }
 
 BUCLE_RT_INLINE int bucle_rt_file_remove(const char* path) {
+  uint16_t wide[BUCLE_RT_PATH_UNITS];
+  if (!bucle_rt_path_widen(path, wide)) return -1;
   bucle_rt_io_clear_error();
-  return remove(path);
+  return _wremove(wide);
 }
 
 /* ── process environment ────────────────────────────────────────────────────
@@ -922,6 +991,216 @@ BUCLE_RT_INLINE int bucle_rt_lib_close(void* module) {
   return FreeLibrary((BucleRtModule*)module);
 }
 
+/* ── directories, names and the environment ────────────────────────────────
+ *
+ * BUCHAR/1-95, and the operating system's door rather than the C runtime's, for
+ * the loader's and the clocks' reason: swapping the platform rewrites this file
+ * and nothing else. A program that writes a run - a folder made as
+ * `<id>.partial`, renamed when complete, with a manifest - reached every one of
+ * these through `cmd.exe` before, which made it a Windows program by
+ * construction rather than by target.
+ *
+ * WHY THE WIN32 ENTRY POINTS AND NOT THE CRT. The UCRT has `_wmkdir`,
+ * `_wrename`, `_wstat64` and `_wfindfirst64`, and each was weighed. `_wrename`
+ * states nothing about an existing target, `_wstat64`'s struct would be a
+ * layout this header has to restate, and `_wfindfirst64` is a second search API
+ * over the same kernel call. The kernel32 forms are what each of those wraps;
+ * they take no struct but WIN32_FIND_DATAW, they report through GetLastError -
+ * which the loader already declares - and, as for every name in the loader's
+ * and the clocks' blocks, they link ahead of time because kernel32 is in the
+ * target sysroot's defaultLibs and resolve under the JIT by process search
+ * because only kernel32.dll exports them.
+ *
+ * EVERY PATH IS WIDENED BY bucle_rt_path_widen, the one conversion the file
+ * doors use, so a directory made here and a file opened in it name the same
+ * thing (DG-1-95-E).
+ *
+ * WHY NOT <windows.h>. The loader's answer: these declarations are spelled in
+ * fixed-width C, and a DWORD is 32-bit unsigned and a BOOL a plain `int` on
+ * every Windows ABI, so they are exact rather than approximate. A HANDLE is a
+ * pointer, and INVALID_HANDLE_VALUE is all bits set.
+ */
+
+extern uint32_t GetFileAttributesW(const uint16_t* path);
+extern int      CreateDirectoryW(const uint16_t* path, void* security);
+extern int      MoveFileExW(const uint16_t* from, const uint16_t* to,
+                            uint32_t flags);
+extern void*    FindFirstFileW(const uint16_t* pattern, void* data);
+extern int      FindNextFileW(void* search, void* data);
+extern int      FindClose(void* search);
+extern uint32_t GetEnvironmentVariableW(const uint16_t* name, uint16_t* value,
+                                        uint32_t units);
+
+/* GetFileAttributesW's failure answer, and the one attribute bit read. */
+#define BUCLE_RT_ATTRIBUTES_NONE 0xFFFFFFFFu
+#define BUCLE_RT_ATTRIBUTE_DIR   0x00000010u
+
+/* WIN32_FIND_DATAW, spelled in fixed-width C: three FILETIMEs are six DWORDs,
+ * and the name is MAX_PATH units. 592 bytes, which the assertion pins - a
+ * layout this header restates is a layout it must be held to. Only the
+ * attributes and the name are read. */
+typedef struct BucleRtFindData {
+  uint32_t attributes;
+  uint32_t times[6];
+  uint32_t size_high;
+  uint32_t size_low;
+  uint32_t reserved0;
+  uint32_t reserved1;
+  uint16_t name[260];
+  uint16_t alternate[14];
+} BucleRtFindData;
+_Static_assert(sizeof(BucleRtFindData) == 592, "WIN32_FIND_DATAW is 592 bytes");
+
+#define BUCLE_RT_FIND_INVALID ((void*)(intptr_t)-1)
+
+/* A Win32 error code, normalized into the BUCLE_IO_* categories, as
+ * bucle_rt_io_category does for errno. The codes are the platform's own and
+ * are spelled as literals for the reason errno's are.
+ *
+ *   2 FILE_NOT_FOUND, 3 PATH_NOT_FOUND, 15 INVALID_DRIVE, 53 BAD_NETPATH,
+ *   67 BAD_NET_NAME                                         -> not found
+ *   5 ACCESS_DENIED, 19 WRITE_PROTECT, 32 SHARING_VIOLATION,
+ *   33 LOCK_VIOLATION                                       -> permission
+ *   80 FILE_EXISTS, 183 ALREADY_EXISTS                      -> exists
+ *   17 NOT_SAME_DEVICE, 87 INVALID_PARAMETER, 123 INVALID_NAME,
+ *   206 FILENAME_EXCED_RANGE, 267 DIRECTORY                 -> invalid
+ *   39 HANDLE_DISK_FULL, 112 DISK_FULL                      -> full
+ *
+ * NOT_SAME_DEVICE is a fault in the CALL: a rename that would cross volumes is
+ * refused rather than turned into a copy, because a copy is not atomic and the
+ * atomic finish of a run is the reason the operation exists. Everything not
+ * named is a failure of the device. */
+BUCLE_RT_INLINE int bucle_rt_os_io_category(uint32_t code) {
+  switch (code) {
+    case 0:
+      return BUCLE_IO_OK;
+    case 2: case 3: case 15: case 53: case 67:
+      return BUCLE_IO_NOT_FOUND;
+    case 5: case 19: case 32: case 33:
+      return BUCLE_IO_PERMISSION;
+    case 80: case 183:
+      return BUCLE_IO_EXISTS;
+    case 17: case 87: case 123: case 206: case 267:
+      return BUCLE_IO_INVALID;
+    case 39: case 112:
+      return BUCLE_IO_FULL;
+    default:
+      return BUCLE_IO_DEVICE;
+  }
+}
+
+/* The attributes of `path`, or BUCLE_RT_ATTRIBUTES_NONE when there is nothing
+ * there, the path cannot be converted, or the platform will not say. One call
+ * answers `exists`, `isdir` and `isfile`, and none of the three opens anything:
+ * a file that exists and cannot be read still exists (DG-1-95-A). */
+BUCLE_RT_INLINE uint32_t bucle_rt_path_attributes(const char* path) {
+  uint16_t wide[BUCLE_RT_PATH_UNITS];
+  if (!bucle_rt_path_widen(path, wide)) return BUCLE_RT_ATTRIBUTES_NONE;
+  return GetFileAttributesW(wide);
+}
+
+/* Create one directory, whose parent must exist. Returns a BUCLE_IO_*
+ * category; a path that already exists, as anything, is BUCLE_IO_EXISTS. */
+BUCLE_RT_INLINE int bucle_rt_dir_create(const char* path) {
+  uint16_t wide[BUCLE_RT_PATH_UNITS];
+  if (!bucle_rt_path_widen(path, wide)) return BUCLE_IO_INVALID;
+  if (CreateDirectoryW(wide, 0)) return BUCLE_IO_OK;
+  return bucle_rt_os_io_category(GetLastError());
+}
+
+/* Rename a file or a directory, on one volume, refusing an existing target.
+ *
+ * Flags zero, and each absent flag is a decision. Without
+ * MOVEFILE_REPLACE_EXISTING an existing `to` is ERROR_ALREADY_EXISTS, so a
+ * finished run can never overwrite another (DG-1-95-B). Without
+ * MOVEFILE_COPY_ALLOWED a rename across volumes is ERROR_NOT_SAME_DEVICE
+ * rather than a copy and a delete, which is what keeps it atomic. */
+BUCLE_RT_INLINE int bucle_rt_path_rename(const char* from, const char* to) {
+  uint16_t wide_from[BUCLE_RT_PATH_UNITS];
+  uint16_t wide_to[BUCLE_RT_PATH_UNITS];
+  if (!bucle_rt_path_widen(from, wide_from)) return BUCLE_IO_INVALID;
+  if (!bucle_rt_path_widen(to, wide_to)) return BUCLE_IO_INVALID;
+  if (MoveFileExW(wide_from, wide_to, 0u)) return BUCLE_IO_OK;
+  return bucle_rt_os_io_category(GetLastError());
+}
+
+/* Open a listing of the directory `path`. The pattern is the path, one
+ * separator unless it already ends in one or in a drive colon, and `*`.
+ * Returns the search, or BUCLE_RT_FIND_INVALID with `*why` set; the first entry
+ * is already in `data`. An empty directory still yields `.` and `..`, which the
+ * caller skips. */
+BUCLE_RT_INLINE void* bucle_rt_dir_first(const char* path,
+                                         BucleRtFindData* data, int* why) {
+  uint16_t pattern[BUCLE_RT_PATH_UNITS];
+  int32_t n = 0;
+  void* search = 0;
+  if (!bucle_rt_path_widen(path, pattern)) {
+    *why = BUCLE_IO_INVALID;
+    return BUCLE_RT_FIND_INVALID;
+  }
+  while (pattern[n]) ++n;
+  if (n + 3 > BUCLE_RT_PATH_UNITS) {
+    *why = BUCLE_IO_INVALID;
+    return BUCLE_RT_FIND_INVALID;
+  }
+  if (n > 0 && pattern[n - 1] != '\\' && pattern[n - 1] != '/' &&
+      pattern[n - 1] != ':')
+    pattern[n++] = '\\';
+  pattern[n++] = '*';
+  pattern[n] = 0;
+  search = FindFirstFileW(pattern, data);
+  *why = (search == BUCLE_RT_FIND_INVALID)
+             ? bucle_rt_os_io_category(GetLastError())
+             : BUCLE_IO_OK;
+  return search;
+}
+
+/* The next entry into `data`: 1 when there was one, 0 at the end with `*why`
+ * BUCLE_IO_OK, and 0 with `*why` set when the listing failed part way. 18 is
+ * ERROR_NO_MORE_FILES, the end rather than a failure. */
+BUCLE_RT_INLINE int bucle_rt_dir_next(void* search, BucleRtFindData* data,
+                                      int* why) {
+  uint32_t code = 0;
+  if (FindNextFileW(search, data)) return 1;
+  code = GetLastError();
+  *why = (code == 18u) ? BUCLE_IO_OK : bucle_rt_os_io_category(code);
+  return 0;
+}
+
+BUCLE_RT_INLINE void bucle_rt_dir_close(void* search) {
+  (void)FindClose(search);
+}
+
+/* UTF-16 to UTF-8 for a name the platform handed back: `units` code units into
+ * `text` of `capacity` bytes, WITHOUT a terminator; with a null buffer and zero
+ * capacity, the bytes needed. Zero units is zero bytes. */
+BUCLE_RT_INLINE int32_t bucle_rt_name_utf8(const uint16_t* wide, int32_t units,
+                                           char* text, int32_t capacity) {
+  if (units <= 0) return 0;
+  return (int32_t)WideCharToMultiByte(BUCLE_RT_PATH_CODEPAGE_UTF8, 0, wide,
+                                      units, text, capacity, 0, 0);
+}
+
+/* The value of environment variable `name`, as UTF-16 into `value` of `units`
+ * units, terminator included.
+ *
+ * GetEnvironmentVariableW's three answers are kept apart by its return: the
+ * units written EXCLUDING the terminator when the value fit, the units needed
+ * INCLUDING it when it did not, and zero for a variable that is unset or empty.
+ * Unset and empty are one answer here, deliberately: the surface spells both as
+ * the empty string, as it spells a missing command-line argument.
+ *
+ * This is NOT bucle_rt_env, BUCHAR/7-2D's door. That one reads deployment
+ * configuration through the narrow CRT, has no language surface, and says so;
+ * this one is the surface a program reads its environment through, and it is
+ * wide for DG-1-95-E's reason. A name that cannot be converted reads as unset. */
+BUCLE_RT_INLINE uint32_t bucle_rt_env_wide(const char* name, uint16_t* value,
+                                           uint32_t units) {
+  uint16_t wide[BUCLE_RT_PATH_UNITS];
+  if (!bucle_rt_path_widen(name, wide)) return 0;
+  return GetEnvironmentVariableW(wide, value, units);
+}
+
 /* ── clocks ─────────────────────────────────────────────────────────────────
  *
  * BUCLE/RUNTIME-10, and the second block here that is the OPERATING SYSTEM's
@@ -1063,6 +1342,54 @@ BUCLE_RT_INLINE int64_t bucle_rt_unix_ms(void) {
   if (file_time < BUCLE_RT_FILETIME_UNIX_EPOCH) return 0;
   return (int64_t)((file_time - BUCLE_RT_FILETIME_UNIX_EPOCH)
                    / BUCLE_RT_FILETIME_PER_MS);
+}
+
+/* The calendar, read once and given twice: as UTC and as local time.
+ *
+ * BUCHAR/1-95. A run's manifest records when it ran, and a reader of it wants
+ * the local wall clock AND the offset that makes it an instant - which is what
+ * ISO 8601 with an offset states, and what unix_ms alone cannot: it is UTC, and
+ * the zone was nowhere to be had.
+ *
+ * ONE READING, TWO CONVERSIONS. The UTC fields and the local fields come from
+ * the same FILETIME, so their difference is exactly the offset in force at that
+ * instant - daylight saving included - and the two can never disagree by the
+ * tick that separating them into two clock reads would cost.
+ * SystemTimeToTzSpecificLocalTime with a null zone converts through the zone
+ * the machine is set to, which is the reading of "local" a person at the
+ * machine shares.
+ *
+ * Both entry points are kernel32 exports, so this door is in the clocks' own
+ * position: linked through defaultLibs, resolved under the JIT by process
+ * search. SYSTEMTIME is eight WORDs, spelled as eight uint16_t; FILETIME is the
+ * 64-bit count the precise wall clock already reads.
+ *
+ * Returns 1, or 0 when either conversion refuses - which neither does for any
+ * instant after 1601, so the caller's fallback is a formality it must still
+ * have. */
+typedef struct BucleRtCalendar {
+  uint16_t year;
+  uint16_t month;
+  uint16_t weekday;
+  uint16_t day;
+  uint16_t hour;
+  uint16_t minute;
+  uint16_t second;
+  uint16_t millisecond;
+} BucleRtCalendar;
+
+extern int FileTimeToSystemTime(const uint64_t* file_time,
+                                BucleRtCalendar* system_time);
+extern int SystemTimeToTzSpecificLocalTime(const void* zone,
+                                           const BucleRtCalendar* utc,
+                                           BucleRtCalendar* local);
+
+BUCLE_RT_INLINE int bucle_rt_calendar_now(BucleRtCalendar* utc,
+                                          BucleRtCalendar* local) {
+  uint64_t file_time = 0;
+  GetSystemTimePreciseAsFileTime(&file_time);
+  if (!FileTimeToSystemTime(&file_time, utc)) return 0;
+  return SystemTimeToTzSpecificLocalTime(0, utc, local) != 0;
 }
 
 /* ── loopback sockets ───────────────────────────────────────────────────────

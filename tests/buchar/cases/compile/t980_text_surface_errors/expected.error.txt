@@ -13,10 +13,10 @@ let e5 := savetxt("out/test/t980.txt", sp);
 <repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:31:40: error[B0085]: 'savetxt' cannot transfer this value: a growable collection has no fixed row shape - use 'savebin', or transfer a 'dynarray'
 let e6 := savetxt("out/test/t980.txt", lst);
 ---------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:35:43: error[B0084]: unknown delimiter 'pipe' - expected "whitespace", "csv" or "tsv"
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:35:43: error[B0084]: unknown delimiter 'pipe' - expected "whitespace", "csv", "tsv" or one character
 let e7 := savetxt("out/test/t980.txt", a, "pipe");
 ------------------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:38:43: error[B0084]: a 'savetxt' delimiter must be a literal string - "whitespace", "csv" or "tsv"
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:38:43: error[B0084]: a 'savetxt' delimiter must be a literal string - "whitespace", "csv", "tsv" or one character
 let e8 := savetxt("out/test/t980.txt", a, word);
 ------------------------------------------^
 <repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:42:40: error[B0054]: 'loadtxt' writes its destination and requires 'ref'
@@ -28,14 +28,14 @@ let e10 := savetxt("out/test/t980.txt", ref a);
 <repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:46:19: error[B0056]: 'savetxt' expects 2 to 4 arguments - savetxt(path, value [, "csv" [, digits]]), got 1
 let e11 := savetxt("out/test/t980.txt");
 ------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:47:19: error[B0056]: 'loadtxt' expects 2 to 3 arguments - loadtxt(path, ref destination [, "csv"]), got 4
-let e12 := loadtxt("out/test/t980.txt", ref a, "csv", 4);
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:47:19: error[B0056]: 'loadtxt' expects 2 to 4 arguments - loadtxt(path, ref destination [, "csv" [, "#"]]), got 5
+let e12 := loadtxt("out/test/t980.txt", ref a, "csv", "#", 4);
 ------------------^
 <repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:50:33: error[B0056]: 'textwriter' expects 1 to 3 arguments - textwriter(path [, "csv" [, digits]]), got 0
 var bad: textwriter = textwriter();
 --------------------------------^
-<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:51:34: error[B0056]: 'textreader' expects 1 to 2 arguments - textreader(path [, "csv"]), got 3
-var bad2: textreader = textreader("out/test/t980.txt", "csv", 3);
+<repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:51:34: error[B0056]: 'textreader' expects 1 to 3 arguments - textreader(path [, "csv" [, "#"]]), got 4
+var bad2: textreader = textreader("out/test/t980.txt", "csv", "#", 3);
 ---------------------------------^
 <repo>\tests\buchar\cases\compile\t980_text_surface_errors\main.bu:56:14: error[B0056]: 'append' expects at least 1 argument - one per column
 let e13 := w.append();

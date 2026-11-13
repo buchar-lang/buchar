@@ -990,6 +990,18 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   // `run`, `ExecuteProcess` and `SHELL` all arrive here as the same two names.
   if (value == "ProcessRun")     return BuiltinKind::ProcessRun;
   if (value == "ProcessCapture") return BuiltinKind::ProcessCapture;
+  // BUCHAR/1-95, and 1-18A's failure mode once more: a missing line reads as
+  // "'mkdir' is not callable" at the call rather than as an incomplete table.
+  if (value == "DirectoryTest")     return BuiltinKind::DirectoryTest;
+  if (value == "FileTest")          return BuiltinKind::FileTest;
+  if (value == "DirectoryMake")     return BuiltinKind::DirectoryMake;
+  if (value == "DirectoryMakePath") return BuiltinKind::DirectoryMakePath;
+  if (value == "FileRename")        return BuiltinKind::FileRename;
+  if (value == "DirectoryList")     return BuiltinKind::DirectoryList;
+  if (value == "Sha256")            return BuiltinKind::Sha256;
+  if (value == "Sha256File")        return BuiltinKind::Sha256File;
+  if (value == "LocalTime")         return BuiltinKind::LocalTime;
+  if (value == "EnvironmentGet")    return BuiltinKind::EnvironmentGet;
   return BuiltinKind::None;
 }
 

@@ -4713,6 +4713,69 @@ while leaving it unable to name the kind. The runtime names stay the language's
 (LA4): core widens a machine integer through entry points the language states
 as `bigIntegerRuntime` in its lowering contract.
 
+## A program that writes a run folder
+
+### DG-1-95-B - the filesystem, digest, local-time and environment surface
+
+**Governs:** `languages/buchar/sem/buchar_sem.json` · **Phase:** `BUCHAR/1-95` · **Resolved:** 2026-11-13 · **Status:** in force
+
+Resolved: **all of it, in one phase**, because the operations are one
+capability - a run folder written as `<id>.partial/`, renamed when complete,
+with a manifest of dates and digests - and any one left out keeps the
+`run_process` workaround that made the downstream programs Windows-only.
+
+| Name | Result | Meaning |
+| --- | --- | --- |
+| `isdir(p)`, `isfile(p)` | `bool` | false on any failure |
+| `mkdir(p)` | `io_status` | one level; `io_exists` when anything is already there |
+| `mkpath(p)` | `io_status` | every missing parent too; success when `p` is already a directory |
+| `rename(from, to)` | `io_status` | never replaces: `io_exists` when `to` exists; one volume only |
+| `listdir(p, ref names)` | `io_status` | `names: list[string]` is replaced by the entry names, without `.` and `..`, sorted by byte order; empty on failure |
+| `sha256(s)` | `string` | 64 lowercase hex digits of the bytes of `s` |
+| `sha256_file(p, ref hex)` | `io_status` | `hex: string` receives the file's digest; empty on failure |
+| `local_time()` | `string` | ISO 8601 with milliseconds and the UTC offset, `2026-11-13T14:05:09.123+01:00` |
+| `getenv(name)` | `string` | `""` when the variable is unset, as `argv` past the end is |
+
+The survey decided the spellings. Python and Julia both say `isdir`/`isfile`;
+Julia's `mkdir`/`mkpath` is the pair, and the strict `mkdir` is what lets a
+run claim its folder. Python's `os.rename` refuses an existing target on
+Windows and Julia's `mv` refuses one without `force=true`, and a finished run
+must not overwrite another. Julia's `readdir` sorts by default, and the order
+is what makes a program's output repeatable. `now` is already the monotonic
+clock, so the calendar reading is `local_time`. No name is a reserved word.
+A status-returning call that also produces a value fills a destination it is
+given by `ref`, as `loadtxt` does, rather than introducing a result record per
+operation.
+`getenv` reaches a door of its own: the BUCHAR/7-2D door stays the
+deployment-configuration read it was written as.
+
+Rejected: **a subset**, because a split leaves `cmd.exe` in the downstream
+programs for the remainder. **`mkdir` creating parents** (MATLAB's choice),
+because a program then cannot claim a folder. **A date-time record**, because
+the reported need is a manifest line, and a record type is a semantic and
+lowering addition for fields nobody asked for.
+
+### DG-1-95-D - a text table may use any single-character delimiter and a comment prefix
+
+**Governs:** `languages/buchar/sem/src/json_hooks.cpp` · **Phase:** `BUCHAR/1-95` · **Resolved:** 2026-11-13 · **Status:** in force
+
+Resolved: **(1) any single printable ASCII character literal**, beside the
+three words, which stay: the comma is `"csv"` and `","`, and the tab is still
+spelled `"tsv"` because a BUCHAR literal processes no escape. A character
+delimiter takes the `csv` quoting rule. A space, the quote, a digit, a letter,
+`+`, `-` and `.` are refused with B0084, because each would be read as part of
+a number - `e` as an exponent, `n` and `i` in `nan` and `inf`, `x` in a
+hexadecimal float - or as the whitespace family. The readers take an optional
+comment-prefix literal after the delimiter, default `"#"`, matched at the
+first byte of a line after padding: one to eight printable characters, not
+beginning with a digit, a sign, a point, a quote or the delimiter, any of which
+would hide a data row. The writers share the delimiter check, so
+a program can write the table it reads.
+
+Rejected: **(2) only `"semicolon"` and a fixed `%`**, because the next export
+would ask for the next word, and a delimiter that is a character needs no
+vocabulary at all.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

@@ -1,0 +1,78 @@
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:13:16: error[B0056]: 'mkdir' expects 1 argument(s), got 0
+let e1 := mkdir();
+---------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:14:17: error[B0056]: 'rename' expects 2 argument(s), got 1
+let e2 := rename("out/test/a");
+----------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:15:13: error: 'isdir' expects a string path
+print(isdir(3));
+------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:16:17: error[B0056]: 'local_time' expects 0 argument(s), got 1
+print(local_time("now"));
+----------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:17:14: error: 'getenv' expects a string name
+print(getenv(1));
+-------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:18:13: error[B0056]: 'sha256' expects 1 argument(s), got 2
+print(sha256("a", "b"));
+------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:23:31: error[B0054]: 'listdir' writes its destination and requires 'ref'
+let e3 := listdir("out/test", names);
+------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:25:35: error: 'listdir' writes a 'list[string]' as argument 2
+let e4 := listdir("out/test", ref counts);
+----------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:27:37: error[B0054]: 'sha256_file' writes its destination and requires 'ref'
+let e5 := sha256_file("out/test/a", hex);
+------------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:29:41: error: 'sha256_file' writes a 'string' as argument 2
+let e6 := sha256_file("out/test/a", ref number);
+----------------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:33:36: error[B0084]: delimiter ' ' is refused: a space is the "whitespace" delimiter
+let e7 := savetxt("out/test/a", a, " ");
+-----------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:34:36: error[B0084]: delimiter 'e' is refused: 'e' can be part of a number
+let e8 := savetxt("out/test/a", a, "e");
+-----------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:35:36: error[B0084]: delimiter '7' is refused: '7' can be part of a number
+let e9 := savetxt("out/test/a", a, "7");
+-----------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:36:37: error[B0084]: unknown delimiter '--' - expected "whitespace", "csv", "tsv" or one character
+let e10 := savetxt("out/test/a", a, "--");
+------------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:42:49: error[B0084]: a 'loadtxt' comment prefix must be a literal string, such as "%"
+let e11 := loadtxt("out/test/a", ref back, ";", marker);
+------------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:43:49: error[B0084]: comment prefix '-' is refused: '-' begins a number or a quoted field, so a data row would be skipped
+let e12 := loadtxt("out/test/a", ref back, ";", "-");
+------------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:44:49: error[B0084]: comment prefix ';;' is refused: it begins with the delimiter, so a row with an empty first field would be skipped
+let e13 := loadtxt("out/test/a", ref back, ";", ";;");
+------------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:45:49: error[B0084]: comment prefix 'a long prefix' is refused: it must be one to eight characters
+let e14 := loadtxt("out/test/a", ref back, ";", "a long prefix");
+------------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:46:54: error[B0084]: comment prefix ',' is refused: it begins with the delimiter, so a row with an empty first field would be skipped
+var rd: textreader = textreader("out/test/a", "csv", ",");
+-----------------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:49:19: error[B0056]: 'loadtxt' expects 2 to 4 arguments - loadtxt(path, ref destination [, "csv" [, "#"]]), got 5
+let e15 := loadtxt("out/test/a", ref back, "csv", "#", 4);
+------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:50:33: error[B0056]: 'textreader' expects 1 to 3 arguments - textreader(path [, "csv" [, "#"]]), got 4
+var rd2: textreader = textreader("out/test/a", "csv", "#", 3);
+--------------------------------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:57:12: error[B0086]: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+sha256_file("out/test/a", ref hex);
+-----------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:56:8: error[B0086]: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+listdir("out/test", ref names);
+-------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:55:7: error[B0086]: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+rename("out/test/a", "out/test/b");
+------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:54:7: error[B0086]: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+mkpath("out/test/t1433");
+------^
+<repo>\tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu:53:6: error[B0086]: the io_status result of this call must be used - check it, or write 'let ignored := ...;' to discard it deliberately
+mkdir("out/test/t1433");
+-----^

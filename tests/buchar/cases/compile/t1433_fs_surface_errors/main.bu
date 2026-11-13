@@ -1,0 +1,57 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1433_fs_surface_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-95: every refusal of the filesystem, digest, time, environment and
+# table surface is a located semantic diagnostic (SG1).
+
+# Arity and argument types.
+let e1 := mkdir();
+let e2 := rename("out/test/a");
+print(isdir(3));
+print(local_time("now"));
+print(getenv(1));
+print(sha256("a", "b"));
+
+# A call that writes a value the caller holds requires `ref`, and the value must
+# be the type it writes.
+var names: list[string] = [];
+let e3 := listdir("out/test", names);
+var counts: list[int] = [];
+let e4 := listdir("out/test", ref counts);
+var hex: string = "";
+let e5 := sha256_file("out/test/a", hex);
+var number: int = 0;
+let e6 := sha256_file("out/test/a", ref number);
+
+# A delimiter character that would read as something else is refused.
+var a: array[float, 2];
+let e7 := savetxt("out/test/a", a, " ");
+let e8 := savetxt("out/test/a", a, "e");
+let e9 := savetxt("out/test/a", a, "7");
+let e10 := savetxt("out/test/a", a, "--");
+
+# A comment prefix is a literal of one to eight characters that cannot swallow
+# a data row.
+var back: dynarray[float, 1];
+var marker: string = "%";
+let e11 := loadtxt("out/test/a", ref back, ";", marker);
+let e12 := loadtxt("out/test/a", ref back, ";", "-");
+let e13 := loadtxt("out/test/a", ref back, ";", ";;");
+let e14 := loadtxt("out/test/a", ref back, ";", "a long prefix");
+var rd: textreader = textreader("out/test/a", "csv", ",");
+
+# Arity at the new ends of the two readers' signatures.
+let e15 := loadtxt("out/test/a", ref back, "csv", "#", 4);
+var rd2: textreader = textreader("out/test/a", "csv", "#", 3);
+
+# The unused-result rule reaches every call that answers an io_status.
+mkdir("out/test/t1433");
+mkpath("out/test/t1433");
+rename("out/test/a", "out/test/b");
+listdir("out/test", ref names);
+sha256_file("out/test/a", ref hex);

@@ -303,7 +303,14 @@ ALLOWED_CRT = {
     # link ahead of time and resolve under the JIT by ordinary process search -
     # which is why jit.cpp needs no host thunk for any of them, unlike the printf
     # family the UCRT declares inline and exports not at all.
-    "fopen", "fclose", "fread", "fwrite", "fflush", "ferror", "remove",
+    "fclose", "fread", "fwrite", "fflush", "ferror",
+    # BUCHAR/1-95, DG-1-95-E: the wide open and remove replaced fopen and
+    # remove. The narrow pair read a path through the process's active code
+    # page, which is UTF-8 in bucle.exe (its manifest) and the system code page
+    # in a generated executable - so one non-ASCII path named two files. Both
+    # are ucrtbase exports and in the sysroot's import library, exactly as the
+    # pair they replace.
+    "_wfopen", "_wremove",
     # The 64-bit seek and tell pair. fseek/ftell take a 32-bit long on this
     # target and simulation output routinely exceeds 2 GB, so the narrow pair has
     # no door and no caller. These were the MSVC-CRT spellings and survived the
@@ -462,6 +469,16 @@ ALLOWED_PLATFORM = {
     "CreateProcessW", "WaitForSingleObject", "GetExitCodeProcess",
     "CloseHandle", "GetStdHandle", "GetTempPathW", "GetTempFileNameW",
     "CreateFileW", "ReadFile", "GetFileSizeEx", "DeleteFileW",
+    # BUCHAR/1-95, from the `directories, names and the environment` block and
+    # the clocks' calendar door. Nine names, all kernel32 exports, so the
+    # position is the loader's and the clocks': no link-recipe line, no jit.cpp
+    # generator. The omissions are decisions: there is no RemoveDirectoryW, no
+    # SetEnvironmentVariableW and no ReadDirectoryChangesW, each excluded by the
+    # phase specification by name, and no MoveFileWithProgressW or CopyFileW -
+    # a rename that cannot be atomic is refused, never turned into a copy.
+    "GetFileAttributesW", "CreateDirectoryW", "MoveFileExW", "FindFirstFileW",
+    "FindNextFileW", "FindClose", "GetEnvironmentVariableW",
+    "FileTimeToSystemTime", "SystemTimeToTzSpecificLocalTime",
 }
 
 

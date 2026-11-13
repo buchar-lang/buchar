@@ -1,0 +1,71 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1432_text_delimiter_comment\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-95, DG-1-95-D. A text table may be separated by any one printable
+# character beside the three words, by the rules `csv` follows, and a reader
+# may name the comment prefix it skips - `%` for a COMSOL export.
+#
+# exe_only: the fixture is read by a relative path.
+
+# A `;` round trip, the separator a downstream export used.
+var m: array[float, 2, 3];
+m[0, 0] = 1.5;
+m[0, 1] = -2.0;
+m[0, 2] = 3.25;
+m[1, 0] = 4.0;
+m[1, 1] = 5.5;
+m[1, 2] = 6.0;
+print(savetxt("out/test/t1432_semi.txt", m, ";") == io_success);
+var back: dynarray[float, 1, 1];
+print(loadtxt("out/test/t1432_semi.txt", ref back, ";") == io_success);
+print(back.dimensions(0), back.dimensions(1), back[0, 2], back[1, 1]);
+
+# The comma spelled as a character is `csv` itself: one delimiter, two names.
+var same: dynarray[float, 1, 1];
+print(loadtxt("out/test/t1432_semi.txt", ref same, ",") == io_format);
+print(savetxt("out/test/t1432_comma.txt", m, ",") == io_success);
+print(loadtxt("out/test/t1432_comma.txt", ref same, "csv") == io_success);
+print(same[1, 2]);
+
+# A streamed `|` writer and reader, with a quoted field that holds the separator.
+type Row = record:
+    name: string = "";
+    value: float = 0.0;
+::
+var w: textwriter = textwriter("out/test/t1432_pipe.txt", "|");
+let a1 := w.append("plain", 1.0);
+let a2 := w.append("a|b", 2.5);
+print(w.close() == io_success);
+var r: textreader = textreader("out/test/t1432_pipe.txt", "|");
+var row: Row;
+while r.next(ref row):
+    print(row.name, row.value);
+::
+print(r.status == io_success);
+
+# A COMSOL export: `%` header lines, `;` between columns. Without the prefix the
+# first header line is a row of non-numbers, and the read refuses it.
+var t: dynarray[float, 1, 1];
+print(loadtxt("fixtures/comsol_export.txt", ref t, ";") == io_format);
+print(loadtxt("fixtures/comsol_export.txt", ref t, ";", "%") == io_success);
+print(t.dimensions(0), t.dimensions(1), t[2, 2]);
+
+# The streaming reader takes the same prefix, and a longer one.
+var rs: textreader = textreader("fixtures/comsol_export.txt", ";", "%");
+var line: dynarray[float, 1];
+var rows := 0;
+while rs.next(ref line):
+    rows = rows + 1;
+::
+print(rows, line[0]);
+var slashes: textreader = textreader("fixtures/slashed.txt", "whitespace", "//");
+var cells: dynarray[float, 1];
+while slashes.next(ref cells):
+    print(cells.dimensions(0), cells[1]);
+::
+print(slashes.status == io_success);

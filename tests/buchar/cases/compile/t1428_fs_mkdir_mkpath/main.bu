@@ -1,0 +1,42 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1428_fs_mkdir_mkpath\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-95, DG-1-95-B. `mkdir` makes one level and treats anything already
+# there as a failure - which is what lets a program claim a run folder by making
+# it. `mkpath` makes every missing parent and succeeds when the directory is
+# already there. Both answer an io_status, and neither terminates the program.
+#
+# The run folder is named for this run, because a directory cannot be removed
+# and the harness may run the case twice in one output container.
+
+let run := "out/test/t1428_" + str(unix_ms()) + "_" + str(cycles());
+
+# mkdir: one level, strict.
+print(mkdir(run) == io_success);
+print(isdir(run));
+print(mkdir(run) == io_exists);
+print(mkdir(run + "/missing/child") == io_not_found);
+
+# A file in the way is io_exists for mkdir, at the file.
+var a: array[int, 2];
+let w := savetxt(run + "/plain.txt", a);
+print(w == io_success);
+print(mkdir(run + "/plain.txt") == io_exists);
+
+# mkpath: every missing parent, and success when the directory is already there.
+print(mkpath(run + "/deep/er/still") == io_success);
+print(isdir(run + "/deep"), isdir(run + "/deep/er"), isdir(run + "/deep/er/still"));
+print(mkpath(run + "/deep/er/still") == io_success);
+print(mkpath(run + "/deep/er/") == io_success);
+print(mkpath(run + "//doubled//separators") == io_success);
+print(isdir(run + "/doubled/separators"));
+
+# A file in the way is io_exists for mkpath too - at the file, not one level on.
+print(mkpath(run + "/plain.txt/below") == io_exists);
+print(mkpath(run + "/plain.txt") == io_exists);
+print(mkpath("") == io_invalid);

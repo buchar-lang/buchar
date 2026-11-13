@@ -175,8 +175,8 @@ for a page that is assembled by hand. `pdf_document_with_notice` is
 that rewrites the same file every few steps is watched by a page that reloads
 itself. Its costs are real and worth knowing: a reloading page loses scroll
 position and zoom on every update, it rewrites the whole document however
-little changed, and - since there is no `rename` and no `flush` - it can be
-read while it is being written, a window one write call wide rather than zero.
+little changed, and - since `rename` never replaces an existing file and there
+is no `flush` - it can be read while it is being written, a window one write call wide rather than zero.
 The whole document goes out in **one** call, which is what keeps that window
 to one write.
 

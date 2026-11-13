@@ -1,0 +1,17 @@
+# =============================================
+# File: tests\buchar\cases\frontend\guide\ai270_one_character_separators_and_comments\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var m: array[float, 2, 2] = [[1.5, 2.0], [3.0, 4.5]];
+let w := savetxt("m.txt", m, ";");              # 1.5;2 and 3;4.5
+var back: dynarray[float, 1, 1];
+let r := loadtxt("m.txt", ref back, ";");       # io_success
+
+# export.txt:   % x;T        then   0;293.15   and   1;296.25
+let c := loadtxt("export.txt", ref back, ";", "%");    # io_success
+print(back.dimensions(0), back[1, 1]);          # 2 296.25
+var rd: textreader = textreader("export.txt", ";", "%");

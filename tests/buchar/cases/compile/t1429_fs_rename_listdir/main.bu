@@ -1,0 +1,61 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1429_fs_rename_listdir\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-95, DG-1-95-B. A run written the way a downstream project writes
+# one: into `<id>.partial`, listed, then renamed to `<id>` when complete.
+#
+# `rename` never replaces an existing target, so a finished run cannot
+# overwrite another. `listdir` replaces the list it is given with the names,
+# sorted by byte order and without `.` and `..`, and leaves it empty on failure.
+
+let run := "out/test/t1429_" + str(unix_ms()) + "_" + str(cycles());
+let partial := run + ".partial";
+print(mkdir(partial) == io_success);
+
+# Written out of order, with an upper-case name and a subdirectory, so the sort
+# is visible: byte order puts `C` before `a`.
+var a: array[int, 2];
+a[0] = 1;
+a[1] = 2;
+let w1 := savetxt(partial + "/b.txt", a);
+let w2 := savetxt(partial + "/a.txt", a);
+let w3 := savetxt(partial + "/C.txt", a);
+let d := mkdir(partial + "/d");
+print(w1 == io_success, w2 == io_success, w3 == io_success, d == io_success);
+
+var names: list[string] = ["stale", "entries"];
+print(listdir(partial, ref names) == io_success);
+print(names.len);
+for n in names:
+    print(n);
+::
+
+# A rename inside the run, then a rename that would overwrite.
+print(rename(partial + "/b.txt", partial + "/e.txt") == io_success);
+print(exists(partial + "/b.txt"), isfile(partial + "/e.txt"));
+print(rename(partial + "/a.txt", partial + "/e.txt") == io_exists);
+print(rename(partial + "/a.txt", partial + "/d") == io_exists);
+print(rename(partial + "/gone.txt", partial + "/f.txt") == io_not_found);
+
+# The atomic finish: the whole folder, renamed.
+print(rename(partial, run) == io_success);
+print(isdir(partial), isdir(run));
+print(listdir(run, ref names) == io_success);
+print(names.len, names[0], names[3]);
+
+# An empty directory lists nothing.
+print(listdir(run + "/d", ref names) == io_success);
+print(names.len);
+
+# Failures leave the list empty rather than holding a stale listing.
+names.append("stale");
+print(listdir(run + "/missing", ref names) == io_not_found);
+print(names.len);
+names.append("stale");
+print(listdir(run + "/e.txt", ref names) == io_invalid);
+print(names.len);

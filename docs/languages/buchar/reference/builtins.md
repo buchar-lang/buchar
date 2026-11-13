@@ -64,6 +64,8 @@ shape and an explicit `ref`.
 | `now()` | Monotonic seconds as `float` | Any argument |
 | `cycles()` | Processor cycle counter as `int` | Any argument |
 | `unix_ms()` | UTC epoch milliseconds as `int` | Any argument |
+| `local_time()` | Local time as ISO 8601 `string`, `2026-11-13T14:05:09.123+01:00` | Any argument |
+| `getenv(name)` | Environment variable as `string`, `""` when unset | Nonstring name |
 | `argc()` | Number of program arguments as `int` | Any argument |
 | `argv(index)` | Program path at 0, argument text at 1..`argc()`, otherwise empty | Index is not exactly `int` |
 
@@ -159,16 +161,28 @@ status must be used.
 | Call | Result / signature | Failure |
 | --- | --- | --- |
 | `open(path,mode)` | File resource | Mode must be a literal supported spelling; runtime open status is on the resource |
-| `exists(path)` | `bool` | Nonstrings are rejected |
+| `exists(path)` | `bool`: anything is at `path`, file or directory | Nonstrings are rejected |
+| `isdir(path)` | `bool` | Nonstrings are rejected |
+| `isfile(path)` | `bool` | Nonstrings are rejected |
 | `remove(path)` | `io_status` | Filesystem status |
+| `mkdir(path)` | `io_status`; one level | `io_exists` when anything is already there |
+| `mkpath(path)` | `io_status`; every missing parent | `io_exists` when a file is in the way |
+| `rename(from,to)` | `io_status` | `io_exists` when `to` exists; `io_invalid` across volumes |
+| `listdir(path,ref names)` | `io_status`; `names: list[string]` gets the names, sorted | Missing `ref`, not a `list[string]`, `io_invalid` for a file |
+| `sha256(text)` | 64 lowercase hex digits as `string` | Nonstring argument |
+| `sha256_file(path,ref hex)` | `io_status`; `hex: string` gets the digest, `""` on failure | Missing `ref`, not a `string`, filesystem status |
 | `savebin(path,value)` | `io_status` | Unsupported transferable type or filesystem status |
 | `loadbin(path,ref value)` | `io_status` | Missing `ref`, schema/checksum/shape mismatch, or filesystem status |
 | `savetxt(path,value[,delimiter[,digits]])` | `io_status` | Nonnumeric value, invalid literal delimiter, or filesystem status |
-| `loadtxt(path,ref value[,delimiter])` | `io_status` | Missing `ref`, invalid delimiter, parse/shape/filesystem status |
+| `loadtxt(path,ref value[,delimiter[,comment]])` | `io_status` | Missing `ref`, invalid delimiter or comment prefix, parse/shape/filesystem status |
 | `binwriter(path,prototype[,mode])` | `binwriter`; prototype fixes record schema | Unsupported record schema, invalid literal mode, or open status |
 | `binreader(path)` | `binreader` | Runtime open/schema status on the resource |
 | `textwriter(path[,delimiter[,digits]])` | `textwriter` | Invalid literal options or open status |
-| `textreader(path[,delimiter])` | `textreader` | Invalid literal delimiter or open status |
+| `textreader(path[,delimiter[,comment]])` | `textreader` | Invalid literal delimiter or comment prefix, or open status |
+
+A delimiter is `"whitespace"`, `"csv"`, `"tsv"` or one printable character
+other than a space, a quote, a letter, a digit, `+`, `-` or `.`. A comment
+prefix is one to eight characters, `"#"` when omitted.
 
 The stream resources expose their own `append`, `read`/`next`, `status`,
 `clearstatus`, `count`, and `close` members. Their exact call forms are in the

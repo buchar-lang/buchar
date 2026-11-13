@@ -1564,6 +1564,26 @@ These report `recognised but not supported`.
 
 - `exists(path)` answers a `bool`; `remove(path)` answers an `io_status` you
   must use, having no handle to latch on.
+- `exists` is true for a file and for a directory alike.
+
+### Folders, listing and renaming
+
+<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai268_folders_listing_and_renaming/main.bu","outcome":"frontend-pass"} -->
+
+- `isdir`, `isfile` answer a `bool`; `mkdir`, `mkpath`, `rename` and
+  `listdir` answer an `io_status` that must be used.
+- `listdir(path, ref names)` replaces a `list[string]` with the names in byte
+  order, `.` and `..` left out; on failure the list is empty.
+- `rename` stays on one volume: across volumes it answers `io_invalid`.
+
+### Digests, local time and the environment
+
+<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai269_digests_time_and_environment/main.bu","outcome":"frontend-pass"} -->
+
+- `sha256_file(path, ref hex)` writes `hex` on every outcome: the digest, or
+  `""` on failure.
+- `local_time()` changes each call; `getenv` answers `""` for an unset or
+  empty variable.
 
 ## Saving and reloading a value
 
@@ -1704,8 +1724,17 @@ A reloaded `assoc` is read through a key, never through an order:
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai242_savetxt_and_loadtxt/main.bu","outcome":"frontend-pass"} -->
 
-- The separator is a literal `"whitespace"`, `"csv"` or `"tsv"`, whitespace
-  when omitted; the digit count is 1 to 17, and 17 when omitted.
+- The separator is a literal `"whitespace"`, `"csv"`, `"tsv"` or one
+  character, whitespace when omitted; the digit count is 1 to 17, and 17 when
+  omitted.
+
+<!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai270_one_character_separators_and_comments/main.bu","outcome":"frontend-pass"} -->
+
+- A one-character separator follows the `"csv"` rules, quoting included;
+  `","` is `"csv"`. A space, a quote, a letter, a digit, `+`, `-` and `.` are
+  refused.
+- A reader skips lines starting with its comment prefix, `"#"` when omitted;
+  the prefix is one to eight characters.
 
 ### What the destination's shape decides
 

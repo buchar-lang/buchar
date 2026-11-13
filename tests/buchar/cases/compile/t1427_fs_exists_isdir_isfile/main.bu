@@ -1,0 +1,33 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1427_fs_exists_isdir_isfile\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-95, DG-1-95-A. `exists` answers whether a path exists, of any kind:
+# a directory answers true, which the open-for-read probe it replaced did not.
+# `isdir` and `isfile` ask the same single attribute query, so the three never
+# disagree about one path.
+
+# A directory: the current one, and the harness's own output container.
+print(exists("."), isdir("."), isfile("."));
+print(exists("out/test"), isdir("out/test"), isfile("out/test"));
+
+# A file, once written.
+var a: array[int, 2];
+let w := savetxt("out/test/t1427.txt", a);
+print(w == io_success);
+print(exists("out/test/t1427.txt"), isdir("out/test/t1427.txt"),
+      isfile("out/test/t1427.txt"));
+
+# Nothing at all: every predicate is false rather than a failure.
+let r := remove("out/test/t1427.txt");
+print(r == io_success);
+print(exists("out/test/t1427.txt"), isdir("out/test/t1427.txt"),
+      isfile("out/test/t1427.txt"));
+print(exists("out/test/no_such_dir/x"), isdir(""), isfile(""));
+
+# A trailing separator names the directory itself.
+print(isdir("out/test/"), exists("out/test/"));

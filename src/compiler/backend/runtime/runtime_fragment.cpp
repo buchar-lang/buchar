@@ -28,6 +28,7 @@
 #include "embedded_bucle_proc_rt.hpp"
 #include "embedded_bucle_console_rt.hpp"
 #include "embedded_bucle_pool_rt.hpp"
+#include "embedded_bucle_digest_rt.hpp"
 
 #include <llvm/ADT/SmallVector.h>
 #include <llvm/ADT/StringRef.h>
@@ -595,7 +596,10 @@ void registerCoreRuntimeFragments() {
          "bucle_file_seek",         "bucle_file_read_bytes",
          "bucle_file_write_bytes",  "bucle_file_read_raw",
          "bucle_file_write_raw",    "bucle_file_exists",
-         "bucle_file_remove"}});
+         "bucle_file_remove",       "bucle_file_is_dir",
+         "bucle_file_is_file",      "bucle_dir_make",
+         "bucle_dir_make_path",     "bucle_file_rename",
+         "bucle_dir_list"}});
 
     // BUCLE/RUNTIME-8 (DG-RT-L, option a). The two terminating reports an
     // allocation can end in, and the fifth fragment BUCLE owns outright. It
@@ -663,7 +667,7 @@ void registerCoreRuntimeFragments() {
         fragments::kBucleTimeRuntimeBitcode,
         fragments::kBucleTimeRuntimeBitcode_size,
         {"bucle_time_monotonic_seconds", "bucle_time_cycles",
-         "bucle_time_unix_ms"}});
+         "bucle_time_unix_ms", "bucle_time_local_iso"}});
 
     // BUCLE/CMDLN-ARGS-1. The program's command-line arguments, and the eighth
     // fragment BUCLE owns outright, for the clocks' reason: splitting a command
@@ -678,7 +682,23 @@ void registerCoreRuntimeFragments() {
         "bucle_args_rt",
         fragments::kBucleArgsRuntimeBitcode,
         fragments::kBucleArgsRuntimeBitcode_size,
-        {"bucle_args_count", "bucle_args_get"}});
+        {"bucle_args_count", "bucle_args_get", "bucle_env_get"}});
+
+    // BUCHAR/1-95 (DG-1-95-C). SHA-256, and a fragment BUCLE owns outright for
+    // the clocks' reason: hashing bytes contains no language decision. A
+    // fragment of its own on DG-RT-B's closure rule - a program that hashes a
+    // string must not acquire a file handle to do it.
+    //
+    // Order is not load-bearing. Both entry points call the language's
+    // bucle_string_arc_from_bytes adapter, which interFragmentSymbols keeps
+    // external whichever is linked first, and the file digest reaches its file
+    // through always_inline doors in bucle_rt_platform.h rather than through
+    // bucle_io_rt.
+    registerRuntimeFragment(RuntimeFragment{
+        "bucle_digest_rt",
+        fragments::kBucleDigestRuntimeBitcode,
+        fragments::kBucleDigestRuntimeBitcode_size,
+        {"bucle_sha256_hex", "bucle_sha256_file"}});
 
     // BUCLE/NETWORKING. Loopback TCP sockets, and the ninth fragment BUCLE owns
     // outright. It registers here for the other eight's reason - no language

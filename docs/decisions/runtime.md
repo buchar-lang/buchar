@@ -500,3 +500,51 @@ Rejected for BUCHAR: `args() -> list[string]`, which is better written later as
 BUCHAR library code over the two primitives. Rejected for BUBAS: QuickBASIC's
 argument-less `COMMAND$` returning the whole tail, which cannot express an
 argument that contains a space.
+
+## A program asks the filesystem, not the C runtime, what a path is
+
+### DG-1-95-A - `exists` answers whether the path exists, of any kind
+
+**Governs:** `src/compiler/backend/runtime/fragments/bucle_io_rt.c` · **Phase:** `BUCHAR/1-95` · **Resolved:** 2026-11-13 · **Status:** in force
+
+Resolved: **(1) the path exists, as a file or a directory**, answered by one
+attribute query at a platform door, which also answers whether it is a
+directory or a file. Whether the file can be read stays `open`'s answer. A
+downstream project found `exists(".")` false, and nobody reading the name
+expects an open-for-read probe. No case relied on the old meaning: the four
+callers ask about a file they have just written or removed.
+
+Rejected: **(2) keep the open-for-read meaning, documented, beside new
+`isdir`/`isfile`**, because a predicate named `exists` that answers false
+for an existing directory is a defect, whatever its comment says.
+
+### DG-1-95-C - SHA-256 is an in-house C fragment
+
+**Governs:** `src/compiler/backend/runtime/fragments/bucle_rt_platform.h` · **Phase:** `BUCHAR/1-95` · **Resolved:** 2026-11-13 · **Status:** in force
+
+Resolved: **(1) an in-house C fragment**, checked against the FIPS 180-4 test
+vectors. It is portable, it brings no new import library, and it needs no
+platform door at all.
+
+Rejected: **(2) Windows CNG (`bcrypt`)**, because it brings a link library to
+the link line and the sysroot staging list, and leaves a run-writing program
+Windows-shaped in exactly the place the phase set out to make portable.
+
+### DG-1-95-E - every path crosses into the platform as UTF-16
+
+**Governs:** `src/compiler/backend/runtime/fragments/bucle_rt_platform.h` · **Phase:** `BUCHAR/1-95` · **Resolved:** 2026-11-13 · **Status:** in force
+
+Resolved: **(1) every path door converts UTF-8 to UTF-16 and calls the wide
+entry point**, the existing file doors (`_wfopen`, `_wremove`) as well as the
+new ones. The phase found that `open` called narrow `fopen`, so a path's bytes
+were read through the process's active code page. `bucle.exe` carries a UTF-8
+`activeCodePage` manifest and a generated executable does not, so one
+non-ASCII path named a different file under `bucle run` than in the built
+program. Every `.bud`, text and handle open goes through the one door, so the
+change is one door, and the strings a BUCHAR program holds are already UTF-8.
+
+Rejected: **(2) only the new doors wide, and the narrow `open` recorded as a
+defect**, because a directory made by `mkdir` would then be unreachable by
+`open` whenever its name left the code page. **(3) the narrow Windows entry
+points throughout**, because it keeps every non-ASCII path tied to the code
+page and keeps the `run`/executable divergence.

@@ -7125,6 +7125,41 @@ static int buchar_text_delimiter_ordinal(const std::string& spelling) {
   return -1;
 }
 
+// BUCHAR/1-95 (DG-1-95-D) - ONE CHARACTER as well as the three words. A
+// downstream export was `;`-separated, and the next would be `|`; a character
+// needs no vocabulary at all. It folds to the character's own code, which the
+// text fragment reads as "this byte, by csv's rules" - so the comma folds to
+// csv's ordinal and the two spellings of it are one delimiter.
+//
+// What is refused is what would be read as something else: the quote begins a
+// quoted field, a space or a tab is the whitespace family (and a tab cannot be
+// written in a literal at all), and a digit, a letter, a sign and the point
+// can each be part of a number - `e` and `E` as an exponent, `n` and `i` in
+// `nan` and `inf`, `x` in a hexadecimal float. Returns the fold, or -1 with
+// `why` set; -2 when the spelling is not one character, so the caller reports
+// it as an unknown word.
+static int buchar_text_delimiter_char(const std::string& spelling,
+                                      std::string& why) {
+  if (spelling.size() != 1) return -2;
+  const unsigned char c = static_cast<unsigned char>(spelling[0]);
+  if (c == ',') return 1;
+  if (c < 33 || c > 126) {
+    why = c == ' ' ? "a space is the \"whitespace\" delimiter"
+                   : "a delimiter character must be printable ASCII";
+    return -1;
+  }
+  if (c == '"') {
+    why = "'\"' begins a quoted field";
+    return -1;
+  }
+  if ((c >= '0' && c <= '9') || ((c | 0x20) >= 'a' && (c | 0x20) <= 'z')
+      || c == '+' || c == '-' || c == '.') {
+    why = std::string("'") + static_cast<char>(c) + "' can be part of a number";
+    return -1;
+  }
+  return c;
+}
+
 void hook_buchar_declare_io_names(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
 
@@ -16191,7 +16226,12 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
         && bk != BK::SaveBin && bk != BK::LoadBin
         && bk != BK::BinWriter && bk != BK::BinReader
         && bk != BK::SaveTxt && bk != BK::LoadTxt
-        && bk != BK::TextWriter && bk != BK::TextReader) return;
+        && bk != BK::TextWriter && bk != BK::TextReader
+        && bk != BK::DirectoryTest && bk != BK::FileTest
+        && bk != BK::DirectoryMake && bk != BK::DirectoryMakePath
+        && bk != BK::FileRename && bk != BK::DirectoryList
+        && bk != BK::Sha256 && bk != BK::Sha256File
+        && bk != BK::LocalTime && bk != BK::EnvironmentGet) return;
 
     const ::bucle::ast::BaseASTNode* argsHead = nullptr;
     s.currentNode->getField("ARGS", argsHead);
@@ -16421,26 +16461,85 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
     // it. That asymmetry is the rule DG-1-18-H1 states - validate a literal when
     // the compiler must act on it, and only then.
     const auto textDelimiter = [&](const ::bucle::ast::BaseASTNode* arg,
-                                   const char* what) {
+                                   const char* what) -> int {
       std::string word;
       if (!buchar_io_literal_text(s, arg, word)) {
         buchar_io_error(s, arg,
             "B0084",
             std::string("a '") + what + "' delimiter must be a literal string - "
-            "\"whitespace\", \"csv\" or \"tsv\"");
-        return;
+            "\"whitespace\", \"csv\", \"tsv\" or one character");
+        return -1;
       }
-      const int ordinal = buchar_text_delimiter_ordinal(word);
+      int ordinal = buchar_text_delimiter_ordinal(word);
+      if (ordinal < 0) {
+        std::string why;
+        ordinal = buchar_text_delimiter_char(word, why);
+        if (ordinal == -1) {
+          buchar_io_error(s, arg,
+              "B0084", "delimiter '" + word + "' is refused: " + why);
+          return -1;
+        }
+      }
       if (ordinal < 0) {
         buchar_io_error(s, arg,
             "B0084",
             "unknown delimiter '" + word + "' - expected \"whitespace\", "
-            "\"csv\" or \"tsv\"");
-        return;
+            "\"csv\", \"tsv\" or one character");
+        return -1;
       }
       ::bucle::sem::ConstValue cv;
       cv.kind = ::bucle::sem::ConstValue::Kind::Int;
       cv.intValue = ordinal;
+      s.sem.constValue[arg] = cv;
+      return ordinal;
+    };
+
+    // BUCHAR/1-95 (DG-1-95-D) - the readers' comment prefix. A literal, as the
+    // delimiter is, because the reader must know it before the first line and
+    // nothing downstream should keep a second copy of the rule: it is folded to
+    // a string constant on the argument and lowering passes exactly that.
+    // Absent means `#`, the one prefix every reader skipped before.
+    //
+    // At most eight printable characters, and none that would swallow a data
+    // row: a first character that begins a number or a quoted field, or that is
+    // the delimiter itself - an empty first field would then read as a comment.
+    const auto textComment = [&](const ::bucle::ast::BaseASTNode* arg,
+                                 const char* what, int delimiter) {
+      std::string prefix;
+      if (!buchar_io_literal_text(s, arg, prefix)) {
+        buchar_io_error(s, arg,
+            "B0084",
+            std::string("a '") + what + "' comment prefix must be a literal "
+            "string, such as \"%\"");
+        return;
+      }
+      std::string why;
+      if (prefix.empty() || prefix.size() > 8)
+        why = "it must be one to eight characters";
+      for (char ch : prefix)
+        if (why.empty() && (static_cast<unsigned char>(ch) < 33
+                            || static_cast<unsigned char>(ch) > 126))
+          why = "it must be printable ASCII with no space";
+      if (why.empty()) {
+        const char first = prefix[0];
+        if ((first >= '0' && first <= '9') || first == '+' || first == '-'
+            || first == '.' || first == '"')
+          why = std::string("'") + first
+              + "' begins a number or a quoted field, so a data row would "
+                "be skipped";
+        else if ((delimiter == 1 && first == ',')
+                 || (delimiter >= 33 && first == static_cast<char>(delimiter)))
+          why = "it begins with the delimiter, so a row with an empty first "
+                "field would be skipped";
+      }
+      if (!why.empty()) {
+        buchar_io_error(s, arg,
+            "B0084", "comment prefix '" + prefix + "' is refused: " + why);
+        return;
+      }
+      ::bucle::sem::ConstValue cv;
+      cv.kind = ::bucle::sem::ConstValue::Kind::String;
+      cv.stringValue = prefix;
       s.sem.constValue[arg] = cv;
     };
 
@@ -16460,13 +16559,13 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
       // savetxt takes an optional digit count after the delimiter; loadtxt has
       // nothing to format and so takes none. That is the only place the two
       // signatures differ.
-      const std::size_t maxArgs = isLoad ? 3u : 4u;
+      const std::size_t maxArgs = 4u;
       if (args.size() < 2 || args.size() > maxArgs) {
         buchar_io_error(s, s.currentNode,
             "B0056",
             std::string("'") + name + "' expects 2 to "
             + std::to_string(maxArgs) + " arguments - " + name + "(path, "
-            + (isLoad ? "ref destination [, \"csv\"])"
+            + (isLoad ? "ref destination [, \"csv\" [, \"#\"]])"
                       : "value [, \"csv\" [, digits]])")
             + ", got " + std::to_string(args.size()));
         return;
@@ -16495,8 +16594,10 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
         return;
       }
 
-      if (args.size() >= 3) textDelimiter(args[2], name);
+      const int delimiter =
+          args.size() >= 3 ? textDelimiter(args[2], name) : 0;
       if (!isLoad && args.size() >= 4) textDigits(args[3], name);
+      if (isLoad && args.size() >= 4) textComment(args[3], name, delimiter);
 
       // Type-check the REFERENT. A RefExprASTNode carries its own type, so
       // asking it about rank reports every correct destination as wrong.
@@ -16532,13 +16633,14 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
       // before its first record because the file states one, while a text file
       // states nothing and a writer's column count is simply latched by its
       // first row. There is no schema to be given here, so none is asked for.
-      const std::size_t maxArgs = isWriter ? 3u : 2u;
+      const std::size_t maxArgs = 3u;
       if (args.empty() || args.size() > maxArgs) {
         buchar_io_error(s, s.currentNode,
             "B0056",
             std::string("'") + name + "' expects 1 to "
             + std::to_string(maxArgs) + " arguments - " + name + "(path"
-            + (isWriter ? " [, \"csv\" [, digits]])" : " [, \"csv\"])")
+            + (isWriter ? " [, \"csv\" [, digits]])"
+                        : " [, \"csv\" [, \"#\"]])")
             + ", got " + std::to_string(args.size()));
         return;
       }
@@ -16547,8 +16649,105 @@ void hook_buchar_io_call_type(::bucle::sem::SemOpState& s) {
             std::string("'") + name + "' expects a string path as argument 1");
         return;
       }
-      if (args.size() >= 2) textDelimiter(args[1], name);
+      const int delimiter =
+          args.size() >= 2 ? textDelimiter(args[1], name) : 0;
       if (isWriter && args.size() >= 3) textDigits(args[2], name);
+      if (!isWriter && args.size() >= 3) textComment(args[2], name, delimiter);
+      return;
+    }
+
+    // BUCHAR/1-95 (DG-1-95-B) - what a program that writes a run needs from the
+    // platform. Each returns a definite type on a bad call, as the three above
+    // do, so a later pass sees a usable type rather than cascading.
+    //
+    // A call that WRITES a value the caller holds - the listing and the file
+    // digest - takes it as `ref`, which is loadtxt's shape and BUCHAR's rule
+    // that a write is spelled at the call (B0054).
+    if (bk == BK::DirectoryTest || bk == BK::FileTest
+        || bk == BK::DirectoryMake || bk == BK::DirectoryMakePath
+        || bk == BK::FileRename || bk == BK::Sha256
+        || bk == BK::LocalTime || bk == BK::EnvironmentGet) {
+      const char* name = "isdir";
+      const char* result = "bool";
+      std::size_t arity = 1;
+      const char* what = "a string path";
+      switch (bk) {
+        case BK::FileTest:          name = "isfile"; break;
+        case BK::DirectoryMake:     name = "mkdir";  result = nullptr; break;
+        case BK::DirectoryMakePath: name = "mkpath"; result = nullptr; break;
+        case BK::FileRename:
+          name = "rename"; result = nullptr; arity = 2; break;
+        case BK::Sha256:
+          name = "sha256"; result = "string"; what = "a string"; break;
+        case BK::LocalTime:
+          name = "local_time"; result = "string"; arity = 0; break;
+        case BK::EnvironmentGet:
+          name = "getenv"; result = "string"; what = "a string name"; break;
+        default: break;
+      }
+      s.sem.resolvedType[s.currentNode] =
+          result ? ::bucle::sem::helpers::ensureBuiltinType(s.sem, result)
+                 : buchar_ensure_io_status_type(s.sem);
+      if (args.size() != arity) {
+        buchar_io_error(s, s.currentNode,
+            "B0056",
+            std::string("'") + name + "' expects " + std::to_string(arity)
+            + " argument(s), got " + std::to_string(args.size()));
+        return;
+      }
+      for (std::size_t i = 0; i < args.size(); ++i)
+        if (!isStringy(typeOf(args[i])))
+          buchar_io_error(s, args[i],
+              std::string("'") + name + "' expects " + what
+              + (arity > 1 ? " as argument " + std::to_string(i + 1) : ""));
+      return;
+    }
+
+    if (bk == BK::DirectoryList || bk == BK::Sha256File) {
+      const bool listing = (bk == BK::DirectoryList);
+      const char* name = listing ? "listdir" : "sha256_file";
+      s.sem.resolvedType[s.currentNode] = buchar_ensure_io_status_type(s.sem);
+      if (args.size() != 2) {
+        buchar_io_error(s, s.currentNode,
+            "B0056",
+            std::string("'") + name + "' expects 2 arguments - " + name
+            + (listing ? "(path, ref names)" : "(path, ref hex)")
+            + ", got " + std::to_string(args.size()));
+        return;
+      }
+      if (!isStringy(typeOf(args[0]))) {
+        buchar_io_error(s, args[0],
+            std::string("'") + name + "' expects a string path as argument 1");
+        return;
+      }
+      const ::bucle::ast::BaseASTNode* arg = args[1];
+      if (!arg || !fwd_nmatch(*arg, "RefExprASTNode")) {
+        buchar_io_error(s, arg ? arg : s.currentNode,
+            "B0054",
+            std::string("'") + name
+            + "' writes its destination and requires 'ref'");
+        return;
+      }
+      // Type-check the REFERENT, as loadtxt does: the `ref` wrapper carries a
+      // reference type of its own.
+      const ::bucle::ast::BaseASTNode* inner = nullptr;
+      arg->getField("OPERAND", inner);
+      const ::bucle::sem::Type* valueTy = typeOf(inner);
+      if (!valueTy && inner) {
+        auto symIt = s.sem.resolvedSymbol.find(inner);
+        if (symIt != s.sem.resolvedSymbol.end() && symIt->second)
+          valueTy = symIt->second->declaredType;
+      }
+      const bool fits = listing
+          ? (valueTy && valueTy->kind == ::bucle::sem::TypeKind::List
+             && !valueTy->params.empty() && valueTy->params[0]
+             && valueTy->params[0]->kind == ::bucle::sem::TypeKind::String)
+          : (valueTy && valueTy->kind == ::bucle::sem::TypeKind::String);
+      if (!fits)
+        buchar_io_error(s, inner ? inner : arg,
+            std::string("'") + name + "' writes "
+            + (listing ? "a 'list[string]'" : "a 'string'")
+            + " as argument 2");
       return;
     }
 

@@ -150,3 +150,42 @@ void* bucle_args_get(int64_t index) {
   bucle_rt_free(wide);
   return result;
 }
+
+/* ── the environment ────────────────────────────────────────────────────────
+ *
+ * BUCHAR/1-95 (DG-1-95-B). Environment variable `name` as a fresh language
+ * string, and the empty string when it is unset or empty - one answer for both,
+ * as an index past the last argument is one answer above. A program that must
+ * tell the two apart has no need the reported cases showed.
+ *
+ * It sits with the command line because both are what the process was STARTED
+ * with: a program that reads its configuration must not acquire a file handle
+ * or a clock to do it, which is the closure rule this fragment was cut on.
+ *
+ * Under the JIT the environment is the compiler's, which is the shell's the
+ * user ran `bucle run` from - the same block an executable started from that
+ * shell inherits - so no host thunk is needed, unlike the command line.
+ *
+ * The size is asked first and the value read second; a value that grew between
+ * the two is read again at its new size rather than truncated. */
+void* bucle_env_get(const char* name) {
+  uint32_t units = bucle_rt_env_wide(name, 0, 0);
+  while (units > 0) {
+    uint16_t* wide = (uint16_t*)bucle_rt_alloc_n_checked(units, sizeof(uint16_t),
+                                                         "getenv");
+    const uint32_t got = bucle_rt_env_wide(name, wide, units);
+    if (got > 0 && got < units) {
+      const int32_t length = bucle_rt_name_utf8(wide, (int32_t)got, 0, 0);
+      char* bytes = (char*)bucle_rt_alloc_checked(length, "getenv");
+      void* result = 0;
+      bucle_rt_name_utf8(wide, (int32_t)got, bytes, length);
+      result = bucle_string_arc_from_bytes(bytes, length);
+      bucle_rt_free(bytes);
+      bucle_rt_free(wide);
+      return result;
+    }
+    bucle_rt_free(wide);
+    units = got;
+  }
+  return bucle_string_arc_from_bytes("", 0);
+}

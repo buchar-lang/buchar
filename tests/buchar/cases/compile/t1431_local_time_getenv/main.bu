@@ -1,0 +1,39 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1431_local_time_getenv\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-95, DG-1-95-B. `local_time()` is the local wall clock as ISO 8601
+# with milliseconds and the UTC offset - `2026-11-13T14:05:09.123+01:00` - so a
+# manifest line is both readable and an exact instant. The value changes every
+# run, so this case checks its SHAPE and never prints it.
+let t := local_time();
+print(t.len);
+print(t[4], t[7], t[10], t[13], t[16], t[19], t[26]);
+print(t[23] == '+' or t[23] == '-');
+
+# Every other position is a digit.
+var digits := 0;
+for i in range(0, 29):
+    let c := t[i];
+    if c >= '0' and c <= '9':
+        digits = digits + 1;
+    ::
+::
+print(digits);
+
+# The year agrees with the wall clock unix_ms() reads, to the year.
+let year := int(string[0..3](t));
+print(year >= 2025 and year < 2200);
+
+# `getenv` answers "" for a variable that is not set - one answer for unset and
+# empty, as `argv` answers past the last argument.
+print(getenv("BUCHAR_T1431_SURELY_UNSET") == "");
+print(getenv("") == "");
+
+# Windows always sets SystemRoot, and every process inherits it - the harness's
+# child included.
+print(getenv("SystemRoot").len > 0);

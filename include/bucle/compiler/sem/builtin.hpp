@@ -340,7 +340,26 @@ enum class BuiltinKind {
   // and report its answer twice. The lowering arms call ensure_fn rather than
   // ensure_pure_fn, so a language's `pureFns` entry cannot reach them.
   ProcessRun,        // (path, arg...) -> int; console inherited, exit code
-  ProcessCapture     // (path, arg...) -> a record: status, code, output, error
+  ProcessCapture,    // (path, arg...) -> a record: status, code, output, error
+  // BUCHAR/1-95. What a program that writes a run needs from the platform: the
+  // directory predicates and operations, a sorted listing, a digest, the local
+  // calendar and the environment (DG-1-95-B). Named for what they do, as the
+  // clocks and the file builtins are, so a language reaches each through its
+  // own table (LA1). Each is typed and lowered by the owning language, beside
+  // FileExists and FileRemove, so core carries the names and nothing else.
+  //
+  // None may be marked pure: every one reads the filesystem, the clock or the
+  // environment, and the string results allocate a fresh +1 per call.
+  DirectoryTest,     // (path) -> bool; exists and is a directory
+  FileTest,          // (path) -> bool; exists and is not a directory
+  DirectoryMake,     // (path) -> io_status; one level, an existing path is a failure
+  DirectoryMakePath, // (path) -> io_status; every missing parent, an existing directory succeeds
+  FileRename,        // (from, to) -> io_status; one volume, never replaces
+  DirectoryList,     // (path, ref list[string]) -> io_status; sorted names
+  Sha256,            // (string) -> string; 64 lowercase hex digits
+  Sha256File,        // (path, ref string) -> io_status
+  LocalTime,         // () -> string; ISO 8601 with milliseconds and the UTC offset
+  EnvironmentGet     // (name) -> string; "" when unset
 };
 
 // True for a member of the 7-K elementwise map family. The enumerators above are
