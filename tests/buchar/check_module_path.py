@@ -27,6 +27,8 @@ standard library, so only -I or BUCLE_MODULE_PATH can supply them.
   list           one -I carrying a path-separator list keeps list order.
   languages-dir  --languages-dir supplies the standard library.
   not found      `module not found` names every directory it tried, in order.
+  cut CLI        `buchar compile --emit exe` and `buchar run` take the same -I
+                 and --module-path as the fused CLI (CLI/HELP-FIX-1).
 
 Usage:
     python tests/buchar/check_module_path.py --build <dev|stable>
@@ -90,14 +92,15 @@ class Audit:
                 print("       | " + line)
             self.failures.append(lane)
 
-    def invoke(self, args, env_extra=None, cwd=None):
+    def invoke(self, args, env_extra=None, cwd=None, executable=None):
         env = dict(os.environ)
         env.pop(ENV_MODULE_PATH, None)
         if env_extra:
             env.update(env_extra)
         if cwd is None:
             cwd = ROOT if "dynamic" in args else ELSEWHERE
-        return subprocess.run([str(self.bucle)] + [str(a) for a in args],
+        executable = executable or self.bucle
+        return subprocess.run([str(executable)] + [str(a) for a in args],
                               capture_output=True, text=True, timeout=TIMEOUT,
                               cwd=str(cwd), env=env)
 
@@ -230,6 +233,31 @@ def lane_not_found(audit):
                     report(ran) + "\nexpected, in order:\n" + "\n".join(expected))
 
 
+def lane_cut_cli(audit):
+    bindir = pathlib.Path(audit.bucle).parent
+    buchar = next((c for c in (bindir / "buchar.exe", bindir / "buchar")
+                   if c.is_file()), None)
+    if buchar is None:
+        print("[SKIP] cut CLI: no buchar beside %s" % audit.bucle)
+        return
+    out = OUT_ROOT / "exe_cut_cli"
+    compiled = audit.invoke(["compile", "--emit", "exe", "--output-dir", out,
+                             "-I", LIB_A, MAIN], executable=buchar)
+    ok = compiled.returncode == 0 and (out / "main.exe").is_file()
+    executed = None
+    if ok:
+        executed = subprocess.run([str(out / "main.exe")], capture_output=True,
+                                  text=True, timeout=TIMEOUT, cwd=str(out))
+        ok = executed.returncode == 0 and executed.stdout.strip() == "1"
+    audit.check("buchar compile --emit exe -I", ok,
+                report(executed if executed else compiled))
+
+    ran = audit.invoke(["run", "-I", LIB_A, MAIN], executable=buchar)
+    audit.check("buchar run -I", prints(ran, "1"), report(ran))
+    long_form = audit.invoke(["run", "--module-path", LIB_B, MAIN], executable=buchar)
+    audit.check("buchar run --module-path", prints(long_form, "2"), report(long_form))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--build", choices=bucle_locator.PRESETS)
@@ -244,6 +272,7 @@ def main():
     lane_list(audit)
     lane_languages_dir(audit)
     lane_not_found(audit)
+    lane_cut_cli(audit)
 
     if audit.failures:
         print("\n%d lane(s) failed: %s" % (len(audit.failures), ", ".join(audit.failures)))

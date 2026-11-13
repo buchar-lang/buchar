@@ -43,24 +43,27 @@ static void register_all(Registry& reg) {
   reg.add("explain", [] { return make_explain_command("buchar", "buchar"); });
 }
 
-static void print_usage(const Registry& reg) {
-  std::cerr << "Usage: buchar <command> [options]\nCommands:";
-  for (auto& n : reg.names()) std::cerr << " " << n;
-  std::cerr << "\nTry: buchar <command> --help\n";
+static void print_usage(const Registry& reg, std::ostream& os) {
+  os << "Usage: buchar <command> [options]\nCommands:";
+  for (auto& n : reg.names()) os << " " << n;
+  os << "\nTry: buchar <command> --help\n";
 }
 
 int main(int argc, char** argv) {
   Registry reg; register_all(reg);
   // The banner belongs to `version` and to this screen only, so every other
   // command's standard output is what was asked for (CLI/BANNER-1).
-  if (argc < 2) { write_banner(std::cerr, kTitle); print_usage(reg); return 0; }
+  if (argc < 2) { write_banner(std::cerr, kTitle); print_usage(reg, std::cerr); return 0; }
 
   std::string cmd = argv[1];
+  // Asked-for help is the answer, so it goes to standard output with exit 0,
+  // as `bglab` answers it (CLI/HELP-FIX-1).
+  if (cmd == "--help" || cmd == "-h") { print_usage(reg, std::cout); return 0; }
   // One implementation behind two spellings: `--version` is the flag a
   // caller expects, `version` is what the usage list can show (BUCLE/REPRO-1).
   if (cmd == "--version" || cmd == "-V") cmd = "version";
   auto sub = reg.make(cmd);
-  if (!sub) { std::cerr << "Unknown command: " << cmd << "\n"; print_usage(reg); return 2; }
+  if (!sub) { std::cerr << "Unknown command: " << cmd << "\n"; print_usage(reg, std::cerr); return 2; }
 
   std::vector<std::string> subargs; subargs.reserve(argc - 2);
   for (int i = 2; i < argc; ++i) subargs.emplace_back(argv[i]);

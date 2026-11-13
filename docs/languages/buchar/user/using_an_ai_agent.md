@@ -141,7 +141,7 @@ buchar fmt main.bu
 
 `buchar compile --emit ll` emits LLVM IR and `--emit obj` an object file;
 `-O 0` through `-O 3` select optimization. For an extra module search root,
-set `BUCLE_MODULE_PATH` - the command line does not take `-I`.
+pass `-I <dir>` (repeatable) or set `BUCLE_MODULE_PATH`.
 
 The reference's section *buchar - BUCHAR language CLI* is the full command
 reference.

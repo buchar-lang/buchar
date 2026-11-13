@@ -122,6 +122,10 @@ bubas compile [options] <files>...
 * `-o, --output-dir <dir>`
   Directory for emitted artifacts. Default: current directory.
 
+* `-I, --module-path <dir>` (repeatable)
+  Module search root, the same option as `bucle compile -I`; see
+  [Module search roots](./compile.md#module-search-roots). BUBAS has no imports, so no BUBAS program consults it.
+
 * `--ast-pass <name>` (repeatable)
   Additional AST pass to append to the default plan, in order.
 
