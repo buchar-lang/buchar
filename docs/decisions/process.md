@@ -63,3 +63,31 @@ that how many cases pin a deep golden differs by language.
 Rejected: **delete the sentence**, which would drop the warning that one
 language's golden coverage says nothing about another's, the part of it that
 stays true.
+
+## Downstream projects report through a mailbox
+
+### DG-SETUP-PUMP-PROBE-1-C - a downstream project files BUCHAR defects in the sibling mailbox `buchar-feedback/`
+
+**Governs:** `docs/references/development/agent_session_bootstrap_router.md` · **Phase:** `OTHER/SETUP-PUMP-PROBE-1` · **Resolved:** 2026-11-12 · **Status:** in force
+
+Resolved: **(C4) a plain folder `buchar-feedback/` beside the canonical
+checkout**, outside Git, not confidential, backed up by the maintainer. One
+folder per report, named `<yyyy-mm-dd>-<project>-<slug>` so that no counter is
+needed; the reporting project writes `report.md` and `repro/`, a BUCHAR agent
+writes `triage.md`, and neither edits the other's file. Its `README.md` carries
+the protocol and both templates, as an issue form would. The shape is an issue
+with comments, so moving to issue reporting on the website changes the
+transport and keeps the record. Each triage reviews which report fields were
+decisive, missing or unused, which makes the offline channel the test of what
+the web form must ask.
+
+Rejected: **(C2) `buchar-internal/feedback/`**, chosen first and withdrawn
+before anything was written: that folder's policy makes all its content
+confidential, so a triaged defect could not be quoted into a `docs/todo.md`
+entry, and it forbids a new top-level folder; widening who writes beside
+credentials and legal material was a cost with no return. Rejected: **(C1) an
+outbox in the downstream repository**, because triage would mean BUCHAR
+writing into that tree and a second downstream project would need a second
+outbox. Rejected: **(C3) an inbox in BUCHAR's tracked tree**, because the
+downstream agent would write into one of four BUCHAR worktrees and every
+report would be published with the source.
