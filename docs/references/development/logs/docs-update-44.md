@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-44 - schedule the first downstream feedback reports as three BUCHAR phases
 
-**Commit:** pending (2026-11-13)
+**Commit:** `0885bb86` (2026-11-13)
 
 **Kind:** other-maintenance
 
