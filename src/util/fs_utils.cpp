@@ -9,6 +9,8 @@
 #include <bucle/util/fs_utils.hpp>
 
 #include <chrono>
+#include <cstdint>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -100,6 +102,67 @@ void copy_tree_overwrite(const std::filesystem::path& src, const std::filesystem
       }
     }
   }
+}
+
+namespace {
+
+// Read a whole file as bytes. Returns false when it cannot be opened or read.
+bool read_file_bytes(const std::filesystem::path& path, std::string& out) noexcept {
+  std::ifstream in(path, std::ios::binary);
+  if (!in) return false;
+  std::ostringstream buffer;
+  buffer << in.rdbuf();
+  if (in.bad()) return false;
+  out = buffer.str();
+  return true;
+}
+
+// True when 'path' is a regular file holding exactly 'content'. The size is
+// compared first, so a changed file of another length is never read.
+bool file_holds(const std::filesystem::path& path, std::string_view content) noexcept {
+  std::error_code ec;
+  if (!std::filesystem::is_regular_file(path, ec) || ec) return false;
+  const std::uintmax_t size = std::filesystem::file_size(path, ec);
+  if (ec || size != content.size()) return false;
+  std::string existing;
+  return read_file_bytes(path, existing) && existing == content;
+}
+
+} // namespace
+
+bool write_file_if_changed(const std::filesystem::path& path,
+                           std::string_view content,
+                           std::string* err,
+                           bool* written) noexcept {
+  if (written) *written = false;
+  if (file_holds(path, content)) return true;
+  if (!ensure_parent_dir(path, err)) return false;
+  std::ofstream out(path, std::ios::binary | std::ios::trunc);
+  if (!out) {
+    if (err) *err = "Cannot open for writing: " + path.string();
+    return false;
+  }
+  out.write(content.data(), static_cast<std::streamsize>(content.size()));
+  out.close();
+  if (!out) {
+    if (err) *err = "Write failed: " + path.string();
+    return false;
+  }
+  if (written) *written = true;
+  return true;
+}
+
+bool copy_file_if_changed(const std::filesystem::path& src,
+                          const std::filesystem::path& dst,
+                          std::string* err,
+                          bool* copied) noexcept {
+  if (copied) *copied = false;
+  std::string bytes;
+  if (!read_file_bytes(src, bytes)) {
+    if (err) *err = "Cannot read: " + src.string();
+    return false;
+  }
+  return write_file_if_changed(dst, bytes, err, copied);
 }
 
 std::string timestamp_yyyymmdd_hhmmss() {

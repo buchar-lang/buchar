@@ -88,8 +88,18 @@ llvm_map_components_to_libnames(llvm_libs_bucle_jit
 # NOT globally unique: a phase branch reads integration's count plus its own
 # commits, and two parallel phase branches can report the same number. A
 # release is cut from the release line, where the question has one answer.
+#
+# The release number is the fourth, added by BUCHAR/INSTALL-8 (DG-INSTALL-8-A,
+# amending DG-REPRO-B again): how many distinct days carry a commit reachable
+# from HEAD. It rises on the first commit of a new day and on no other, so it
+# names the day's state of the release line where the build number names the
+# commit. It is derived for the build number's reason and keeps the same
+# property. The day is the committer date in the commit's own recorded zone
+# (`--date=short`, not `short-local`): the machine's time zone must not decide
+# it, or two worktrees at one commit could disagree.
 set(BUCLE_BUILD_COMMIT "unknown")
 set(BUCLE_BUILD_NUMBER "unknown")
+set(BUCLE_BUILD_RELEASE "unknown")
 find_package(Git QUIET)
 # `.git` is a directory in a clone and a file in a worktree; EXISTS accepts both.
 if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
@@ -113,6 +123,21 @@ if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
       set(BUCLE_BUILD_NUMBER "${_bucle_count}")
     endif()
     execute_process(
+      COMMAND "${GIT_EXECUTABLE}" log --format=%cd --date=short HEAD
+      WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+      OUTPUT_VARIABLE _bucle_days
+      ERROR_QUIET
+      RESULT_VARIABLE _bucle_days_rc)
+    if(_bucle_days_rc EQUAL 0 AND _bucle_days)
+      string(REGEX MATCHALL "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]"
+             _bucle_day_list "${_bucle_days}")
+      list(REMOVE_DUPLICATES _bucle_day_list)
+      list(LENGTH _bucle_day_list _bucle_day_count)
+      if(_bucle_day_count GREATER 0)
+        set(BUCLE_BUILD_RELEASE "${_bucle_day_count}")
+      endif()
+    endif()
+    execute_process(
       COMMAND "${GIT_EXECUTABLE}" status --porcelain --untracked-files=no
       WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
       OUTPUT_VARIABLE _bucle_worktree_state
@@ -130,7 +155,8 @@ set(BUCLE_BUILD_LLVM_VERSION "${LLVM_PACKAGE_VERSION}")
 
 message(STATUS
   "Build identity: ${PROJECT_NAME} ${PROJECT_VERSION} "
-  "(build ${BUCLE_BUILD_NUMBER}, commit ${BUCLE_BUILD_COMMIT}, "
+  "(release ${BUCLE_BUILD_RELEASE}, build ${BUCLE_BUILD_NUMBER}, "
+  "commit ${BUCLE_BUILD_COMMIT}, "
   "LLVM ${BUCLE_BUILD_LLVM_VERSION})")
 
 # Its own translation unit, so a changed commit recompiles one small file

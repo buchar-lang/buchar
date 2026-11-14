@@ -11,13 +11,13 @@
 #include "embedded_templates.hpp"
 #include <bucle/gen/gen_common.hpp>
 #include <bucle/gen/tpl_render.hpp>
+#include <bucle/util/fs_utils.hpp>
 
 #include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp>
 #include <bucle/compiler/frontend/ast/ast_assembler_exec.hpp>
 #include <bucle/compiler/frontend/syntax/snippet_site.hpp>
 
 #include <filesystem>
-#include <fstream>
 #include <sstream>
 #include <unordered_map>
 #include <unordered_set>
@@ -32,6 +32,15 @@ static void ensure_dir_or_throw(const fs::path& p) {
     std::error_code ec;
     fs::create_directories(p, ec);
     if (ec) throw std::runtime_error("Failed to create directory: " + p.string() + " (" + ec.message() + ")");
+}
+
+// Generated text is built in memory and written only when its bytes change, so
+// an unchanged rule TU keeps its timestamp and is not recompiled
+// (DG-INSTALL-8-B).
+static void write_or_throw(const fs::path& p, const std::string& content) {
+    std::string err;
+    if (!::bucle::cli::fsutil::write_file_if_changed(p, content, &err))
+        throw std::runtime_error(err);
 }
 
 static std::string banner(const std::string& title) {
@@ -181,9 +190,7 @@ static void emit_common_header(const ParserRuleGenOptions& opt) {
     const std::string cls = opt.cls.empty() ? "GeneratedParser" : opt.cls;
     
     ensure_dir_or_throw(dst.parent_path());
-    std::ofstream out(dst, std::ios::binary);
-
-    if (!out) throw std::runtime_error("Cannot open for write: " + dst.string());
+    std::ostringstream out;
 
     const std::string guard = [&]{
         std::string g = cls;
@@ -203,7 +210,7 @@ static void emit_common_header(const ParserRuleGenOptions& opt) {
     out << "#include <bucle/compiler/frontend/ast/ast_assembler_ir.hpp>\n";
     out << "#include <bucle/compiler/frontend/ast/ast_assembler_exec.hpp>\n\n";
     out << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
-    out.close();
+    write_or_throw(dst, out.str());
 }
 
 // Emit one translation unit containing rule functions for a list of IRRule*
@@ -214,8 +221,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
                           const std::unordered_map<std::string,int>& calleeIndex)
 {
     ensure_dir_or_throw(tuPath.parent_path());
-    std::ofstream out(tuPath, std::ios::binary);
-    if (!out) throw std::runtime_error("Cannot open for write: " + tuPath.string());
+    std::ostringstream out;
 
     out << "// =============================================\n"
             "// File (RULE TU): " <<  tuPath.filename().string() << "\n"
@@ -613,7 +619,7 @@ static void emit_rules_tu(const std::vector<const IRRule*>& rules,
     }
 
     out << ::bucle::gen::ns_close(opt.ns) << "\n";
-    out.close();
+    write_or_throw(tuPath, out.str());
 }
 
 bool emit_parser_rules(const IRProgram& prog,

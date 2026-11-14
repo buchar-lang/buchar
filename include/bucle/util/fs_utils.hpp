@@ -11,6 +11,7 @@
 
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <optional>
 
@@ -36,6 +37,24 @@ bool reset_dir(const std::filesystem::path& dir, std::string* err = nullptr, boo
 // Recursively copy 'src' into 'dst', overwriting files. Throws std::runtime_error on failure.
 // Guarantees parent directories are created as needed (like your previous implementations).
 void copy_tree_overwrite(const std::filesystem::path& src, const std::filesystem::path& dst);
+
+// Write 'content' to 'path', creating its parent directories, unless the file
+// already holds exactly those bytes. An identical file is left untouched,
+// timestamp included: a build tool decides what to recompile by timestamp, so
+// rewriting unchanged bytes recompiles everything that includes them
+// (BUCHAR/INSTALL-8, DG-INSTALL-8-B). *written, when given, reports whether the
+// file was written. Returns false and sets *err on failure.
+bool write_file_if_changed(const std::filesystem::path& path,
+                           std::string_view content,
+                           std::string* err = nullptr,
+                           bool* written = nullptr) noexcept;
+
+// Copy 'src' over 'dst' on the same terms: an identical 'dst' is left
+// untouched. *copied, when given, reports whether the copy happened.
+bool copy_file_if_changed(const std::filesystem::path& src,
+                          const std::filesystem::path& dst,
+                          std::string* err = nullptr,
+                          bool* copied = nullptr) noexcept;
 
 // Timestamp helper: "YYYYMMDD-HHMMSS"
 std::string timestamp_yyyymmdd_hhmmss();

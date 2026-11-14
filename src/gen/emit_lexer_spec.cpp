@@ -11,10 +11,10 @@
 #include "embedded_templates.hpp"
 #include <bucle/gen/gen_common.hpp>
 #include <bucle/gen/tpl_render.hpp>
+#include <bucle/util/fs_utils.hpp>
 
 #include <unordered_map>
 #include <unordered_set>
-#include <fstream>
 #include <sstream>
 #include <cctype>
 
@@ -259,8 +259,8 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
 
     // 5) emit header (if requested)
     if (!out_hpp.empty()) {
-        std::ofstream h(out_hpp, std::ios::binary);
-        if (!h) { if (err) *err = "Cannot open header for write: " + out_hpp; return false; }
+        // Built in memory and written only when its bytes change (DG-INSTALL-8-B).
+        std::ostringstream h;
 
         h << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER_GENERATED,
               {{"FILE_PATH", out_hpp}, {"ACRONYM", opt.acronym}});
@@ -281,11 +281,11 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
         h << "  ::bucle::lex::LexerSpec " << opt.func_name << "();\n\n";
         h << "} // namespace " << opt.ns << "\n\n";
         h << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", opt.header_guard}});
+        if (!::bucle::cli::fsutil::write_file_if_changed(out_hpp, h.str(), err)) return false;
     }
 
     // 6) emit source
-    std::ofstream c(out_cpp, std::ios::binary);
-    if (!c) { if (err) *err = "Cannot open source for write: " + out_cpp; return false; }
+    std::ostringstream c;
 
     c << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER_GENERATED,
           {{"FILE_PATH", out_cpp}, {"ACRONYM", opt.acronym}});
@@ -361,6 +361,7 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
     c << indent(2) << "return spec;\n";
     c << "}\n";
     c << "} // namespace " << opt.ns << "\n";
+    if (!::bucle::cli::fsutil::write_file_if_changed(out_cpp, c.str(), err)) return false;
 
     if (result) {
         result->outputs = { out_cpp };

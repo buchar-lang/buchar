@@ -35,6 +35,7 @@ no options besides `--help`; any other argument is an error.
 
 ```text
 buchar 0.1.0
+    release 231
     build   2412
     commit  36370720af
     LLVM    22.1.8
@@ -57,6 +58,13 @@ quote or to parse. The lines under it are context.
   worktree, which is what a source archive looks like.
 * **build** — the number of commits reachable from that commit, so two builds
   can be ordered without reading a hash. It reads `unknown` outside a Git
+  worktree.
+* **release** — the number of distinct days that carry one of those commits,
+  by committer date in the zone each commit recorded. It rises on the first
+  commit of a new day and stays put for the rest of that day, so it names a
+  day of the release line where the build number names a commit. Like the
+  build number it is counted over the commit graph, so rebuilding one commit
+  on another day changes neither, and it reads `unknown` outside a Git
   worktree.
 * **LLVM** — the version of LLVM this compiler is linked against.
 

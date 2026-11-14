@@ -18,7 +18,6 @@
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -34,19 +33,9 @@ std::string json_expr(const nlohmann::json& value) {
 }
 
 bool write_text_file(const fs::path& path, const std::string& body, std::string* err) {
-  std::string fsErr;
-  if (!::bucle::cli::fsutil::ensure_parent_dir(path, &fsErr)) {
-    if (err) *err = fsErr; return false;
-  }
-  std::ofstream out(path, std::ios::binary | std::ios::trunc);
-  if (!out) {
-    if (err) *err = "Cannot open output file: " + path.string(); return false;
-  }
-  out << body;
-  if (!out) {
-    if (err) *err = "Failed to write output file: " + path.string(); return false;
-  }
-  return true;
+  // Unchanged bytes keep their timestamp, so a rebuild recompiles only what
+  // generation changed (DG-INSTALL-8-B).
+  return ::bucle::cli::fsutil::write_file_if_changed(path, body, err);
 }
 
 std::string package_header_rel(const ::bucle::lower::LoweringPackage& pkg) {

@@ -16,7 +16,6 @@
 
 #include <cctype>
 #include <filesystem>
-#include <fstream>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -47,15 +46,9 @@ std::string upper_case(std::string text) {
 }
 
 bool write_text_file(const fs::path& path, const std::string& body, std::string* err) {
-  std::string fsErr;
-  if (!::bucle::cli::fsutil::ensure_parent_dir(path, &fsErr)) {
-    if (err) *err = fsErr; return false;
-  }
-  std::ofstream out(path, std::ios::binary | std::ios::trunc);
-  if (!out) { if (err) *err = "Cannot open: " + path.string(); return false; }
-  out << body;
-  if (!out) { if (err) *err = "Write failed: " + path.string(); return false; }
-  return true;
+  // Unchanged bytes keep their timestamp, so a rebuild recompiles only what
+  // generation changed (DG-INSTALL-8-B).
+  return ::bucle::cli::fsutil::write_file_if_changed(path, body, err);
 }
 
 std::string banner(const ToolsEmitOptions& opt, const std::string& relPath) {

@@ -59,7 +59,6 @@ namespace fs = std::filesystem;
 namespace bucle::cli {
 
 using bucle::cli::fsutil::ensure_parent_dir;
-using bucle::cli::fsutil::reset_dir;
 using bucle::cli::fsutil::substitute_outroot;
 using bucle::cli::fsutil::ensure_dir;
 
@@ -229,6 +228,62 @@ static void append_outputs(std::vector<std::string>& outputs,
                            const std::vector<std::string>& added)
 {
   outputs.insert(outputs.end(), added.begin(), added.end());
+}
+
+// A manifest's `clean` once emptied a root before generating into it. That
+// rewrote every file, so every file looked new to the build and was recompiled
+// even when its bytes were the same. It now runs after generation and removes
+// only the files this run did not report: the root ends up holding exactly
+// what it held before, and an unchanged file keeps its timestamp
+// (DG-INSTALL-8-B). It relies on the emitters reporting every path they
+// write, which the generated_files.json inventory below already requires.
+static bool sweep_unreported_outputs(const std::vector<fs::path>& roots,
+                                     const std::vector<std::string>& reported,
+                                     std::string& err)
+{
+  auto key = [](const fs::path& path) {
+    std::string k = fs::absolute(path).lexically_normal().generic_string();
+#ifdef _WIN32
+    // An overwritten file keeps the case it was first created with, so the
+    // name on disk may differ in case from the path the emitter reported.
+    for (char& ch : k) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+#endif
+    return k;
+  };
+  std::unordered_set<std::string> keep;
+  for (const auto& output : reported) keep.insert(key(output));
+
+  for (const auto& root : roots) {
+    std::error_code ec;
+    if (!fs::is_directory(root, ec)) continue;
+    std::vector<fs::path> stale;
+    std::vector<fs::path> dirs;
+    for (fs::recursive_directory_iterator it(root, ec), end; !ec && it != end;
+         it.increment(ec)) {
+      if (it->is_directory(ec)) dirs.push_back(it->path());
+      else if (!keep.count(key(it->path()))) stale.push_back(it->path());
+    }
+    if (ec) {
+      err = "cannot scan " + root.string() + ": " + ec.message();
+      return false;
+    }
+    for (const auto& path : stale) {
+      fs::remove(path, ec);
+      if (ec) {
+        err = "cannot remove stale generated file " + path.string() + ": " + ec.message();
+        return false;
+      }
+      std::cout << "Removed stale generated file: " << path.generic_string() << '\n';
+    }
+    // Deepest first, so a directory the sweep emptied goes too, as it did when
+    // the whole root was emptied.
+    std::sort(dirs.rbegin(), dirs.rend());
+    for (const auto& dir : dirs) {
+      if (fs::is_empty(dir, ec) && !ec) fs::remove(dir, ec);
+      ec.clear();
+    }
+  }
+  return true;
 }
 
 static bool path_is_within(const fs::path& path,
@@ -570,6 +625,7 @@ public:
     const int  dumpMaxLen = I(JG(Jdump, "snippet_max"), 80);
     const bool dumpJustIR = dumpOnly || dumpOnlyManifest;
     std::vector<std::string> emittedOutputs;
+    std::vector<fs::path> sweepRoots;  // roots whose manifest asks for `clean`
 
     bucle::cppgen::parserir::IRProgram irProg;
     if (needSyntax && (dumpIR || dumpJustIR || wantParser)) {
@@ -869,9 +925,7 @@ public:
       // Optional cleanup of the whole lexer outRoot (opt-in)
       const bool cleanLexer = B(JG(Jlexer, "clean"), false) || B(JG(Jgen, "clean"), false);
       if (cleanLexer) {
-        const fs::path lexRoot = fs::path(outRoot) / "lexer";
-        std::string eclean;
-        if (!reset_dir(lexRoot, &eclean)) { std::cerr << eclean << "\n"; return 3; }
+        sweepRoots.push_back(fs::path(outRoot) / "lexer");
       }else{
         std::cout << "Skipping lexer cleanup (disabled).\n";
       }
@@ -982,9 +1036,7 @@ public:
       // Optional cleanup of the whole parser outRoot (opt-in)
       const bool cleanParser = B(JG(Jparser, "clean"), false) || B(JG(Jgen, "clean"), false);
       if (cleanParser) {
-        const fs::path parserRoot = fs::path(outRoot) / "parser";
-        std::string eclean;
-        if (!reset_dir(parserRoot, &eclean)) { std::cerr << eclean << "\n"; return 3; }
+        sweepRoots.push_back(fs::path(outRoot) / "parser");
       }else{
         std::cout << "Skipping parser cleanup (disabled).\n";
       }
@@ -1091,6 +1143,14 @@ public:
       std::cout << "Nothing to generate (all modes disabled).\n";
     }
 
+    {
+      std::string sweepErr;
+      if (!sweep_unreported_outputs(sweepRoots, emittedOutputs, sweepErr)) {
+        std::cerr << "generated output cleanup error: " << sweepErr << "\n";
+        return 3;
+      }
+    }
+
     // ---- GR-1: Emit exact generated_files.json inventory ----
     // Emitters report every path written during this run. Classify those paths
     // through the manifest's most-specific submit mapping; do not scan output
@@ -1118,21 +1178,10 @@ public:
 
       const fs::path indexPath = fs::path("out") / "generated" / "languages"
                                / lang / "generated_files.json";
-      std::string parentErr;
-      if (!ensure_parent_dir(indexPath, &parentErr)) {
-        std::cerr << "generated output index error: " << parentErr << "\n";
-        return 3;
-      }
-      std::ofstream indexOut(indexPath, std::ios::binary | std::ios::trunc);
-      if (!indexOut) {
-        std::cerr << "generated output index error: cannot write "
-                  << indexPath.string() << "\n";
-        return 3;
-      }
-      indexOut << index.dump(2) << '\n';
-      if (!indexOut) {
-        std::cerr << "generated output index error: write failed: "
-                  << indexPath.string() << "\n";
+      std::string writeErr;
+      if (!::bucle::cli::fsutil::write_file_if_changed(
+              indexPath, index.dump(2) + '\n', &writeErr)) {
+        std::cerr << "generated output index error: " << writeErr << "\n";
         return 3;
       }
       std::cout << "Generated index: " << indexPath.string() << '\n';
