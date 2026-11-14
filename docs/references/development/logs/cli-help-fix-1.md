@@ -3,7 +3,7 @@
 
 # CLI/HELP-FIX-1 - every driver answers `--help`; the cut CLIs take `-I`
 
-**Commit:** pending (2026-11-13)
+**Commit:** `babc23d0` (2026-11-14)
 
 **Kind:** fix
 

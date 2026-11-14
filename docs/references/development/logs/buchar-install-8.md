@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-8 - a derived release number, and no rebuild from unchanged generated files
 
-**Commit:** `pending` (2026-11-14)
+**Commit:** `72d02c42` (2026-11-14)
 
 **Kind:** other-maintenance
 
