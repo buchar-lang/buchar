@@ -45,7 +45,11 @@ public:
                      "that one, so two\nreleases can be ordered without "
                      "reading a commit hash. It is taken from\nthe branch "
                      "that was built, and reads `unknown` outside a Git "
-                     "worktree.\n";
+                     "worktree.\n"
+                     "\nThe release number counts the distinct days that "
+                     "carry one of those\ncommits, so it rises on the first "
+                     "commit of a new day. It is taken\nand reads `unknown` "
+                     "on the same terms as the build number.\n";
         return 0;
       }
       std::cerr << "version: unexpected argument '" << arg
@@ -56,6 +60,7 @@ public:
     // The first line is product and version alone, so a script can read it
     // without parsing the block below it.
     std::cout << product_ << " " << buildVersion() << "\n"
+              << "    release " << buildRelease() << "\n"
               << "    build   " << buildNumber() << "\n"
               << "    commit  " << buildCommit() << "\n";
     if (scope_ == VersionScope::Compiler)

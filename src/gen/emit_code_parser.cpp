@@ -11,9 +11,9 @@
 #include "embedded_templates.hpp"
 #include <bucle/gen/gen_common.hpp>
 #include <bucle/gen/tpl_render.hpp>
+#include <bucle/util/fs_utils.hpp>
 
 #include <filesystem>
-#include <fstream>
 #include <sstream>
 #include <stdexcept>
 #include <unordered_set>
@@ -36,6 +36,12 @@ static void ensure_parent_dir_or_throw(const std::string& file) {
     std::error_code ec;
     fs::create_directories(p.parent_path(), ec);
     if (ec) throw std::runtime_error("Failed to create directory: " + p.parent_path().string() + " (" + ec.message() + ")");
+}
+
+static void write_or_throw(const std::string& file, const std::string& content) {
+    std::string err;
+    if (!::bucle::cli::fsutil::write_file_if_changed(file, content, &err))
+        throw std::runtime_error(err);
 }
 
 // ========== Core scaffold writer (driven by ruleNames) ==========
@@ -61,8 +67,9 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
     // Header --------------------------------------------------------------
     ensure_parent_dir_or_throw(opt.parserHeaderPath);
 
-    std::ofstream h(opt.parserHeaderPath, std::ios::binary);
-    if (!h) throw std::runtime_error("Cannot open for write: " + opt.parserHeaderPath);
+    // Both files are built in memory and written only when their bytes change
+    // (DG-INSTALL-8-B).
+    std::ostringstream h;
 
     const std::string guard = [&]{
         std::string g = cls;
@@ -107,12 +114,11 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
     h << "};\n\n" << ::bucle::gen::ns_close(ns) << "\n\n";
     h << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_GUARD_CLOSE, {{"GUARD", guard}});
 
-    h.close();
+    write_or_throw(opt.parserHeaderPath, h.str());
 
     // Source --------------------------------------------------------------
     ensure_parent_dir_or_throw(opt.parserSourcePath);
-    std::ofstream c(opt.parserSourcePath, std::ios::binary);
-    if (!c) throw std::runtime_error("Cannot open for write: " + opt.parserSourcePath);
+    std::ostringstream c;
 
     c << ::bucle::gen::tpl_render(::bucle::gen::tpl::COMMON_FILE_BANNER_GENERATED,
           {{"FILE_PATH", opt.parserSourcePath}, {"ACRONYM", opt.acronym}});
@@ -129,7 +135,7 @@ static void write_scaffold_from_names(const std::vector<std::string>& ruleNamesI
 
 
     c << ::bucle::gen::ns_close(ns) << "\n";
-    c.close();
+    write_or_throw(opt.parserSourcePath, c.str());
 
     if (result) {
         result->outputs = { opt.parserHeaderPath, opt.parserSourcePath };

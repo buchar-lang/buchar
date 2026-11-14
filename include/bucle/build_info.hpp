@@ -51,6 +51,13 @@ const char* buildCommit();
 // Git worktree.
 const char* buildNumber();
 
+// How many distinct days carry a commit reachable from that one, by committer
+// date in the zone the commit recorded (BUCHAR/INSTALL-8). It rises on the
+// first commit of a new day, so it names a day of the release line where the
+// build number names a commit. Derived for the build number's reason, and
+// branch-relative on the same terms. Reads "unknown" outside a Git worktree.
+const char* buildRelease();
+
 // The version of the LLVM this compiler was linked against.
 const char* buildLlvmVersion();
 

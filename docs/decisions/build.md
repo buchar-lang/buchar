@@ -202,3 +202,37 @@ normally made *after* the build that produced it, so a binary names its parent
 commit either way. The rule that follows is a release-procedure rule, not a
 code one — re-run `cmake --preset ...` before a release build, and the recorded
 commit is the one being released.
+
+### DG-INSTALL-8-A - the release number is derived from the commit days, like the build number
+
+**Governs:** `CMakeLists.txt` · **Phase:** `BUCHAR/INSTALL-8` · **Resolved:** 2026-11-14 · **Status:** in force
+
+The request: a build number that rises on every stable build in the integration
+worktree, and a release number that rises when a build runs on a new day.
+
+Resolved: **(A1) both are derived from Git at configure time, and the release
+number is a new field.** The build number stays `git rev-list --count HEAD`,
+which already rises with every commit integration receives. The release number
+is the number of distinct days that carry a commit reachable from HEAD, by
+committer date in the zone each commit recorded (`--date=short`, never
+`short-local`, so the machine's zone cannot change it). It rises on the first
+commit of a new day. `version` prints it as `release <n>` above `build`, and
+`project(... VERSION)` stays hand-set, as DG-REPRO-B requires. Neither needs
+to know which worktree or preset it is in, because the same commit gives the
+same answer everywhere. That keeps DG-REPRO-B's property: two worktrees at one
+commit produce identical bytes. At resolution the count was 192 against 1719
+commits.
+
+The cost is the literal request. Rebuilding one commit on a new day changes
+neither number. That is the point: the number names what was built, not when.
+
+Rejected: **(A2) a stored counter bumped by every stable build in the
+integration worktree, with the release number from the build-time clock.** It
+breaks reproducibility outright: two builds of one commit differ in bytes. It
+moves the stamp to build time, so every build relinks every executable to
+re-read one string, which is the cost DG-REPRO-B declined. And it needs a home
+that survives cleaning, which neither `out/` nor `local/` is by contract.
+
+Rejected: **(A3) today's date at configure time as the release number.** It is
+reproducible only within a day, and DG-REPRO-B already rejected a timestamp
+because it orders builds, not commits.
