@@ -119,14 +119,14 @@ expr space_terms(uu, du, d2u, x, t, a) = fdm_model(space(uu, du, d2u, x, t, a));
 
 def row_at(uu: float, du: float, d2u: float, uold: float, sold: float,
            dtv: float, th: float, x: float, t: float,
-           a: float) -> vector[float, 1]:
+           a: float) -> vector[float]:
     var r: vector[float, 4] =
         row_terms(uu, du, d2u, uold, sold, dtv, th, x, t, a);
     return r;
 ::
 
 def space_at(uu: float, du: float, d2u: float, x: float, t: float,
-             a: float) -> vector[float, 1]:
+             a: float) -> vector[float]:
     var r: vector[float, 4] = space_terms(uu, du, d2u, x, t, a);
     return r;
 ::
@@ -150,7 +150,7 @@ print("  steps        ", nsteps);
 print("  theta        ", theta);
 print("");
 
-let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let grid: vector[float] = fdm_grid(0., 1., n);
 var u: vector[float, n];
 var slope: vector[float, n];
 var curv: vector[float, n];

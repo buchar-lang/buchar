@@ -25,7 +25,7 @@ The destination's type decides what a load may do
   destination           status         what happened
   ------------------------------------------------------------------
   array[float, 4, 3]    8 io_format    refused, still all ones: true
-  matrix[float, 1, 1]   0 io_success   resized to 3 by 4, [2,1] == e: true
+  matrix[float]         0 io_success   resized to 3 by 4, [2,1] == e: true
   array[float, 12]      0 io_success   in file order, [4] == 1e-300: true
 
 Separator and digit count  (1/3, 2/3, 1 over pi, e, sqrt(2))

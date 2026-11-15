@@ -25,7 +25,7 @@ let written: io_status = savetxt("powers_table.csv", table, "csv");
 print("written:", written == io_success);
 
 # loadtxt resizes a dynarray to whatever the file holds.
-var back: dynarray[float, 1, 1];
+var back: dynarray[float, .., ..];
 let read: io_status = loadtxt("powers_table.csv", ref back, "csv");
 print("read:", read == io_success);
 print("rows", back.dimensions(0), "columns", back.dimensions(1));
@@ -34,7 +34,7 @@ for i in range(back.dimensions(0)):
 ::
 
 # A file that is not there is a status, not a crash.
-var missing: dynarray[float, 1, 1];
+var missing: dynarray[float, .., ..];
 let absent: io_status = loadtxt("no_such_file.csv", ref missing);
 print("missing file:", absent == io_not_found);
 ```
@@ -61,7 +61,7 @@ missing file: true
   literal `"csv"`, `"tsv"` or `"whitespace"`; without one it is whitespace.
 - `loadtxt(path, ref back, "csv")` reads the file into `back`. A load writes
   its destination, so it takes `ref`.
-- `back` is a `dynarray[float, 1, 1]`, and a `dynarray` is resized to what the
+- `back` is a `dynarray[float, .., ..]`, and a `dynarray` is resized to what the
   file holds: four rows and three columns. `dynarray[float, .., ..]` declares
   the same rank with no extents, and starts empty. An `array` keeps its
   declared extents, so the file must match them.

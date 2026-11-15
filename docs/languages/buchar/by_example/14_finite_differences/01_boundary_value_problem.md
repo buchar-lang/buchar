@@ -21,14 +21,14 @@ expr equation(uu, du, d2u) = d2u + 1.;
 expr model(uu, du, d2u) = fdm_model(equation(uu, du, d2u));
 print(@text(model(u, ux, uxx)));     # the residual and its three partials
 
-def interior(uu: float, du: float, d2u: float) -> vector[float, 1]:
+def interior(uu: float, du: float, d2u: float) -> vector[float]:
     var t: vector[float, 4] = model(uu, du, d2u);
     return t;
 ::
 
 let n: int = 11;
 let order: int = 2;
-let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let grid: vector[float] = fdm_grid(0., 1., n);
 var u: vector[float, n];
 var slope: vector[float, n];
 var curvature: vector[float, n];

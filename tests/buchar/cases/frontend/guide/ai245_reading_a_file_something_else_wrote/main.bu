@@ -6,5 +6,5 @@
 # SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 # BUCHAR's Universal Computational Hammer for Analysis and Research
 
-var small: dynarray[uint8, 1];
+var small: dynarray[uint8, ..];
 let r := loadtxt("three_hundred.txt", ref small);   # io_format - 300 is not a uint8

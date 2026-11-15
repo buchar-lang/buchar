@@ -15,8 +15,8 @@ that a small residual and a small error are different things.
 - `import math.linalg;` and its `relresidual` and `residual` as external checks
   on a solution.
 - One factorisation reused across two right-hand sides.
-- The rank-marker convention in a signature, which lets one function take a
-  matrix of any size - here a size read from a file at run time.
+- A rank-only signature, which lets one function take a matrix of any size -
+  here a size read from a file at run time.
 - A matrix assembled as `sparsearray`, three entries per row, then made dense
   with `to_dense` for the dense factorisation.
 
@@ -57,19 +57,20 @@ The error is tied to it by the condition number, and for this `A` the extreme
 eigenvalues are known, `2 - 2 cos(k pi / (n + 1))` for k = 1 and k = n, so
 `cond(A)` is exact and grows like `0.4 (n + 1)^2`.
 
-## The rank marker is not a size
+## A signature states a rank, not a size
 
-`math.linalg` writes its signatures with `1` where a length might be expected:
+`math.linalg` writes its signatures with no length where one might be expected:
 
 ```text
-def relresidual(a: sparsematrix[float, 1, 1], x: vector[float, 1],
-                b: vector[float, 1]) -> float
+def relresidual(a: sparsematrix[float, 1, 1], x: vector[float],
+                b: vector[float]) -> float
 ```
 
-The 1s are a rank marker. Collection compatibility is decided by rank, because
-an extent is run-time state, so `vector[float, 1]` in a parameter reads as "some
-rank-one vector of float", and the real length is `b.dimensions(0)`. The
-program's own `cholesky_factor` is written the same way.
+Collection compatibility is decided by rank, because an extent is run-time
+state, so `vector[float]` in a parameter reads as "some rank-one vector of
+float", and the real length is `b.dimensions(0)`. `sparsematrix` has no
+rank-only spelling, so its `1, 1` gives the rank in the same way. The
+program's own `cholesky_factor` is written with `matrix[float]`.
 
 ## The program
 
@@ -77,7 +78,7 @@ program's own `cholesky_factor` is written the same way.
 # Solve a symmetric positive-definite system by Cholesky factorisation, then
 # measure the answer instead of trusting it.
 #
-# Demonstrates: `import math.linalg;`, the rank-marker signature convention,
+# Demonstrates: `import math.linalg;`, rank-only signatures,
 # one factorisation reused across two right-hand sides, `relresidual` and
 # `residual` as external checks on a solution, a matrix whose size is read at
 # run time, and the difference between a small residual and a small error.
@@ -122,19 +123,19 @@ program's own `cholesky_factor` is written the same way.
 # x grows like n^2 while b stays a vector of ones, so it grows with n too
 # without the solve being any worse.
 #
-# THE RANK MARKER IS NOT A SIZE. `math.linalg` writes its signatures as
+# A SIGNATURE STATES A RANK, NOT A SIZE. `math.linalg` writes its signatures as
 #
-#     def relresidual(a: sparsematrix[float, 1, 1], x: vector[float, 1],
-#                     b: vector[float, 1]) -> float
+#     def relresidual(a: sparsematrix[float, 1, 1], x: vector[float],
+#                     b: vector[float]) -> float
 #
-# and the 1s there are a RANK MARKER, not a length: collection assignment
-# compatibility in BUCHAR is rank-based, because an extent is runtime state. So
-# `vector[float, 1]` in a parameter reads as "some rank-1 vector of float", and
-# the real length is `b.dimensions(0)`. The two functions below are written the
-# same way, which is why `cholesky_factor` can be applied to a matrix of any
-# size without being told one - including a size read from a file. A reader
-# who takes the 1 for a length will think this library only handles
-# one-element vectors.
+# and `vector[float]` names no length: collection assignment compatibility in
+# BUCHAR is rank-based, because an extent is runtime state. So `vector[float]`
+# in a parameter reads as "some rank-1 vector of float", and the real length
+# is `b.dimensions(0)`. `sparsematrix` has no rank-only spelling, so its 1s
+# give the rank in the same way. The two functions below are written with
+# `matrix[float]` and `vector[float]`, which is why `cholesky_factor` can be
+# applied to a matrix of any size without being told one - including a size
+# read from a file.
 #
 # WHY THE MATRIX IS ASSEMBLED SPARSE AND THEN DENSIFIED. A second-difference
 # operator has three entries per row however large it is, so `sparsearray` is
@@ -173,7 +174,7 @@ let figure_licence: string = "CC-BY-4.0";
 # own matrix entry minus the dot product of the two partial rows above it. The
 # diagonal takes a square root, which is where positive definiteness is needed
 # and where its absence would show up as a square root of a negative number.
-def cholesky_factor(a: matrix[float, 1, 1]) -> matrix[float, 1, 1]:
+def cholesky_factor(a: matrix[float]) -> matrix[float]:
     let n: int = a.dimensions(0);
     var factor: matrix[float, n, n] = zeros_matrix(n, n);
 
@@ -197,8 +198,8 @@ def cholesky_factor(a: matrix[float, 1, 1]) -> matrix[float, 1, 1]:
 # L y = b forwards, then L^T x = y backwards. This is the half of the work that
 # depends on b, and the reason a factorisation is worth keeping: it is O(n^2)
 # against the factorisation's O(n^3).
-def solve_with_factor(factor: matrix[float, 1, 1],
-                      b: vector[float, 1]) -> vector[float, 1]:
+def solve_with_factor(factor: matrix[float],
+                      b: vector[float]) -> vector[float]:
     let n: int = b.dimensions(0);
     var y: vector[float, n] = zeros(n);
     var x: vector[float, n] = zeros(n);
@@ -238,8 +239,8 @@ def shown_node(row: int, n: int) -> int:
 # `relresidual`, by the backward error, and against the bound that ties the
 # error to the residual. `lambda_min` and `lambda_max` are the extreme
 # eigenvalues of A, so ||A|| = lambda_max and ||A^-1|| = 1 / lambda_min.
-def report(title: string, a: sparsematrix[float, 1, 1], x: vector[float, 1],
-           exact: vector[float, 1], b: vector[float, 1],
+def report(title: string, a: sparsematrix[float, 1, 1], x: vector[float],
+           exact: vector[float], b: vector[float],
            lambda_min: float, lambda_max: float) -> void:
     let n: int = x.dimensions(0);
     print(title);
@@ -287,7 +288,7 @@ def measure(name: string, formula: string, value: float,
 var settings: vector[float, 1] = [5.0];
 var settings_from: string = "compiled-in defaults (no config given)";
 if argc() >= 1:
-    var read: vector[float, 1];
+    var read: vector[float];
     let r := loadtxt(argv(1), ref read);
     if (r == io_success) and (read.dimensions(0) == 1) and (read[0] >= 2.):
         settings = read;
@@ -412,7 +413,7 @@ if argc() >= 2:
 # ------------------------------------------------------------- the figures
 
 # The node numbers as a vector, for the x axis.
-def node_axis(n: int) -> vector[float, 1]:
+def node_axis(n: int) -> vector[float]:
     var nodes: vector[float, n];
     for i in range(n):
         nodes[i] = float(i + 1);
@@ -422,7 +423,7 @@ def node_axis(n: int) -> vector[float, 1]:
 
 # Every `stride`-th node, the last one included, so a large system is drawn
 # with a readable number of markers.
-def every(values: vector[float, 1], stride: int) -> vector[float, 1]:
+def every(values: vector[float], stride: int) -> vector[float]:
     let n: int = values.dimensions(0);
     var count: int = (n - 1) // stride + 1;
     if (n - 1) % stride != 0:
@@ -435,7 +436,7 @@ def every(values: vector[float, 1], stride: int) -> vector[float, 1]:
     return kept;
 ::
 
-def max_abs(v: vector[float, 1]) -> float:
+def max_abs(v: vector[float]) -> float:
     var largest: float = 0.;
     for i in range(v.dimensions(0)):
         largest = max(largest, abs(v[i]));
@@ -444,7 +445,7 @@ def max_abs(v: vector[float, 1]) -> float:
 ::
 
 # The power of ten a set of tiny numbers is drawn in units of.
-def decade_of(v: vector[float, 1], w: vector[float, 1]) -> float:
+def decade_of(v: vector[float], w: vector[float]) -> float:
     var worst: float = 0.;
     for i in range(v.dimensions(0)):
         worst = max(worst, max(abs(v[i]), abs(w[i])));
@@ -456,8 +457,8 @@ def decade_of(v: vector[float, 1], w: vector[float, 1]) -> float:
 ::
 
 # A computed solution with markers against its closed form as a dashed line.
-def solution_figure(title: string, x: vector[float, 1],
-                    exact_t: vector[float, 1], exact_y: vector[float, 1],
+def solution_figure(title: string, x: vector[float],
+                    exact_t: vector[float], exact_y: vector[float],
                     stride: int, path: string) -> canvas_status:
     let n: int = x.dimensions(0);
     var label: string = "computed, " + str(n) + " nodes";
@@ -480,8 +481,8 @@ def solution_figure(title: string, x: vector[float, 1],
 
 # Two component-wise quantities of one kind - the errors, or the residuals -
 # for both right-hand sides, in units of their shared decade.
-def component_figure(title: string, ylabel: string, first: vector[float, 1],
-                     second: vector[float, 1], second_label: string,
+def component_figure(title: string, ylabel: string, first: vector[float],
+                     second: vector[float], second_label: string,
                      stride: int, path: string) -> canvas_status:
     let n: int = first.dimensions(0);
     let scale: float = decade_of(first, second);

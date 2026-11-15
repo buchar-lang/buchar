@@ -8,7 +8,7 @@
 
 var m: array[float, 2, 2] = [[1.5, 2.0], [3.0, 4.5]];
 let w := savetxt("m.txt", m, ";");              # 1.5;2 and 3;4.5
-var back: dynarray[float, 1, 1];
+var back: dynarray[float, .., ..];
 let r := loadtxt("m.txt", ref back, ";");       # io_success
 
 # export.txt:   % x;T        then   0;293.15   and   1;296.25

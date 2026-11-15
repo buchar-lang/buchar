@@ -30,7 +30,7 @@ The rules every benchmark here keeps are on
 
 | Lane | The heap | The queue |
 | --- | --- | --- |
-| BUCHAR | two `dynarray[int, 1]` grown by `resize` | a `list[int]` grown by `append` |
+| BUCHAR | two `dynarray[int, ..]` grown by `resize` | a `list[int]` grown by `append` |
 | C++ | two `std::vector<std::int64_t>`, written by hand rather than `std::priority_queue` | a `std::vector` grown by `push_back` |
 | Python | two lists | a list grown by `append` |
 | `heapq` (reference) | `heapq` over `(distance, node)` pairs | `collections.deque` |
@@ -95,7 +95,7 @@ search runs faster than C++'s.
 #
 # ONE PROGRAM, SEVERAL LANGUAGES. dijkstra.cpp, dijkstra.py and this file are
 # the same two searches, loop for loop; dijkstra.py's docstring describes the
-# grid, the searches and the answer. The heap is two `dynarray[int, 1]` that
+# grid, the searches and the answer. The heap is two `dynarray[int, ..]` that
 # grow by `resize`, passed with its size by `ref`; the breadth-first queue is
 # a `list[int]` that grows by `append` and is read through a head index.
 #
@@ -104,8 +104,8 @@ search runs faster than C++'s.
 
 let INFINITY: int = 4611686018427387904;
 
-def build_weights(n: int, ref right: dynarray[int, 1],
-                  ref down: dynarray[int, 1]) -> void:
+def build_weights(n: int, ref right: dynarray[int, ..],
+                  ref down: dynarray[int, ..]) -> void:
     var seed: int = 42;
     for r in range(n):
         for c in range(n):
@@ -122,7 +122,7 @@ def build_weights(n: int, ref right: dynarray[int, 1],
     ::
 ::
 
-def heap_push(ref heap_dist: dynarray[int, 1], ref heap_node: dynarray[int, 1],
+def heap_push(ref heap_dist: dynarray[int, ..], ref heap_node: dynarray[int, ..],
               ref size: int, d: int, v: int) -> void:
     if size == heap_dist.dimensions(0):
         heap_dist.resize(2 * size + 1);
@@ -143,7 +143,7 @@ def heap_push(ref heap_dist: dynarray[int, 1], ref heap_node: dynarray[int, 1],
     size += 1;
 ::
 
-def heap_pop(ref heap_dist: dynarray[int, 1], ref heap_node: dynarray[int, 1],
+def heap_pop(ref heap_dist: dynarray[int, ..], ref heap_node: dynarray[int, ..],
              ref size: int) -> void:
     size -= 1;
     let last_dist: int = heap_dist[size];
@@ -170,7 +170,7 @@ def heap_pop(ref heap_dist: dynarray[int, 1], ref heap_node: dynarray[int, 1],
     heap_node[i] = last_node;
 ::
 
-def dijkstra(right: dynarray[int, 1], down: dynarray[int, 1], n: int) -> int:
+def dijkstra(right: dynarray[int, ..], down: dynarray[int, ..], n: int) -> int:
     var dist: dynarray[int, n * n];
     for v in range(n * n):
         dist[v] = INFINITY;

@@ -23,7 +23,7 @@
 type opcode = enum[op_push, op_load, op_store, op_add, op_sub, op_mul, op_mod,
                    op_lt, op_jmp, op_jz, op_halt];
 
-def execute(code: dynarray[opcode, 1], arg: dynarray[int, 1], n: int) -> int:
+def execute(code: dynarray[opcode, ..], arg: dynarray[int, ..], n: int) -> int:
     var stack: dynarray[int, 16];
     var variables: dynarray[int, 8];
     variables[0] = n;

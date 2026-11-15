@@ -25,7 +25,7 @@ It prints:
   literal `"csv"`, `"tsv"` or `"whitespace"`; without one it is whitespace.
 - `loadtxt(path, ref back, "csv")` reads the file into `back`. A load writes
   its destination, so it takes `ref`.
-- `back` is a `dynarray[float, 1, 1]`, and a `dynarray` is resized to what the
+- `back` is a `dynarray[float, .., ..]`, and a `dynarray` is resized to what the
   file holds: four rows and three columns. `dynarray[float, .., ..]` declares
   the same rank with no extents, and starts empty. An `array` keeps its
   declared extents, so the file must match them.

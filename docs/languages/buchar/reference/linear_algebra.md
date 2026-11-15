@@ -9,10 +9,12 @@ rules, and failure channels.
 
 ## Conventions
 
-A signature such as `vector[float, 1]` uses `1` as a rank marker. It means any
-rank-1 `float` vector, not specifically a one-element vector. The vector's real
-length is runtime state read with `.dimensions(0)`. Likewise,
-`matrix[float, 1, 1]` means any rank-2 matrix. A rank-1 `view` may be used where
+A signature such as `vector[float]` states a rank and no length. It means any
+rank-1 `float` vector, and is `vector[float, ..]` spelled short. The vector's
+real length is runtime state read with `.dimensions(0)`. Likewise,
+`matrix[float]` means any rank-2 matrix. `sparsematrix` takes no `..`, so a
+sparse signature writes `sparsematrix[float, 1, 1]`, whose `1`s give the rank
+and not the size. A rank-1 `view` may be used where
 a builtin below says vector, including as a `ref` destination. Operators take
 owning vectors and matrices rather than views.
 
@@ -34,7 +36,7 @@ type.
 
 ### `dot`
 
-**Signature.** `dot(a: vector[float, 1], b: vector[float, 1]) -> float`
+**Signature.** `dot(a: vector[float], b: vector[float]) -> float`
 
 **Arguments.** `a` and `b` are the two vectors to contract. Rank-1 views are
 accepted.
@@ -62,7 +64,7 @@ print(dot(a, b));                         # 32
 
 ### `norm`
 
-**Signature.** `norm(a: vector[float, 1]) -> float`
+**Signature.** `norm(a: vector[float]) -> float`
 
 **Argument.** `a` is the vector whose Euclidean 2-norm is requested. A rank-1
 view is accepted.
@@ -97,7 +99,7 @@ print(n != n);                            # true
 
 ### `outer`
 
-**Signature.** `outer(a: vector[float, 1], b: vector[float, 1]) -> matrix[float, 1, 1]`
+**Signature.** `outer(a: vector[float], b: vector[float]) -> matrix[float]`
 
 **Arguments.** `a` supplies the result rows and `b` the result columns. Rank-1
 views are accepted.
@@ -123,7 +125,7 @@ print(m[0, 2], m[1, 0]);                  # 60 30
 
 ### `hadamard`
 
-**Signature.** `hadamard(a: vector[float, 1], b: vector[float, 1]) -> vector[float, 1]`
+**Signature.** `hadamard(a: vector[float], b: vector[float]) -> vector[float]`
 
 **Arguments.** `a` and `b` are paired element by element. Rank-1 views are
 accepted.
@@ -149,7 +151,7 @@ print(p[0], p[2]);                        # 4 18
 
 ### `transpose`
 
-**Signature.** `transpose(a: matrix[float, 1, 1]) -> matrix[float, 1, 1]`
+**Signature.** `transpose(a: matrix[float]) -> matrix[float]`
 
 **Argument.** `a` is a dense matrix or finalised sparse matrix.
 
@@ -174,7 +176,7 @@ print(t[0, 1], t[2, 0]);                  # 4 3
 
 ### `axpy`
 
-**Signature.** `axpy(factor: float, source: vector[float, 1], ref destination: vector[float, 1]) -> void`
+**Signature.** `axpy(factor: float, source: vector[float], ref destination: vector[float]) -> void`
 
 **Arguments.** `factor` scales `source`; `destination` is both an input and the
 mutable output.
@@ -200,7 +202,7 @@ print(y[0], y[2]);                        # 14 36
 
 ### `scale_into`
 
-**Signature.** `scale_into(factor: float, source: vector[float, 1], ref destination: vector[float, 1]) -> void`
+**Signature.** `scale_into(factor: float, source: vector[float], ref destination: vector[float]) -> void`
 
 **Arguments.** `factor` and `source` are read; `destination` receives their
 product.
@@ -227,7 +229,7 @@ print(y[0], y[2]);                        # 2 6
 
 ### `hadamard_into`
 
-**Signature.** `hadamard_into(a: vector[float, 1], b: vector[float, 1], ref destination: vector[float, 1]) -> void`
+**Signature.** `hadamard_into(a: vector[float], b: vector[float], ref destination: vector[float]) -> void`
 
 **Arguments.** `a` and `b` are read; `destination` receives their elementwise
 product.
@@ -253,7 +255,7 @@ print(p[0], p[2]);                        # 4 18
 
 ### `spmv_into`
 
-**Signature.** `spmv_into(a: sparsematrix[float, 1, 1], x: vector[float, 1], ref destination: vector[float, 1]) -> void`
+**Signature.** `spmv_into(a: sparsematrix[float, 1, 1], x: vector[float], ref destination: vector[float]) -> void`
 
 **Arguments.** `a` is a finalised rank-2 sparse matrix, `x` is read, and
 `destination` receives the matrix-vector product.
@@ -283,7 +285,7 @@ print(y[0], y[1]);                        # 8 15
 
 ### `fill_into`
 
-**Signature.** `fill_into(value: float, ref destination: vector[float, 1]) -> void`
+**Signature.** `fill_into(value: float, ref destination: vector[float]) -> void`
 
 **Arguments.** `value` is one scalar to broadcast; `destination` supplies both
 the length and writable storage.
@@ -314,7 +316,7 @@ print(work[0], work[1], work[2]);          # 0 0 0
 
 ### `copy_into`
 
-**Signature.** `copy_into(source: vector[float, 1], ref destination: vector[float, 1]) -> void`
+**Signature.** `copy_into(source: vector[float], ref destination: vector[float]) -> void`
 
 **Arguments.** `source` is copied element by element into `destination`.
 
@@ -698,7 +700,7 @@ print(ord(sparse_status_from_native(ic0_into(a, ref ic)).status),
 
 ### `jacobi_precondition`
 
-**Signature.** `jacobi_precondition(a: sparsematrix[float, 1, 1], ref inverse_diagonal: vector[float, 1]) -> numerical_status`
+**Signature.** `jacobi_precondition(a: sparsematrix[float, 1, 1], ref inverse_diagonal: vector[float]) -> numerical_status`
 
 **Arguments.** `a` supplies the diagonal; `inverse_diagonal` is the mutable
 destination.
@@ -719,7 +721,7 @@ print(jacobi_precondition(a, ref inverse) == ns_success, inverse[0]); # true 0.2
 
 ### `linsolve_cg`
 
-**Signature.** `linsolve_cg(a: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_cg(a: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `b` the right-hand side, `solution` the
 mutable result, and `options` the stopping policy.
@@ -740,7 +742,7 @@ print(linsolve_cg(a, b, ref x, options) == ns_success, x[0], x[1]); # true 2 3
 
 ### `linsolve_jacobi`
 
-**Signature.** `linsolve_jacobi(a: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_jacobi(a: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `b` the right-hand side, `solution` the
 mutable result, and `options` the stopping policy.
@@ -760,7 +762,7 @@ print(linsolve_jacobi(a, b, ref x, options) == ns_success, x[0], x[1]); # true 2
 
 ### `linsolve_pcg`
 
-**Signature.** `linsolve_pcg(a: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_pcg(a: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `b` the right-hand side, `solution` the
 mutable result, and `options` the stopping policy.
@@ -782,7 +784,7 @@ print(linsolve_pcg(a, b, ref x, options) == ns_success, x[0], x[1]); # true 2 3
 
 ### `linsolve_bicgstab`
 
-**Signature.** `linsolve_bicgstab(a: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_bicgstab(a: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `b` the right-hand side, `solution` the
 mutable result, and `options` the stopping policy.
@@ -803,7 +805,7 @@ print(linsolve_bicgstab(a, b, ref x, options) == ns_success, x[0], x[1]); # true
 
 ### `linsolve_gmres`
 
-**Signature.** `linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `b` the right-hand side, `solution` the
 mutable result, and `options` supplies the stopping policy and Arnoldi restart
@@ -825,7 +827,7 @@ print(linsolve_gmres(a, b, ref x, options) == ns_success, x[0], x[1]); # true 2 
 
 ### `linsolve_minres`
 
-**Signature.** `linsolve_minres(a: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_minres(a: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `b` the right-hand side, `solution` the
 mutable result, and `options` the stopping policy.
@@ -847,7 +849,7 @@ print(linsolve_minres(a, b, ref x, options) == ns_success, x[0], x[1]); # true 2
 
 ### `linsolve_tfqmr`
 
-**Signature.** `linsolve_tfqmr(a: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_tfqmr(a: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `b` the right-hand side, `solution` the
 mutable result, and `options` the stopping policy.
@@ -868,7 +870,7 @@ print(linsolve_tfqmr(a, b, ref x, options) == ns_success, x[0], x[1]); # true 2 
 
 ### `linsolve_iccg`
 
-**Signature.** `linsolve_iccg(a: sparsematrix[float, 1, 1], m: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_iccg(a: sparsematrix[float, 1, 1], m: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `m` the factor produced by
 `ic0_into(a, ref m)`, `b` the right-hand side, `solution` the mutable result,
@@ -890,7 +892,7 @@ print(linsolve_iccg(a, ic, b, ref x, options) == ns_success, x[0], x[1]); # true
 
 ### `linsolve_icminres`
 
-**Signature.** `linsolve_icminres(a: sparsematrix[float, 1, 1], m: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_icminres(a: sparsematrix[float, 1, 1], m: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `m` the factor produced by
 `ic0_into(a, ref m)`, `b` the right-hand side, `solution` the mutable result,
@@ -914,7 +916,7 @@ print(linsolve_icminres(a, ic, b, ref x, options) == ns_success, x[0], x[1]); # 
 
 ### `linsolve_ilubicgstab`
 
-**Signature.** `linsolve_ilubicgstab(a: sparsematrix[float, 1, 1], m: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_ilubicgstab(a: sparsematrix[float, 1, 1], m: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `m` the factor produced by
 `ilu0_into(a, ref m)`, `b` the right-hand side, `solution` the mutable result,
@@ -936,7 +938,7 @@ print(linsolve_ilubicgstab(a, ilu, b, ref x, options) == ns_success, x[0], x[1])
 
 ### `linsolve_pgmres`
 
-**Signature.** `linsolve_pgmres(a: sparsematrix[float, 1, 1], m: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_pgmres(a: sparsematrix[float, 1, 1], m: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `m` a fixed factor from `ilu0_into`, `b`
 the right-hand side, `solution` the mutable result, and `options` the stopping
@@ -958,7 +960,7 @@ print(linsolve_pgmres(a, ilu, b, ref x, options) == ns_success, x[0], x[1]); # t
 
 ### `linsolve_fgmres`
 
-**Signature.** `linsolve_fgmres(a: sparsematrix[float, 1, 1], m: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_fgmres(a: sparsematrix[float, 1, 1], m: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `m` an ILU(0) factor for the inner solves,
 `b` the right-hand side, `solution` the mutable result, and `options` the outer
@@ -981,7 +983,7 @@ print(linsolve_fgmres(a, ilu, b, ref x, options) == ns_success, x[0], x[1]); # t
 
 ### `linsolve_lsqr`
 
-**Signature.** `linsolve_lsqr(a: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_lsqr(a: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the rectangular operator, `b` the right-hand side,
 `solution` the mutable least-squares result, and `options` the stopping policy.
@@ -1005,7 +1007,7 @@ print(linsolve_lsqr(a, b, ref x, options) == ns_success, x[0], x[1]); # true 2 3
 
 ### `linsolve_lsmr`
 
-**Signature.** `linsolve_lsmr(a: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve_lsmr(a: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the rectangular operator, `b` the right-hand side,
 `solution` the mutable least-squares result, and `options` the stopping policy.
@@ -1027,7 +1029,7 @@ print(linsolve_lsmr(a, b, ref x, options) == ns_success, x[0], x[1]); # true 2 3
 
 ### `linsolve`
 
-**Signature.** `linsolve(a: sparsematrix[float, 1, 1], b: vector[float, 1], ref solution: vector[float, 1], options: solver_options) -> numerical_status`
+**Signature.** `linsolve(a: sparsematrix[float, 1, 1], b: vector[float], ref solution: vector[float], options: solver_options) -> numerical_status`
 
 **Arguments.** `a` is the operator, `b` the right-hand side, `solution` the
 mutable result, and `options` the stopping policy.

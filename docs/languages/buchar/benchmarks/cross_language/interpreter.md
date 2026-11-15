@@ -29,7 +29,7 @@ from them in one place: it has no reference row, and C++ is its oracle.
 
 | Lane | The opcodes | The dispatch |
 | --- | --- | --- |
-| BUCHAR | `type opcode = enum[...]`, held in `dynarray[opcode, 1]` | `match` over every enumerator, no `else` |
+| BUCHAR | `type opcode = enum[...]`, held in `dynarray[opcode, ..]` | `match` over every enumerator, no `else` |
 | C++ | `enum class Op`, held in `std::vector<Op>` | `switch` over every enumerator, no `default` |
 | Python | an `enum.Enum`, held in a list | `match` statement |
 
@@ -107,7 +107,7 @@ same loop.
 type opcode = enum[op_push, op_load, op_store, op_add, op_sub, op_mul, op_mod,
                    op_lt, op_jmp, op_jz, op_halt];
 
-def execute(code: dynarray[opcode, 1], arg: dynarray[int, 1], n: int) -> int:
+def execute(code: dynarray[opcode, ..], arg: dynarray[int, ..], n: int) -> int:
     var stack: dynarray[int, 16];
     var variables: dynarray[int, 8];
     variables[0] = n;

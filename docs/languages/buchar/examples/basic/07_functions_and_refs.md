@@ -165,8 +165,8 @@ print("  chosen = squared, chosen(0.5)   " + fmt_fixed(chosen(0.5), 7));
 #
 # The same routine samples every curve: it takes the function as a value and
 # writes the samples through `ref`, so both lessons of this file meet in it.
-def sample_into(f: float_fn, xs: vector[float, 1],
-                ref ys: vector[float, 1]) -> void:
+def sample_into(f: float_fn, xs: vector[float],
+                ref ys: vector[float]) -> void:
     for i in range(xs.dimensions(0)):
         ys[i] = f(xs[i]);
     ::

@@ -20,30 +20,30 @@
 # residual and relresidual intentionally decline complex arguments through
 # their typed parameters rather than silently narrowing them to float.
 #
-# An extent written in a signature is a rank marker only. Collection assignment
-# compatibility is rank-based, because extents are runtime state — so
-# `vector[float, 1]` in a parameter means "some rank-1 vector", and the real
-# length is read with .dimensions(0).
+# A signature states a rank and no extent. Collection assignment compatibility
+# is rank-based, because extents are runtime state — so `vector[float]` in a
+# parameter means "some rank-1 vector", and the real length is read with
+# .dimensions(0). `sparsematrix` takes no `..`, so its `1, 1` gives the rank.
 
 module math.linalg;
 
 # An n-element vector of zeros. A declared collection is constructed at its
 # declaration, and its storage starts zeroed, so this is the construction
 # itself rather than a fill.
-def zeros(n: int) -> vector[float, 1]:
+def zeros(n: int) -> vector[float]:
     var v: vector[float, n];
     return v;
 ::
 
 # A rows-by-cols matrix of zeros. As for zeros(), declaration constructs and
 # zero-initialises the dense storage.
-def zeros_matrix(rows: int, cols: int) -> matrix[float, 1, 1]:
+def zeros_matrix(rows: int, cols: int) -> matrix[float]:
     var m: matrix[float, rows, cols];
     return m;
 ::
 
 # An n-element vector of ones.
-def ones(n: int) -> vector[float, 1]:
+def ones(n: int) -> vector[float]:
     var v: vector[float, n];
     for i in range(n):
         v[i] = 1.;
@@ -52,7 +52,7 @@ def ones(n: int) -> vector[float, 1]:
 ::
 
 # An n-by-n identity matrix.
-def eye(n: int) -> matrix[float, 1, 1]:
+def eye(n: int) -> matrix[float]:
     var m: matrix[float, n, n];
     for i in range(n):
         m[i, i] = 1.;
@@ -61,7 +61,7 @@ def eye(n: int) -> matrix[float, 1, 1]:
 ::
 
 # A square matrix whose diagonal is v and whose off-diagonal entries are zero.
-def diag(v: vector[float, 1]) -> matrix[float, 1, 1]:
+def diag(v: vector[float]) -> matrix[float]:
     let n: int = v.dimensions(0);
     var m: matrix[float, n, n];
     for i in range(n):
@@ -72,7 +72,7 @@ def diag(v: vector[float, 1]) -> matrix[float, 1, 1]:
 
 # n points evenly spaced from lo to hi inclusive. n = 1 yields just lo, which
 # keeps the endpoint rule from dividing by zero.
-def linspace(lo: float, hi: float, n: int) -> vector[float, 1]:
+def linspace(lo: float, hi: float, n: int) -> vector[float]:
     var v: vector[float, n];
     if n == 1:
         v[0] = lo;
@@ -86,7 +86,7 @@ def linspace(lo: float, hi: float, n: int) -> vector[float, 1]:
 ::
 
 # An n-element vector filled with one value.
-def fill(n: int, x: float) -> vector[float, 1]:
+def fill(n: int, x: float) -> vector[float]:
     var v: vector[float, n];
     for i in range(n):
         v[i] = x;
@@ -96,7 +96,7 @@ def fill(n: int, x: float) -> vector[float, 1]:
 
 # Materialise a CSR sparse matrix as a zero-initialised dense matrix, assigning
 # only its stored entries. Finalisation has already dropped explicit zeros.
-def to_dense(a: sparsematrix[float, 1, 1]) -> matrix[float, 1, 1]:
+def to_dense(a: sparsematrix[float, 1, 1]) -> matrix[float]:
     let rows: int = a.dimensions(0);
     let cols: int = a.dimensions(1);
     var m: matrix[float, rows, cols];
@@ -109,15 +109,15 @@ def to_dense(a: sparsematrix[float, 1, 1]) -> matrix[float, 1, 1]:
 # The residual b - A*x of a candidate solution. The quantity every iterative
 # method is driving to zero, and the honest way to check one from outside: a
 # solver's own convergence estimate is a claim, and this is the measurement.
-def residual(a: sparsematrix[float, 1, 1], x: vector[float, 1],
-             b: vector[float, 1]) -> vector[float, 1]:
+def residual(a: sparsematrix[float, 1, 1], x: vector[float],
+             b: vector[float]) -> vector[float]:
     return b - a * x;
 ::
 
 # Relative residual norm ||b - A*x|| / ||b||, the scale-free version. Falls back
 # to the absolute norm when b is the zero vector, where the ratio is undefined.
-def relresidual(a: sparsematrix[float, 1, 1], x: vector[float, 1],
-                b: vector[float, 1]) -> float:
+def relresidual(a: sparsematrix[float, 1, 1], x: vector[float],
+                b: vector[float]) -> float:
     let rn: float = norm(b - a * x);
     let bn: float = norm(b);
     if bn == 0.:

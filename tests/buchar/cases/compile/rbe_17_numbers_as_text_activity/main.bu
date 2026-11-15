@@ -20,7 +20,7 @@ let written: io_status = savetxt("powers_table.csv", table, "csv");
 print("written:", written == io_success);
 
 # loadtxt resizes a dynarray to whatever the file holds.
-var back: dynarray[float, 1, 1];
+var back: dynarray[float, .., ..];
 let read: io_status = loadtxt("powers_table.csv", ref back, "csv");
 print("read:", read == io_success);
 print("rows", back.dimensions(0), "columns", back.dimensions(1));
@@ -32,6 +32,6 @@ var wrong: array[float, 3, 4];
 print(loadtxt("powers_table.csv", ref wrong, "csv") == io_format);
 
 # A file that is not there is a status, not a crash.
-var missing: dynarray[float, 1, 1];
+var missing: dynarray[float, .., ..];
 let absent: io_status = loadtxt("no_such_file.csv", ref missing);
 print("missing file:", absent == io_not_found);

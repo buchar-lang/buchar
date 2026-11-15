@@ -30,7 +30,7 @@ The rules every benchmark here keeps are on
 
 | Lane | The heap | The queue |
 | --- | --- | --- |
-| BUCHAR | two `dynarray[int, 1]` grown by `resize` | a `list[int]` grown by `append` |
+| BUCHAR | two `dynarray[int, ..]` grown by `resize` | a `list[int]` grown by `append` |
 | C++ | two `std::vector<std::int64_t>`, written by hand rather than `std::priority_queue` | a `std::vector` grown by `push_back` |
 | Python | two lists | a list grown by `append` |
 | `heapq` (reference) | `heapq` over `(distance, node)` pairs | `collections.deque` |

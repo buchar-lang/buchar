@@ -27,7 +27,7 @@ The rules every benchmark here keeps are on
 
 | Lane | Vectors |
 | --- | --- |
-| BUCHAR | `dynarray[float, 1]`, `eval_a` a `def` |
+| BUCHAR | `dynarray[float, ..]`, `eval_a` a `def` |
 | C++ | `std::vector<double>`, `eval_a` an ordinary function |
 | Python | lists |
 | NumPy (reference) | `A` built once per trial as a NumPy matrix, each product `A @ x` or `A.T @ x` |

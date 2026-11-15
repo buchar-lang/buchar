@@ -18,11 +18,9 @@ It prints:
 
 ## How it works
 
-- In a parameter type, `matrix[float, 1, 1]` and `vector[float, 1]` mean a
-  matrix and a vector of any size: the `1`s give the rank, not the length.
-  The function reads the real size with `b.dimensions(0)`. The same two types
-  can be written `matrix[float]` and `vector[float]`, which state the rank
-  and no length at all.
+- In a parameter type, `matrix[float]` and `vector[float]` mean a matrix and
+  a vector of any size: they state the rank and no length at all. The
+  function reads the real size with `b.dimensions(0)`.
 - `own` gives `gauss_solve` its own copies of `a` and `b`, which it is then
   free to overwrite. The last line shows that the caller's `a` and `b` still
   hold their original values.

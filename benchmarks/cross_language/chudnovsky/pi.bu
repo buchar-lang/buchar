@@ -32,7 +32,7 @@ let DIGITS_PER_TERM: float = 14.181647462725477;
 
 # -- magnitudes ---------------------------------------------------------------
 
-def trim(ref a: dynarray[int, 1]) -> void:
+def trim(ref a: dynarray[int, ..]) -> void:
     var n: int = a.dimensions(0);
     while (n > 1) and (a[n - 1] == 0):
         n -= 1;
@@ -40,7 +40,7 @@ def trim(ref a: dynarray[int, 1]) -> void:
     a.resize(n);
 ::
 
-def from_int(value: int) -> dynarray[int, 1]:
+def from_int(value: int) -> dynarray[int, ..]:
     var v: int = value;
     var r: dynarray[int, 1];
     r[0] = v % BASE;
@@ -54,7 +54,7 @@ def from_int(value: int) -> dynarray[int, 1]:
     return r;
 ::
 
-def compare(a: dynarray[int, 1], b: dynarray[int, 1]) -> int:
+def compare(a: dynarray[int, ..], b: dynarray[int, ..]) -> int:
     let na: int = a.dimensions(0);
     let nb: int = b.dimensions(0);
     if na != nb:
@@ -76,7 +76,7 @@ def compare(a: dynarray[int, 1], b: dynarray[int, 1]) -> int:
     return 0;
 ::
 
-def add(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
+def add(a: dynarray[int, ..], b: dynarray[int, ..]) -> dynarray[int, ..]:
     if a.dimensions(0) < b.dimensions(0):
         return add(b, a);
     ::
@@ -103,7 +103,7 @@ def add(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
 ::
 
 # a - b, for a >= b.
-def subtract(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
+def subtract(a: dynarray[int, ..], b: dynarray[int, ..]) -> dynarray[int, ..]:
     let na: int = a.dimensions(0);
     let nb: int = b.dimensions(0);
     var r: dynarray[int, na];
@@ -126,7 +126,7 @@ def subtract(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
 ::
 
 # a * s, for 0 <= s < 9 * 10^9.
-def multiply_small(a: dynarray[int, 1], s: int) -> dynarray[int, 1]:
+def multiply_small(a: dynarray[int, ..], s: int) -> dynarray[int, ..]:
     let n: int = a.dimensions(0);
     var r: dynarray[int, n + 2];
     var carry: int = 0;
@@ -142,7 +142,7 @@ def multiply_small(a: dynarray[int, 1], s: int) -> dynarray[int, 1]:
 ::
 
 # floor(a / d), for 0 < d < 9 * 10^9.
-def divide_small(a: dynarray[int, 1], d: int) -> dynarray[int, 1]:
+def divide_small(a: dynarray[int, ..], d: int) -> dynarray[int, ..]:
     let n: int = a.dimensions(0);
     var r: dynarray[int, n];
     var rest: int = 0;
@@ -158,7 +158,7 @@ def divide_small(a: dynarray[int, 1], d: int) -> dynarray[int, 1]:
 ::
 
 # Limbs [lo, hi) of a, as a magnitude.
-def part(a: dynarray[int, 1], lo: int, high: int) -> dynarray[int, 1]:
+def part(a: dynarray[int, ..], lo: int, high: int) -> dynarray[int, ..]:
     var hi: int = high;
     if hi > a.dimensions(0):
         hi = a.dimensions(0);
@@ -176,7 +176,7 @@ def part(a: dynarray[int, 1], lo: int, high: int) -> dynarray[int, 1]:
 ::
 
 # a * BASE^k.
-def shift_up(a: dynarray[int, 1], k: int) -> dynarray[int, 1]:
+def shift_up(a: dynarray[int, ..], k: int) -> dynarray[int, ..]:
     let n: int = a.dimensions(0);
     var r: dynarray[int, n + k];
     for i in range(n):
@@ -187,12 +187,12 @@ def shift_up(a: dynarray[int, 1], k: int) -> dynarray[int, 1]:
 ::
 
 # floor(a / BASE^k).
-def shift_down(a: dynarray[int, 1], k: int) -> dynarray[int, 1]:
+def shift_down(a: dynarray[int, ..], k: int) -> dynarray[int, ..]:
     return part(a, k, a.dimensions(0));
 ::
 
 # r += x * BASE^offset, in place; r is long enough to hold the sum.
-def add_into(ref r: dynarray[int, 1], x: dynarray[int, 1], offset: int) -> void:
+def add_into(ref r: dynarray[int, ..], x: dynarray[int, ..], offset: int) -> void:
     let n: int = x.dimensions(0);
     var carry: int = 0;
     var i: int = 0;
@@ -212,7 +212,7 @@ def add_into(ref r: dynarray[int, 1], x: dynarray[int, 1], offset: int) -> void:
     ::
 ::
 
-def schoolbook(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
+def schoolbook(a: dynarray[int, ..], b: dynarray[int, ..]) -> dynarray[int, ..]:
     let na: int = a.dimensions(0);
     let nb: int = b.dimensions(0);
     var r: dynarray[int, na + nb];
@@ -230,7 +230,7 @@ def schoolbook(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
     return r;
 ::
 
-def multiply(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
+def multiply(a: dynarray[int, ..], b: dynarray[int, ..]) -> dynarray[int, ..]:
     let na: int = a.dimensions(0);
     let nb: int = b.dimensions(0);
     if (na < KARATSUBA_LIMBS) or (nb < KARATSUBA_LIMBS):
@@ -250,13 +250,13 @@ def multiply(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
         trim(ref r);
         return r;
     ::
-    let a0: dynarray[int, 1] = part(a, 0, m);
-    let a1: dynarray[int, 1] = part(a, m, na);
-    let b0: dynarray[int, 1] = part(b, 0, m);
-    let b1: dynarray[int, 1] = part(b, m, nb);
-    let z0: dynarray[int, 1] = multiply(a0, b0);
-    let z2: dynarray[int, 1] = multiply(a1, b1);
-    let z1: dynarray[int, 1] =
+    let a0: dynarray[int, ..] = part(a, 0, m);
+    let a1: dynarray[int, ..] = part(a, m, na);
+    let b0: dynarray[int, ..] = part(b, 0, m);
+    let b1: dynarray[int, ..] = part(b, m, nb);
+    let z0: dynarray[int, ..] = multiply(a0, b0);
+    let z2: dynarray[int, ..] = multiply(a1, b1);
+    let z1: dynarray[int, ..] =
         subtract(subtract(multiply(add(a0, a1), add(b0, b1)), z0), z2);
     add_into(ref r, z0, 0);
     add_into(ref r, z1, m);
@@ -266,8 +266,8 @@ def multiply(a: dynarray[int, 1], b: dynarray[int, 1]) -> dynarray[int, 1]:
 ::
 
 # (sa a) + (sb b) into r and its sign; zero is positive.
-def signed_add(a: dynarray[int, 1], sa: int, b: dynarray[int, 1], sb: int,
-               ref r: dynarray[int, 1], ref sr: int) -> void:
+def signed_add(a: dynarray[int, ..], sa: int, b: dynarray[int, ..], sb: int,
+               ref r: dynarray[int, ..], ref sr: int) -> void:
     if sa == sb:
         r = add(a, b);
         sr = sa;
@@ -285,8 +285,8 @@ def signed_add(a: dynarray[int, 1], sa: int, b: dynarray[int, 1], sb: int,
 # -- the series ---------------------------------------------------------------
 
 # P, Q, |T| and the sign of T, over the terms in [a, b).
-def split(a: int, b: int, ref p: dynarray[int, 1], ref q: dynarray[int, 1],
-          ref t: dynarray[int, 1], ref s: int) -> void:
+def split(a: int, b: int, ref p: dynarray[int, ..], ref q: dynarray[int, ..],
+          ref t: dynarray[int, ..], ref s: int) -> void:
     if b - a == 1:
         if a == 0:
             p = from_int(1);
@@ -307,12 +307,12 @@ def split(a: int, b: int, ref p: dynarray[int, 1], ref q: dynarray[int, 1],
         return;
     ::
     let m: int = (a + b) // 2;
-    var p_am: dynarray[int, 1];
-    var q_am: dynarray[int, 1];
-    var t_am: dynarray[int, 1];
-    var p_mb: dynarray[int, 1];
-    var q_mb: dynarray[int, 1];
-    var t_mb: dynarray[int, 1];
+    var p_am: dynarray[int, ..];
+    var q_am: dynarray[int, ..];
+    var t_am: dynarray[int, ..];
+    var p_mb: dynarray[int, ..];
+    var q_mb: dynarray[int, ..];
+    var t_mb: dynarray[int, ..];
     var s_am: int = 1;
     var s_mb: int = 1;
     split(a, m, ref p_am, ref q_am, ref t_am, ref s_am);
@@ -326,7 +326,7 @@ def split(a: int, b: int, ref p: dynarray[int, 1], ref q: dynarray[int, 1],
 # -- fixed point --------------------------------------------------------------
 
 # Increasing precisions ending at w, each a little over half the next.
-def schedule(w: int) -> dynarray[int, 1]:
+def schedule(w: int) -> dynarray[int, ..]:
     var steps: dynarray[int, 1];
     steps[0] = w;
     var p: int = w;
@@ -349,7 +349,7 @@ def schedule(w: int) -> dynarray[int, 1]:
 ::
 
 # f >= 0 to p fractional limbs; the float fixes about two of them.
-def from_float(f: float, p: int) -> dynarray[int, 1]:
+def from_float(f: float, p: int) -> dynarray[int, ..]:
     var r: dynarray[int, p + 1];
     let whole: int = int(f);
     r[p] = whole;
@@ -366,7 +366,7 @@ def from_float(f: float, p: int) -> dynarray[int, 1]:
 ::
 
 # a * BASE^k, for k of either sign.
-def rescale(a: dynarray[int, 1], k: int) -> dynarray[int, 1]:
+def rescale(a: dynarray[int, ..], k: int) -> dynarray[int, ..]:
     if k >= 0:
         return shift_up(a, k);
     ::
@@ -374,20 +374,20 @@ def rescale(a: dynarray[int, 1], k: int) -> dynarray[int, 1]:
 ::
 
 # BASE^top / t to w fractional limbs, top being len(t) - 1.
-def reciprocal(t: dynarray[int, 1], w: int) -> dynarray[int, 1]:
+def reciprocal(t: dynarray[int, ..], w: int) -> dynarray[int, ..]:
     let top: int = t.dimensions(0) - 1;
     var lead: float = float(t[top]);
     if top >= 1:
         lead += float(t[top - 1]) / float(BASE);
     ::
-    let steps: dynarray[int, 1] = schedule(w);
+    let steps: dynarray[int, ..] = schedule(w);
     var p: int = steps[0];
-    var x: dynarray[int, 1] = from_float(1. / lead, p);
+    var x: dynarray[int, ..] = from_float(1. / lead, p);
     for q in steps:
         x = shift_up(x, q - p);
         p = q;
-        let v: dynarray[int, 1] = rescale(t, p - top);
-        let two: dynarray[int, 1] = shift_up(from_int(2), p);
+        let v: dynarray[int, ..] = rescale(t, p - top);
+        let two: dynarray[int, ..] = shift_up(from_int(2), p);
         x = shift_down(
             multiply(x, subtract(two, shift_down(multiply(v, x), p))), p);
     ::
@@ -395,15 +395,15 @@ def reciprocal(t: dynarray[int, 1], w: int) -> dynarray[int, 1]:
 ::
 
 # 1/sqrt(c) to w fractional limbs, for a small integer c.
-def inverse_root(c: int, w: int) -> dynarray[int, 1]:
-    let steps: dynarray[int, 1] = schedule(w);
+def inverse_root(c: int, w: int) -> dynarray[int, ..]:
+    let steps: dynarray[int, ..] = schedule(w);
     var p: int = steps[0];
-    var y: dynarray[int, 1] = from_float(1. / sqrt(float(c)), p);
+    var y: dynarray[int, ..] = from_float(1. / sqrt(float(c)), p);
     for q in steps:
         y = shift_up(y, q - p);
         p = q;
-        let y2: dynarray[int, 1] = shift_down(multiply(y, y), p);
-        let three: dynarray[int, 1] = shift_up(from_int(3), p);
+        let y2: dynarray[int, ..] = shift_down(multiply(y, y), p);
+        let three: dynarray[int, ..] = shift_up(from_int(3), p);
         y = divide_small(
             shift_down(multiply(y, subtract(three, multiply_small(y2, c))), p),
             2);
@@ -412,20 +412,20 @@ def inverse_root(c: int, w: int) -> dynarray[int, 1]:
 ::
 
 # floor(pi * BASE^f) with f = ceil(digits / 9), plus guard error.
-def pi_limbs(digits: int) -> dynarray[int, 1]:
+def pi_limbs(digits: int) -> dynarray[int, ..]:
     let terms: int = int(float(digits) / DIGITS_PER_TERM) + 1;
-    var p: dynarray[int, 1];
-    var q: dynarray[int, 1];
-    var t: dynarray[int, 1];
+    var p: dynarray[int, ..];
+    var q: dynarray[int, ..];
+    var t: dynarray[int, ..];
     var s: int = 1;
     split(0, terms, ref p, ref q, ref t, ref s);
     let f: int = (digits + 8) // 9;
     let w: int = f + GUARD_LIMBS;
     let top: int = t.dimensions(0) - 1;
-    let ratio: dynarray[int, 1] =
+    let ratio: dynarray[int, ..] =
         shift_down(multiply(rescale(q, w - top), reciprocal(t, w)), w);
-    let root: dynarray[int, 1] = multiply_small(inverse_root(10005, w), 10005);
-    let scaled: dynarray[int, 1] =
+    let root: dynarray[int, ..] = multiply_small(inverse_root(10005, w), 10005);
+    let scaled: dynarray[int, ..] =
         multiply_small(shift_down(multiply(root, ratio), w), 426880);
     return shift_down(scaled, w - f);
 ::
@@ -433,7 +433,7 @@ def pi_limbs(digits: int) -> dynarray[int, 1]:
 let digits: int = int(argv(1));
 let trials: int = int(argv(2));
 var best: float = 1.0e300;
-var scaled: dynarray[int, 1];
+var scaled: dynarray[int, ..];
 for trial in range(trials):
     let started: float = now();
     scaled = pi_limbs(digits);

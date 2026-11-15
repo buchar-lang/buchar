@@ -12,8 +12,8 @@ import io.text.format;
 # An import with `as` keeps them behind the alias.
 import math.linalg as la;
 
-let grid: vector[float, 1] = la.linspace(0., 1., 5);
-let identity: matrix[float, 1, 1] = la.eye(3);
+let grid: vector[float] = la.linspace(0., 1., 5);
+let identity: matrix[float] = la.eye(3);
 
 print(fmt_left("x", 6) + fmt_right("x^2", 8));
 for x in grid:

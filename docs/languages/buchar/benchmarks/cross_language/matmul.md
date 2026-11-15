@@ -108,7 +108,7 @@ compiled by clang, and it was within a few percent of the BUCHAR loop at every s
 # Usage: matmul.exe <n> <trials>
 # Prints `seconds <smallest trial>`, then the checksum.
 
-def fill(n: int, seed: int) -> matrix[float, 1, 1]:
+def fill(n: int, seed: int) -> matrix[float]:
     var m: matrix[float, n, n];
     for i in range(n):
         for j in range(n):
@@ -118,8 +118,8 @@ def fill(n: int, seed: int) -> matrix[float, 1, 1]:
     return m;
 ::
 
-def multiply(a: matrix[float, 1, 1], b: matrix[float, 1, 1],
-             n: int) -> matrix[float, 1, 1]:
+def multiply(a: matrix[float], b: matrix[float],
+             n: int) -> matrix[float]:
     var c: matrix[float, n, n];
     for i in range(n):
         for p in range(n):
@@ -132,7 +132,7 @@ def multiply(a: matrix[float, 1, 1], b: matrix[float, 1, 1],
     return c;
 ::
 
-def checksum(m: matrix[float, 1, 1], n: int) -> float:
+def checksum(m: matrix[float], n: int) -> float:
     var total: float = 0.;
     for i in range(n):
         for j in range(n):

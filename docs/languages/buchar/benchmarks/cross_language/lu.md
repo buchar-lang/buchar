@@ -98,7 +98,7 @@ written to allocate a new copy each trial pays as well.
 # Usage: lu.exe <n> <trials>
 # Prints `seconds <smallest trial>`, then the checksum.
 
-def fill(n: int, seed: int) -> matrix[float, 1, 1]:
+def fill(n: int, seed: int) -> matrix[float]:
     var m: matrix[float, n, n];
     for i in range(n):
         for j in range(n):
@@ -108,7 +108,7 @@ def fill(n: int, seed: int) -> matrix[float, 1, 1]:
     return m;
 ::
 
-def dominant(n: int) -> matrix[float, 1, 1]:
+def dominant(n: int) -> matrix[float]:
     var m: matrix[float, n, n] = fill(n, 2);
     for i in range(n):
         var row: float = 0.;
@@ -120,7 +120,7 @@ def dominant(n: int) -> matrix[float, 1, 1]:
     return m;
 ::
 
-def factor_inplace(ref a: matrix[float, 1, 1], n: int) -> void:
+def factor_inplace(ref a: matrix[float], n: int) -> void:
     for k in range(n):
         for i in range(k + 1, n):
             a[i, k] = a[i, k] / a[k, k];
@@ -132,7 +132,7 @@ def factor_inplace(ref a: matrix[float, 1, 1], n: int) -> void:
     ::
 ::
 
-def checksum(m: matrix[float, 1, 1], n: int) -> float:
+def checksum(m: matrix[float], n: int) -> float:
     var total: float = 0.;
     for i in range(n):
         for j in range(n):

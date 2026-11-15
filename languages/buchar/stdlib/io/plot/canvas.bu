@@ -45,7 +45,7 @@ let canvas_bs: char = chr(92);
 # beyond it is capacity, not content, which is why nothing reads
 # `bytes.dimensions(0)` as a length.
 type sink = record:
-    bytes: dynarray[uint8, 1];
+    bytes: dynarray[uint8, ..];
     used: int = 0;
 ::
 

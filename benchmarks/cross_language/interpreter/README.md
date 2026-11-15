@@ -37,7 +37,7 @@ bytecode listed in its docstring; the other lanes follow it line for line.
 
 | Lane | Opcodes | Dispatch |
 | --- | --- | --- |
-| `interpreter.bu` | `enum`, in `dynarray[opcode, 1]` | `match`, every enumerator, no `else` |
+| `interpreter.bu` | `enum`, in `dynarray[opcode, ..]` | `match`, every enumerator, no `else` |
 | `interpreter.cpp` | `enum class`, in `std::vector<Op>` | `switch`, every enumerator, no `default` |
 | `interpreter.py` | `enum.Enum`, in a list | `match` statement |
 

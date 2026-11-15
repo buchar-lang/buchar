@@ -172,13 +172,13 @@ print("  backward Euler        (1 + dt lambda)^-m after m steps of dt");
 print("");
 
 # One time level into a row of the profile matrix, and back out.
-def keep_row(ref m: matrix[float, 1, 1], k: int, v: vector[float, 1]) -> void:
+def keep_row(ref m: matrix[float], k: int, v: vector[float]) -> void:
     for i in range(v.dimensions(0)):
         m[k, i] = v[i];
     ::
 ::
 
-def row_of(m: matrix[float, 1, 1], k: int) -> vector[float, 1]:
+def row_of(m: matrix[float], k: int) -> vector[float]:
     let n: int = m.dimensions(1);
     var v: vector[float, n];
     for i in range(n):
@@ -200,7 +200,7 @@ var previous: vector[float, nodes] = zeros(nodes);
 # What the figures read back: per trial, the midpoint amplitude after every
 # step and the relative residual of every solve; the finest run's every
 # profile, one row per time level, 40 steps and the start; and the table's
-# three rows. (A `list[vector[float, 1]]` would be the natural home for the
+# three rows. (A `list[vector[float]]` would be the natural home for the
 # profiles, but a list refuses a vector of a run-time extent as its element,
 # so they go into a matrix whose size is known.)
 var amplitudes: list[list[float]];
@@ -297,7 +297,7 @@ direct_release(ref analysis);
 
 # ------------------------------------------------------------- the figures
 
-def as_vector(values: list[float]) -> vector[float, 1]:
+def as_vector(values: list[float]) -> vector[float]:
     var v: vector[float, values.len];
     for i in range(values.len):
         v[i] = values[i];
@@ -306,7 +306,7 @@ def as_vector(values: list[float]) -> vector[float, 1]:
 ::
 
 # The nodes with the two held ends, 0 to 1.
-def rod_axis() -> vector[float, 1]:
+def rod_axis() -> vector[float]:
     var xs: vector[float, nodes + 2];
     for i in range(nodes + 2):
         xs[i] = float(i) * spacing;
@@ -315,7 +315,7 @@ def rod_axis() -> vector[float, 1]:
 ::
 
 # One interior solution with its two zero ends restored, for drawing.
-def with_ends(v: vector[float, 1]) -> vector[float, 1]:
+def with_ends(v: vector[float]) -> vector[float]:
     var full: vector[float, nodes + 2];
     for i in range(nodes):
         full[i + 1] = v[i];
@@ -325,8 +325,8 @@ def with_ends(v: vector[float, 1]) -> vector[float, 1]:
 
 # exp(-lambda t) sin(pi x) on a fine grid: the solution exact in time, whose
 # shape every computed profile keeps.
-def exact_profile(t: float, ref xs: vector[float, 1],
-                  ref ys: vector[float, 1]) -> void:
+def exact_profile(t: float, ref xs: vector[float],
+                  ref ys: vector[float]) -> void:
     let fine: int = xs.dimensions(0);
     for i in range(fine):
         xs[i] = float(i) / float(fine - 1);

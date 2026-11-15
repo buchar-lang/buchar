@@ -295,7 +295,7 @@ let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
                                    solver_iterations=20000, restart=0,
                                    method=fm_gmres);
 
-let grid: vector[float, 1] = fdm_grid(0., 1., count);
+let grid: vector[float] = fdm_grid(0., 1., count);
 let join_x: float = grid[join];
 
 print("Example 04 - an internal interface between two layers by finite"
@@ -386,12 +386,12 @@ print("  linear solver  GMRES, restart = the full system");
 print("");
 
 var state: matrix[float, count, span];
-var slope_slid: matrix[float, 1, 1];
-var curve_slid: matrix[float, 1, 1];
-var slope_back: matrix[float, 1, 1];
-var curve_back: matrix[float, 1, 1];
-var slope_fwd: matrix[float, 1, 1];
-var curve_fwd: matrix[float, 1, 1];
+var slope_slid: matrix[float];
+var curve_slid: matrix[float];
+var slope_back: matrix[float];
+var curve_back: matrix[float];
+var slope_fwd: matrix[float];
+var curve_fwd: matrix[float];
 var res: matrix[float, count, span];
 var ju: dynarray[float, count, span, span];
 var jdu: dynarray[float, count, fdm_channels, span, span];
@@ -589,10 +589,10 @@ for i in range(count):
 # again from the SOLVED field, through the same two windows the interface row
 # was assembled from, so the computed column is what the discrete solution
 # actually carries across xm - not the formula it was checked against.
-var solved_slope_back: matrix[float, 1, 1];
-var solved_curve_back: matrix[float, 1, 1];
-var solved_slope_fwd: matrix[float, 1, 1];
-var solved_curve_fwd: matrix[float, 1, 1];
+var solved_slope_back: matrix[float];
+var solved_curve_back: matrix[float];
+var solved_slope_fwd: matrix[float];
+var solved_curve_fwd: matrix[float];
 let ok_back_solved: bool = fdm_derivatives_system(order, fs_minus, grid, state,
                                                   ref solved_slope_back,
                                                   ref solved_curve_back);

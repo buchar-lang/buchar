@@ -110,6 +110,25 @@ Use these suffixes consistently:
 Conventional numerical names such as `axpy` remain valid, but convention does
 not replace the explicit `ref` marker.
 
+## Rank-only collection types
+
+A type that means "any extent" states its rank and no extent: one `..` per
+axis, and the bare `vector[T]` and `matrix[T]` for rank 1 and rank 2:
+
+```buchar
+def norm_of(v: vector[float]) -> float;
+def trace_of(a: matrix[float]) -> float;
+def smooth(ref field: dynarray[float, .., .., ..]) -> void;
+var loaded: matrix[float];           # empty until resized or loaded
+var settings: vector[float, 1] = [5.0];
+```
+
+Placeholder extents such as `vector[float, 1]` or `dynarray[float, 1, 1]` are
+not written for "any extent", because they read as extents. An extent is
+written where the program means one: a declaration that allocates, or one
+initialized by an array literal, which a rank-only type refuses.
+`sparsematrix` takes no `..`, so its signatures keep `sparsematrix[float, 1, 1]`.
+
 ## Numerical solver interface
 
 Sparse iterative solvers share this argument order and return a status whose
@@ -117,8 +136,8 @@ zero ordinal denotes success:
 
 ```buchar
 def solver(a: sparsematrix[float, 1, 1],
-           b: vector[float, 1],
-           ref solution: vector[float, 1],
+           b: vector[float],
+           ref solution: vector[float],
            options: solver_options) -> numerical_status;
 ```
 
@@ -136,4 +155,5 @@ Before accepting new BUCHAR source, verify that:
 - a leading underscore denotes only module privacy;
 - enum values carry the type-derived prefix;
 - mutations across calls are explicit with `ref`;
+- a type meaning "any extent" is rank-only, never placeholder extents;
 - destination-writing and in-place operations use the standard suffixes.
