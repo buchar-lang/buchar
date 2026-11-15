@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstddef>
 #include <memory>
 #include <string>
@@ -297,6 +298,19 @@ private:
   void validate(const Node& node) {
     const std::string kind = node_type_name(node);
 
+    // BUCHAR/1-97: a literal past the largest double reads as infinity, and is
+    // refused here, where it can be located. A subnormal or underflowing one
+    // is its correctly rounded value.
+    if (kind == "NumberASTNode") {
+      double value = 0.0;
+      (void)node.getField("value", value);
+      if (std::isinf(value)) {
+        fail(node, node,
+             "floating-point literal " + scalar(node, "text") +
+                 " is out of range (the largest is 1.7976931348623157e308)");
+        return;
+      }
+    }
     if (kind == "NumberASTNode" || kind == "LineNumberASTNode" ||
         kind == "RandomNumberASTNode" || kind == "TimerASTNode" ||
         kind == "TicksASTNode" || kind == "MillisecondsASTNode" ||

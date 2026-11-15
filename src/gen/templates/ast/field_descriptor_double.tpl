@@ -1,7 +1,7 @@
     _fields.push_back({
         "{{FIELD_NAME}}",
         [](void* obj, const std::string& txt) {
-            {{FIELD_REF}} = std::stod(txt);
+            {{FIELD_REF}} = std::strtod(txt.c_str(), nullptr);
         },
         [](void* obj, std::string& out) -> bool {
             char _buf[32];

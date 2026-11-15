@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1447_float_literal_out_of_range\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-97: a float literal past the largest float is refused at the
+# literal, once, wherever it stands - never as a syntax error, and never with a
+# second error from the operator or the slot it reaches. An integer literal
+# past int64 beside a non-`bigint` operand is reported once the same way.
+
+var x: float = 2.0;
+print(1.e400);                      # error: floating-point literal 1.e400 is out of range
+let f: float = -2.5e308;            # error: out of range
+let n: int = 1e400;                 # error: out of range
+let y: float = x * 1e999;           # error: out of range
+let k: int = 2 * 1e400;             # error: out of range
+let g: float = 1e100000;            # error: out of range
+let i: int = 2 * 99999999999999999999;    # error: integer literal out of range
+let h: float = x + 99999999999999999999;  # error: integer literal out of range

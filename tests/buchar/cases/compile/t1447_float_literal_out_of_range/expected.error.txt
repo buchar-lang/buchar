@@ -1,0 +1,24 @@
+<repo>\tests\buchar\cases\compile\t1447_float_literal_out_of_range\main.bu:20:16: error[B0110]: floating-point literal 1e100000 is out of range (the largest is 1.7976931348623157e308)
+let g: float = 1e100000;            # error: out of range
+---------------^
+<repo>\tests\buchar\cases\compile\t1447_float_literal_out_of_range\main.bu:15:7: error[B0110]: floating-point literal 1.e400 is out of range (the largest is 1.7976931348623157e308)
+print(1.e400);                      # error: floating-point literal 1.e400 is out of range
+------^
+<repo>\tests\buchar\cases\compile\t1447_float_literal_out_of_range\main.bu:16:17: error[B0110]: floating-point literal 2.5e308 is out of range (the largest is 1.7976931348623157e308)
+let f: float = -2.5e308;            # error: out of range
+----------------^
+<repo>\tests\buchar\cases\compile\t1447_float_literal_out_of_range\main.bu:17:14: error[B0110]: floating-point literal 1e400 is out of range (the largest is 1.7976931348623157e308)
+let n: int = 1e400;                 # error: out of range
+-------------^
+<repo>\tests\buchar\cases\compile\t1447_float_literal_out_of_range\main.bu:18:20: error[B0110]: floating-point literal 1e999 is out of range (the largest is 1.7976931348623157e308)
+let y: float = x * 1e999;           # error: out of range
+-------------------^
+<repo>\tests\buchar\cases\compile\t1447_float_literal_out_of_range\main.bu:19:18: error[B0110]: floating-point literal 1e400 is out of range (the largest is 1.7976931348623157e308)
+let k: int = 2 * 1e400;             # error: out of range
+-----------------^
+<repo>\tests\buchar\cases\compile\t1447_float_literal_out_of_range\main.bu:21:18: error[B0010]: integer literal 99999999999999999999 is out of range (the largest is 9223372036854775807)
+let i: int = 2 * 99999999999999999999;    # error: integer literal out of range
+-----------------^
+<repo>\tests\buchar\cases\compile\t1447_float_literal_out_of_range\main.bu:22:20: error[B0010]: integer literal 99999999999999999999 is out of range (the largest is 9223372036854775807)
+let h: float = x + 99999999999999999999;  # error: integer literal out of range
+-------------------^

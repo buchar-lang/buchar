@@ -24,7 +24,7 @@ void NumberLiteralASTNode::initFieldDescriptors(std::vector<::bucle::ast::FieldD
     _fields.push_back({
         "value",
         [](void* obj, const std::string& txt) {
-            static_cast<NumberLiteralASTNode*>(obj)->value = std::stod(txt);
+            static_cast<NumberLiteralASTNode*>(obj)->value = std::strtod(txt.c_str(), nullptr);
         },
         [](void* obj, std::string& out) -> bool {
             char _buf[32];
