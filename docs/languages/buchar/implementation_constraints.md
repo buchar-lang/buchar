@@ -413,6 +413,16 @@ literal `a >= 0`, and index-check elision trusts it. A step can count down past
 0, so the three-argument form records nothing and keeps every check. Extending
 the fact to a step means proving the step positive while compiling.
 
+**A `ref[T]` write-through is the plain assignment at the referent** (`1-99`).
+`impl_buchar_lower_assign` has two arms that each lower the RHS themselves: the
+reference arm, at the referent's address and type, and the plain-target path.
+A step the plain path takes before its RHS is lowered is owed by the reference
+arm too, and both call the same helper for it: `buchar_claim_assigned_literal`
+(DG-1-14-A), without which the literal op builds a second array at the declared
+extent and a runtime extent traps, and `buchar_empties_arc_static_array`
+(`5-26`), without which `a = []` leaves null ARC elements. A field or element
+reached through a reference names no reference symbol and takes the plain path.
+
 ## Runtime
 
 **The `dynarray` header's integers are `dynarray_header_int`, never `int64_t`**
