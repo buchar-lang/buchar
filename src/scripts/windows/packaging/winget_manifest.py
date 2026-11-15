@@ -31,8 +31,8 @@ so a publishing step copies the tree rather than rearranging it.
 Run:
 
     python src/scripts/windows/packaging/winget_manifest.py \\
-        --release out/package/buchar-0.1.0-release.json \\
-        --installer-url https://example.org/buchar-0.1.0-win-x64-setup.exe
+        --release out/package/buchar-$v-release.json \\
+        --installer-url https://example.org/buchar-$v-win-x64-setup.exe
 """
 
 from __future__ import annotations

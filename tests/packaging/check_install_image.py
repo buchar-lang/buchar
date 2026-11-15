@@ -51,9 +51,9 @@ rules are imported here rather than restated.
 
 Run:
 
-    python tests/packaging/check_install_image.py --image out/install/0.1.0-buchar
+    python tests/packaging/check_install_image.py --image out/install/$v-buchar
     python tests/packaging/check_install_image.py --product bglab \
-        --image out/install/0.1.0-bglab
+        --image out/install/$v-bglab
     ... --write-baseline    record the current path set as the baseline
     ... --keep              leave the relocated copies for inspection
 """

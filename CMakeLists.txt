@@ -4,7 +4,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(buchar
-  VERSION 0.1.0
+  VERSION 0.1
   DESCRIPTION "Buchar: lexer/syntax/AST core, examples, and CLI tools"
   LANGUAGES CXX)
 
@@ -56,10 +56,11 @@ llvm_map_components_to_libnames(llvm_libs_bucle_jit
 # Build identity (BUCLE/REPRO-1)
 # =============================
 # Two facts a support or audit question asks of a binary that already exists:
-# which version it claims to be, and which commit produced it. The version is
-# hand-set in project() above - this project carries no tags, so nothing
-# derives it - and the commit is derived here, from the worktree being
-# configured.
+# which version it claims to be, and which commit produced it. The version's
+# major and minor are hand-set in project() above - this project carries no
+# tags, so nothing derives them - and the commit is derived here, from the
+# worktree being configured. The patch is derived too, since BUCHAR/INSTALL-9;
+# see BUCLE_BUILD_VERSION below.
 #
 # Configure time rather than build time, and that is a trade rather than a
 # convenience. A build-time stamp would relink every CLI on every build to
@@ -149,12 +150,35 @@ if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
   endif()
 endif()
 
+# The version every image, package, export and installer is named by, added by
+# BUCHAR/INSTALL-9 (DG-INSTALL-9-A, amending DG-REPRO-B a third time):
+# `<major>.<minor>.<release>`. Major and minor are project()'s, hand-set; the
+# patch is the release number, so the version rises on the first commit of a
+# new day and two worktrees at one commit still agree on it. Outside a Git
+# worktree the release number is `unknown`, which no version field accepts, so
+# the patch reads 0 there - a sentinel no release line reaches. It is the one
+# name every consumer reads; PROJECT_VERSION is the hand-set half alone.
+if(BUCLE_BUILD_RELEASE STREQUAL "unknown")
+  set(_bucle_version_patch 0)
+else()
+  set(_bucle_version_patch "${BUCLE_BUILD_RELEASE}")
+endif()
+set(BUCLE_BUILD_VERSION
+    "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${_bucle_version_patch}")
+# Windows' four-field file version, which Inno stamps on the installer: the
+# version, then the build number in the field Windows reserves for one.
+if(BUCLE_BUILD_NUMBER STREQUAL "unknown")
+  set(BUCLE_BUILD_FILE_VERSION "${BUCLE_BUILD_VERSION}.0")
+else()
+  set(BUCLE_BUILD_FILE_VERSION "${BUCLE_BUILD_VERSION}.${BUCLE_BUILD_NUMBER}")
+endif()
+
 # Named separately so the template has one placeholder per fact rather than
 # reaching into a package variable it does not own.
 set(BUCLE_BUILD_LLVM_VERSION "${LLVM_PACKAGE_VERSION}")
 
 message(STATUS
-  "Build identity: ${PROJECT_NAME} ${PROJECT_VERSION} "
+  "Build identity: ${PROJECT_NAME} ${BUCLE_BUILD_VERSION} "
   "(release ${BUCLE_BUILD_RELEASE}, build ${BUCLE_BUILD_NUMBER}, "
   "commit ${BUCLE_BUILD_COMMIT}, "
   "LLVM ${BUCLE_BUILD_LLVM_VERSION})")
@@ -2916,11 +2940,17 @@ set(BUCHAR_IMAGE_STAGE_DIR "${CMAKE_BINARY_DIR}/bin/${CMAKE_BUILD_TYPE}")
 # for want of administrative privileges, on a per-user product that needs
 # none. The help string is what distinguishes CMake's default from a value the
 # maintainer chose: a -D on the command line replaces it.
+#
+# This rule's own help string re-sets it too (BUCHAR/INSTALL-9). The version
+# now moves with the release number, so a default written once would keep
+# naming the day the tree was first configured.
 get_property(_BUCHAR_PREFIX_HELP CACHE CMAKE_INSTALL_PREFIX PROPERTY HELPSTRING)
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT
    OR _BUCHAR_PREFIX_HELP STREQUAL
-      "Install path prefix, prepended onto install directories.")
-  set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/out/install/${PROJECT_VERSION}-buchar"
+      "Install path prefix, prepended onto install directories."
+   OR _BUCHAR_PREFIX_HELP STREQUAL
+      "Where cmake --install stages the BUCHAR image")
+  set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/out/install/${BUCLE_BUILD_VERSION}-buchar"
       CACHE PATH "Where cmake --install stages the BUCHAR image" FORCE)
 endif()
 message(STATUS "BUCHAR install image: ${CMAKE_INSTALL_PREFIX}")
@@ -2957,8 +2987,10 @@ include("${_BUCHAR_INSTALL_RULES}")
 # whole reason for choosing CPack over a hand-written installer script.
 set(CPACK_PACKAGE_NAME              "buchar")
 set(CPACK_PACKAGE_VENDOR            "Pavel Mokry")
-set(CPACK_PACKAGE_VERSION           "${PROJECT_VERSION}")
-set(CPACK_PACKAGE_FILE_NAME         "buchar-${PROJECT_VERSION}-win-x64")
+set(CPACK_PACKAGE_VERSION           "${BUCLE_BUILD_VERSION}")
+# CPack defaults the parts from project(), whose patch is not hand-set any more.
+set(CPACK_PACKAGE_VERSION_PATCH     "${_bucle_version_patch}")
+set(CPACK_PACKAGE_FILE_NAME         "buchar-${BUCLE_BUILD_VERSION}-win-x64")
 set(CPACK_PACKAGE_INSTALL_DIRECTORY "Buchar")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "${PROJECT_DESCRIPTION}")
 set(CPACK_RESOURCE_FILE_LICENSE     "${CMAKE_SOURCE_DIR}/LICENSE")
@@ -3063,7 +3095,7 @@ set(CPACK_INNOSETUP_SETUP_ChangesAssociations "yes")
 set(CPACK_PROJECT_CONFIG_FILE
     "${CMAKE_SOURCE_DIR}/src/scripts/windows/packaging/cpack_project_config.cmake")
 set(CPACK_INNOSETUP_SETUP_AppPublisher     "${CPACK_PACKAGE_VENDOR}")
-set(CPACK_INNOSETUP_SETUP_VersionInfoVersion "${PROJECT_VERSION}")
+set(CPACK_INNOSETUP_SETUP_VersionInfoVersion "${BUCLE_BUILD_FILE_VERSION}")
 set(CPACK_INNOSETUP_SETUP_UninstallDisplayIcon "{app}\\buchar.exe")
 set(CPACK_INNOSETUP_SETUP_Compression      "lzma2/max")
 set(CPACK_INNOSETUP_SETUP_SolidCompression "yes")

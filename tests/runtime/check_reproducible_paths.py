@@ -121,7 +121,7 @@ nobody reads a clean line as an answer about bytes nobody looked at.
 USAGE
 
     python tests/runtime/check_reproducible_paths.py --build dev
-    python tests/runtime/check_reproducible_paths.py --image out/install/0.1.0-buchar
+    python tests/runtime/check_reproducible_paths.py --image out/install/$v-buchar
     python tests/runtime/check_reproducible_paths.py --tracked
 
 `--build` picks the tree, as every harness command does. Without it the

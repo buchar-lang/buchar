@@ -127,7 +127,7 @@ powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension bu
 powershell -File src/scripts/windows/editors/pulsar/build_package.ps1  # [M] -> out/editors/pulsar/language-buchar/
 python tests/packaging/install_set.py  # [M] no "missing:" lines (vscode + editors components)
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # [M] "editors: 6 downloads, equal to editors/"
-$v = "<version release.py printed>"
+$v = python src/scripts/windows/packaging/release.py --build stable --print-version  # [M] the version the configure fixed (sheet 00); release.py printed the same
 Get-ChildItem out/install/$v-buchar/editors -Recurse -File -Name  # [O] LICENSE, five adapters, one .vsix
 python tests/packaging/check_sandbox_install.py  # [R] installs; checks every adapter and that the .vsix maps .bu
 ```
