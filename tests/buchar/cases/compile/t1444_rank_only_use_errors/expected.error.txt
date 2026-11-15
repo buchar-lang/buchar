@@ -1,0 +1,21 @@
+<repo>\tests\buchar\cases\compile\t1444_rank_only_use_errors\main.bu:22:7: error[B0067]: wrong number of indices: expected 2 but got 1
+grid[1] = 2.0;
+------^
+<repo>\tests\buchar\cases\compile\t1444_rank_only_use_errors\main.bu:23:19: error[B0067]: wrong number of indices: expected 2 but got 3
+print(grid[0, 1, 0]);
+------------------^
+<repo>\tests\buchar\cases\compile\t1444_rank_only_use_errors\main.bu:30:27: error[B0002]: type mismatch: cannot initialize 'vector[float, ..]' from 'dynarray[float, 2, 2, 2]'
+var flat: vector[float] = cube;
+--------------------------^
+<repo>\tests\buchar\cases\compile\t1444_rank_only_use_errors\main.bu:17:18: error[B0067]: wrong number of indices: expected 3 but got 2
+    return f[0, 0];
+-----------------^
+<repo>\tests\buchar\cases\compile\t1444_rank_only_use_errors\main.bu:27:13: error[B0002]: argument 1 to 'total': cannot pass 'matrix[float, 2, 2]' where 'vector[float, ..]' is expected
+print(total(m));
+------------^
+<repo>\tests\buchar\cases\compile\t1444_rank_only_use_errors\main.bu:28:14: error[B0002]: argument 1 to 'corner': cannot pass 'ref[matrix[float, 2, 2]]' where 'ref[dynarray[float, .., .., ..]]' is expected
+print(corner(ref m));
+-------------^~~
+<repo>\tests\buchar\cases\compile\t1444_rank_only_use_errors\main.bu:29:13: error[B0002]: argument 1 to 'total': cannot pass 'matrix[float, .., ..]' where 'vector[float, ..]' is expected
+print(total(grid));
+------------^

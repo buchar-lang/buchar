@@ -187,6 +187,11 @@
 // the extent need not fold at all — 5-19 lowers a non-constant axis at run time —
 // so `dynarray[int, n + 1]` is an ordinary runtime extent rather than a rejected
 // constant. `vector`/`matrix` share this rule, so they inherit the same widening.
+// BUCHAR/5-47: each dimension is a <dynarray_dim>, an extent or the whole-axis
+// `..`, which states an axis and no extent: `dynarray[float, .., ..]` has rank 2.
+// Semantic analysis requires every axis to be `..` or none (SG1), and reads the
+// bare `vector[T]` / `matrix[T]` as `vector[T, ..]` / `matrix[T, .., ..]`.
+// <dynarray_dim> is defined beside <slice_spec> in buchar_expressions.bg.
 <dynarray_size_opt> =
     ']' : {
             POP RA;
@@ -195,14 +200,14 @@
             PUSH RB
         }
     ,
-    ',' <expr> : {
+    ',' <dynarray_dim> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
             PUSH RB;
             DUP
         }
-    [ ',' <expr> : {
+    [ ',' <dynarray_dim> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;

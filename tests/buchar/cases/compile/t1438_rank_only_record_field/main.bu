@@ -1,0 +1,74 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1438_rank_only_record_field\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-47, DG-5-47-A. A record field states the rank of a table whose size
+# is known only at run time. The field starts empty and is sized by `.resize`
+# or by assignment.
+type Mesh = record:
+    name: string;
+    weights: dynarray[float, ..];
+    cells: dynarray[int, .., ..];
+    field: dynarray[float, .., .., ..];
+    labels: dynarray[string, ..];
+::
+
+def make_mesh(n: int) -> Mesh:
+    var m: Mesh;
+    m.name = "mesh";
+    m.weights.resize(n);
+    m.cells.resize(n, 2);
+    m.field.resize(n, n, n);
+    m.labels.resize(n);
+    for i in range(0, n):
+        m.weights[i] = float(i) / 2.0;
+        m.cells[i, 1] = 10 * i;
+        m.field[i, i, i] = float(i);
+        m.labels[i] = "node" + str(i);
+    ::
+    return m;
+::
+
+def weight_sum(m: Mesh) -> float:
+    var s: float = 0.0;
+    for i in range(0, m.weights.dimensions(0)):
+        s = s + m.weights[i];
+    ::
+    return s;
+::
+
+var empty: Mesh;
+print(empty.weights.dimensions(0), empty.cells.dimensions(0),
+      empty.cells.dimensions(1), empty.field.dimensions(2),
+      empty.labels.dimensions(0));                            # 0 0 0 0 0
+
+var a := make_mesh(3);
+var b := make_mesh(5);
+print(a.weights.dimensions(0), a.cells.dimensions(0), a.cells.dimensions(1),
+      a.field.dimensions(2));                                 # 3 3 2 3
+print(b.weights.dimensions(0), b.cells[4, 1], b.field[4, 4, 4],
+      b.labels[4]);                                           # 5 40 4 node4
+print(weight_sum(a), weight_sum(b));                          # 1.5 5
+
+# A record is a value: the copy owns its own tables.
+var c := a;
+c.weights[0] = 100.0;
+c.labels[0] = "changed";
+c.cells.resize(1, 1);
+print(a.weights[0], a.labels[0], a.cells.dimensions(0));      # 0 node0 3
+print(c.weights[0], c.labels[0], c.cells.dimensions(0));      # 100 changed 1
+
+# A field is assigned a whole array of its rank, of any extents.
+var src: dynarray[float, 4] = [1.0, 2.0, 3.0, 4.0];
+a.weights = src;
+print(a.weights.dimensions(0), weight_sum(a));                # 4 10
+
+# Records holding such fields are elements like any other record.
+var meshes: list[Mesh];
+meshes.append(a);
+meshes.append(b);
+print(meshes[0].weights.dimensions(0), meshes[1].labels[2]);  # 4 node2

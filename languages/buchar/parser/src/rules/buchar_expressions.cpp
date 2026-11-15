@@ -1000,39 +1000,39 @@ static const ::bucle::ast::assembler::Instr g_code_primary_expr_80[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_0 = { "primary_expr", "buchar_expressions.bg", 399u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_1 = { "primary_expr", "buchar_expressions.bg", 407u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_2 = { "primary_expr", "buchar_expressions.bg", 419u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_3 = { "primary_expr", "buchar_expressions.bg", 426u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_4 = { "primary_expr", "buchar_expressions.bg", 432u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_13 = { "primary_expr", "buchar_expressions.bg", 473u, 29u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_18 = { "primary_expr", "buchar_expressions.bg", 481u, 32u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_23 = { "primary_expr", "buchar_expressions.bg", 495u, 30u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_28 = { "primary_expr", "buchar_expressions.bg", 504u, 30u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_33 = { "primary_expr", "buchar_expressions.bg", 513u, 28u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_38 = { "primary_expr", "buchar_expressions.bg", 521u, 27u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_45 = { "primary_expr", "buchar_expressions.bg", 529u, 45u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_50 = { "primary_expr", "buchar_expressions.bg", 547u, 36u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_55 = { "primary_expr", "buchar_expressions.bg", 560u, 28u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_57 = { "primary_expr", "buchar_expressions.bg", 566u, 23u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_60 = { "primary_expr", "buchar_expressions.bg", 579u, 14u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_62 = { "primary_expr", "buchar_expressions.bg", 583u, 23u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_65 = { "primary_expr", "buchar_expressions.bg", 589u, 16u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_66 = { "primary_expr", "buchar_expressions.bg", 603u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_67 = { "primary_expr", "buchar_expressions.bg", 609u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_68 = { "primary_expr", "buchar_expressions.bg", 615u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_69 = { "primary_expr", "buchar_expressions.bg", 621u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_70 = { "primary_expr", "buchar_expressions.bg", 627u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_71 = { "primary_expr", "buchar_expressions.bg", 633u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_72 = { "primary_expr", "buchar_expressions.bg", 639u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_73 = { "primary_expr", "buchar_expressions.bg", 645u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_74 = { "primary_expr", "buchar_expressions.bg", 651u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_75 = { "primary_expr", "buchar_expressions.bg", 657u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_76 = { "primary_expr", "buchar_expressions.bg", 663u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_77 = { "primary_expr", "buchar_expressions.bg", 670u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_78 = { "primary_expr", "buchar_expressions.bg", 676u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_79 = { "primary_expr", "buchar_expressions.bg", 682u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_primary_expr_80 = { "primary_expr", "buchar_expressions.bg", 689u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_0 = { "primary_expr", "buchar_expressions.bg", 419u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_1 = { "primary_expr", "buchar_expressions.bg", 427u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_2 = { "primary_expr", "buchar_expressions.bg", 439u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_3 = { "primary_expr", "buchar_expressions.bg", 446u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_4 = { "primary_expr", "buchar_expressions.bg", 452u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_13 = { "primary_expr", "buchar_expressions.bg", 493u, 29u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_18 = { "primary_expr", "buchar_expressions.bg", 501u, 32u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_23 = { "primary_expr", "buchar_expressions.bg", 515u, 30u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_28 = { "primary_expr", "buchar_expressions.bg", 524u, 30u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_33 = { "primary_expr", "buchar_expressions.bg", 533u, 28u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_38 = { "primary_expr", "buchar_expressions.bg", 541u, 27u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_45 = { "primary_expr", "buchar_expressions.bg", 549u, 45u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_50 = { "primary_expr", "buchar_expressions.bg", 567u, 36u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_55 = { "primary_expr", "buchar_expressions.bg", 580u, 28u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_57 = { "primary_expr", "buchar_expressions.bg", 586u, 23u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_60 = { "primary_expr", "buchar_expressions.bg", 599u, 14u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_62 = { "primary_expr", "buchar_expressions.bg", 603u, 23u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_65 = { "primary_expr", "buchar_expressions.bg", 609u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_66 = { "primary_expr", "buchar_expressions.bg", 623u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_67 = { "primary_expr", "buchar_expressions.bg", 629u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_68 = { "primary_expr", "buchar_expressions.bg", 635u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_69 = { "primary_expr", "buchar_expressions.bg", 641u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_70 = { "primary_expr", "buchar_expressions.bg", 647u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_71 = { "primary_expr", "buchar_expressions.bg", 653u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_72 = { "primary_expr", "buchar_expressions.bg", 659u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_73 = { "primary_expr", "buchar_expressions.bg", 665u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_74 = { "primary_expr", "buchar_expressions.bg", 671u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_75 = { "primary_expr", "buchar_expressions.bg", 677u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_76 = { "primary_expr", "buchar_expressions.bg", 683u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_77 = { "primary_expr", "buchar_expressions.bg", 690u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_78 = { "primary_expr", "buchar_expressions.bg", 696u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_79 = { "primary_expr", "buchar_expressions.bg", 702u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_primary_expr_80 = { "primary_expr", "buchar_expressions.bg", 709u, 5u };
 struct _Node_primary_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -1059,66 +1059,66 @@ static const _Node_primary_expr g_nodes_primary_expr[] = {
   { 1, 1028, -1, 3, g_code_primary_expr_2, (int)(sizeof(g_code_primary_expr_2)/sizeof(g_code_primary_expr_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_2 },
   { 1, 2049, -1, 4, g_code_primary_expr_3, (int)(sizeof(g_code_primary_expr_3)/sizeof(g_code_primary_expr_3[0])), -1, "'true'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_3 },
   { 1, 2050, -1, 5, g_code_primary_expr_4, (int)(sizeof(g_code_primary_expr_4)/sizeof(g_code_primary_expr_4[0])), -1, "'false'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_4 },
-  { 2, 0, -1, 6, nullptr, 0, 127, "<sym_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, 6, nullptr, 0, 128, "<sym_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 7, 8, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, -1, -1, nullptr, 0, 8, "<array_literal_rest>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2051, 9, 10, nullptr, 0, -1, "'{'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 85, "<listing_literal_rest>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 86, "<listing_literal_rest>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2029, 11, 15, nullptr, 0, -1, "'array'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 12, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 13, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 13, -1, nullptr, 0, 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 14, -1, g_code_primary_expr_13, (int)(sizeof(g_code_primary_expr_13)/sizeof(g_code_primary_expr_13[0])), 9, "<array_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_13 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2030, 16, 20, nullptr, 0, -1, "'dynarray'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 17, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 18, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 19, -1, g_code_primary_expr_18, (int)(sizeof(g_code_primary_expr_18)/sizeof(g_code_primary_expr_18[0])), 45, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_18 },
+  { 2, 0, 18, -1, nullptr, 0, 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 19, -1, g_code_primary_expr_18, (int)(sizeof(g_code_primary_expr_18)/sizeof(g_code_primary_expr_18[0])), 46, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_18 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2032, 21, 25, nullptr, 0, -1, "'vector'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 22, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 23, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 24, -1, g_code_primary_expr_23, (int)(sizeof(g_code_primary_expr_23)/sizeof(g_code_primary_expr_23[0])), 45, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_23 },
+  { 2, 0, 23, -1, nullptr, 0, 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 24, -1, g_code_primary_expr_23, (int)(sizeof(g_code_primary_expr_23)/sizeof(g_code_primary_expr_23[0])), 46, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_23 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2033, 26, 30, nullptr, 0, -1, "'matrix'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 27, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 28, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 29, -1, g_code_primary_expr_28, (int)(sizeof(g_code_primary_expr_28)/sizeof(g_code_primary_expr_28[0])), 45, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_28 },
+  { 2, 0, 28, -1, nullptr, 0, 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 29, -1, g_code_primary_expr_28, (int)(sizeof(g_code_primary_expr_28)/sizeof(g_code_primary_expr_28[0])), 46, "<dynarray_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_28 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2037, 31, 35, nullptr, 0, -1, "'list'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 32, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 33, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 33, -1, nullptr, 0, 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, 34, -1, g_code_primary_expr_33, (int)(sizeof(g_code_primary_expr_33)/sizeof(g_code_primary_expr_33[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_33 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2038, 36, 40, nullptr, 0, -1, "'set'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 37, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 38, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 38, -1, nullptr, 0, 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, 39, -1, g_code_primary_expr_38, (int)(sizeof(g_code_primary_expr_38)/sizeof(g_code_primary_expr_38[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_38 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2039, 41, 47, nullptr, 0, -1, "'assoc'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 42, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 43, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 43, -1, nullptr, 0, 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2010, 44, -1, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 45, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 45, -1, nullptr, 0, 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, 46, -1, g_code_primary_expr_45, (int)(sizeof(g_code_primary_expr_45)/sizeof(g_code_primary_expr_45[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_45 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2035, 48, 52, nullptr, 0, -1, "'sparsematrix'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 49, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 50, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 51, -1, g_code_primary_expr_50, (int)(sizeof(g_code_primary_expr_50)/sizeof(g_code_primary_expr_50[0])), 120, "<sparsematrix_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_50 },
+  { 2, 0, 50, -1, nullptr, 0, 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 51, -1, g_code_primary_expr_50, (int)(sizeof(g_code_primary_expr_50)/sizeof(g_code_primary_expr_50[0])), 121, "<sparsematrix_size_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_50 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2031, 53, 59, nullptr, 0, -1, "'view'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 54, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 55, -1, nullptr, 0, 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 55, -1, nullptr, 0, 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2010, 56, -1, g_code_primary_expr_55, (int)(sizeof(g_code_primary_expr_55)/sizeof(g_code_primary_expr_55[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_55 },
-  { 2, 0, 57, -1, nullptr, 0, 116, "<slice_spec_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 57, -1, nullptr, 0, 117, "<slice_spec_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, 58, -1, g_code_primary_expr_57, (int)(sizeof(g_code_primary_expr_57)/sizeof(g_code_primary_expr_57[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_57 },
   { 2, 0, -1, -1, nullptr, 0, 22, "<ctor_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2027, 60, 66, nullptr, 0, -1, "'string'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 61, -1, g_code_primary_expr_60, (int)(sizeof(g_code_primary_expr_60)/sizeof(g_code_primary_expr_60[0])), -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_60 },
-  { 2, 0, 62, -1, nullptr, 0, 116, "<slice_spec_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 62, -1, nullptr, 0, 117, "<slice_spec_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, 63, -1, g_code_primary_expr_62, (int)(sizeof(g_code_primary_expr_62)/sizeof(g_code_primary_expr_62[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_62 },
   { 1, 2000, 64, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 65, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 65, -1, nullptr, 0, 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2001, -1, -1, g_code_primary_expr_65, (int)(sizeof(g_code_primary_expr_65)/sizeof(g_code_primary_expr_65[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_65 },
   { 1, 2013, -1, 67, g_code_primary_expr_66, (int)(sizeof(g_code_primary_expr_66)/sizeof(g_code_primary_expr_66[0])), -1, "'int'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_66 },
   { 1, 2014, -1, 68, g_code_primary_expr_67, (int)(sizeof(g_code_primary_expr_67)/sizeof(g_code_primary_expr_67[0])), -1, "'int8'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_67 },
@@ -1136,8 +1136,8 @@ static const _Node_primary_expr g_nodes_primary_expr[] = {
   { 1, 2011, -1, 80, g_code_primary_expr_79, (int)(sizeof(g_code_primary_expr_79)/sizeof(g_code_primary_expr_79[0])), -1, "'bool'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_79 },
   { 1, 1004, -1, 81, g_code_primary_expr_80, (int)(sizeof(g_code_primary_expr_80)/sizeof(g_code_primary_expr_80[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_primary_expr_80 },
   { 1, 2000, 82, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 83, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 137, "<tuple_or_paren_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 83, -1, nullptr, 0, 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 138, "<tuple_or_paren_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_primary_expr() {
@@ -1226,17 +1226,17 @@ int BucharParser::parse_primary_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 127: mr = this->parse_sym_op(); break;
+          case 128: mr = this->parse_sym_op(); break;
           case 8: mr = this->parse_array_literal_rest(); break;
-          case 85: mr = this->parse_listing_literal_rest(); break;
-          case 140: mr = this->parse_type_expr(); break;
+          case 86: mr = this->parse_listing_literal_rest(); break;
+          case 141: mr = this->parse_type_expr(); break;
           case 9: mr = this->parse_array_size_opt(); break;
           case 22: mr = this->parse_ctor_call_opt(); break;
-          case 45: mr = this->parse_dynarray_size_opt(); break;
-          case 120: mr = this->parse_sparsematrix_size_opt(); break;
-          case 116: mr = this->parse_slice_spec_list(); break;
-          case 49: mr = this->parse_expr(); break;
-          case 137: mr = this->parse_tuple_or_paren_tail(); break;
+          case 46: mr = this->parse_dynarray_size_opt(); break;
+          case 121: mr = this->parse_sparsematrix_size_opt(); break;
+          case 117: mr = this->parse_slice_spec_list(); break;
+          case 50: mr = this->parse_expr(); break;
+          case 138: mr = this->parse_tuple_or_paren_tail(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -1300,7 +1300,7 @@ struct _Node_expr {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_expr g_nodes_expr[] = {
-  { 2, 0, -1, -1, nullptr, 0, 93, "<or_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 94, "<or_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_expr() {
@@ -1389,7 +1389,7 @@ int BucharParser::parse_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 93: mr = this->parse_or_expr(); break;
+          case 94: mr = this->parse_or_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -1413,6 +1413,187 @@ int BucharParser::parse_expr() {
           // message says "expected <statement>" not just the last terminal.
           if (committed) { this->pinMismatch(-1, N.expected, "expr"); return -1; }
           this->rememberMismatch(-1, N.expected, "expr", false);
+          return 0;
+        } else {
+          // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
+          // is active and the error budget is not exhausted, emit the pinned
+          // diagnostic, discard the partial AST, skip to a sync token, and
+          // resume parsing the next item instead of aborting.
+          if (hasRecover && !this->depthAborted_ && this->recoveryBudgetLeft()) {
+            this->emitPendingSyntaxError();
+            this->unwindAstTo(recDepth);
+            this->skipToSync(recSet, recLen);
+            s = recResume; if (s < 0) return 1; continue;
+          }
+          return -1;
+        }
+      }
+    } // switch
+  } // for
+}
+
+static const ::bucle::ast::assembler::Instr g_code_dynarray_dim_0[] = {
+{
+  ::bucle::ast::assembler::Op::Create,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "SliceSpecASTNode",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+},
+{
+  ::bucle::ast::assembler::Op::Set,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "is_range",
+  { ::bucle::ast::assembler::ValueKind::Literal, "true", true }
+},
+{
+  ::bucle::ast::assembler::Op::Push,
+  ::bucle::ast::assembler::Reg::RA,
+  ::bucle::ast::assembler::Reg::RA,
+  "",
+  "",
+  { ::bucle::ast::assembler::ValueKind::Literal, "", true }
+}
+};
+static const ::bucle::syntax::SnippetSite g_site_dynarray_dim_0 = { "dynarray_dim", "buchar_expressions.bg", 286u, 5u };
+struct _Node_dynarray_dim {
+	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
+	int termId;
+	int next;
+	int alt;
+	const ::bucle::ast::assembler::Instr* code;
+	int codeLen;
+	int calleeTag; /*-1 if none*/
+	const char* expected;
+	const int* syncSet; /*SYNERR-3: recover stop set, null if none*/
+	int syncLen;
+	const int* predPairs; /*SYNERR-4: {tok,target} pairs, null if none*/
+	int predPairCount;
+	int predEps; /*SYNERR-4: epsilon-branch target, -1 if none*/
+	const char* predMsg;
+	int predMand; /*SYNERR-4b: 1 if `predict!` (mandatory fork)*/
+	int leadsName; /*SYNERR-8: Terminal: the next element begins only with a name*/
+	const unsigned char* predLead; /*SYNERR-8: per predPairs entry, null if none*/
+	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
+};
+static const _Node_dynarray_dim g_nodes_dynarray_dim[] = {
+  { 1, 2046, -1, 1, g_code_dynarray_dim_0, (int)(sizeof(g_code_dynarray_dim_0)/sizeof(g_code_dynarray_dim_0[0])), -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_dynarray_dim_0 },
+  { 2, 0, -1, -1, nullptr, 0, 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+};
+
+int BucharParser::parse_dynarray_dim() {
+  // BUCLE/PARSER-2: the rule-depth limit the dynamic CodeParser shares.
+  if (this->depthAborted_) return -1;
+  if (this->ruleStack_.size() >= (std::size_t)::bucle::syntax::kRuleDepthLimit)
+    return this->ruleDepthExceeded("dynarray_dim");
+  int s = 0;
+  if (s < 0) return 1; // empty rule
+  RuleScope _rs(this, "dynarray_dim");
+  bool committed = false; // SYNERR-2: set by a 'cut' node in this rule
+  int predictEntry = -1; // SYNERR-4b: node a 'predict' committed to (suppress its sibling alt)
+  // SYNERR-3: panic-mode recovery handler installed by a 'recover(...)' node.
+  bool hasRecover = false; const int* recSet = nullptr; int recLen = 0;
+  int recResume = -1; std::size_t recDepth = 0;
+  for (;;) {
+    const auto& N = g_nodes_dynarray_dim[s];
+    switch (N.kind) {
+      case 0: { // Epsilon
+        this->forgetKeywordWants(); // SYNERR-6
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 3: { // Cut (SYNERR-2): commit this rule; no input consumed.
+        committed = true;
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 4: { // Recover (SYNERR-3): install sync set + resume; no input consumed.
+        hasRecover = true; recSet = N.syncSet; recLen = N.syncLen; recResume = N.next;
+        recDepth = vm_.stackSize();
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        s = N.next; if (s < 0) return 1; continue;
+      }
+      case 5: { // Predict (SYNERR-4): FIRST-set dispatch; no input consumed.
+        if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+        const int la = (int)this->peek().id;
+        int tgt = -1; bool matched = false;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; matched = true; break; }
+        }
+        if (!matched && N.predEps >= 0) { // no token branch: take the ε branch
+          this->forgetKeywordWants(); // SYNERR-6
+          s = N.predEps; if (s < 0) return 1; continue;
+        }
+        if (!matched) { // localized 'expected one of {…}' at this token
+          for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+          const bool hard = committed || N.predMand; // SYNERR-4b: mandatory fork hard-fails
+          this->recordExpectedOneOf(N.predMsg, "dynarray_dim", hard);
+          return hard ? -1 : 0;
+        }
+        // SYNERR-4b commit-after-predict: commit to the chosen branch and
+        // suppress its sibling alt, so an internal failure localizes there
+        // instead of walking the remaining (non-matching) alternatives.
+        committed = true; predictEntry = tgt;
+        s = tgt; if (s < 0) return 1; continue;
+      }
+      case 6: { // Fork (BUCLE/PARSER-2): a choice decided by the next token; no input consumed, nothing committed.
+        const int la = (int)this->peek().id;
+        int tgt = -1;
+        for (int k = 0; k < N.predPairCount; ++k) {
+          if (N.predPairs[2*k] == la) { tgt = N.predPairs[2*k+1]; break; }
+        }
+        if (tgt < 0 && N.predEps >= 0) { this->forgetKeywordWants(); tgt = N.predEps; } // SYNERR-6
+        if (tgt >= 0) { s = tgt; continue; }
+        // No branch for this token and no default: fail as a terminal that does not match.
+        for (int k = 0; k < N.predPairCount; ++k) this->noteKeywordAsName(N.predPairs[2*k], N.predLead && N.predLead[k]); // SYNERR-6
+        this->recordExpectedOneOf(N.predMsg, "dynarray_dim", false);
+        if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+        if (committed) { this->recordExpectedOneOf(N.predMsg, "dynarray_dim", true); return -1; }
+        return 0;
+      }
+      case 1: { // Terminal
+        if (this->termMatches(N.termId)) {
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+          this->consume();
+          s = N.next; if (s < 0) return 1; continue;
+        } else {
+          this->rememberMismatch(N.termId, N.expected, "dynarray_dim", N.leadsName != 0);
+          if (N.alt >= 0 && s != predictEntry) { s = N.alt; continue; }
+          if (committed) { this->pinMismatch(N.termId, N.expected, "dynarray_dim"); return -1; }
+          return 0;
+        }
+      }
+      case 2: { // Nonterminal
+        int mr = 0;
+        const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
+        switch (N.calleeTag) {
+          case 50: mr = this->parse_expr(); break;
+          default: mr = 1; break;
+        }
+        // SYNERR-6: the parser never rewinds, so a callee that consumed input
+        // before failing leaves no position a sibling alternative could start
+        // from. Fail here and keep the callee's error instead of trying one.
+        if (mr == 0 && s != predictEntry && this->peek().seq != seq0) {
+          if (committed) { this->pinMismatch(-1, N.expected, "dynarray_dim"); return -1; }
+          mr = -1;
+        }
+        // SYNERR-4b: a predicted branch failed internally — keep its deep
+        // error (do not overwrite with "expected <branch>") and fail hard,
+        // through this rule's recover(...) handler as the dynamic
+        // CodeParser does (BUCLE/PARSER-2).
+        if (mr == 0 && s == predictEntry) mr = -1;
+        if (mr == 1) {
+          if (N.site && !this->runSnippet(*N.site, N.code, N.codeLen)) return -1;
+          s = N.next; if (s < 0) return 1; continue;
+        } else if (mr == 0) {
+          if (N.alt >= 0) { s = N.alt; continue; }
+          // No alternative — record rule-level mismatch so the error
+          // message says "expected <statement>" not just the last terminal.
+          if (committed) { this->pinMismatch(-1, N.expected, "dynarray_dim"); return -1; }
+          this->rememberMismatch(-1, N.expected, "dynarray_dim", false);
           return 0;
         } else {
           // SYNERR-3: a committed (-1) item failed. If a recover(...) handler
@@ -1596,7 +1777,7 @@ struct _Node_first_name_or_value_tail {
 };
 static const _Node_first_name_or_value_tail g_nodes_first_name_or_value_tail[] = {
   { 1, 2043, 1, 2, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_first_name_or_value_tail_1, (int)(sizeof(g_code_first_name_or_value_tail_1)/sizeof(g_code_first_name_or_value_tail_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_first_name_or_value_tail_1 },
+  { 2, 0, -1, -1, g_code_first_name_or_value_tail_1, (int)(sizeof(g_code_first_name_or_value_tail_1)/sizeof(g_code_first_name_or_value_tail_1[0])), 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_first_name_or_value_tail_1 },
   { 0, 0, -1, -1, g_code_first_name_or_value_tail_2, (int)(sizeof(g_code_first_name_or_value_tail_2)/sizeof(g_code_first_name_or_value_tail_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_first_name_or_value_tail_2 },
 };
 
@@ -1686,7 +1867,7 @@ int BucharParser::parse_first_name_or_value_tail() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 49: mr = this->parse_expr(); break;
+          case 50: mr = this->parse_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -1877,7 +2058,7 @@ struct _Node_rest_name_or_value_tail {
 };
 static const _Node_rest_name_or_value_tail g_nodes_rest_name_or_value_tail[] = {
   { 1, 2043, 1, 2, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_rest_name_or_value_tail_1, (int)(sizeof(g_code_rest_name_or_value_tail_1)/sizeof(g_code_rest_name_or_value_tail_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_rest_name_or_value_tail_1 },
+  { 2, 0, -1, -1, g_code_rest_name_or_value_tail_1, (int)(sizeof(g_code_rest_name_or_value_tail_1)/sizeof(g_code_rest_name_or_value_tail_1[0])), 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_rest_name_or_value_tail_1 },
   { 0, 0, -1, -1, g_code_rest_name_or_value_tail_2, (int)(sizeof(g_code_rest_name_or_value_tail_2)/sizeof(g_code_rest_name_or_value_tail_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_rest_name_or_value_tail_2 },
 };
 
@@ -1967,7 +2148,7 @@ int BucharParser::parse_rest_name_or_value_tail() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 49: mr = this->parse_expr(); break;
+          case 50: mr = this->parse_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -2042,11 +2223,11 @@ struct _Node_arg_list_body {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_arg_list_body g_nodes_arg_list_body[] = {
-  { 2, 0, 1, 6, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 61, "<first_name_or_value_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, 6, nullptr, 0, 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 62, "<first_name_or_value_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2010, 3, 5, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 4, -1, nullptr, 0, 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 104, "<rest_name_or_value_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 4, -1, nullptr, 0, 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 105, "<rest_name_or_value_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 0, 0, -1, -1, g_code_arg_list_body_5, (int)(sizeof(g_code_arg_list_body_5)/sizeof(g_code_arg_list_body_5[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_arg_list_body_5 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -2137,9 +2318,9 @@ int BucharParser::parse_arg_list_body() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 49: mr = this->parse_expr(); break;
-          case 61: mr = this->parse_first_name_or_value_tail(); break;
-          case 104: mr = this->parse_rest_name_or_value_tail(); break;
+          case 50: mr = this->parse_expr(); break;
+          case 62: mr = this->parse_first_name_or_value_tail(); break;
+          case 105: mr = this->parse_rest_name_or_value_tail(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -2277,7 +2458,7 @@ static const _Node_member_call_opt g_nodes_member_call_opt[] = {
   { 2, 0, 2, -1, nullptr, 0, 7, "<arg_list_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2001, -1, -1, g_code_member_call_opt_2, (int)(sizeof(g_code_member_call_opt_2)/sizeof(g_code_member_call_opt_2[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_call_opt_2 },
   { 1, 2008, 4, 6, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 5, -1, nullptr, 0, 53, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 5, -1, nullptr, 0, 54, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, -1, -1, g_code_member_call_opt_5, (int)(sizeof(g_code_member_call_opt_5)/sizeof(g_code_member_call_opt_5[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_call_opt_5 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -2369,7 +2550,7 @@ int BucharParser::parse_member_call_opt() {
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 7: mr = this->parse_arg_list_body(); break;
-          case 53: mr = this->parse_expr_sequence(); break;
+          case 54: mr = this->parse_expr_sequence(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -2546,9 +2727,9 @@ static const ::bucle::ast::assembler::Instr g_code_expr_sequence_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_expr_sequence_0 = { "expr_sequence", "buchar_expressions.bg", 278u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_expr_sequence_2 = { "expr_sequence", "buchar_expressions.bg", 285u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_expr_sequence_3 = { "expr_sequence", "buchar_expressions.bg", 285u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_expr_sequence_0 = { "expr_sequence", "buchar_expressions.bg", 298u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_expr_sequence_2 = { "expr_sequence", "buchar_expressions.bg", 305u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_expr_sequence_3 = { "expr_sequence", "buchar_expressions.bg", 305u, 5u };
 struct _Node_expr_sequence {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -2570,9 +2751,9 @@ struct _Node_expr_sequence {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_expr_sequence g_nodes_expr_sequence[] = {
-  { 2, 0, 1, -1, g_code_expr_sequence_0, (int)(sizeof(g_code_expr_sequence_0)/sizeof(g_code_expr_sequence_0[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_expr_sequence_0 },
+  { 2, 0, 1, -1, g_code_expr_sequence_0, (int)(sizeof(g_code_expr_sequence_0)/sizeof(g_code_expr_sequence_0[0])), 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_expr_sequence_0 },
   { 1, 2010, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 1, -1, g_code_expr_sequence_2, (int)(sizeof(g_code_expr_sequence_2)/sizeof(g_code_expr_sequence_2[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_expr_sequence_2 },
+  { 2, 0, 1, -1, g_code_expr_sequence_2, (int)(sizeof(g_code_expr_sequence_2)/sizeof(g_code_expr_sequence_2[0])), 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_expr_sequence_2 },
   { 0, 0, -1, -1, g_code_expr_sequence_3, (int)(sizeof(g_code_expr_sequence_3)/sizeof(g_code_expr_sequence_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_expr_sequence_3 },
 };
 
@@ -2662,7 +2843,7 @@ int BucharParser::parse_expr_sequence() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 49: mr = this->parse_expr(); break;
+          case 50: mr = this->parse_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -2899,13 +3080,13 @@ struct _Node_member_access_tail {
 };
 static const _Node_member_access_tail g_nodes_member_access_tail[] = {
   { 1, 1004, 1, 2, g_code_member_access_tail_0, (int)(sizeof(g_code_member_access_tail_0)/sizeof(g_code_member_access_tail_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_access_tail_0 },
-  { 2, 0, -1, -1, nullptr, 0, 88, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 89, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2044, 3, 4, g_code_member_access_tail_2, (int)(sizeof(g_code_member_access_tail_2)/sizeof(g_code_member_access_tail_2[0])), -1, "'dim'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_access_tail_2 },
-  { 2, 0, -1, -1, nullptr, 0, 88, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 89, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2045, 5, 6, g_code_member_access_tail_4, (int)(sizeof(g_code_member_access_tail_4)/sizeof(g_code_member_access_tail_4[0])), -1, "'unit'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_access_tail_4 },
-  { 2, 0, -1, -1, nullptr, 0, 88, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 89, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2031, 7, -1, g_code_member_access_tail_6, (int)(sizeof(g_code_member_access_tail_6)/sizeof(g_code_member_access_tail_6[0])), -1, "'view'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_member_access_tail_6 },
-  { 2, 0, -1, -1, nullptr, 0, 88, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 89, "<member_call_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_member_access_tail() {
@@ -2994,7 +3175,7 @@ int BucharParser::parse_member_access_tail() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 88: mr = this->parse_member_call_opt(); break;
+          case 89: mr = this->parse_member_call_opt(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -3335,9 +3516,9 @@ struct _Node_slice_spec_list {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_slice_spec_list g_nodes_slice_spec_list[] = {
-  { 2, 0, 1, -1, g_code_slice_spec_list_0, (int)(sizeof(g_code_slice_spec_list_0)/sizeof(g_code_slice_spec_list_0[0])), 115, "<slice_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_spec_list_0 },
+  { 2, 0, 1, -1, g_code_slice_spec_list_0, (int)(sizeof(g_code_slice_spec_list_0)/sizeof(g_code_slice_spec_list_0[0])), 116, "<slice_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_spec_list_0 },
   { 1, 2010, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 1, -1, g_code_slice_spec_list_2, (int)(sizeof(g_code_slice_spec_list_2)/sizeof(g_code_slice_spec_list_2[0])), 115, "<slice_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_spec_list_2 },
+  { 2, 0, 1, -1, g_code_slice_spec_list_2, (int)(sizeof(g_code_slice_spec_list_2)/sizeof(g_code_slice_spec_list_2[0])), 116, "<slice_spec>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_spec_list_2 },
   { 0, 0, -1, -1, g_code_slice_spec_list_3, (int)(sizeof(g_code_slice_spec_list_3)/sizeof(g_code_slice_spec_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_spec_list_3 },
 };
 
@@ -3427,7 +3608,7 @@ int BucharParser::parse_slice_spec_list() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 115: mr = this->parse_slice_spec(); break;
+          case 116: mr = this->parse_slice_spec(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -3562,9 +3743,9 @@ struct _Node_slice_spec {
 };
 static const _Node_slice_spec g_nodes_slice_spec[] = {
   { 1, 2046, 1, 2, g_code_slice_spec_0, (int)(sizeof(g_code_slice_spec_0)/sizeof(g_code_slice_spec_0[0])), -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_spec_0 },
-  { 2, 0, -1, -1, nullptr, 0, 117, "<slice_upper_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 3, -1, g_code_slice_spec_2, (int)(sizeof(g_code_slice_spec_2)/sizeof(g_code_slice_spec_2[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_spec_2 },
-  { 2, 0, -1, -1, nullptr, 0, 114, "<slice_dotdot_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 118, "<slice_upper_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, g_code_slice_spec_2, (int)(sizeof(g_code_slice_spec_2)/sizeof(g_code_slice_spec_2[0])), 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_spec_2 },
+  { 2, 0, -1, -1, nullptr, 0, 115, "<slice_dotdot_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_slice_spec() {
@@ -3653,9 +3834,9 @@ int BucharParser::parse_slice_spec() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 117: mr = this->parse_slice_upper_opt(); break;
-          case 49: mr = this->parse_expr(); break;
-          case 114: mr = this->parse_slice_dotdot_opt(); break;
+          case 118: mr = this->parse_slice_upper_opt(); break;
+          case 50: mr = this->parse_expr(); break;
+          case 115: mr = this->parse_slice_dotdot_opt(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -3754,7 +3935,7 @@ struct _Node_slice_upper_opt {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_slice_upper_opt g_nodes_slice_upper_opt[] = {
-  { 2, 0, -1, 1, g_code_slice_upper_opt_0, (int)(sizeof(g_code_slice_upper_opt_0)/sizeof(g_code_slice_upper_opt_0[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_upper_opt_0 },
+  { 2, 0, -1, 1, g_code_slice_upper_opt_0, (int)(sizeof(g_code_slice_upper_opt_0)/sizeof(g_code_slice_upper_opt_0[0])), 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_upper_opt_0 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -3844,7 +4025,7 @@ int BucharParser::parse_slice_upper_opt() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 49: mr = this->parse_expr(); break;
+          case 50: mr = this->parse_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -3936,7 +4117,7 @@ struct _Node_slice_dotdot_opt {
 };
 static const _Node_slice_dotdot_opt g_nodes_slice_dotdot_opt[] = {
   { 1, 2046, 1, 2, g_code_slice_dotdot_opt_0, (int)(sizeof(g_code_slice_dotdot_opt_0)/sizeof(g_code_slice_dotdot_opt_0[0])), -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_slice_dotdot_opt_0 },
-  { 2, 0, -1, -1, nullptr, 0, 117, "<slice_upper_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 118, "<slice_upper_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -4026,7 +4207,7 @@ int BucharParser::parse_slice_dotdot_opt() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 117: mr = this->parse_slice_upper_opt(); break;
+          case 118: mr = this->parse_slice_upper_opt(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -4121,8 +4302,8 @@ static const ::bucle::ast::assembler::Instr g_code_array_literal_rest_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_array_literal_rest_0 = { "array_literal_rest", "buchar_expressions.bg", 307u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_array_literal_rest_2 = { "array_literal_rest", "buchar_expressions.bg", 312u, 21u };
+static const ::bucle::syntax::SnippetSite g_site_array_literal_rest_0 = { "array_literal_rest", "buchar_expressions.bg", 327u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_array_literal_rest_2 = { "array_literal_rest", "buchar_expressions.bg", 332u, 21u };
 struct _Node_array_literal_rest {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -4145,7 +4326,7 @@ struct _Node_array_literal_rest {
 };
 static const _Node_array_literal_rest g_nodes_array_literal_rest[] = {
   { 1, 2009, -1, 1, g_code_array_literal_rest_0, (int)(sizeof(g_code_array_literal_rest_0)/sizeof(g_code_array_literal_rest_0[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_array_literal_rest_0 },
-  { 2, 0, 2, -1, nullptr, 0, 53, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 54, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, -1, -1, g_code_array_literal_rest_2, (int)(sizeof(g_code_array_literal_rest_2)/sizeof(g_code_array_literal_rest_2[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_array_literal_rest_2 },
 };
 
@@ -4235,7 +4416,7 @@ int BucharParser::parse_array_literal_rest() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 53: mr = this->parse_expr_sequence(); break;
+          case 54: mr = this->parse_expr_sequence(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -4330,8 +4511,8 @@ static const ::bucle::ast::assembler::Instr g_code_listing_literal_rest_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_listing_literal_rest_0 = { "listing_literal_rest", "buchar_expressions.bg", 327u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_listing_literal_rest_2 = { "listing_literal_rest", "buchar_expressions.bg", 332u, 21u };
+static const ::bucle::syntax::SnippetSite g_site_listing_literal_rest_0 = { "listing_literal_rest", "buchar_expressions.bg", 347u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_listing_literal_rest_2 = { "listing_literal_rest", "buchar_expressions.bg", 352u, 21u };
 struct _Node_listing_literal_rest {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -4354,7 +4535,7 @@ struct _Node_listing_literal_rest {
 };
 static const _Node_listing_literal_rest g_nodes_listing_literal_rest[] = {
   { 1, 2047, -1, 1, g_code_listing_literal_rest_0, (int)(sizeof(g_code_listing_literal_rest_0)/sizeof(g_code_listing_literal_rest_0[0])), -1, "'}'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_listing_literal_rest_0 },
-  { 2, 0, 2, -1, nullptr, 0, 53, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 54, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2047, -1, -1, g_code_listing_literal_rest_2, (int)(sizeof(g_code_listing_literal_rest_2)/sizeof(g_code_listing_literal_rest_2[0])), -1, "'}'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_listing_literal_rest_2 },
 };
 
@@ -4444,7 +4625,7 @@ int BucharParser::parse_listing_literal_rest() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 53: mr = this->parse_expr_sequence(); break;
+          case 54: mr = this->parse_expr_sequence(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -4579,8 +4760,8 @@ static const ::bucle::ast::assembler::Instr g_code_postfix_suffix_7[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_postfix_suffix_0 = { "postfix_suffix", "buchar_expressions.bg", 345u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_postfix_suffix_7 = { "postfix_suffix", "buchar_expressions.bg", 359u, 25u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_suffix_0 = { "postfix_suffix", "buchar_expressions.bg", 365u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_postfix_suffix_7 = { "postfix_suffix", "buchar_expressions.bg", 379u, 25u };
 struct _Node_postfix_suffix {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -4606,9 +4787,9 @@ static const _Node_postfix_suffix g_nodes_postfix_suffix[] = {
   { 2, 0, 2, -1, nullptr, 0, 7, "<arg_list_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2048, 4, 5, nullptr, 0, -1, "'.'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 87, "<member_access_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 88, "<member_access_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2008, 6, -1, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 7, -1, nullptr, 0, 53, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 7, -1, nullptr, 0, 54, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, -1, -1, g_code_postfix_suffix_7, (int)(sizeof(g_code_postfix_suffix_7)/sizeof(g_code_postfix_suffix_7[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_postfix_suffix_7 },
 };
 
@@ -4699,8 +4880,8 @@ int BucharParser::parse_postfix_suffix() {
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 7: mr = this->parse_arg_list_body(); break;
-          case 87: mr = this->parse_member_access_tail(); break;
-          case 53: mr = this->parse_expr_sequence(); break;
+          case 88: mr = this->parse_member_access_tail(); break;
+          case 54: mr = this->parse_expr_sequence(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -4764,8 +4945,8 @@ struct _Node_postfix_expr {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_postfix_expr g_nodes_postfix_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 100, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 1, 2, nullptr, 0, 97, "<postfix_suffix>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 101, "<primary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, 2, nullptr, 0, 98, "<postfix_suffix>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -4855,8 +5036,8 @@ int BucharParser::parse_postfix_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 100: mr = this->parse_primary_expr(); break;
-          case 97: mr = this->parse_postfix_suffix(); break;
+          case 101: mr = this->parse_primary_expr(); break;
+          case 98: mr = this->parse_postfix_suffix(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -4941,7 +5122,7 @@ static const ::bucle::ast::assembler::Instr g_code_after_ident_primary_0[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_after_ident_primary_0 = { "after_ident_primary", "buchar_expressions.bg", 381u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_after_ident_primary_0 = { "after_ident_primary", "buchar_expressions.bg", 401u, 5u };
 struct _Node_after_ident_primary {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -5314,10 +5495,10 @@ static const ::bucle::ast::assembler::Instr g_code_tuple_or_paren_tail_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_1 = { "tuple_or_paren_tail", "buchar_expressions.bg", 707u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_2 = { "tuple_or_paren_tail", "buchar_expressions.bg", 715u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_4 = { "tuple_or_paren_tail", "buchar_expressions.bg", 725u, 11u };
-static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_5 = { "tuple_or_paren_tail", "buchar_expressions.bg", 725u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_1 = { "tuple_or_paren_tail", "buchar_expressions.bg", 727u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_2 = { "tuple_or_paren_tail", "buchar_expressions.bg", 735u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_4 = { "tuple_or_paren_tail", "buchar_expressions.bg", 745u, 11u };
+static const ::bucle::syntax::SnippetSite g_site_tuple_or_paren_tail_5 = { "tuple_or_paren_tail", "buchar_expressions.bg", 745u, 5u };
 struct _Node_tuple_or_paren_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -5341,9 +5522,9 @@ struct _Node_tuple_or_paren_tail {
 static const _Node_tuple_or_paren_tail g_nodes_tuple_or_paren_tail[] = {
   { 1, 2001, -1, 1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2010, 2, -1, g_code_tuple_or_paren_tail_1, (int)(sizeof(g_code_tuple_or_paren_tail_1)/sizeof(g_code_tuple_or_paren_tail_1[0])), -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_tuple_or_paren_tail_1 },
-  { 2, 0, 3, -1, g_code_tuple_or_paren_tail_2, (int)(sizeof(g_code_tuple_or_paren_tail_2)/sizeof(g_code_tuple_or_paren_tail_2[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_tuple_or_paren_tail_2 },
+  { 2, 0, 3, -1, g_code_tuple_or_paren_tail_2, (int)(sizeof(g_code_tuple_or_paren_tail_2)/sizeof(g_code_tuple_or_paren_tail_2[0])), 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_tuple_or_paren_tail_2 },
   { 1, 2010, 4, 5, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 3, -1, g_code_tuple_or_paren_tail_4, (int)(sizeof(g_code_tuple_or_paren_tail_4)/sizeof(g_code_tuple_or_paren_tail_4[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_tuple_or_paren_tail_4 },
+  { 2, 0, 3, -1, g_code_tuple_or_paren_tail_4, (int)(sizeof(g_code_tuple_or_paren_tail_4)/sizeof(g_code_tuple_or_paren_tail_4[0])), 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_tuple_or_paren_tail_4 },
   { 0, 0, 6, -1, g_code_tuple_or_paren_tail_5, (int)(sizeof(g_code_tuple_or_paren_tail_5)/sizeof(g_code_tuple_or_paren_tail_5[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_tuple_or_paren_tail_5 },
   { 1, 2001, -1, -1, nullptr, 0, -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -5434,7 +5615,7 @@ int BucharParser::parse_tuple_or_paren_tail() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 49: mr = this->parse_expr(); break;
+          case 50: mr = this->parse_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -5649,12 +5830,12 @@ static const ::bucle::ast::assembler::Instr g_code_unary_expr_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_0 = { "unary_expr", "buchar_expressions.bg", 747u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_1 = { "unary_expr", "buchar_expressions.bg", 748u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_2 = { "unary_expr", "buchar_expressions.bg", 757u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_3 = { "unary_expr", "buchar_expressions.bg", 758u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_4 = { "unary_expr", "buchar_expressions.bg", 772u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_unary_expr_5 = { "unary_expr", "buchar_expressions.bg", 773u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_0 = { "unary_expr", "buchar_expressions.bg", 767u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_1 = { "unary_expr", "buchar_expressions.bg", 768u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_2 = { "unary_expr", "buchar_expressions.bg", 777u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_3 = { "unary_expr", "buchar_expressions.bg", 778u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_4 = { "unary_expr", "buchar_expressions.bg", 792u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_unary_expr_5 = { "unary_expr", "buchar_expressions.bg", 793u, 5u };
 struct _Node_unary_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -5677,12 +5858,12 @@ struct _Node_unary_expr {
 };
 static const _Node_unary_expr g_nodes_unary_expr[] = {
   { 1, 2004, 1, 2, g_code_unary_expr_0, (int)(sizeof(g_code_unary_expr_0)/sizeof(g_code_unary_expr_0[0])), -1, "'-'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_0 },
-  { 2, 0, -1, -1, g_code_unary_expr_1, (int)(sizeof(g_code_unary_expr_1)/sizeof(g_code_unary_expr_1[0])), 141, "<unary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_1 },
+  { 2, 0, -1, -1, g_code_unary_expr_1, (int)(sizeof(g_code_unary_expr_1)/sizeof(g_code_unary_expr_1[0])), 142, "<unary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_1 },
   { 1, 2005, 3, 4, g_code_unary_expr_2, (int)(sizeof(g_code_unary_expr_2)/sizeof(g_code_unary_expr_2[0])), -1, "'+'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_2 },
-  { 2, 0, -1, -1, g_code_unary_expr_3, (int)(sizeof(g_code_unary_expr_3)/sizeof(g_code_unary_expr_3[0])), 141, "<unary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_3 },
+  { 2, 0, -1, -1, g_code_unary_expr_3, (int)(sizeof(g_code_unary_expr_3)/sizeof(g_code_unary_expr_3[0])), 142, "<unary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_3 },
   { 1, 2036, 5, 6, g_code_unary_expr_4, (int)(sizeof(g_code_unary_expr_4)/sizeof(g_code_unary_expr_4[0])), -1, "'ref'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_4 },
-  { 2, 0, -1, -1, g_code_unary_expr_5, (int)(sizeof(g_code_unary_expr_5)/sizeof(g_code_unary_expr_5[0])), 94, "<postfix_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_5 },
-  { 2, 0, -1, -1, nullptr, 0, 94, "<postfix_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, g_code_unary_expr_5, (int)(sizeof(g_code_unary_expr_5)/sizeof(g_code_unary_expr_5[0])), 95, "<postfix_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_unary_expr_5 },
+  { 2, 0, -1, -1, nullptr, 0, 95, "<postfix_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_unary_expr() {
@@ -5771,8 +5952,8 @@ int BucharParser::parse_unary_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 141: mr = this->parse_unary_expr(); break;
-          case 94: mr = this->parse_postfix_expr(); break;
+          case 142: mr = this->parse_unary_expr(); break;
+          case 95: mr = this->parse_postfix_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -5865,7 +6046,7 @@ static const ::bucle::ast::assembler::Instr g_code_variant_as_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_variant_as_expr_2 = { "variant_as_expr", "buchar_expressions.bg", 790u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_variant_as_expr_2 = { "variant_as_expr", "buchar_expressions.bg", 810u, 12u };
 struct _Node_variant_as_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -5887,9 +6068,9 @@ struct _Node_variant_as_expr {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_variant_as_expr g_nodes_variant_as_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 141, "<unary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 142, "<unary_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2053, 2, 3, nullptr, 0, -1, "'as'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 1, -1, g_code_variant_as_expr_2, (int)(sizeof(g_code_variant_as_expr_2)/sizeof(g_code_variant_as_expr_2[0])), 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_variant_as_expr_2 },
+  { 2, 0, 1, -1, g_code_variant_as_expr_2, (int)(sizeof(g_code_variant_as_expr_2)/sizeof(g_code_variant_as_expr_2[0])), 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_variant_as_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -5979,8 +6160,8 @@ int BucharParser::parse_variant_as_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 141: mr = this->parse_unary_expr(); break;
-          case 140: mr = this->parse_type_expr(); break;
+          case 142: mr = this->parse_unary_expr(); break;
+          case 141: mr = this->parse_type_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -6099,8 +6280,8 @@ static const ::bucle::ast::assembler::Instr g_code_power_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_power_expr_1 = { "power_expr", "buchar_expressions.bg", 803u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_power_expr_2 = { "power_expr", "buchar_expressions.bg", 804u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_power_expr_1 = { "power_expr", "buchar_expressions.bg", 823u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_power_expr_2 = { "power_expr", "buchar_expressions.bg", 824u, 7u };
 struct _Node_power_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -6122,9 +6303,9 @@ struct _Node_power_expr {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_power_expr g_nodes_power_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 149, "<variant_as_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 150, "<variant_as_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2006, 2, 3, g_code_power_expr_1, (int)(sizeof(g_code_power_expr_1)/sizeof(g_code_power_expr_1[0])), -1, "'^'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_power_expr_1 },
-  { 2, 0, 1, -1, g_code_power_expr_2, (int)(sizeof(g_code_power_expr_2)/sizeof(g_code_power_expr_2[0])), 149, "<variant_as_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_power_expr_2 },
+  { 2, 0, 1, -1, g_code_power_expr_2, (int)(sizeof(g_code_power_expr_2)/sizeof(g_code_power_expr_2[0])), 150, "<variant_as_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_power_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -6214,7 +6395,7 @@ int BucharParser::parse_power_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 149: mr = this->parse_variant_as_expr(); break;
+          case 150: mr = this->parse_variant_as_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -6387,11 +6568,11 @@ static const ::bucle::ast::assembler::Instr g_code_mul_op_4[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_0 = { "mul_op", "buchar_expressions.bg", 830u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_1 = { "mul_op", "buchar_expressions.bg", 832u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_2 = { "mul_op", "buchar_expressions.bg", 834u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_3 = { "mul_op", "buchar_expressions.bg", 836u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_mul_op_4 = { "mul_op", "buchar_expressions.bg", 838u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_0 = { "mul_op", "buchar_expressions.bg", 850u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_1 = { "mul_op", "buchar_expressions.bg", 852u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_2 = { "mul_op", "buchar_expressions.bg", 854u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_3 = { "mul_op", "buchar_expressions.bg", 856u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_mul_op_4 = { "mul_op", "buchar_expressions.bg", 858u, 5u };
 struct _Node_mul_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -6598,7 +6779,7 @@ static const ::bucle::ast::assembler::Instr g_code_term_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_term_expr_2 = { "term_expr", "buchar_expressions.bg", 843u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_term_expr_2 = { "term_expr", "buchar_expressions.bg", 863u, 16u };
 struct _Node_term_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -6620,9 +6801,9 @@ struct _Node_term_expr {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_term_expr g_nodes_term_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 98, "<power_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 91, "<mul_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 1, -1, g_code_term_expr_2, (int)(sizeof(g_code_term_expr_2)/sizeof(g_code_term_expr_2[0])), 98, "<power_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_term_expr_2 },
+  { 2, 0, 1, -1, nullptr, 0, 99, "<power_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, 3, nullptr, 0, 92, "<mul_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, g_code_term_expr_2, (int)(sizeof(g_code_term_expr_2)/sizeof(g_code_term_expr_2[0])), 99, "<power_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_term_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -6712,8 +6893,8 @@ int BucharParser::parse_term_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 98: mr = this->parse_power_expr(); break;
-          case 91: mr = this->parse_mul_op(); break;
+          case 99: mr = this->parse_power_expr(); break;
+          case 92: mr = this->parse_mul_op(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -6808,8 +6989,8 @@ static const ::bucle::ast::assembler::Instr g_code_add_op_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_add_op_0 = { "add_op", "buchar_expressions.bg", 855u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_add_op_1 = { "add_op", "buchar_expressions.bg", 857u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_add_op_0 = { "add_op", "buchar_expressions.bg", 875u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_add_op_1 = { "add_op", "buchar_expressions.bg", 877u, 5u };
 struct _Node_add_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -7013,7 +7194,7 @@ static const ::bucle::ast::assembler::Instr g_code_additive_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_additive_expr_2 = { "additive_expr", "buchar_expressions.bg", 862u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_additive_expr_2 = { "additive_expr", "buchar_expressions.bg", 882u, 16u };
 struct _Node_additive_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -7035,9 +7216,9 @@ struct _Node_additive_expr {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_additive_expr g_nodes_additive_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 133, "<term_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 134, "<term_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 2, 3, nullptr, 0, 0, "<add_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 1, -1, g_code_additive_expr_2, (int)(sizeof(g_code_additive_expr_2)/sizeof(g_code_additive_expr_2[0])), 133, "<term_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_additive_expr_2 },
+  { 2, 0, 1, -1, g_code_additive_expr_2, (int)(sizeof(g_code_additive_expr_2)/sizeof(g_code_additive_expr_2[0])), 134, "<term_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_additive_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -7127,7 +7308,7 @@ int BucharParser::parse_additive_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 133: mr = this->parse_term_expr(); break;
+          case 134: mr = this->parse_term_expr(); break;
           case 0: mr = this->parse_add_op(); break;
           default: mr = 1; break;
         }
@@ -7275,10 +7456,10 @@ static const ::bucle::ast::assembler::Instr g_code_shift_op_3[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_0 = { "shift_op", "buchar_expressions.bg", 880u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_1 = { "shift_op", "buchar_expressions.bg", 882u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_2 = { "shift_op", "buchar_expressions.bg", 884u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_shift_op_3 = { "shift_op", "buchar_expressions.bg", 886u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_0 = { "shift_op", "buchar_expressions.bg", 900u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_1 = { "shift_op", "buchar_expressions.bg", 902u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_2 = { "shift_op", "buchar_expressions.bg", 904u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_shift_op_3 = { "shift_op", "buchar_expressions.bg", 906u, 5u };
 struct _Node_shift_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -7484,7 +7665,7 @@ static const ::bucle::ast::assembler::Instr g_code_shift_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_shift_expr_2 = { "shift_expr", "buchar_expressions.bg", 891u, 18u };
+static const ::bucle::syntax::SnippetSite g_site_shift_expr_2 = { "shift_expr", "buchar_expressions.bg", 911u, 18u };
 struct _Node_shift_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -7507,7 +7688,7 @@ struct _Node_shift_expr {
 };
 static const _Node_shift_expr g_nodes_shift_expr[] = {
   { 2, 0, 1, -1, nullptr, 0, 1, "<additive_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 2, 3, nullptr, 0, 111, "<shift_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, 3, nullptr, 0, 112, "<shift_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 1, -1, g_code_shift_expr_2, (int)(sizeof(g_code_shift_expr_2)/sizeof(g_code_shift_expr_2[0])), 1, "<additive_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_shift_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -7599,7 +7780,7 @@ int BucharParser::parse_shift_expr() {
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 1: mr = this->parse_additive_expr(); break;
-          case 111: mr = this->parse_shift_op(); break;
+          case 112: mr = this->parse_shift_op(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -7692,7 +7873,7 @@ static const ::bucle::ast::assembler::Instr g_code_variant_is_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_variant_is_expr_2 = { "variant_is_expr", "buchar_expressions.bg", 905u, 12u };
+static const ::bucle::syntax::SnippetSite g_site_variant_is_expr_2 = { "variant_is_expr", "buchar_expressions.bg", 925u, 12u };
 struct _Node_variant_is_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -7714,9 +7895,9 @@ struct _Node_variant_is_expr {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_variant_is_expr g_nodes_variant_is_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 110, "<shift_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 111, "<shift_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2060, 2, 3, nullptr, 0, -1, "'is'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 1, -1, g_code_variant_is_expr_2, (int)(sizeof(g_code_variant_is_expr_2)/sizeof(g_code_variant_is_expr_2[0])), 140, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_variant_is_expr_2 },
+  { 2, 0, 1, -1, g_code_variant_is_expr_2, (int)(sizeof(g_code_variant_is_expr_2)/sizeof(g_code_variant_is_expr_2[0])), 141, "<type_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_variant_is_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -7806,8 +7987,8 @@ int BucharParser::parse_variant_is_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 110: mr = this->parse_shift_expr(); break;
-          case 140: mr = this->parse_type_expr(); break;
+          case 111: mr = this->parse_shift_expr(); break;
+          case 141: mr = this->parse_type_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -8006,12 +8187,12 @@ static const ::bucle::ast::assembler::Instr g_code_cmp_op_5[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_0 = { "cmp_op", "buchar_expressions.bg", 919u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_1 = { "cmp_op", "buchar_expressions.bg", 921u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_2 = { "cmp_op", "buchar_expressions.bg", 923u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_3 = { "cmp_op", "buchar_expressions.bg", 925u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_4 = { "cmp_op", "buchar_expressions.bg", 927u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_cmp_op_5 = { "cmp_op", "buchar_expressions.bg", 929u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_0 = { "cmp_op", "buchar_expressions.bg", 939u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_1 = { "cmp_op", "buchar_expressions.bg", 941u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_2 = { "cmp_op", "buchar_expressions.bg", 943u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_3 = { "cmp_op", "buchar_expressions.bg", 945u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_4 = { "cmp_op", "buchar_expressions.bg", 947u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_cmp_op_5 = { "cmp_op", "buchar_expressions.bg", 949u, 5u };
 struct _Node_cmp_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -8219,7 +8400,7 @@ static const ::bucle::ast::assembler::Instr g_code_expr_tail_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_expr_tail_1 = { "expr_tail", "buchar_expressions.bg", 936u, 14u };
+static const ::bucle::syntax::SnippetSite g_site_expr_tail_1 = { "expr_tail", "buchar_expressions.bg", 956u, 14u };
 struct _Node_expr_tail {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -8242,7 +8423,7 @@ struct _Node_expr_tail {
 };
 static const _Node_expr_tail g_nodes_expr_tail[] = {
   { 2, 0, 1, 2, nullptr, 0, 21, "<cmp_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_expr_tail_1, (int)(sizeof(g_code_expr_tail_1)/sizeof(g_code_expr_tail_1[0])), 150, "<variant_is_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_expr_tail_1 },
+  { 2, 0, -1, -1, g_code_expr_tail_1, (int)(sizeof(g_code_expr_tail_1)/sizeof(g_code_expr_tail_1[0])), 151, "<variant_is_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_expr_tail_1 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -8333,7 +8514,7 @@ int BucharParser::parse_expr_tail() {
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
           case 21: mr = this->parse_cmp_op(); break;
-          case 150: mr = this->parse_variant_is_expr(); break;
+          case 151: mr = this->parse_variant_is_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -8397,8 +8578,8 @@ struct _Node_cmp_expr {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_cmp_expr g_nodes_cmp_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 150, "<variant_is_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, nullptr, 0, 54, "<expr_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 151, "<variant_is_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 55, "<expr_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_cmp_expr() {
@@ -8487,8 +8668,8 @@ int BucharParser::parse_cmp_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 150: mr = this->parse_variant_is_expr(); break;
-          case 54: mr = this->parse_expr_tail(); break;
+          case 151: mr = this->parse_variant_is_expr(); break;
+          case 55: mr = this->parse_expr_tail(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -8591,8 +8772,8 @@ static const ::bucle::ast::assembler::Instr g_code_not_expr_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_not_expr_0 = { "not_expr", "buchar_expressions.bg", 962u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_not_expr_1 = { "not_expr", "buchar_expressions.bg", 963u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_not_expr_0 = { "not_expr", "buchar_expressions.bg", 982u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_not_expr_1 = { "not_expr", "buchar_expressions.bg", 983u, 5u };
 struct _Node_not_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -8615,7 +8796,7 @@ struct _Node_not_expr {
 };
 static const _Node_not_expr g_nodes_not_expr[] = {
   { 1, 2067, 1, 2, g_code_not_expr_0, (int)(sizeof(g_code_not_expr_0)/sizeof(g_code_not_expr_0[0])), -1, "'not'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_not_expr_0 },
-  { 2, 0, -1, -1, g_code_not_expr_1, (int)(sizeof(g_code_not_expr_1)/sizeof(g_code_not_expr_1[0])), 92, "<not_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_not_expr_1 },
+  { 2, 0, -1, -1, g_code_not_expr_1, (int)(sizeof(g_code_not_expr_1)/sizeof(g_code_not_expr_1[0])), 93, "<not_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_not_expr_1 },
   { 2, 0, -1, -1, nullptr, 0, 20, "<cmp_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -8705,7 +8886,7 @@ int BucharParser::parse_not_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 92: mr = this->parse_not_expr(); break;
+          case 93: mr = this->parse_not_expr(); break;
           case 20: mr = this->parse_cmp_expr(); break;
           default: mr = 1; break;
         }
@@ -8801,8 +8982,8 @@ static const ::bucle::ast::assembler::Instr g_code_and_op_1[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_and_op_0 = { "and_op", "buchar_expressions.bg", 976u, 5u };
-static const ::bucle::syntax::SnippetSite g_site_and_op_1 = { "and_op", "buchar_expressions.bg", 978u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_and_op_0 = { "and_op", "buchar_expressions.bg", 996u, 5u };
+static const ::bucle::syntax::SnippetSite g_site_and_op_1 = { "and_op", "buchar_expressions.bg", 998u, 5u };
 struct _Node_and_op {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -9006,7 +9187,7 @@ static const ::bucle::ast::assembler::Instr g_code_and_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_and_expr_2 = { "and_expr", "buchar_expressions.bg", 983u, 16u };
+static const ::bucle::syntax::SnippetSite g_site_and_expr_2 = { "and_expr", "buchar_expressions.bg", 1003u, 16u };
 struct _Node_and_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -9028,9 +9209,9 @@ struct _Node_and_expr {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_and_expr g_nodes_and_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 92, "<not_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 93, "<not_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 2, 0, 2, 3, nullptr, 0, 6, "<and_op>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 1, -1, g_code_and_expr_2, (int)(sizeof(g_code_and_expr_2)/sizeof(g_code_and_expr_2[0])), 92, "<not_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_and_expr_2 },
+  { 2, 0, 1, -1, g_code_and_expr_2, (int)(sizeof(g_code_and_expr_2)/sizeof(g_code_and_expr_2[0])), 93, "<not_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_and_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -9120,7 +9301,7 @@ int BucharParser::parse_and_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 92: mr = this->parse_not_expr(); break;
+          case 93: mr = this->parse_not_expr(); break;
           case 6: mr = this->parse_and_op(); break;
           default: mr = 1; break;
         }
@@ -9240,8 +9421,8 @@ static const ::bucle::ast::assembler::Instr g_code_xor_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_xor_expr_1 = { "xor_expr", "buchar_expressions.bg", 993u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_xor_expr_2 = { "xor_expr", "buchar_expressions.bg", 994u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_xor_expr_1 = { "xor_expr", "buchar_expressions.bg", 1013u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_xor_expr_2 = { "xor_expr", "buchar_expressions.bg", 1014u, 7u };
 struct _Node_xor_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -9474,8 +9655,8 @@ static const ::bucle::ast::assembler::Instr g_code_or_expr_2[] = {
   { ::bucle::ast::assembler::ValueKind::Literal, "", true }
 }
 };
-static const ::bucle::syntax::SnippetSite g_site_or_expr_1 = { "or_expr", "buchar_expressions.bg", 1004u, 7u };
-static const ::bucle::syntax::SnippetSite g_site_or_expr_2 = { "or_expr", "buchar_expressions.bg", 1005u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_or_expr_1 = { "or_expr", "buchar_expressions.bg", 1024u, 7u };
+static const ::bucle::syntax::SnippetSite g_site_or_expr_2 = { "or_expr", "buchar_expressions.bg", 1025u, 7u };
 struct _Node_or_expr {
 	uint8_t kind; /*0=Eps,1=Term,2=Nonterm,3=Cut,4=Recover,5=Predict,6=Fork*/
 	int termId;
@@ -9497,9 +9678,9 @@ struct _Node_or_expr {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_or_expr g_nodes_or_expr[] = {
-  { 2, 0, 1, -1, nullptr, 0, 156, "<xor_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 1, -1, nullptr, 0, 157, "<xor_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2071, 2, 3, g_code_or_expr_1, (int)(sizeof(g_code_or_expr_1)/sizeof(g_code_or_expr_1[0])), -1, "'or'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_or_expr_1 },
-  { 2, 0, 1, -1, g_code_or_expr_2, (int)(sizeof(g_code_or_expr_2)/sizeof(g_code_or_expr_2[0])), 156, "<xor_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_or_expr_2 },
+  { 2, 0, 1, -1, g_code_or_expr_2, (int)(sizeof(g_code_or_expr_2)/sizeof(g_code_or_expr_2[0])), 157, "<xor_expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_or_expr_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -9589,7 +9770,7 @@ int BucharParser::parse_or_expr() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 156: mr = this->parse_xor_expr(); break;
+          case 157: mr = this->parse_xor_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input

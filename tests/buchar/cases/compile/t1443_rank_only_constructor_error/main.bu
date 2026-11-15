@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1443_rank_only_constructor_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-47, DG-5-47-A. The constructor form of a type that states a rank and
+# no extent parses, because it reuses the type's own syntax, and is refused: it
+# names no shape to build or to convert into (B0034).
+var src: array[int, 4] = [1, 2, 3, 4];
+
+let a := dynarray[int, ..](src);
+let b := dynarray[int, .., ..](src);
+let c := vector[int](src);
+let d := matrix[int](src);
+let empty := dynarray[float, .., ..];
+
+# With extents the constructor keeps its meaning.
+let ok := dynarray[int, 2, 2](src);
+print(ok[1, 1]);

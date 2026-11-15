@@ -1,0 +1,84 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1440_bare_vector_matrix\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-47, DG-5-47-A option D. `vector` and `matrix` state their rank by
+# their name, so the bare `vector[T]` is `vector[T, ..]` and the bare
+# `matrix[T]` is `matrix[T, .., ..]`.
+def length2(v: vector[float]) -> float:
+    return dot(v, v);
+::
+
+def trace(m: matrix[float]) -> float:
+    var s: float = 0.0;
+    for i in range(0, m.dimensions(0)):
+        s = s + m[i, i];
+    ::
+    return s;
+::
+
+def identity(n: int) -> matrix[float]:
+    var m: matrix[float];
+    m.resize(n, n);
+    for i in range(0, n):
+        m[i, i] = 1.0;
+    ::
+    return m;
+::
+
+def ones(n: int) -> vector[float]:
+    var v: vector[float];
+    v.resize(n);
+    for i in range(0, n):
+        v[i] = 1.0;
+    ::
+    return v;
+::
+
+def scale(ref v: vector[float], k: float) -> int:
+    for i in range(0, v.dimensions(0)):
+        v[i] = v[i] * k;
+    ::
+    return v.dimensions(0);
+::
+
+type System = record:
+    a: matrix[float];
+    rhs: vector[float];
+    pivots: vector[int];
+::
+
+var u: vector[float, 3] = [1.0, 2.0, 2.0];
+var w: vector[float, 2] = [3.0, 4.0];
+print(length2(u), length2(w));                       # 9 25
+print(scale(ref u, 2.0), u[2], length2(u));          # 3 4 36
+
+let i2 := identity(2);
+let i4 := identity(4);
+print(trace(i2), trace(i4), i4.dimensions(1));       # 2 4 4
+
+# The three spellings of one rank are one type.
+var d1: dynarray[float, ..] = ones(3);
+var d2: dynarray[float, 1] = ones(4);
+var d3: vector[float] = d1;
+print(length2(d1), length2(d2), length2(d3));        # 3 4 3
+var q: matrix[float] = identity(3);
+var q2: dynarray[float, .., ..] = q;
+print(trace(q), trace(q2), q2.dimensions(0));        # 3 3 3
+
+# The linear-algebra operators read the extents the values have.
+let prod := i4 * ones(4);
+print(prod.dimensions(0), length2(prod));            # 4 4
+
+var s: System;
+print(s.a.dimensions(0), s.rhs.dimensions(0), s.pivots.dimensions(0));   # 0 0 0
+s.a = identity(2);
+s.rhs = w;
+s.pivots.resize(2);
+s.pivots[1] = 1;
+let x := s.a * s.rhs;
+print(trace(s.a), x[0], x[1], s.pivots[1]);          # 2 3 4 1

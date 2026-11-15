@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\err_b0034_bad\main.bu:9:33: error[B0034]: 'vector' has rank 1 - write 'vector[T, n]', or use 'dynarray[T, ...]', which takes any rank
+<repo>\tests\buchar\cases\compile\err_b0034_bad\main.bu:9:33: error[B0034]: 'vector' has rank 1 - write 'vector[T]' or 'vector[T, n]', or use 'dynarray[T, ...]', which takes any rank
 var rotation: vector[float, 3, 3];
 --------------------------------^

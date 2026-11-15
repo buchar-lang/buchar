@@ -1,0 +1,33 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1441_rank_only_module_export\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-47, DG-5-47-A. A rank stated with `..`, and the bare `vector[T]`
+# and `matrix[T]`, cross a module boundary: an exported signature, an exported
+# record field and an exported global read the same in the importer.
+import rank_store;
+
+var v: vector[float, 3] = [1.0, 2.0, 3.0];
+var m: matrix[int, 2, 3] = [[1, 2, 3], [4, 5, 6]];
+print(sum_all(v), count_cells(m));                   # 6 6
+
+let r := ramp(4);
+print(r.dimensions(0), r[3], sum_all(r));            # 4 3 6
+
+let id3 := unit_matrix(3);
+print(id3.dimensions(0), id3.dimensions(1), id3[2, 2], id3[2, 0]);   # 3 3 1 0
+
+var f: dynarray[float, 2, 2, 2];
+print(stamp(ref f, 4.5), f[1, 1, 1], f[0, 0, 0]);    # 8 4.5 4.5
+
+var s: Sample = make_sample(2);
+print(s.values.dimensions(0), s.grid.dimensions(1), s.values[1], s.grid[1, 1]);  # 2 2 1.5 3
+
+# The exported global starts empty and is sized by the module that owns it.
+print(history.dimensions(0));                        # 0
+record_run(3);
+print(history.dimensions(0), history[2]);            # 3 30

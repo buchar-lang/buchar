@@ -1,0 +1,33 @@
+<repo>\tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu:13:23: error[B0034]: bare 'dynarray[T]' requires at least one dimension - write 'dynarray[T, d1, ...]' for a resizable N-D field, 'dynarray[T, .., ..]' for its rank alone, or use 'list[T]' for a growable 1-D collection
+var bare: dynarray[int];
+----------------------^
+<repo>\tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu:14:33: error[B0034]: bare 'dynarray[T]' requires at least one dimension - write 'dynarray[T, d1, ...]' for a resizable N-D field, 'dynarray[T, .., ..]' for its rank alone, or use 'list[T]' for a growable 1-D collection
+def takes_bare(a: dynarray[float]) -> int:
+--------------------------------^
+<repo>\tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu:20:28: error[B0034]: '..' cannot be mixed with an extent - write '..' for every axis to state the rank alone, or an extent for every axis
+var lead: dynarray[int, n, ..];
+---------------------------^
+<repo>\tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu:21:28: error[B0034]: '..' cannot be mixed with an extent - write '..' for every axis to state the rank alone, or an extent for every axis
+var trail: dynarray[float, .., 4];
+---------------------------^
+<repo>\tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu:22:27: error[B0034]: '..' cannot be mixed with an extent - write '..' for every axis to state the rank alone, or an extent for every axis
+var middle: dynarray[int, .., 2, ..];
+--------------------------^
+<repo>\tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu:23:43: error[B0034]: '..' cannot be mixed with an extent - write '..' for every axis to state the rank alone, or an extent for every axis
+def takes_mixed(ref a: dynarray[float, 1, ..]) -> int:
+------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu:28:27: error[B0034]: 'vector' has rank 1 - write 'vector[T]' or 'vector[T, n]', or use 'dynarray[T, ...]', which takes any rank
+var v2: vector[int, .., ..];
+--------------------------^
+<repo>\tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu:29:25: error[B0034]: 'matrix' has rank 2 - write 'matrix[T]' or 'matrix[T, n, m]', or use 'dynarray[T, ...]', which takes any rank
+var m1: matrix[float, ..];
+------------------------^
+<repo>\tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu:30:33: error[B0034]: 'matrix' has rank 2 - write 'matrix[T]' or 'matrix[T, n, m]', or use 'dynarray[T, ...]', which takes any rank
+var m3: matrix[float, .., .., ..];
+--------------------------------^
+<repo>\tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu:32:33: error[B0034]: 'vector' has rank 1 - write 'vector[T]' or 'vector[T, n]', or use 'dynarray[T, ...]', which takes any rank
+    column: vector[float, .., ..];
+--------------------------------^
+<repo>\tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu:33:26: error[B0034]: 'matrix' has rank 2 - write 'matrix[T]' or 'matrix[T, n, m]', or use 'dynarray[T, ...]', which takes any rank
+    plane: matrix[int, ..];
+-------------------------^

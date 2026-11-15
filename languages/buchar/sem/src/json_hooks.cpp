@@ -239,8 +239,9 @@ static bool buchar_identifier_is_module_alias_base(
 // BUCHAR/1-85 every one in this file does, and since BUCLE/TYPE-SPELL-1 a
 // core op's message too, through the speller registered below. A
 // rank-1 or rank-2 `dynarray` is the type `vector` and `matrix` spell
-// (DG-5-C), and is named by them. An extent known only at run time is `?`. A
-// kind with no source spelling of its own keeps its name.
+// (DG-5-C), and is named by them. An extent known only at run time is `?`, and
+// an axis written `..` is `..` (BUCHAR/5-47). A kind with no source spelling of
+// its own keeps its name.
 static std::string buchar_type_spelling(const ::bucle::sem::Type* type) {
     using Tk = ::bucle::sem::TypeKind;
     if (!type) return "?";
@@ -248,7 +249,8 @@ static std::string buchar_type_spelling(const ::bucle::sem::Type* type) {
         type->params.empty() ? std::string() : buchar_type_spelling(type->params[0]);
     std::string extents;
     for (long long d : type->arrayDims)
-        extents += ", " + (d < 0 ? std::string("?") : std::to_string(d));
+        extents += ", " + (d == kDynExtentUnstated ? std::string("..")
+                           : d < 0 ? std::string("?") : std::to_string(d));
     switch (type->kind) {
         case Tk::DynArray: {
             const std::size_t rank = type->arrayDims.size();
@@ -4692,7 +4694,8 @@ static void buchar_claim_dense_literal_of_collection(
 static bool buchar_propagate_dense_literal_expected_type(
     ::bucle::sem::SemOpState& s,
     const ::bucle::sem::Type* expected,
-    const ::bucle::ast::BaseASTNode* valueNode) {
+    const ::bucle::ast::BaseASTNode* valueNode,
+    bool replacesExistingArray = false) {
     if (!expected || !valueNode) return false;
     const bool isStatic = expected->kind == ::bucle::sem::TypeKind::StaticArray;
     const bool isDyn = expected->kind == ::bucle::sem::TypeKind::DynArray;
@@ -4713,6 +4716,28 @@ static bool buchar_propagate_dense_literal_expected_type(
         else total *= (d > 0 ? d : 1);
     }
     if (isStatic && expected->arraySize > 0) total = expected->arraySize;
+
+    // BUCHAR/5-47 (DG-5-47-B): a type whose axes are written `..` states a rank
+    // and no extent, so it gives a literal no shape to fill; the array it would
+    // build is empty and could only stop at run time. `[]` builds nothing and
+    // stays the zero-fill it is everywhere. An assignment replaces an array that
+    // has extents by then, so it is counted at run time, as a runtime extent is.
+    if (isDyn && !replacesExistingArray && std::find(dims.begin(), dims.end(), kDynExtentUnstated)
+                     != dims.end()) {
+        const ::bucle::ast::BaseASTNode* head = nullptr;
+        valueNode->getField("ELEMENTS", head);
+        const auto items = collect_seq_items(head);
+        if (!items.empty()) {
+            s.sem.errors.push_back({valueNode->getToken().loc, 1,
+                "array initializer has " + std::to_string(items.size())
+                + " element(s) but '" + buchar_type_spelling(expected)
+                + "' states no extent - write an extent for every axis", "B0005"});
+            s.sem.resolvedType[valueNode] = expected;
+            ::bucle::sem::helpers::setValueCategory(
+                s.sem, valueNode, ::bucle::sem::ValueCategory::RValue);
+            return true;
+        }
+    }
 
     // BUCHAR/5-26 (DG-5-26-D/E): an element type that is itself bracket-
     // constructible consumes its own nesting levels, so this literal is read as
@@ -5469,7 +5494,8 @@ static const ::bucle::sem::Type* ensureDynArrayType(
     std::string name = "dynarray<" + elemTy->name + ">[";
     for (std::size_t i = 0; i < dims.size(); ++i) {
         if (i) name += ",";
-        name += (dims[i] < 0) ? "*" : std::to_string(dims[i]);
+        name += (dims[i] == kDynExtentUnstated) ? ".."
+              : (dims[i] < 0) ? "*" : std::to_string(dims[i]);
     }
     name += "]";
     auto* t = sem.createType(::bucle::sem::TypeKind::DynArray, name);
@@ -5551,13 +5577,23 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
     // value is a known compile-time extent (feeds the interned shape name); the
     // sentinel kDynExtentRuntime (< 0) marks a runtime extent, which lowering
     // evaluates from the declaration's DIMS expression.
+    //
+    // BUCHAR/5-47 (DG-5-47-A): an axis written as the whole-axis `..` states the
+    // axis and no extent; it is kDynExtentUnstated. Every axis is `..` or none
+    // is: the first axis of the other kind is refused below.
     std::vector<long long> dims;
     const ::bucle::ast::BaseASTNode* dimsNode = nullptr;
     s.currentNode->getField("DIMS", dimsNode);
+    const ::bucle::ast::BaseASTNode* firstUnstated = nullptr;
+    const ::bucle::ast::BaseASTNode* firstExtent = nullptr;
     for (const ::bucle::ast::BaseASTNode* cur = dimsNode; cur; ) {
         const ::bucle::ast::BaseASTNode* itemNode = nullptr;
         cur->getField("ITEM", itemNode);
-        if (itemNode) {
+        if (itemNode && fwd_nmatch(*itemNode, "SliceSpecASTNode")) {
+            if (!firstUnstated) firstUnstated = itemNode;
+            dims.push_back(kDynExtentUnstated);
+        } else if (itemNode) {
+            if (!firstExtent) firstExtent = itemNode;
             long long sz = 0;
             if (buchar_eval_integer_constant(itemNode, s.sem, sz)) {
                 if (sz < 0) {
@@ -5595,14 +5631,20 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
     // it is enforced here; without this, `vector[float, 3, 4]` would silently be a
     // rank-2 array under a rank-1 name. `dynarray` leaves `spelling` empty and
     // keeps its free rank.
+    //
+    // BUCHAR/5-47 (DG-5-47-A, option D): the bare `vector[T]` and `matrix[T]`
+    // state their rank by their name, so they are `vector[T, ..]` and
+    // `matrix[T, .., ..]`.
     std::string spelling;
     s.currentNode->getFieldStr("spelling", spelling);
     if (!spelling.empty()) {
         const std::size_t want = (spelling == "vector") ? 1u : 2u;
+        if (dims.empty()) dims.assign(want, kDynExtentUnstated);
         if (dims.size() != want) {
             ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
                 "B0034",
                 "'" + spelling + "' has rank " + std::to_string(want) + " - write '"
+                + spelling + "[T]' or '"
                 + spelling + (want == 1 ? "[T, n]'" : "[T, n, m]'")
                 + ", or use 'dynarray[T, ...]', which takes any rank");
             s.sem.resolvedType[s.currentNode] =
@@ -5625,8 +5667,18 @@ void hook_buchar_resolve_dynarray_type(::bucle::sem::SemOpState& s) {
         ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
             "B0034",
             "bare 'dynarray[T]' requires at least one dimension - write "
-            "'dynarray[T, d1, ...]' for a resizable N-D field, or use 'list[T]' "
+            "'dynarray[T, d1, ...]' for a resizable N-D field, "
+            "'dynarray[T, .., ..]' for its rank alone, or use 'list[T]' "
             "for a growable 1-D collection");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    if (firstUnstated && firstExtent) {
+        ::bucle::sem::helpers::addDiagnostic(s.sem, firstUnstated,
+            "B0034",
+            "'..' cannot be mixed with an extent - write '..' for every axis "
+            "to state the rank alone, or an extent for every axis");
         s.sem.resolvedType[s.currentNode] =
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         return;
@@ -8811,9 +8863,11 @@ static bool buchar_reject_reference_placement(
 static bool buchar_has_runtime_extent_member(const ::bucle::sem::Type* t) {
     using K = ::bucle::sem::TypeKind;
     if (!t) return false;
+    // BUCHAR/5-47: an axis written `..` has no extent expression to miss; the
+    // member is constructed empty, which is what the spelling means.
     if (t->kind == K::DynArray) {
         for (long long d : t->arrayDims)
-            if (d < 0) return true;
+            if (d == kDynExtentRuntime) return true;
         return false;
     }
     if (t->kind == K::Record) {
@@ -9616,6 +9670,21 @@ void hook_buchar_resolve_dynarray_constructor(::bucle::sem::SemOpState& s) {
     if (!targetTy || targetTy->kind != ::bucle::sem::TypeKind::DynArray) {
         s.sem.resolvedType[s.currentNode] = targetTy
             ? targetTy : ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
+        return;
+    }
+    // BUCHAR/5-47: a type that states its rank alone names no shape to build or
+    // to convert into, so the constructor form has no meaning.
+    for (long long d : targetTy->arrayDims) {
+        if (d != kDynExtentUnstated) continue;
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "B0034",
+            "'" + buchar_type_spelling(targetTy) + "' states a rank and no "
+            "extent, so it cannot be constructed - write an extent for every "
+            "axis, or declare a variable of this type and resize it");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
         ::bucle::sem::helpers::setValueCategory(
             s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
         return;
@@ -12738,7 +12807,8 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
         return;
     if (buchar_propagate_assoc_literal_expected_type(s, targetType, valueNode))
         return;
-    if (buchar_propagate_dense_literal_expected_type(s, targetType, valueNode))
+    if (buchar_propagate_dense_literal_expected_type(s, targetType, valueNode,
+                                                     /*replacesExistingArray=*/true))
         return;
     // BUCHAR/1-10: a bracket-literal RHS against any other target is an error.
     if (buchar_reject_unclaimed_array_literal(s, targetType, valueNode))

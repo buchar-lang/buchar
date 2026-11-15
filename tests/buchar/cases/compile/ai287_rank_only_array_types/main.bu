@@ -1,0 +1,16 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai287_rank_only_array_types\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+var src: array[int, 3] = [1, 2, 3];
+# snippet-doc:begin rejected_1
+var a: dynarray[int];                 # error: bare 'dynarray[T]' requires at least one dimension
+var b: dynarray[int, 3, ..];          # error: '..' cannot be mixed with an extent
+var c: matrix[int, ..];               # error: 'matrix' has rank 2
+var d: vector[int] = [1, 2, 3];       # error: 'vector[int, ..]' states no extent
+let made := vector[int](src);         # error: states a rank and no extent, so it cannot be constructed
+# snippet-doc:end rejected_1

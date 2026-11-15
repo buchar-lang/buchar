@@ -1,0 +1,15 @@
+<repo>\tests\buchar\cases\compile\ai287_rank_only_array_types\main.bu:11:20: error[B0034]: bare 'dynarray[T]' requires at least one dimension - write 'dynarray[T, d1, ...]' for a resizable N-D field, 'dynarray[T, .., ..]' for its rank alone, or use 'list[T]' for a growable 1-D collection
+var a: dynarray[int];                 # error: bare 'dynarray[T]' requires at least one dimension
+-------------------^
+<repo>\tests\buchar\cases\compile\ai287_rank_only_array_types\main.bu:12:25: error[B0034]: '..' cannot be mixed with an extent - write '..' for every axis to state the rank alone, or an extent for every axis
+var b: dynarray[int, 3, ..];          # error: '..' cannot be mixed with an extent
+------------------------^
+<repo>\tests\buchar\cases\compile\ai287_rank_only_array_types\main.bu:13:22: error[B0034]: 'matrix' has rank 2 - write 'matrix[T]' or 'matrix[T, n, m]', or use 'dynarray[T, ...]', which takes any rank
+var c: matrix[int, ..];               # error: 'matrix' has rank 2
+---------------------^
+<repo>\tests\buchar\cases\compile\ai287_rank_only_array_types\main.bu:14:30: error[B0005]: array initializer has 3 element(s) but 'vector[int, ..]' states no extent - write an extent for every axis
+var d: vector[int] = [1, 2, 3];       # error: 'vector[int, ..]' states no extent
+-----------------------------^
+<repo>\tests\buchar\cases\compile\ai287_rank_only_array_types\main.bu:15:24: error[B0034]: 'vector[int, ..]' states a rank and no extent, so it cannot be constructed - write an extent for every axis, or declare a variable of this type and resize it
+let made := vector[int](src);         # error: states a rank and no extent, so it cannot be constructed
+-----------------------^

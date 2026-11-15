@@ -1,0 +1,15 @@
+<repo>\tests\buchar\cases\compile\t1443_rank_only_constructor_error\main.bu:14:27: error[B0034]: 'vector[int, ..]' states a rank and no extent, so it cannot be constructed - write an extent for every axis, or declare a variable of this type and resize it
+let a := dynarray[int, ..](src);
+--------------------------^
+<repo>\tests\buchar\cases\compile\t1443_rank_only_constructor_error\main.bu:15:31: error[B0034]: 'matrix[int, .., ..]' states a rank and no extent, so it cannot be constructed - write an extent for every axis, or declare a variable of this type and resize it
+let b := dynarray[int, .., ..](src);
+------------------------------^
+<repo>\tests\buchar\cases\compile\t1443_rank_only_constructor_error\main.bu:16:21: error[B0034]: 'vector[int, ..]' states a rank and no extent, so it cannot be constructed - write an extent for every axis, or declare a variable of this type and resize it
+let c := vector[int](src);
+--------------------^
+<repo>\tests\buchar\cases\compile\t1443_rank_only_constructor_error\main.bu:17:21: error[B0034]: 'matrix[int, .., ..]' states a rank and no extent, so it cannot be constructed - write an extent for every axis, or declare a variable of this type and resize it
+let d := matrix[int](src);
+--------------------^
+<repo>\tests\buchar\cases\compile\t1443_rank_only_constructor_error\main.bu:18:37: error[B0034]: 'matrix[float, .., ..]' states a rank and no extent, so it cannot be constructed - write an extent for every axis, or declare a variable of this type and resize it
+let empty := dynarray[float, .., ..];
+------------------------------------^

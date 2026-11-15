@@ -369,16 +369,36 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
   if (node_is(*typeNode, "DynArrayTypeASTNode")) {
     const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
     if (!e) return nullptr;
+    // BUCHAR/5-47: the whole-axis `..` and the bare `vector[T]` / `matrix[T]`
+    // materialise as the in-file resolver reads them; a spelling it refuses -
+    // `..` beside an extent, a rank the name does not have - yields nullptr.
     std::vector<long long> dims;
+    bool anyUnstated = false, anyExtent = false;
     for (const auto* c = get_child(*typeNode, "DIMS"); c; c = get_child(*c, "NEXT")) {
       long long d = 0;
+      const auto* item = get_child(*c, "ITEM");
+      if (item && node_is(*item, "SliceSpecASTNode")) {
+        anyUnstated = true;
+        dims.push_back(::bucle::langs::buchar::sem::kDynExtentUnstated);
+        continue;
+      }
+      anyExtent = true;
       // A negative literal is a malformed extent, not a runtime one — reject it
       // rather than letting it alias the sentinel.
-      if (!read_int_literal(get_child(*c, "ITEM"), d))
+      if (!read_int_literal(item, d))
         d = ::bucle::langs::buchar::sem::kDynExtentRuntime;
       else if (d < 0)
         return nullptr;
       dims.push_back(d);
+    }
+    if (anyUnstated && anyExtent) return nullptr;
+    std::string spelling;
+    typeNode->getFieldStr("spelling", spelling);
+    if (!spelling.empty()) {
+      const std::size_t want = spelling == "vector" ? 1u : 2u;
+      if (dims.empty())
+        dims.assign(want, ::bucle::langs::buchar::sem::kDynExtentUnstated);
+      if (dims.size() != want) return nullptr;
     }
     if (dims.empty()) return nullptr;
     return ::bucle::langs::buchar::sem::buchar_ensure_dynarray_type(sem, e, dims);

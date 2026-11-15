@@ -272,6 +272,26 @@
         }
     ;
 
+// BUCHAR/5-47: one axis of dynarray[T, ...] / vector[T, ...] / matrix[T, ...],
+// used by <dynarray_size_opt> in buchar_types.bg: an extent, or the whole-axis
+// `..`, which builds the same SliceSpecASTNode it builds in a slice (`v[.., j]`),
+// is_range with neither bound. LL(1): '..' is not in FIRST(<expr>), as the
+// <slice_spec> fork above relies on.
+//
+// The rule is defined here, after <slice_spec>, and not beside its one user,
+// because terminal ids follow the first place a terminal is met in the grammar
+// text: defined in buchar_types.bg it would move '..' ahead of every type
+// keyword, and with it every error golden that prints a token id.
+<dynarray_dim> =
+    '..' : {
+            CREATE RA SliceSpecASTNode;
+            SETA is_range 'true';
+            PUSH RA
+        }
+    ,
+    <expr>
+    ;
+
 // Comma-separated expression sequence used by array literals and subscript
 // indices. The result is a SequenceItemASTNode chain.
 <expr_sequence> =

@@ -163,6 +163,10 @@ BUCHAR provides owning collections and non-owning aliases:
 - `array[T, ...]` has extents in its type.
 - `dynarray[T, ...]` owns runtime-sized dense storage and may be resized.
 - `vector[T, n]` and `matrix[T, r, c]` are dense numerical collections.
+- A `dynarray`, `vector` or `matrix` type may state its rank and no extent, with
+  one whole-axis `..` per axis: `dynarray[T, .., ..]`. `vector[T]` and
+  `matrix[T]` state it by their name. Such a type takes an array of that rank
+  and any extents, and declares an empty one.
 - `list[T]` is an ordered dynamic collection.
 - `set[T]` stores unique values.
 - `assoc[K, V]` maps keys to values; lookup and iteration do not promise a

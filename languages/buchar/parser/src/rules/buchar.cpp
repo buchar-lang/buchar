@@ -35,7 +35,7 @@ struct _Node_start {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_start g_nodes_start[] = {
-  { 2, 0, -1, -1, nullptr, 0, 101, "<program_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 102, "<program_body>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_start() {
@@ -124,7 +124,7 @@ int BucharParser::parse_start() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 101: mr = this->parse_program_body(); break;
+          case 102: mr = this->parse_program_body(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -341,8 +341,8 @@ struct _Node_program_body {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_program_body g_nodes_program_body[] = {
-  { 2, 0, 1, -1, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 134, "<top_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_program_body_0 },
-  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 134, "<top_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_program_body_1 },
+  { 2, 0, 1, -1, g_code_program_body_0, (int)(sizeof(g_code_program_body_0)/sizeof(g_code_program_body_0[0])), 135, "<top_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_program_body_0 },
+  { 2, 0, 1, 2, g_code_program_body_1, (int)(sizeof(g_code_program_body_1)/sizeof(g_code_program_body_1[0])), 135, "<top_decl>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_program_body_1 },
   { 0, 0, -1, -1, g_code_program_body_2, (int)(sizeof(g_code_program_body_2)/sizeof(g_code_program_body_2[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_program_body_2 },
 };
 
@@ -432,7 +432,7 @@ int BucharParser::parse_program_body() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 134: mr = this->parse_top_decl(); break;
+          case 135: mr = this->parse_top_decl(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input

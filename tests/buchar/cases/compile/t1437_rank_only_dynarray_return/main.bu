@@ -1,0 +1,65 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1437_rank_only_dynarray_return\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-47, DG-5-47-A. A return type states its rank with `..`; the array
+# that comes back has whatever extents the function gave it.
+def ramp(n: int) -> dynarray[int, ..]:
+    var v: dynarray[int, n];
+    for i in range(0, n):
+        v[i] = i * i;
+    ::
+    return v;
+::
+
+def table(rows: int, cols: int) -> dynarray[float, .., ..]:
+    var t: dynarray[float, .., ..];
+    t.resize(rows, cols);
+    for i in range(0, rows):
+        for j in range(0, cols):
+            t[i, j] = float(i) + float(j) / 10.0;
+        ::
+    ::
+    return t;
+::
+
+def cube(n: int) -> dynarray[int, .., .., ..]:
+    var c: dynarray[int, n, n, n];
+    c[n - 1, n - 1, n - 1] = n;
+    return c;
+::
+
+# A fixed-extent array is returned through a stated rank unchanged.
+def pair() -> dynarray[string, ..]:
+    var p: dynarray[string, 2] = ["left", "right"];
+    return p;
+::
+
+let r3 := ramp(3);
+let r5 := ramp(5);
+print(r3.dimensions(0), r3[2], r5.dimensions(0), r5[4]);   # 3 4 5 16
+
+var t := table(2, 3);
+print(t.dimensions(0), t.dimensions(1), t[1, 2]);          # 2 3 1.2
+t = table(4, 1);
+print(t.dimensions(0), t.dimensions(1), t[3, 0]);          # 4 1 3
+
+let c2 := cube(2);
+let c4 := cube(4);
+print(c2.dimensions(2), c2[1, 1, 1], c4.dimensions(0), c4[3, 3, 3]);  # 2 2 4 4
+
+let p := pair();
+print(p[0], p[1], p.dimensions(0));                        # left right 2
+
+# The result initializes a declaration of a fixed-extent type and of a stated
+# rank alike; either takes the extents of the value.
+var fixed: dynarray[int, 1] = ramp(4);
+var open: dynarray[int, ..] = ramp(6);
+print(fixed.dimensions(0), fixed[3], open.dimensions(0), open[5]);  # 4 9 6 25
+
+# Used in place, without a name.
+print(ramp(7)[6], table(3, 3)[2, 2], ramp(2).dimensions(0));       # 36 2.2 2
