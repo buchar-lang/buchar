@@ -1093,6 +1093,67 @@ var wide: dynarray[int, n + 1];    # extent read at run time
 Ranks must match across assignment/resize. Dimensions must be integers.
 A `dynarray` extent may be any integer expression; it need not be constant.
 
+### Rank-only array types
+
+```buchar
+# `..` states one axis and no extent, so the type states the rank alone.
+def total(v: dynarray[float, ..]) -> float:              # rank 1, any length
+    var s: float = 0.0;
+    for i in range(0, v.dimensions(0)):
+        s = s + v[i];
+    ::
+    return s;
+::
+
+def unit_matrix(n: int) -> matrix[float]:                # matrix[T] is matrix[T, .., ..]
+    var m: matrix[float];                                # empty: 0 x 0
+    m.resize(n, n);
+    for i in range(0, n):
+        m[i, i] = 1.0;
+    ::
+    return m;
+::
+
+def clear(ref f: dynarray[float, .., .., ..]) -> void:   # rank 3, any extents
+    f.resize(f.dimensions(0), f.dimensions(1), f.dimensions(2));
+::
+
+type Mesh = record:
+    weights: vector[float];                              # vector[T] is vector[T, ..]
+    field: dynarray[float, .., .., ..];
+::
+
+var a: vector[float, 3] = [1., 2., 3.];
+var b: vector[float, 5];
+print(total(a), total(b));                               # 6 0
+let u := unit_matrix(4);
+print(u.dimensions(0), u[3, 3]);                         # 4 1
+
+var mesh: Mesh;
+print(mesh.weights.dimensions(0), mesh.field.rank);      # 0 3
+mesh.weights = a;                                        # takes the extents of `a`
+mesh.field.resize(2, 2, 2);
+clear(ref mesh.field);
+print(mesh.weights.dimensions(0), mesh.field.dimensions(2));   # 3 2
+
+var grid: dynarray[int, .., ..] = [];                    # `[]`: the same empty array
+grid.resize(2, 3);
+grid = [[1, 2, 3], [4, 5, 6]];                           # refills the shape it has
+print(grid[1, 2]);                                       # 6
+```
+
+- A parameter, return type or record field written with `..` takes an array of
+  that rank and any extents; a declaration makes an empty one.
+- Every axis is `..` or every axis is an extent.
+
+```buchar
+var a: dynarray[int];                 # error: bare 'dynarray[T]' requires at least one dimension
+var b: dynarray[int, 3, ..];          # error: '..' cannot be mixed with an extent
+var c: matrix[int, ..];               # error: 'matrix' has rank 2
+var d: vector[int] = [1, 2, 3];       # error: 'vector[int, ..]' states no extent
+let made := vector[int](src);         # error: states a rank and no extent, so it cannot be constructed
+```
+
 ### Array literal value copy
 
 ```buchar
@@ -1308,7 +1369,8 @@ print(v.dimensions(0));     # 5
 
 `vector[T, n]` is a rank-1 dynamic array and `matrix[T, n, m]` a rank-2 one, so
 every `dynarray` member and behaviour applies. `vector` takes exactly one extent
-and `matrix` exactly two. Both also work as constructors:
+and `matrix` exactly two; `vector[T]` and `matrix[T]` state the rank alone. With
+extents, both also work as constructors:
 
 ```buchar
 let src: list[float] = [1., 2., 3., 4., 5., 6.];

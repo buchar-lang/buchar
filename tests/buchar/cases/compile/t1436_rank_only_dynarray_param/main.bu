@@ -1,0 +1,98 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1436_rank_only_dynarray_param\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-47, DG-5-47-A. A parameter states its rank with one whole-axis `..`
+# per axis and no extent. Each function below receives arrays of different
+# extents, by plain borrow and by `ref`.
+def total1(v: dynarray[float, ..]) -> float:
+    var s: float = 0.0;
+    for i in range(0, v.dimensions(0)):
+        s = s + v[i];
+    ::
+    return s;
+::
+
+def total2(m: dynarray[int, .., ..]) -> int:
+    var s: int = 0;
+    for i in range(0, m.dimensions(0)):
+        for j in range(0, m.dimensions(1)):
+            s = s + m[i, j];
+        ::
+    ::
+    return s;
+::
+
+def fill3(ref f: dynarray[float, .., .., ..], x: float) -> int:
+    var n: int = 0;
+    for i in range(0, f.dimensions(0)):
+        for j in range(0, f.dimensions(1)):
+            for k in range(0, f.dimensions(2)):
+                f[i, j, k] = x + float(n);
+                n = n + 1;
+            ::
+        ::
+    ::
+    return n;
+::
+
+# A `ref` parameter of a stated rank may resize the caller's array.
+def grow(ref v: dynarray[int, ..], n: int) -> int:
+    v.resize(n);
+    v[n - 1] = n;
+    return v.dimensions(0);
+::
+
+# The placeholder extents `1, 1` still state rank 2 and nothing else.
+def trace_old(m: dynarray[int, 1, 1]) -> int:
+    return m[0, 0] + m[1, 1];
+::
+
+def trace_new(m: dynarray[int, .., ..]) -> int:
+    return m[0, 0] + m[1, 1];
+::
+
+var a: dynarray[float, 3] = [1.0, 2.0, 3.5];
+var b: dynarray[float, 5];
+b[4] = 7.5;
+print(total1(a), total1(b));                 # 6.5 7.5
+
+var m2: dynarray[int, 2, 2] = [[1, 2], [3, 4]];
+var m3: dynarray[int, 3, 4];
+m3[2, 3] = 9;
+m3[1, 1] = 5;
+print(total2(m2), total2(m3));               # 10 14
+print(trace_old(m2), trace_new(m2));         # 5 5
+print(trace_old(m3), trace_new(m3));         # 5 5
+
+var f: dynarray[float, 2, 3, 4];
+var g: dynarray[float, 1, 1, 2];
+print(fill3(ref f, 0.5), f[1, 2, 3]);        # 24 23.5
+print(fill3(ref g, 2.0), g[0, 0, 1]);        # 2 3
+
+# A function taking a stated rank also takes an array whose own type states it.
+var late: dynarray[float, ..];
+print(total1(late));                         # 0
+late.resize(2);
+late[0] = 4.0;
+late[1] = 0.25;
+print(total1(late));                         # 4.25
+
+var c: dynarray[int, 2];
+print(grow(ref c, 6), c[5], c.dimensions(0)); # 6 6 6
+
+# A string element is owned by the array whatever spelling states its rank.
+def join(words: dynarray[string, ..]) -> string:
+    var s: string = "";
+    for i in range(0, words.dimensions(0)):
+        s = s + words[i];
+    ::
+    return s;
+::
+
+var w: dynarray[string, 3] = ["ra", "nk", "!"];
+print(join(w));                              # rank!

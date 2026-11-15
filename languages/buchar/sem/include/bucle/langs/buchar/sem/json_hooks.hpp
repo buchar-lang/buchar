@@ -32,6 +32,14 @@ void registerBucharSemExtensions();
 // dynarray global's type.
 constexpr long long kDynExtentRuntime = -1;
 
+// BUCHAR/5-47: the value `arrayDims[i]` carries for an axis written as the
+// whole-axis `..`, which states the axis and no extent. It is negative, so every
+// site that reads `arrayDims[i] < 0` as "not known at compile time" still holds;
+// it is distinct from kDynExtentRuntime because there is no DIMS expression to
+// lower for it - a declaration starts such an axis at extent 0 - and because a
+// diagnostic writes it back as `..`.
+constexpr long long kDynExtentUnstated = -2;
+
 // BUCHAR/5-20: BUCHAR's dynarray type builder, exposed for the module-resolution
 // export path. It is exposed rather than replaced by the core
 // `sem::helpers::ensureDynArrayType` because the two render a runtime axis

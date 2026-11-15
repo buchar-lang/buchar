@@ -13113,9 +13113,16 @@ static ValueId construct_dynarray_value(Context& C,
   if (!extentsPtr && typeNode && semType
       && semType->kind == ::bucle::sem::TypeKind::DynArray
       && C.lowerExprCallback) {
+    // BUCHAR/5-47: an axis written `..` (kDynExtentUnstated) has no extent
+    // expression to lower - its DIMS item is the whole-axis marker - and starts
+    // at extent 0, which is what core allocates for a negative axis it is given
+    // no runtime value for. Semantics admits `..` on every axis or on none.
     bool anyRuntime = false;
     for (long long d : semType->arrayDims)
-      if (d < 0) { anyRuntime = true; break; }
+      if (d == ::bucle::langs::buchar::sem::kDynExtentRuntime) {
+        anyRuntime = true;
+        break;
+      }
     if (anyRuntime) {
       bool ok = true;
       const auto* dimsNode = child_field(*typeNode, "DIMS");

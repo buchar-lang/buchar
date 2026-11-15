@@ -4958,3 +4958,31 @@ Rejected: **documenting the placeholder extents only** (DG-1-96-B option 1, for
 this item), because the `1, 1, 1` spelling keeps reading as extents to a person
 and to an agent, and a record field holding a runtime-sized table still has no
 honest spelling.
+
+### DG-5-47-B - an array literal does not fill a type that states no extent
+
+**Governs:** `languages/buchar/sem/src/json_hooks.cpp` · **Phase:** `BUCHAR/5-47` · **Resolved:** 2026-11-15 · **Status:** in force
+
+Resolved: **(1) a non-empty array literal that builds a new array of a
+rank-only type is refused, B0005.** `var v: vector[int] = [4, 5, 6];`, a
+literal argument for `v: vector[float]`, `return [1.0, 2.0]` from
+`-> vector[float]` and a record field `R(c = [1.0, 2.0])` are each refused at
+the literal, with the repair: write an extent for every axis. `[]` builds the
+empty array the type declares and stays legal. An assignment `v = [7, 8]` is
+not refused: it replaces an array that has extents by then, and is counted at
+run time, as it is for a runtime extent (DG-INIT-B, DG-1-14-A).
+
+A type written with `..` declares every extent 0 where a new array is built,
+so a literal of any length meets an empty target. Left alone, the program
+stopped at run time with `collection conversion length mismatch`, at a
+position that is always wrong and is known while compiling, which SG1 does not
+allow. The placeholder spelling already refuses the same program: against
+`dynarray[float, 1]` a two-element literal is B0005, `declared size is 1`.
+
+Rejected for this phase, not for good: **(2) the literal takes its own
+shape**, so that `..` reads as "any extent" and the element count, or the
+nested shape for a rank above 1, becomes the extent. It is the more useful
+meaning, but every site that builds a literal against an expected type must
+then take the literal's shape - a declaration, an argument, a returned value,
+a record field - and some of those are core lowering, which this phase's
+package could not share. Lifting the refusal later breaks no program.

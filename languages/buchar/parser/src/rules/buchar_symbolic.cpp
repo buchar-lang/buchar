@@ -99,9 +99,9 @@ struct _Node_sym_op {
 static const _Node_sym_op g_nodes_sym_op[] = {
   { 1, 2073, 1, -1, nullptr, 0, -1, "'@'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
   { 1, 1004, 2, -1, g_code_sym_op_1, (int)(sizeof(g_code_sym_op_1)/sizeof(g_code_sym_op_1[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_op_1 },
-  { 2, 0, 3, -1, nullptr, 0, 132, "<sym_params_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 3, -1, nullptr, 0, 133, "<sym_params_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2000, 4, -1, nullptr, 0, -1, "'('", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 5, -1, nullptr, 0, 53, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 5, -1, nullptr, 0, 54, "<expr_sequence>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2001, -1, -1, g_code_sym_op_5, (int)(sizeof(g_code_sym_op_5)/sizeof(g_code_sym_op_5[0])), -1, "')'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_op_5 },
 };
 
@@ -191,8 +191,8 @@ int BucharParser::parse_sym_op() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 132: mr = this->parse_sym_params_opt(); break;
-          case 53: mr = this->parse_expr_sequence(); break;
+          case 133: mr = this->parse_sym_params_opt(); break;
+          case 54: mr = this->parse_expr_sequence(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -300,7 +300,7 @@ struct _Node_sym_param_range_opt {
 };
 static const _Node_sym_param_range_opt g_nodes_sym_param_range_opt[] = {
   { 1, 2046, 1, 2, nullptr, 0, -1, "'..'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, -1, -1, g_code_sym_param_range_opt_1, (int)(sizeof(g_code_sym_param_range_opt_1)/sizeof(g_code_sym_param_range_opt_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_range_opt_1 },
+  { 2, 0, -1, -1, g_code_sym_param_range_opt_1, (int)(sizeof(g_code_sym_param_range_opt_1)/sizeof(g_code_sym_param_range_opt_1[0])), 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_range_opt_1 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -390,7 +390,7 @@ int BucharParser::parse_sym_param_range_opt() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 49: mr = this->parse_expr(); break;
+          case 50: mr = this->parse_expr(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -541,11 +541,11 @@ struct _Node_sym_param_tail {
 };
 static const _Node_sym_param_tail g_nodes_sym_param_tail[] = {
   { 1, 2043, 1, 3, nullptr, 0, -1, "'='", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 2, -1, g_code_sym_param_tail_1, (int)(sizeof(g_code_sym_param_tail_1)/sizeof(g_code_sym_param_tail_1[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_tail_1 },
-  { 2, 0, -1, -1, nullptr, 0, 130, "<sym_param_range_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, g_code_sym_param_tail_1, (int)(sizeof(g_code_sym_param_tail_1)/sizeof(g_code_sym_param_tail_1[0])), 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_tail_1 },
+  { 2, 0, -1, -1, nullptr, 0, 131, "<sym_param_range_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2072, 4, 6, nullptr, 0, -1, "':'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
-  { 2, 0, 5, -1, g_code_sym_param_tail_4, (int)(sizeof(g_code_sym_param_tail_4)/sizeof(g_code_sym_param_tail_4[0])), 49, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_tail_4 },
-  { 2, 0, -1, -1, nullptr, 0, 130, "<sym_param_range_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 5, -1, g_code_sym_param_tail_4, (int)(sizeof(g_code_sym_param_tail_4)/sizeof(g_code_sym_param_tail_4[0])), 50, "<expr>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_tail_4 },
+  { 2, 0, -1, -1, nullptr, 0, 131, "<sym_param_range_opt>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
@@ -635,8 +635,8 @@ int BucharParser::parse_sym_param_tail() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 49: mr = this->parse_expr(); break;
-          case 130: mr = this->parse_sym_param_range_opt(); break;
+          case 50: mr = this->parse_expr(); break;
+          case 131: mr = this->parse_sym_param_range_opt(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -744,7 +744,7 @@ struct _Node_sym_param {
 };
 static const _Node_sym_param g_nodes_sym_param[] = {
   { 1, 1004, 1, -1, g_code_sym_param_0, (int)(sizeof(g_code_sym_param_0)/sizeof(g_code_sym_param_0[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_0 },
-  { 2, 0, -1, -1, nullptr, 0, 131, "<sym_param_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, -1, -1, nullptr, 0, 132, "<sym_param_tail>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
 
 int BucharParser::parse_sym_param() {
@@ -833,7 +833,7 @@ int BucharParser::parse_sym_param() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 131: mr = this->parse_sym_param_tail(); break;
+          case 132: mr = this->parse_sym_param_tail(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -986,9 +986,9 @@ struct _Node_sym_param_list {
 	const ::bucle::syntax::SnippetSite* site; /*CLI/BUCLE-LAB-4: null when no snippet*/
 };
 static const _Node_sym_param_list g_nodes_sym_param_list[] = {
-  { 2, 0, 1, -1, g_code_sym_param_list_0, (int)(sizeof(g_code_sym_param_list_0)/sizeof(g_code_sym_param_list_0[0])), 128, "<sym_param>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_list_0 },
+  { 2, 0, 1, -1, g_code_sym_param_list_0, (int)(sizeof(g_code_sym_param_list_0)/sizeof(g_code_sym_param_list_0[0])), 129, "<sym_param>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_list_0 },
   { 1, 2010, 2, 3, nullptr, 0, -1, "','", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
-  { 2, 0, 1, -1, g_code_sym_param_list_2, (int)(sizeof(g_code_sym_param_list_2)/sizeof(g_code_sym_param_list_2[0])), 128, "<sym_param>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_list_2 },
+  { 2, 0, 1, -1, g_code_sym_param_list_2, (int)(sizeof(g_code_sym_param_list_2)/sizeof(g_code_sym_param_list_2[0])), 129, "<sym_param>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_list_2 },
   { 0, 0, -1, -1, g_code_sym_param_list_3, (int)(sizeof(g_code_sym_param_list_3)/sizeof(g_code_sym_param_list_3[0])), -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_param_list_3 },
 };
 
@@ -1078,7 +1078,7 @@ int BucharParser::parse_sym_param_list() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 128: mr = this->parse_sym_param(); break;
+          case 129: mr = this->parse_sym_param(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input
@@ -1178,7 +1178,7 @@ struct _Node_sym_params_opt {
 };
 static const _Node_sym_params_opt g_nodes_sym_params_opt[] = {
   { 1, 2008, 1, 3, nullptr, 0, -1, "'['", nullptr, 0, nullptr, 0, -1, nullptr, 0, 1, nullptr, nullptr },
-  { 2, 0, 2, -1, nullptr, 0, 129, "<sym_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
+  { 2, 0, 2, -1, nullptr, 0, 130, "<sym_param_list>", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
   { 1, 2009, -1, -1, g_code_sym_params_opt_2, (int)(sizeof(g_code_sym_params_opt_2)/sizeof(g_code_sym_params_opt_2[0])), -1, "']'", nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, &g_site_sym_params_opt_2 },
   { 0, 0, -1, -1, nullptr, 0, -1, nullptr, nullptr, 0, nullptr, 0, -1, nullptr, 0, 0, nullptr, nullptr },
 };
@@ -1269,7 +1269,7 @@ int BucharParser::parse_sym_params_opt() {
         int mr = 0;
         const auto seq0 = this->peek().seq; // SYNERR-6: input position before the call
         switch (N.calleeTag) {
-          case 129: mr = this->parse_sym_param_list(); break;
+          case 130: mr = this->parse_sym_param_list(); break;
           default: mr = 1; break;
         }
         // SYNERR-6: the parser never rewinds, so a callee that consumed input

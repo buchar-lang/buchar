@@ -1,0 +1,18 @@
+<repo>\tests\buchar\cases\compile\t1445_rank_only_literal_error\main.bu:25:33: error[B0005]: array initializer has 3 element(s) but 'vector[int, ..]' states no extent - write an extent for every axis
+var line: vector[int] = [4, 5, 6];
+--------------------------------^
+<repo>\tests\buchar\cases\compile\t1445_rank_only_literal_error\main.bu:26:61: error[B0005]: array initializer has 2 element(s) but 'matrix[float, .., ..]' states no extent - write an extent for every axis
+var plane: dynarray[float, .., ..] = [[1.0, 2.0], [3.0, 4.0]];
+------------------------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1445_rank_only_literal_error\main.bu:28:40: error[B0005]: array initializer has 2 element(s) but 'matrix[int, .., ..]' states no extent - write an extent for every axis
+var h := Holder(cells = [[1, 2], [3, 4]]);
+---------------------------------------^
+<repo>\tests\buchar\cases\compile\t1445_rank_only_literal_error\main.bu:29:45: error[B0005]: array initializer has 2 element(s) but 'vector[list[int], ..]' states no extent - write an extent for every axis
+var nested: vector[list[int]] = [[1], [2, 3]];
+--------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1445_rank_only_literal_error\main.bu:18:21: error[B0005]: array initializer has 2 element(s) but 'vector[float, ..]' states no extent - write an extent for every axis
+    return [1.0, 2.0];
+--------------------^
+<repo>\tests\buchar\cases\compile\t1445_rank_only_literal_error\main.bu:27:22: error[B0005]: array initializer has 2 element(s) but 'vector[float, ..]' states no extent - write an extent for every axis
+print(total([1.0, 2.0]));
+---------------------^

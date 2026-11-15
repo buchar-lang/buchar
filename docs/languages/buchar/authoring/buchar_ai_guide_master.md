@@ -499,6 +499,16 @@ The constructor parses and has an AST/lowering placeholder; use declared
 Ranks must match across assignment/resize. Dimensions must be integers.
 A `dynarray` extent may be any integer expression; it need not be constant.
 
+### Rank-only array types
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai286_rank_only_array_types/main.bu","outcome":"compile-pass"} -->
+
+- A parameter, return type or record field written with `..` takes an array of
+  that rank and any extents; a declaration makes an empty one.
+- Every axis is `..` or every axis is an extent.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai287_rank_only_array_types/main.bu","outcome":"compile-error","region":"rejected_1"} -->
+
 ### Array literal value copy
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai066_array_literal_value_copy/main.bu","outcome":"frontend-pass"} -->
@@ -617,7 +627,8 @@ value)` handles either case and returns `true` only for insertion.
 
 `vector[T, n]` is a rank-1 dynamic array and `matrix[T, n, m]` a rank-2 one, so
 every `dynarray` member and behaviour applies. `vector` takes exactly one extent
-and `matrix` exactly two. Both also work as constructors:
+and `matrix` exactly two; `vector[T]` and `matrix[T]` state the rank alone. With
+extents, both also work as constructors:
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai079_vector_and_matrix/main.bu","outcome":"frontend-pass"} -->
 

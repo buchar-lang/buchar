@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\cases\frontend\smoke\rank_only_array_types\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-47. The whole-axis `..` in a type, the bare `vector[T]` and
+# `matrix[T]`, and an extent list beside them: one DIMS item per axis.
+def smooth(ref field: dynarray[float, .., .., ..], weights: vector[float]) -> matrix[float]:
+    var m: matrix[float];
+    return m;
+::
+
+type Table = record:
+    cells: dynarray[int, .., ..];
+    row: vector[int, ..];
+::
+
+var grid: dynarray[float, .., ..];
+var sized: dynarray[float, 4, 2 + 3];

@@ -160,6 +160,7 @@ private:
   int parse_array_size_opt();
   int parse_expr();
   int parse_dynarray_size_opt();
+  int parse_dynarray_dim();
   int parse_view_size_opt();
   int parse_sparsearray_size_opt();
   int parse_sparsematrix_size_opt();

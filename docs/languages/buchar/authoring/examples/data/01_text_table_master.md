@@ -38,6 +38,7 @@ any format and prove nothing.
 | --- | --- |
 | `array[float, 3, 4]` | its extents are part of the type, so the file must match them; another shape is `io_format`, and the array is left as it was |
 | `matrix[float, 1, 1]` | resized to whatever the file holds - the declared extents are a starting value, not a guarantee |
+| `matrix[float]` | the same, starting empty: the type states the rank and no extent |
 | `array[float, 12]` | rank one takes the file's values in reading order, whatever its line structure was |
 
 A load that fails leaves an `array` exactly as it found it, so a program that

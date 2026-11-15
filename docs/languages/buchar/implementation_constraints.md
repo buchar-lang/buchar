@@ -17,7 +17,28 @@ Constraints on writing the BUCHAR standard library are in
 Design decisions and their option analyses are in
 [decisions.md](decisions.md).
 
+## Grammar
+
+**A terminal's id follows its first place in the grammar text, across the
+modules in include order** (`5-47`). A rule that names an existing terminal
+ahead of that place renumbers every terminal between the two, and moves each
+error golden that prints a token id. `<dynarray_dim>` serves a rule of
+`buchar_types.bg` and is defined beside `<slice_spec>` in
+`buchar_expressions.bg` for that reason: defined beside its user, it moved
+`'..'` ahead of every type keyword. After a grammar change that adds no
+terminal, the submitted lexer products must be unchanged.
+
 ## Semantics
+
+**An axis written `..` is `kDynExtentUnstated`, a second negative extent**
+(`5-47`, DG-5-47-A). Every site that reads `arrayDims[i] < 0` as "not known
+while compiling" covers it unchanged. A site that needs the extent's
+*expression* tests `== kDynExtentRuntime` instead - the declaration's DIMS
+lowering and the runtime-extent member refusal do - because the DIMS item of
+such an axis is a `SliceSpecASTNode`, with nothing to evaluate, and the axis
+starts at extent 0. A site that builds a new array from a bracket literal
+refuses such a type (DG-5-47-B); the module-resolution pass reads `..` and the
+bare `vector[T]` / `matrix[T]` exactly as the in-file resolver does.
 
 **A rule that reads a typed function body belongs in
 `fixup_recursive_call_types`.** `resolve_types` walks every function body after

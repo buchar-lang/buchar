@@ -1,0 +1,78 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1441_rank_only_module_export\rank_store.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module rank_store;
+
+type Sample = record:
+    values: vector[float];
+    grid: dynarray[int, .., ..];
+::
+
+var history: dynarray[int, ..];
+
+def sum_all(v: dynarray[float, ..]) -> float:
+    var s: float = 0.0;
+    for i in range(0, v.dimensions(0)):
+        s = s + v[i];
+    ::
+    return s;
+::
+
+def count_cells(m: matrix[int]) -> int:
+    return m.dimensions(0) * m.dimensions(1);
+::
+
+def ramp(n: int) -> vector[float]:
+    var v: vector[float];
+    v.resize(n);
+    for i in range(0, n):
+        v[i] = float(i);
+    ::
+    return v;
+::
+
+def unit_matrix(n: int) -> dynarray[float, .., ..]:
+    var m: matrix[float];
+    m.resize(n, n);
+    for i in range(0, n):
+        m[i, i] = 1.0;
+    ::
+    return m;
+::
+
+def stamp(ref f: dynarray[float, .., .., ..], x: float) -> int:
+    var n: int = 0;
+    for i in range(0, f.dimensions(0)):
+        for j in range(0, f.dimensions(1)):
+            for k in range(0, f.dimensions(2)):
+                f[i, j, k] = x;
+                n = n + 1;
+            ::
+        ::
+    ::
+    return n;
+::
+
+def make_sample(n: int) -> Sample:
+    var s: Sample;
+    s.values.resize(n);
+    s.grid.resize(n, n);
+    for i in range(0, n):
+        s.values[i] = float(i) + 0.5;
+        s.grid[i, i] = 3 * i;
+    ::
+    return s;
+::
+
+def record_run(n: int) -> int:
+    history.resize(n);
+    for i in range(0, n):
+        history[i] = 10 * (i + 1);
+    ::
+    return n;
+::

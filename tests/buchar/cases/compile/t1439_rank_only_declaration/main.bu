@@ -1,0 +1,74 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1439_rank_only_declaration\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-47, DG-5-47-A. A declaration whose type states a rank and no extent
+# makes an empty array of that rank: every extent is 0 until `.resize`, an
+# assignment or an initializer gives it a shape.
+var grid: dynarray[float, .., ..];
+print(grid.dimensions(0), grid.dimensions(1));              # 0 0
+grid.resize(4, 5);
+grid[3, 4] = 9.5;
+grid[0, 0] = 1.0;
+print(grid.dimensions(0), grid.dimensions(1), grid[3, 4], grid[0, 0]);  # 4 5 9.5 1
+
+# Resizing again keeps the rank and what still fits.
+grid.resize(2, 2);
+print(grid.dimensions(0), grid.dimensions(1), grid[0, 0]);  # 2 2 1
+
+var line: dynarray[int, ..];
+var count: int = 0;
+for x in line:
+    count = count + 1;
+::
+print(line.dimensions(0), count);                           # 0 0
+line.resize(3);
+line[0] = 7;
+line[2] = 9;
+for x in line:
+    count = count + x;
+::
+print(count);                                               # 16
+
+# Assignment from an array of the same rank gives it that array's extents.
+var src: dynarray[int, 4] = [1, 2, 3, 4];
+line = src;
+print(line.dimensions(0), line[3]);                         # 4 4
+src[3] = 40;
+print(line[3]);                                             # 4
+
+# Once it has a shape, a literal refills it, as it refills any dynarray.
+line = [5, 6, 7, 8];
+print(line[0], line[3]);                                    # 5 8
+
+# `[]` is the explicit zero-fill and builds the same empty array.
+var blank: dynarray[float, .., .., ..] = [];
+print(blank.dimensions(0), blank.dimensions(1), blank.dimensions(2));   # 0 0 0
+blank.resize(1, 2, 3);
+blank[0, 1, 2] = 0.5;
+print(blank[0, 1, 2]);                                      # 0.5
+
+# The same inside a function, with an element that owns storage.
+def collect(n: int) -> int:
+    var words: dynarray[string, ..];
+    words.resize(n);
+    var total: int = 0;
+    for i in range(0, n):
+        words[i] = "w" + str(i);
+        total = total + len(words[i]);
+    ::
+    var deep: dynarray[int, .., ..];
+    deep.resize(n, n);
+    deep[n - 1, n - 1] = total;
+    return deep[n - 1, n - 1];
+::
+
+print(collect(3), collect(12));                             # 6 26
+
+# The fixed-extent spelling keeps its meaning exactly.
+var sized: dynarray[int, 2, 3];
+print(sized.dimensions(0), sized.dimensions(1));            # 2 3

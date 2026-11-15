@@ -1,0 +1,34 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1442_rank_only_type_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-47, DG-5-47-A. The type spellings that state no rank, or state one
+# in two ways at once, are refused where they are written (B0034).
+
+# Bare `dynarray[T]` states no rank; `vector` and `matrix` do, by their name.
+var bare: dynarray[int];
+def takes_bare(a: dynarray[float]) -> int:
+    return 0;
+::
+
+# Every axis is `..` or none is.
+let n := 3;
+var lead: dynarray[int, n, ..];
+var trail: dynarray[float, .., 4];
+var middle: dynarray[int, .., 2, ..];
+def takes_mixed(ref a: dynarray[float, 1, ..]) -> int:
+    return 0;
+::
+
+# `vector` has rank 1 and `matrix` rank 2, with `..` as with extents.
+var v2: vector[int, .., ..];
+var m1: matrix[float, ..];
+var m3: matrix[float, .., .., ..];
+type Wrong = record:
+    column: vector[float, .., ..];
+    plane: matrix[int, ..];
+::
