@@ -38,7 +38,11 @@ lowering and the runtime-extent member refusal do - because the DIMS item of
 such an axis is a `SliceSpecASTNode`, with nothing to evaluate, and the axis
 starts at extent 0. A site that builds a new array from a bracket literal
 refuses such a type (DG-5-47-B); the module-resolution pass reads `..` and the
-bare `vector[T]` / `matrix[T]` exactly as the in-file resolver does.
+bare `vector[T]` / `matrix[T]` exactly as the in-file resolver does. A
+`sparsematrix` axis is the same sentinel (`5-48`): its extent lowering,
+`emit_sparse_extent_value`, skips the DIMS item of a `..` axis, and the core
+`ensureSparseMatrixType` keys on `arrayDims`, so a `..` type and a
+runtime-extent one stay distinct objects although both are named with `*`.
 
 **A rule that reads a typed function body belongs in
 `fixup_recursive_call_types`.** `resolve_types` walks every function body after

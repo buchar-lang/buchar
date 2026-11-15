@@ -1,0 +1,21 @@
+<repo>\tests\buchar\cases\compile\t1462_rank_only_sparse_type_errors\main.bu:12:37: error[B0034]: '..' cannot be mixed with an extent - write '..' for every axis to state the rank alone, or an extent for every axis
+var mixed_rows: sparsematrix[float, .., n];
+------------------------------------^
+<repo>\tests\buchar\cases\compile\t1462_rank_only_sparse_type_errors\main.bu:13:40: error[B0034]: '..' cannot be mixed with an extent - write '..' for every axis to state the rank alone, or an extent for every axis
+var mixed_cols: sparsematrix[float, 4, ..];
+---------------------------------------^
+<repo>\tests\buchar\cases\compile\t1462_rank_only_sparse_type_errors\main.bu:14:37: error[B0034]: 'sparsematrix' has rank 2 - write 'sparsematrix[T]' or 'sparsematrix[T, n, m]', optionally with a storage format as 'sparsematrix[T, n, m, csr]'
+var one_axis: sparsematrix[float, ..];
+------------------------------------^
+<repo>\tests\buchar\cases\compile\t1462_rank_only_sparse_type_errors\main.bu:15:45: error[B0034]: the third 'sparsematrix' argument is a storage format, not a dimension - a sparse matrix has rank 2
+var three_axes: sparsematrix[float, .., .., ..];
+--------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1462_rank_only_sparse_type_errors\main.bu:16:45: error[B0036]: sparse storage format 'csc' is not supported - only 'csr' is available
+var bad_format: sparsematrix[float, .., .., csc];
+--------------------------------------------^
+<repo>\tests\buchar\cases\compile\t1462_rank_only_sparse_type_errors\main.bu:17:30: error[B0035]: a 'sparsematrix' element type must be numeric - an integer, 'float', 'complex' or a quantity - not 'string'
+var text: sparsematrix[string];
+-----------------------------^
+<repo>\tests\buchar\cases\compile\t1462_rank_only_sparse_type_errors\main.bu:23:13: error[B0002]: argument 1 type mismatch: 'matrix[float, 2, 2]' cannot be passed as 'sparsematrix[float, .., ..]'
+print(takes(dense));
+------------^

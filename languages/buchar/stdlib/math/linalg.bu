@@ -23,7 +23,7 @@
 # A signature states a rank and no extent. Collection assignment compatibility
 # is rank-based, because extents are runtime state — so `vector[float]` in a
 # parameter means "some rank-1 vector", and the real length is read with
-# .dimensions(0). `sparsematrix` takes no `..`, so its `1, 1` gives the rank.
+# .dimensions(0); `sparsematrix[float]` is "some sparse matrix" in the same way.
 
 module math.linalg;
 
@@ -96,7 +96,7 @@ def fill(n: int, x: float) -> vector[float]:
 
 # Materialise a CSR sparse matrix as a zero-initialised dense matrix, assigning
 # only its stored entries. Finalisation has already dropped explicit zeros.
-def to_dense(a: sparsematrix[float, 1, 1]) -> matrix[float]:
+def to_dense(a: sparsematrix[float]) -> matrix[float]:
     let rows: int = a.dimensions(0);
     let cols: int = a.dimensions(1);
     var m: matrix[float, rows, cols];
@@ -109,14 +109,14 @@ def to_dense(a: sparsematrix[float, 1, 1]) -> matrix[float]:
 # The residual b - A*x of a candidate solution. The quantity every iterative
 # method is driving to zero, and the honest way to check one from outside: a
 # solver's own convergence estimate is a claim, and this is the measurement.
-def residual(a: sparsematrix[float, 1, 1], x: vector[float],
+def residual(a: sparsematrix[float], x: vector[float],
              b: vector[float]) -> vector[float]:
     return b - a * x;
 ::
 
 # Relative residual norm ||b - A*x|| / ||b||, the scale-free version. Falls back
 # to the absolute norm when b is the zero vector, where the ratio is undefined.
-def relresidual(a: sparsematrix[float, 1, 1], x: vector[float],
+def relresidual(a: sparsematrix[float], x: vector[float],
                 b: vector[float]) -> float:
     let rn: float = norm(b - a * x);
     let bn: float = norm(b);

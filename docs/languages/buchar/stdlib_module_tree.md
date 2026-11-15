@@ -137,9 +137,8 @@ closed, at which point a queue entry was the wrong place for a standing rule.
   sparse argument by name; sparse operands have their own named surface. Mixed
   operands are declined rather than densified or compressed.
 - A signature states a rank and no extent (`vector[float]`,
-  `dynarray[float, .., ..]`): compatibility is rank-only and the real length
-  is `.dimensions(0)`. `sparsematrix` takes no `..` and keeps
-  `sparsematrix[float, 1, 1]`.
+  `sparsematrix[float]`, `dynarray[float, .., ..]`): compatibility is
+  rank-only and the real length is `.dimensions(0)`.
 - `a == 0 or b == 0` does not parse - `or`/`and` bind *tighter* than comparison,
   so parenthesise. A compound extent (`matrix[float, m + 1, n]`) does parse.
 - A structural argument reaches a `derive` recipe as a compile-time **literal**

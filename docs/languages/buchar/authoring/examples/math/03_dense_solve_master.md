@@ -62,15 +62,15 @@ eigenvalues are known, `2 - 2 cos(k pi / (n + 1))` for k = 1 and k = n, so
 `math.linalg` writes its signatures with no length where one might be expected:
 
 ```text
-def relresidual(a: sparsematrix[float, 1, 1], x: vector[float],
+def relresidual(a: sparsematrix[float], x: vector[float],
                 b: vector[float]) -> float
 ```
 
 Collection compatibility is decided by rank, because an extent is run-time
 state, so `vector[float]` in a parameter reads as "some rank-one vector of
-float", and the real length is `b.dimensions(0)`. `sparsematrix` has no
-rank-only spelling, so its `1, 1` gives the rank in the same way. The
-program's own `cholesky_factor` is written with `matrix[float]`.
+float", and the real length is `b.dimensions(0)`; `sparsematrix[float]` is
+some sparse matrix in the same way. The program's own `cholesky_factor` is
+written with `matrix[float]`.
 
 ## The program
 

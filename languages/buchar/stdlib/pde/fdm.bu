@@ -1128,7 +1128,7 @@ def fdm_absent(i: int, f: int, value: float,
 # bv.bv vanishes only when A av does, which for a square nonsingular A means f
 # lies in the null space of A'. That is a genuine breakdown and is reported
 # rather than divided by.
-def _fdm_steepest(a: sparsematrix[float, 1, 1], b: vector[float],
+def _fdm_steepest(a: sparsematrix[float], b: vector[float],
                   ref solution: vector[float]) -> numerical_status:
     let n: int = b.dimensions(0);
     if (a.dimensions(0) != n) or (a.dimensions(1) != n)
@@ -1160,7 +1160,7 @@ def _fdm_steepest(a: sparsematrix[float, 1, 1], b: vector[float],
 
 # The named method, dispatched. fm_bicgstab is the fallthrough, so the default
 # control reaches exactly the call this module has always made.
-def _fdm_solve(method: fdm_method, a: sparsematrix[float, 1, 1],
+def _fdm_solve(method: fdm_method, a: sparsematrix[float],
                b: vector[float], ref solution: vector[float],
                options: solver_options) -> numerical_status:
     if method == fm_gmres:

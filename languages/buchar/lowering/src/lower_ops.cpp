@@ -13933,7 +13933,11 @@ static ValueId emit_sparse_extent_value(Context& C,
                                         const ::bucle::sem::Type* semTy,
                                         std::size_t k) {
   auto* i64Ty = C.B.typeI64();
-  if (typeNode && C.lowerExprCallback) {
+  // BUCHAR/5-48: an axis written `..` has no extent expression - its DIMS item
+  // is the whole-axis marker - and starts at extent 0.
+  const bool unstated = semTy && k < semTy->arrayDims.size()
+      && semTy->arrayDims[k] == ::bucle::langs::buchar::sem::kDynExtentUnstated;
+  if (typeNode && C.lowerExprCallback && !unstated) {
     const auto* cur = child_field(*typeNode, "DIMS");
     for (std::size_t i = 0; cur; ++i) {
       const auto* item = child_field(*cur, "ITEM");

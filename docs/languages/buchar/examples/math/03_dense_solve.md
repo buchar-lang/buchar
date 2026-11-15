@@ -62,15 +62,15 @@ eigenvalues are known, `2 - 2 cos(k pi / (n + 1))` for k = 1 and k = n, so
 `math.linalg` writes its signatures with no length where one might be expected:
 
 ```text
-def relresidual(a: sparsematrix[float, 1, 1], x: vector[float],
+def relresidual(a: sparsematrix[float], x: vector[float],
                 b: vector[float]) -> float
 ```
 
 Collection compatibility is decided by rank, because an extent is run-time
 state, so `vector[float]` in a parameter reads as "some rank-one vector of
-float", and the real length is `b.dimensions(0)`. `sparsematrix` has no
-rank-only spelling, so its `1, 1` gives the rank in the same way. The
-program's own `cholesky_factor` is written with `matrix[float]`.
+float", and the real length is `b.dimensions(0)`; `sparsematrix[float]` is
+some sparse matrix in the same way. The program's own `cholesky_factor` is
+written with `matrix[float]`.
 
 ## The program
 
@@ -125,14 +125,14 @@ program's own `cholesky_factor` is written with `matrix[float]`.
 #
 # A SIGNATURE STATES A RANK, NOT A SIZE. `math.linalg` writes its signatures as
 #
-#     def relresidual(a: sparsematrix[float, 1, 1], x: vector[float],
+#     def relresidual(a: sparsematrix[float], x: vector[float],
 #                     b: vector[float]) -> float
 #
 # and `vector[float]` names no length: collection assignment compatibility in
 # BUCHAR is rank-based, because an extent is runtime state. So `vector[float]`
 # in a parameter reads as "some rank-1 vector of float", and the real length
-# is `b.dimensions(0)`. `sparsematrix` has no rank-only spelling, so its 1s
-# give the rank in the same way. The two functions below are written with
+# is `b.dimensions(0)`; `sparsematrix[float]` is some sparse matrix in the
+# same way. The two functions below are written with
 # `matrix[float]` and `vector[float]`, which is why `cholesky_factor` can be
 # applied to a matrix of any size without being told one - including a size
 # read from a file.
@@ -239,7 +239,7 @@ def shown_node(row: int, n: int) -> int:
 # `relresidual`, by the backward error, and against the bound that ties the
 # error to the residual. `lambda_min` and `lambda_max` are the extreme
 # eigenvalues of A, so ||A|| = lambda_max and ||A^-1|| = 1 / lambda_min.
-def report(title: string, a: sparsematrix[float, 1, 1], x: vector[float],
+def report(title: string, a: sparsematrix[float], x: vector[float],
            exact: vector[float], b: vector[float],
            lambda_min: float, lambda_max: float) -> void:
     let n: int = x.dimensions(0);

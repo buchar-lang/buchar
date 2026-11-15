@@ -5893,10 +5893,14 @@ void hook_buchar_resolve_sparsematrix_type(::bucle::sem::SemOpState& s) {
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
     };
 
-    if (items.size() < 2 || items.size() > 3) {
+    // BUCHAR/5-48 (DG-5-47-A applied to `sparsematrix`): the bare
+    // `sparsematrix[T]` states its rank by its name and is
+    // `sparsematrix[T, .., ..]`; an axis written `..` is kDynExtentUnstated.
+    if (!items.empty() && (items.size() < 2 || items.size() > 3)) {
         fail(s.currentNode,
-            "'sparsematrix' has rank 2 - write 'sparsematrix[T, n, m]', "
-            "optionally with a storage format as 'sparsematrix[T, n, m, csr]'", "B0034");
+            "'sparsematrix' has rank 2 - write 'sparsematrix[T]' or "
+            "'sparsematrix[T, n, m]', optionally with a storage format as "
+            "'sparsematrix[T, n, m, csr]'", "B0034");
         return;
     }
 
@@ -5928,9 +5932,20 @@ void hook_buchar_resolve_sparsematrix_type(::bucle::sem::SemOpState& s) {
         }
     }
 
-    std::vector<long long> dims{
-        buchar_sparse_extent(s, items[0], "sparsematrix"),
-        buchar_sparse_extent(s, items[1], "sparsematrix")};
+    std::vector<long long> dims{kDynExtentUnstated, kDynExtentUnstated};
+    if (!items.empty()) {
+        const bool rowsUnstated = fwd_nmatch(*items[0], "SliceSpecASTNode");
+        const bool colsUnstated = fwd_nmatch(*items[1], "SliceSpecASTNode");
+        if (rowsUnstated != colsUnstated) {
+            fail(rowsUnstated ? items[0] : items[1],
+                "'..' cannot be mixed with an extent - write '..' for every axis "
+                "to state the rank alone, or an extent for every axis", "B0034");
+            return;
+        }
+        if (!rowsUnstated)
+            dims = {buchar_sparse_extent(s, items[0], "sparsematrix"),
+                    buchar_sparse_extent(s, items[1], "sparsematrix")};
+    }
 
     if (buchar_reject_nonnumeric_sparse_element(s, elemTy, "sparsematrix")
         || buchar_reject_reference_placement(s, elemTy, s.currentNode,
@@ -5962,6 +5977,22 @@ void hook_buchar_resolve_sparsematrix_constructor(::bucle::sem::SemOpState& s) {
     if (!targetTy || targetTy->kind != ::bucle::sem::TypeKind::SparseMatrix) {
         s.sem.resolvedType[s.currentNode] =
             ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        return;
+    }
+    // BUCHAR/5-48: finalisation takes its rows and columns from the type, so a
+    // type that states its rank alone names no shape to build, exactly as for
+    // `dynarray` (BUCHAR/5-47).
+    for (long long d : targetTy->arrayDims) {
+        if (d != kDynExtentUnstated) continue;
+        ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
+            "B0034",
+            "'" + buchar_type_spelling(targetTy) + "' states a rank and no "
+            "extent, so it cannot be constructed - write an extent for every "
+            "axis, or declare a variable of this type and assign it");
+        s.sem.resolvedType[s.currentNode] =
+            ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+        ::bucle::sem::helpers::setValueCategory(
+            s.sem, s.currentNode, ::bucle::sem::ValueCategory::RValue);
         return;
     }
     s.sem.resolvedType[s.currentNode] = targetTy;

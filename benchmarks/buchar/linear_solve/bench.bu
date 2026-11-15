@@ -66,7 +66,7 @@ let PINNED_TOLERANCE: float = 1.0e-300;
 # table returns -1 rather than quietly doing nothing, because a lane that
 # measured no work must not be able to report a time for it.
 
-def plain_solve(a: sparsematrix[float, 1, 1],
+def plain_solve(a: sparsematrix[float],
                 b: vector[float],
                 ref solution: vector[float],
                 solver_id: int, options: solver_options) -> int:
@@ -95,8 +95,8 @@ def plain_solve(a: sparsematrix[float, 1, 1],
     return status;
 ::
 
-def precond_solve(a: sparsematrix[float, 1, 1],
-                  factor: sparsematrix[float, 1, 1],
+def precond_solve(a: sparsematrix[float],
+                  factor: sparsematrix[float],
                   b: vector[float],
                   ref solution: vector[float],
                   solver_id: int, options: solver_options) -> int:
@@ -122,8 +122,8 @@ def precond_solve(a: sparsematrix[float, 1, 1],
 # IC(0) for the symmetric methods, ILU(0) for the general ones. `factor` must
 # already carry the sparsity pattern of `a`; both kernels overwrite values in
 # place and neither changes the pattern.
-def build_factor(a: sparsematrix[float, 1, 1],
-                 ref factor: sparsematrix[float, 1, 1],
+def build_factor(a: sparsematrix[float],
+                 ref factor: sparsematrix[float],
                  solver_id: int) -> int:
     if solver_id <= 11:
         return ord(sparse_status_from_native(ic0_into(a, ref factor)).status);
@@ -141,7 +141,7 @@ def build_factor(a: sparsematrix[float, 1, 1],
 # in rather than out. Trials are now taken inside one process, which is what
 # makes taking enough of them for that argument to hold cheap.
 
-def plain_lane(a: sparsematrix[float, 1, 1],
+def plain_lane(a: sparsematrix[float],
                b: vector[float],
                ref solution: vector[float],
                solver_id: int, repeats: int, trials: int,
@@ -175,7 +175,7 @@ def plain_lane(a: sparsematrix[float, 1, 1],
 # number means: lanes 10 to 14 report the cost of a preconditioned ITERATION
 # and lanes 15 and 16 report the cost of building the factor, so neither hides
 # inside the other.
-def preconditioned_lane(a: sparsematrix[float, 1, 1],
+def preconditioned_lane(a: sparsematrix[float],
                         b: vector[float],
                         ref solution: vector[float],
                         solver_id: int, repeats: int, trials: int,
@@ -247,7 +247,7 @@ def preconditioned_lane(a: sparsematrix[float, 1, 1],
 # already inside the tolerance converges in no iterations at all, and reporting
 # one would be a fabrication.
 
-def minimal_plain(a: sparsematrix[float, 1, 1],
+def minimal_plain(a: sparsematrix[float],
                   b: vector[float],
                   ref solution: vector[float],
                   solver_id: int, cap: int, restart: int,
@@ -267,8 +267,8 @@ def minimal_plain(a: sparsematrix[float, 1, 1],
     return lo;
 ::
 
-def minimal_precond(a: sparsematrix[float, 1, 1],
-                    factor: sparsematrix[float, 1, 1],
+def minimal_precond(a: sparsematrix[float],
+                    factor: sparsematrix[float],
                     b: vector[float],
                     ref solution: vector[float],
                     solver_id: int, cap: int, restart: int,
@@ -293,7 +293,7 @@ def minimal_precond(a: sparsematrix[float, 1, 1],
 # ABSOLUTE, because that is what every stdlib convergence test compares its
 # residual against; the problem file scales a relative target by ||b|| before
 # calling here, so one figure means the same thing at every size.
-def plain_accuracy(a: sparsematrix[float, 1, 1],
+def plain_accuracy(a: sparsematrix[float],
                    b: vector[float],
                    ref solution: vector[float],
                    solver_id: int, cap: int, trials: int, restart: int,
@@ -334,7 +334,7 @@ def plain_accuracy(a: sparsematrix[float, 1, 1],
 # unlike the pinned lane, because this figure answers "how long to the answer"
 # and a caller who needs a preconditioner pays for building it. The iteration
 # count remains a count of solver iterations, which is what the search measures.
-def preconditioned_accuracy(a: sparsematrix[float, 1, 1],
+def preconditioned_accuracy(a: sparsematrix[float],
                             b: vector[float],
                             ref solution: vector[float],
                             solver_id: int, cap: int, trials: int,

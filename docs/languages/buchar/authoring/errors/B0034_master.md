@@ -25,9 +25,9 @@ same code reports a `matrix` or `sparsematrix` without exactly two extents,
 a third `sparsematrix` item that is a number rather than a storage format,
 and a `dynarray`, `view` or `sparsearray` written with no extent at all.
 
-A `dynarray`, `vector` or `matrix` may state its rank without extents, one
-`..` per axis: `dynarray[float, .., ..]`, and `vector[float]` or
-`matrix[float]`, whose name is the rank. The code also reports `..` written
+A `dynarray`, `vector`, `matrix` or `sparsematrix` may state its rank without
+extents, one `..` per axis: `dynarray[float, .., ..]`, and `vector[float]`,
+`matrix[float]` or `sparsematrix[float]`, whose name is the rank. The code also reports `..` written
 beside an extent, as in `dynarray[float, 3, ..]`, and the constructor form of
 a type that states no extent, as in `matrix[float](source)`, which names no
 shape to build.

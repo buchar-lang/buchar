@@ -665,6 +665,7 @@ duplicates summed, zeros dropped.
 - `.update` at an unstored coordinate stops the program.
 - A storage format may be written last: `sparsematrix[float, 4, 4, csr]`. `csr`
   is the one available.
+- `sparsematrix[T]` is `sparsematrix[T, .., ..]`, a rank-only type as above.
 - Elements are any integer width, `float`, `complex`, or a dimension; a narrow
   width is the storage, and a merged duplicate wraps there. Finalization may
   widen integer entries to `float` or `complex`, and float entries to `complex`.

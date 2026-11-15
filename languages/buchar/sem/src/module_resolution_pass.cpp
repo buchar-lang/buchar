@@ -437,9 +437,12 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
   if (node_is(*typeNode, "SparseMatrixTypeASTNode")) {
     const auto* e = materialize_type_spec(get_child(*typeNode, "ELEMENT_TYPE"), sem, us);
     if (!e) return nullptr;
+    // BUCHAR/5-48: `..` and the bare `sparsematrix[T]` materialise as the
+    // in-file resolver reads them; `..` beside an extent yields nullptr.
     std::vector<long long> dims;
     std::string storage = "csr";
     std::size_t idx = 0;
+    bool anyUnstated = false, anyExtent = false;
     for (const auto* c = get_child(*typeNode, "DIMS"); c; c = get_child(*c, "NEXT"), ++idx) {
       const auto* item = get_child(*c, "ITEM");
       if (idx == 2) {                       // third item is the storage tag
@@ -447,10 +450,19 @@ materialize_type_spec(const ::bucle::ast::BaseASTNode* typeNode,
         item->getFieldStr("name", storage);
         continue;
       }
+      if (item && node_is(*item, "SliceSpecASTNode")) {
+        anyUnstated = true;
+        dims.push_back(::bucle::langs::buchar::sem::kDynExtentUnstated);
+        continue;
+      }
+      anyExtent = true;
       long long d = 0;
       if (!read_int_literal(item, d) || d < 0) return nullptr;
       dims.push_back(d);
     }
+    if (anyUnstated && anyExtent) return nullptr;
+    if (dims.empty())
+      dims.assign(2, ::bucle::langs::buchar::sem::kDynExtentUnstated);
     if (dims.size() != 2) return nullptr;
     return ::bucle::sem::helpers::ensureSparseMatrixType(sem, e, dims, storage);
   }

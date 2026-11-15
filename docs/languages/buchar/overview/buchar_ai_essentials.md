@@ -485,7 +485,8 @@ var diffed: vector[float, 3] = w - v;     # [3, 3, 3]
 - `array` has a fixed extent, `dynarray` a run-time one, `list` grows; an
   `assoc` maps keys to values and a `set` holds each value once.
 - A parameter that takes an array of any size states the rank alone:
-  `vector[float]`, `matrix[float]`, `dynarray[float, .., .., ..]`.
+  `vector[float]`, `matrix[float]`, `sparsematrix[float]`,
+  `dynarray[float, .., .., ..]`.
 - A collection converts only through a constructor call: `list[int](table)`.
 - There is no sort builtin; a program sorts with its own loop.
 - `print` takes scalars, strings and quantities, not a whole collection.

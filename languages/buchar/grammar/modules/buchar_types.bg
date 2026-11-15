@@ -340,6 +340,9 @@
 // the same resolver check that already rejected `sparsematrix[T, n, m, 3]`, with
 // the same words. Widening the tag slot costs nothing precisely because the
 // grammar never distinguished a tag from an extent in the first place.
+// BUCHAR/5-48: each item is a <dynarray_dim>, so an axis may be the whole-axis
+// `..` as in <dynarray_size_opt>: `sparsematrix[float, .., ..]` states the rank
+// alone, and semantics reads the bare `sparsematrix[T]` as that.
 <sparsematrix_size_opt> =
     ']' : {
             POP RA;
@@ -348,14 +351,14 @@
             PUSH RB
         }
     ,
-    ',' <expr> : {
+    ',' <dynarray_dim> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
             PUSH RB;
             DUP
         }
-    [ ',' <expr> : {
+    [ ',' <dynarray_dim> : {
             POP RA;
             CREATE RB SequenceItemASTNode;
             SETNODEB ITEM RA;
