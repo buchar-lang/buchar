@@ -1,0 +1,26 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1446_float_literal_subnormal_and_wide\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-97: a float literal below the normal range is its value, and one
+# below the smallest subnormal rounds to zero. A whole number past the largest
+# float is an integer past int64, so it fills a `bigint` slot or sits beside a
+# `bigint` operand.
+
+let tiny := 1.e-310;
+print(tiny);                        # 1e-310
+print(tiny * 1e10);                 # 1e-300
+print(4.9406564584124654e-324);     # 4.94066e-324, the smallest
+print(1e-400);                      # 0
+print(1.7976931348623157e308);      # 1.79769e+308, the largest
+
+let wide: bigint = 1e400;
+print(len(str(wide)));              # 401
+let wider: bigint = wide * 1.5e400;
+print(len(str(wider)));             # 801
+let below: bigint = -2.5e400;
+print(below < 0);                   # true

@@ -670,6 +670,13 @@
       "title": "a symbolic expression's body rejects these arguments",
       "status": "active",
       "documented": true
+    },
+    {
+      "code": "B0110",
+      "title": "a floating-point literal is larger than the largest float",
+      "status": "active",
+      "documented": true,
+      "core_key": "sem.real-literal-out-of-range"
     }
   ]
 }

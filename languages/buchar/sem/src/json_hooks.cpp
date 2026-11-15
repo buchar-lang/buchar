@@ -3480,15 +3480,24 @@ static const ::bucle::ast::BaseASTNode* buchar_unresolved_wide_literal(
 
 // The refusal number typing used to make on its own, word for word and under
 // the same code, so a program that never meant a `bigint` reads what it read.
+// BUCHAR/1-97: a real-spelled one - `1e400` - is past the largest float, and
+// reads core's floating-point refusal instead.
 static void buchar_refuse_wide_literal(::bucle::sem::Context& sem,
                                        const ::bucle::ast::BaseASTNode* literal) {
     std::string text;
     literal->getFieldStr("text", text);
+    sem.unresolvedIntegerLiterals.erase(literal);
+    if (::bucle::sem::helpers::readNumberLexeme(text).realSpelling) {
+        ::bucle::sem::helpers::addKeyedDiagnostic(
+            sem, literal, "sem.real-literal-out-of-range",
+            "floating-point literal " + text
+                + " is out of range (the largest is 1.7976931348623157e308)");
+        return;
+    }
     ::bucle::sem::helpers::addKeyedDiagnostic(
         sem, literal, "sem.integer-literal-out-of-range",
         "integer literal " + text
             + " is out of range (the largest is 9223372036854775807)");
-    sem.unresolvedIntegerLiterals.erase(literal);
 }
 
 static void buchar_claim_wide_literal_operands(
@@ -3500,10 +3509,18 @@ static void buchar_claim_wide_literal_operands(
     if (!lWide == !rWide) return;
     const auto* other = lWide ? rhsNode : lhsNode;
     const auto it = s.sem.resolvedType.find(other);
-    if (it == s.sem.resolvedType.end() || !it->second
-        || it->second->kind != ::bucle::sem::TypeKind::BigInt)
+    if (it != s.sem.resolvedType.end() && it->second
+        && it->second->kind == ::bucle::sem::TypeKind::BigInt) {
+        s.sem.unresolvedIntegerLiterals.erase(lWide ? lWide : rWide);
         return;
-    s.sem.unresolvedIntegerLiterals.erase(lWide ? lWide : rWide);
+    }
+    // BUCHAR/1-97: beside anything else the literal stays for the root check,
+    // and the operand and the operation are typed `error`, as a slot types
+    // the value, so `x * 1e400` with `x: float` and `let k: int = 2 * 1e400`
+    // report the literal once and neither an operator nor a slot mismatch.
+    const auto* errorType = ::bucle::sem::helpers::ensureBuiltinType(s.sem, "error");
+    s.sem.resolvedType[lWide ? lhsNode : rhsNode] = errorType;
+    if (s.currentNode) s.sem.resolvedType[s.currentNode] = errorType;
 }
 
 // A wide literal against a slot: claimed by a `bigint`, refused by anything
@@ -18128,6 +18145,7 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerDiagnosticKeyCode("buchar", "sem.constant-division-by-zero", "B0019");
     ::bucle::sem::registerDiagnosticKeyCode("buchar", "sem.negative-shift-count", "B0020");
     ::bucle::sem::registerDiagnosticKeyCode("buchar", "sem.zero-to-negative-power", "B0021");
+    ::bucle::sem::registerDiagnosticKeyCode("buchar", "sem.real-literal-out-of-range", "B0110");
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_variant_type",
         &hook_buchar_resolve_variant_type);

@@ -1,0 +1,3 @@
+<repo>\tests\bubas\cases\compile\t130_number_literal_out_of_range_error\main.bas:12:14: error: floating-point literal 1.0E400 is out of range (the largest is 1.7976931348623157e308)
+20 PRINT X * 1.0E400
+-------------^

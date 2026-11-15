@@ -136,6 +136,7 @@ buchar explain B0023
 | [B0107](../errors/B0107.md) | a symbolic result is non-finite |
 | [B0108](../errors/B0108.md) | a compile-time listing has no runtime type |
 | [B0109](../errors/B0109.md) | a symbolic expression's body rejects these arguments |
+| [B0110](../errors/B0110.md) | a floating-point literal is larger than the largest float |
 
 A code that is not in this table has no page.
 

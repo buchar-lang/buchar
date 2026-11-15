@@ -1,0 +1,3 @@
+<repo>\tests\buchar\cases\compile\err_b0110_bad\main.bu:9:21: error[B0110]: floating-point literal 1e400 is out of range (the largest is 1.7976931348623157e308)
+let states: float = 1e400;
+--------------------^

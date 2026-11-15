@@ -415,6 +415,27 @@ void impl_sem_infer_number_type_and_const(SemOpState& s, const std::string& valu
     helpers::setBuiltinType(s.sem, s.currentNode, "error");
     return;
   }
+  // BUCHAR/1-97: a literal whose value is past the largest finite double reads
+  // as infinity, and is refused here, where it can be located. A subnormal or
+  // underflowing one is its correctly rounded value. A whole number so spelled
+  // - `1e400` - is an integer past int64 like any other, so a language with an
+  // arbitrary-precision integer claims or refuses it as one (DG-5-38-C).
+  if (std::isinf(d)) {
+    if (lexeme.status == helpers::NumberLexeme::Status::OutOfRange
+        && !lexeme.digits.empty()) {
+      if (const Type* wide = helpers::languageBigIntegerType(s.sem, s.package)) {
+        s.sem.resolvedType[s.currentNode] = wide;
+        s.sem.unresolvedIntegerLiterals.insert(s.currentNode);
+        return;
+      }
+    }
+    helpers::addKeyedDiagnostic(s.sem, s.currentNode,
+        "sem.real-literal-out-of-range",
+        "floating-point literal " + lexText
+            + " is out of range (the largest is 1.7976931348623157e308)");
+    helpers::setBuiltinType(s.sem, s.currentNode, "error");
+    return;
+  }
   ConstValue cv;
   if (isIntegral) {
     const std::string& intName = s.sem.literalIntTypeName.empty()
