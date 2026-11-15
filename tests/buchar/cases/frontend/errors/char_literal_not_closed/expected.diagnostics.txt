@@ -1,0 +1,4 @@
+tests/buchar/cases/frontend/errors/char_literal_not_closed/main.bu:13:19: error: character literal is not closed on its line; the backslash escapes the closing ', so a backslash is written '//'
+let slash: char = '/';
+------------------^
+Failed to parse: tests/buchar/cases/frontend/errors/char_literal_not_closed/main.bu

@@ -521,8 +521,9 @@ hello.txt: syntax OK
 
 A delimiter object needs `id` (`TK_STRING`, `TK_CHARLIT`, `TK_BLOCKTEXT`, or
 another builtin token), `open` and `close`, and may carry `name`, `isComment`,
-`allowNesting`, `includeDelims` and `allowEscapes`. A `close` of `"\n"` ends
-at the end of the line.
+`allowNesting`, `includeDelims`, `allowEscapes` and `singleLine`. A `close` of
+`"\n"` ends at the end of the line; a `singleLine` delimiter that meets a line
+end before its `close` is refused at its opener.
 
 * A key the lines state replaces the default; a key stated twice is an error.
 * If the lines state any delimiter, they replace the delimiter list as a whole,

@@ -272,11 +272,11 @@ namespace bucle::langs::bubas::lexer {
 	}
 	{
 		::bucle::lex::DelimiterDef d; d.id=::bucle::lex::TK_STRING; d.name="TK_STRING"; d.open="\""; d.close="\"";
-		d.isComment=false; d.allowNesting=false; d.includeDelims=false; d.allowEscapes=true; spec.delimiters.push_back(d);
+		d.isComment=false; d.allowNesting=false; d.includeDelims=false; d.allowEscapes=true; d.singleLine=true; spec.delimiters.push_back(d);
 	}
 	{
 		::bucle::lex::DelimiterDef d; d.id=::bucle::lex::TK_BLOCKTEXT; d.name="TK_LINECOMMENT"; d.open="REM"; d.close="\\n";
-		d.isComment=true; d.allowNesting=false; d.includeDelims=false; d.allowEscapes=false; spec.delimiters.push_back(d);
+		d.isComment=true; d.allowNesting=false; d.includeDelims=false; d.allowEscapes=false; d.singleLine=false; spec.delimiters.push_back(d);
 	}
   return spec;
 }

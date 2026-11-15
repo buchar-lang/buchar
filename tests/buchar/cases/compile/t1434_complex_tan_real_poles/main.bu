@@ -1,0 +1,42 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1434_complex_tan_real_poles\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-94: complex `tan` of a real argument at an odd multiple of pi/2 is
+# the real `tan` of it, not inf+nan; and an exact-zero trigonometric factor
+# times an overflowed hyperbolic one is zero, not nan. The expected values were
+# computed independently with Python's `cmath` and C99's `csin`/`ccos`/`cexp`
+# rules, printed to ten significant digits.
+
+import io.text.format;
+
+def report(label: string, z: complex):
+    print(label, fmt_sci(real(z), 9), fmt_sci(imag(z), 9));
+::
+
+let half_pi: float = pi / 2.;
+
+# The double nearest pi/2 has a cosine near 6.1e-17, not 0, so its tangent is
+# finite: 1.633123935e+16, as the real `tan` gives.
+report("tan(pi/2)     ", tan(complex(half_pi, 0.)));
+report("tan(3pi/2)    ", tan(complex(3. * half_pi, 0.)));
+report("tan(-pi/2)    ", tan(complex(-half_pi, 0.)));
+print("real tan(pi/2)", fmt_sci(tan(half_pi), 9));
+
+# A small imaginary part beside the pole, a large one, and one past the
+# overflow of sinh.
+report("tan(pi/2+1e-10i)", tan(complex(half_pi, 1.e-10)));
+report("tan(1+30i)    ", tan(complex(1., 30.)));
+report("tan(1-400i)   ", tan(complex(1., -400.)));
+report("tan(0.5+0.25i)", tan(complex(0.5, 0.25)));
+
+# sin(0) is exactly 0 and cosh(800) overflows; the product is 0, not nan.
+report("sin(800i)     ", sin(complex(0., 800.)));
+report("cos(800i)     ", cos(complex(0., 800.)));
+report("exp(800)      ", exp(complex(800., 0.)));
+report("exp(-800)     ", exp(complex(-800., 0.)));
+report("sin(1+2i)     ", sin(complex(1., 2.)));

@@ -28,9 +28,16 @@
 #
 # HOW A NUMBER IS SPELLED. The digits come from `str` on INTEGERS, which is
 # exact, never from `str` on a float - the technique `io.plot.canvas`'s
-# `canvas_num` uses for the same reason. The value is scaled, rounded to an
-# integer once, and the integer is split at the point. So the last digit is
-# correctly rounded from the double, and no digit comes from a second rounding.
+# `canvas_num` uses for the same reason. A double is exactly an integer times a
+# power of two, so the value is held as an exact `bigint` fraction, scaled by a
+# power of ten, rounded to an integer once, and the integer is split at the
+# point. So the last digit is correctly rounded from the double at every digit
+# count, and no digit comes from a second rounding: `2.675` is the double
+# 2.67499999..., and `fmt_fixed(2.675, 2)` is `2.67`.
+#
+# A TIE GOES TO THE EVEN DIGIT. A double that lies exactly halfway, such as
+# `0.125` at two decimals, rounds to the even last digit, `0.12`, as C's
+# `printf` and `io.text.textwriter` spell it.
 #
 # WHAT IS NOT A NUMBER. A `nan` is spelled `nan` and an infinity `inf` or
 # `-inf`, by either function, so a diverged run prints a word rather than
@@ -72,8 +79,83 @@ def _fmt_pow10(count: int) -> int:
     return scale;
 ::
 
+# A finite positive `value` as `mantissa * 2^exp2` exactly, with the returned
+# mantissa an integer below 2^53. Scaling a double by a power of two is exact,
+# subnormals included, so no bit is lost on the way.
+def _fmt_split(value: float, ref exp2: int) -> int:
+    var two64: float = 1.;
+    for i in range(64):
+        two64 = two64 * 2.;
+    ::
+    let top: float = 9007199254740992.;
+    let low: float = 4503599627370496.;
+    var m: float = value;
+    var shift: int = 0;
+    while m >= top * two64:
+        m = m / two64;
+        shift = shift + 64;
+    ::
+    while m * two64 < low:
+        m = m * two64;
+        shift = shift - 64;
+    ::
+    while m >= top:
+        m = m * 0.5;
+        shift = shift + 1;
+    ::
+    while m < low:
+        m = m * 2.;
+        shift = shift - 1;
+    ::
+    exp2 = shift;
+    return int(m);
+::
+
+# A finite positive `value` as the exact fraction `num / den`.
+def _fmt_fraction(value: float, ref num: bigint, ref den: bigint):
+    var exp2: int = 0;
+    let mantissa: bigint = _fmt_split(value, ref exp2);
+    if exp2 >= 0:
+        num = mantissa * (bigint(2) ^ exp2);
+        den = 1;
+    else:
+        num = mantissa;
+        den = bigint(2) ^ (-exp2);
+    ::
+::
+
+# `num / den` rounded once to the nearest integer, a tie to the even one. Both
+# are positive.
+def _fmt_round_div(num: bigint, den: bigint) -> bigint:
+    var q: bigint = num // den;
+    let twice_rest: bigint = 2 * (num % den);
+    if twice_rest > den:
+        q = q + 1;
+    ::
+    if (twice_rest == den) and (q % 2 == 1):
+        q = q + 1;
+    ::
+    return q;
+::
+
+# `num / den * 10^shift` rounded once, for a shift of either sign.
+def _fmt_scaled(num: bigint, den: bigint, shift: int) -> bigint:
+    if shift >= 0:
+        return _fmt_round_div(num * (bigint(10) ^ shift), den);
+    ::
+    return _fmt_round_div(num, den * (bigint(10) ^ (-shift)));
+::
+
+# Whether `num / den` lies below 10^power.
+def _fmt_below_pow10(num: bigint, den: bigint, power: int) -> bool:
+    if power >= 0:
+        return num < den * (bigint(10) ^ power);
+    ::
+    return num * (bigint(10) ^ (-power)) < den;
+::
+
 # A non-negative integer with leading zeros up to `digits`.
-def _fmt_zero_pad(value: int, digits: int) -> string:
+def _fmt_zero_pad(value: bigint, digits: int) -> string:
     var s: string = str(value);
     while s.len < digits:
         s = "0" + s;
@@ -96,11 +178,17 @@ def fmt_fixed(value: float, decimals: int) -> string:
         d = 17;
     ::
     let scale: int = _fmt_pow10(d);
-    let magnitude: float = abs(value) * float(scale);
-    if magnitude >= _fmt_int_limit:
+    let magnitude: float = abs(value);
+    if magnitude * float(scale) >= _fmt_int_limit:
         return fmt_sci(value, d);
     ::
-    let n: int = int(round(magnitude));
+    var n: bigint = 0;
+    if magnitude > 0.:
+        var num: bigint = 0;
+        var den: bigint = 1;
+        _fmt_fraction(magnitude, ref num, ref den);
+        n = _fmt_scaled(num, den, d);
+    ::
     var out: string = str(n // scale);
     if d > 0:
         out = out + "." + _fmt_zero_pad(n % scale, d);
@@ -126,24 +214,24 @@ def fmt_sci(value: float, digits: int) -> string:
         d = 16;
     ::
     let scale: int = _fmt_pow10(d);
-    var mantissa: int = 0;
+    var mantissa: bigint = 0;
     var exponent: int = 0;
     let magnitude: float = abs(value);
     if magnitude > 0.:
-        exponent = int(floor(log10(magnitude)));
-        # log10 of an exact power of ten can land one below or above it, so
-        # the exponent is corrected against the mantissa it produces rather
+        var num: bigint = 0;
+        var den: bigint = 1;
+        _fmt_fraction(magnitude, ref num, ref den);
+        # log10 of a value near a power of ten can land one below or above
+        # it, so the exponent is settled against the exact fraction rather
         # than trusted.
-        var m: float = magnitude / (10. ^ float(exponent));
-        if m < 1.:
+        exponent = int(floor(log10(magnitude)));
+        while _fmt_below_pow10(num, den, exponent):
             exponent = exponent - 1;
-            m = magnitude / (10. ^ float(exponent));
         ::
-        if m >= 10.:
+        while not _fmt_below_pow10(num, den, exponent + 1):
             exponent = exponent + 1;
-            m = magnitude / (10. ^ float(exponent));
         ::
-        mantissa = int(round(m * float(scale)));
+        mantissa = _fmt_scaled(num, den, d - exponent);
         # Rounding 9.9996 to three digits carries into a new leading digit.
         if mantissa >= 10 * scale:
             mantissa = mantissa // 10;

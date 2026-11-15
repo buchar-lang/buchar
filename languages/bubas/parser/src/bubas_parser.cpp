@@ -280,12 +280,16 @@ bool BubasParser::parseFile(const std::string& path) {
     // An ASTComputer or other internal exception during parsing.
     // pendingErr_ holds the deepest terminal mismatch seen so far,
     // which is typically the real syntax error that triggered the cascade.
-    const std::string msg = pendingErr_.has
+    // A lexer error token carries its message as its lexeme; it is reported as
+    // that message at its own position, never as source.
+    const bool lexError = pendingErr_.has && pendingErr_.gotId == ::bucle::lex::TK_ERROR;
+    const std::string msg = lexError ? pendingErr_.gotLexeme
+        : pendingErr_.has
         ? (std::string("Syntax error (unexpected '") + pendingErr_.gotLexeme +
            "' while matching " + pendingErr_.atRule + ")")
         : (std::string("Parse error: ") + ex.what());
     if (pendingErr_.has)
-      L_.reportErrorAt(pendingErr_.loc, pendingErr_.width, msg, 4, false, std::cerr);
+      L_.reportErrorAt(pendingErr_.loc, lexError ? 1 : pendingErr_.width, msg, 4, false, std::cerr);
     else
       L_.reportCurrentError(msg, 4, false, std::cerr);
     return false;
@@ -333,6 +337,10 @@ void BubasParser::reportFailure() {
                      keywordAsNameMessage(pendingErr_.gotLexeme), 4, false, std::cerr);
     return;
   }
+  if (pendingErr_.gotId == ::bucle::lex::TK_ERROR) {
+    L_.reportErrorAt(pendingErr_.loc, 1, pendingErr_.gotLexeme, 4, false, std::cerr);
+    return;
+  }
   const bool gotEOF = (pendingErr_.gotId == ::bucle::lex::TK_EOF);
   std::string got = gotEOF ? std::string("<end of file>")
                             : (pendingErr_.gotLexeme.empty()
@@ -361,7 +369,9 @@ void BubasParser::emitPendingSyntaxError() {
   std::string msg = std::string("Unexpected token. Expected ") + pendingErr_.expected + ", got " + got + ".";
   if (!pendingErr_.atRule.empty()) msg += std::string(" While matching rule: ") + pendingErr_.atRule + ".";
   if (pendingIsKeywordAsName()) msg = keywordAsNameMessage(pendingErr_.gotLexeme);
-  L_.reportErrorAt(pendingErr_.loc, std::max(1, pendingErr_.width), msg, 4, false, std::cerr);
+  const bool lexError = pendingErr_.gotId == ::bucle::lex::TK_ERROR;
+  if (lexError) msg = pendingErr_.gotLexeme;
+  L_.reportErrorAt(pendingErr_.loc, lexError ? 1 : std::max(1, pendingErr_.width), msg, 4, false, std::cerr);
   ++syntaxErrorCount_;
   pendingErr_ = PendingError{}; // clear (incl. sticky) for the next item
 }

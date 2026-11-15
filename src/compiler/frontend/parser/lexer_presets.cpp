@@ -70,6 +70,7 @@ bool lexer_presets_from_spec(const Json& spec, CodeParser::SpecPresets& out,
       if (d.contains("allowNesting"))  dd.allowNesting  = B(d["allowNesting"],  dd.allowNesting);
       if (d.contains("includeDelims")) dd.includeDelims = B(d["includeDelims"], dd.includeDelims);
       if (d.contains("allowEscapes"))  dd.allowEscapes  = B(d["allowEscapes"],  dd.allowEscapes);
+      if (d.contains("singleLine"))    dd.singleLine    = B(d["singleLine"],    dd.singleLine);
       presets.delimiters.push_back(std::move(dd));
     }
   }

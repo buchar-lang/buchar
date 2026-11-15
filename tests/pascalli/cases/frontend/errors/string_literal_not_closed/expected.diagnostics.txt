@@ -1,0 +1,4 @@
+tests/pascalli/cases/frontend/errors/string_literal_not_closed/main.pas:15:8: error: string literal is not closed on its line
+  s := 'oops;
+-------^
+Failed to parse: tests/pascalli/cases/frontend/errors/string_literal_not_closed/main.pas

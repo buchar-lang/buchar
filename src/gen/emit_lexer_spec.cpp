@@ -355,6 +355,7 @@ bool cppgen::lexspec::emit_lexer_spec_cpp(const syntax::TerminalCatalog& cat,
           << "d.allowNesting=" << (d.allowNesting ? "true" : "false") << "; "
           << "d.includeDelims=" << (d.includeDelims ? "true" : "false") << "; "
           << "d.allowEscapes=" << (d.allowEscapes ? "true" : "false") << "; "
+          << "d.singleLine=" << (d.singleLine ? "true" : "false") << "; "
           << "spec.delimiters.push_back(d);\n\t}\n";
     }
 

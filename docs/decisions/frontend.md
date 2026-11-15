@@ -326,3 +326,25 @@ that differs from it.** `gen` alone had read the top-level key, as the fallback
 when `spec` omitted its own. Every shipped manifest states both, equal.
 Rejected: **ignoring the top-level key**, which would let a stale value sit in
 a manifest unremarked, and **leaving the fallback**, which keeps the divergence.
+
+### DG-1-94-B - a quote delimiter may be declared single-line
+
+**Governs:** `src/compiler/frontend/lexer/lexer_engine.cpp` · **Phase:** `BUCHAR/1-94` · **Resolved:** 2026-11-14 · **Status:** in force
+
+Resolved: **(1) a `singleLine` member of `DelimiterDef`**, carried by the
+`#lexer` directive, the lexer-spec DTO and its INI round trip, the JSON
+mapping, the printer and the lexspec emitter. A single-line delimiter that
+meets a line end before its close is an error at its opener: "character
+literal is not closed on its line", with the cure `'\'` when a backslash
+escaped the closing quote of a character literal. Every quote delimiter of
+BUCHAR, PASCALLI and BUBAS opts in; no tracked source holds a quote literal
+that spans lines except the cases that test the refusal. An absent member is
+`false`, the engine's default (DG-BUCLE-LEXER-1-B). Independently, a parser
+that pins a lexer error token reports the lexer's message at the token's
+position, never `got '<message>'` with the message printed as a lexeme, in
+the dynamic parser and the generated one alike.
+
+Rejected: **(2) a BUCHAR check that a `char` literal is one character**,
+because it fires only when the runaway literal closes cleanly at a later
+quote, and in the reported program it did not. **(3) only the error display
+corrected**, because the refusal stayed lines below the mistake.

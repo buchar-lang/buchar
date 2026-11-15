@@ -49,6 +49,7 @@ struct GenOptions {
         bool allowNesting  = false;
         bool includeDelims = false;
         bool allowEscapes  = false;
+        bool singleLine    = false;
     };
     std::vector<DelimiterEmit> spec_delimiters;
 };

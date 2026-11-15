@@ -1,4 +1,3 @@
-input.txt:10:1: error: Unexpected token. Expected <term>, got 'Unexpected character '�''. While matching rule: expr.
+input.txt:10:1: error: Unexpected character '�'
 ﻿2 // line 10 starts with a byte-order mark
-^~~~~~~~~~~~~~~~~~~~~~~~
-  got token: id=3, lexeme='Unexpected character '�''
+^

@@ -1,5 +1,4 @@
-<repo>\tests\bubas\cases\compile\t102_unknown_character\main.bas:9:14: error: Unexpected token. Expected <newline>, got 'Unexpected character '&''. While matching rule: program_line.
+<repo>\tests\bubas\cases\compile\t102_unknown_character\main.bas:9:14: error: Unexpected character '&'
 10 LET A = 1 & 2
--------------^~~~~~~~~~~~~~~~~~~~~~~~
-  got token: id=3, lexeme='Unexpected character '&''
+-------------^
 Failed to parse: <repo>\tests\bubas\cases\compile\t102_unknown_character\main.bas

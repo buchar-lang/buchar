@@ -1,0 +1,102 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1435_fmt_exact_digits\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-94 (DG-1-94-A): `fmt_sci` and `fmt_fixed` print the double's own
+# digits, correctly rounded once, at every digit count - 15, 16 and 17
+# significant digits included - and an exact tie goes to the even digit. The
+# expected values are C's `%.*e`/`%.*f` from Python, which formats the exact
+# binary value, with the library's own rules applied: counts are clamped to 16
+# and 17, a value that rounds to zero has no sign, and a fixed value past 9e18
+# is spelled in scientific notation. The smallest subnormal is built by exact
+# division, since its literal is refused (BUCHAR/1-97).
+
+import io.text.format;
+
+print("4.9997607019409725e-11", 14, fmt_sci(4.9997607019409725e-11, 14));
+print("4.9997607019409725e-11", 15, fmt_sci(4.9997607019409725e-11, 15));
+print("4.9997607019409725e-11", 16, fmt_sci(4.9997607019409725e-11, 16));
+print("4.9997607019409725e-11", 2, fmt_fixed(4.9997607019409725e-11, 2));
+print("4.9997607019409725e-11", 15, fmt_fixed(4.9997607019409725e-11, 15));
+print("4.9997607019409725e-11", 17, fmt_fixed(4.9997607019409725e-11, 17));
+print("9.999521403881945e-11", 14, fmt_sci(9.999521403881945e-11, 14));
+print("9.999521403881945e-11", 15, fmt_sci(9.999521403881945e-11, 15));
+print("9.999521403881945e-11", 16, fmt_sci(9.999521403881945e-11, 16));
+print("9.999521403881945e-11", 2, fmt_fixed(9.999521403881945e-11, 2));
+print("9.999521403881945e-11", 15, fmt_fixed(9.999521403881945e-11, 15));
+print("9.999521403881945e-11", 17, fmt_fixed(9.999521403881945e-11, 17));
+print("0.4759206910362423", 14, fmt_sci(0.4759206910362423, 14));
+print("0.4759206910362423", 15, fmt_sci(0.4759206910362423, 15));
+print("0.4759206910362423", 16, fmt_sci(0.4759206910362423, 16));
+print("0.4759206910362423", 2, fmt_fixed(0.4759206910362423, 2));
+print("0.4759206910362423", 15, fmt_fixed(0.4759206910362423, 15));
+print("0.4759206910362423", 17, fmt_fixed(0.4759206910362423, 17));
+print("2.675", 14, fmt_sci(2.675, 14));
+print("2.675", 15, fmt_sci(2.675, 15));
+print("2.675", 16, fmt_sci(2.675, 16));
+print("2.675", 2, fmt_fixed(2.675, 2));
+print("2.675", 15, fmt_fixed(2.675, 15));
+print("2.675", 17, fmt_fixed(2.675, 17));
+print("1.005", 14, fmt_sci(1.005, 14));
+print("1.005", 15, fmt_sci(1.005, 15));
+print("1.005", 16, fmt_sci(1.005, 16));
+print("1.005", 2, fmt_fixed(1.005, 2));
+print("1.005", 15, fmt_fixed(1.005, 15));
+print("1.005", 17, fmt_fixed(1.005, 17));
+print("0.125", 14, fmt_sci(0.125, 14));
+print("0.125", 15, fmt_sci(0.125, 15));
+print("0.125", 16, fmt_sci(0.125, 16));
+print("0.125", 2, fmt_fixed(0.125, 2));
+print("0.125", 15, fmt_fixed(0.125, 15));
+print("0.125", 17, fmt_fixed(0.125, 17));
+print("2.5", 14, fmt_sci(2.5, 14));
+print("2.5", 15, fmt_sci(2.5, 15));
+print("2.5", 16, fmt_sci(2.5, 16));
+print("2.5", 2, fmt_fixed(2.5, 2));
+print("2.5", 15, fmt_fixed(2.5, 15));
+print("2.5", 17, fmt_fixed(2.5, 17));
+print("3.5", 14, fmt_sci(3.5, 14));
+print("3.5", 15, fmt_sci(3.5, 15));
+print("3.5", 16, fmt_sci(3.5, 16));
+print("3.5", 2, fmt_fixed(3.5, 2));
+print("3.5", 15, fmt_fixed(3.5, 15));
+print("3.5", 17, fmt_fixed(3.5, 17));
+print("1000.", 14, fmt_sci(1000., 14));
+print("1000.", 15, fmt_sci(1000., 15));
+print("1000.", 16, fmt_sci(1000., 16));
+print("1000.", 2, fmt_fixed(1000., 2));
+print("1000.", 15, fmt_fixed(1000., 15));
+print("1000.", 17, fmt_fixed(1000., 17));
+print("1.e22", 14, fmt_sci(1.e22, 14));
+print("1.e22", 15, fmt_sci(1.e22, 15));
+print("1.e22", 16, fmt_sci(1.e22, 16));
+print("1.e22", 2, fmt_fixed(1.e22, 2));
+print("1.e22", 15, fmt_fixed(1.e22, 15));
+print("1.e22", 17, fmt_fixed(1.e22, 17));
+print("1.e-5", 14, fmt_sci(1.e-5, 14));
+print("1.e-5", 15, fmt_sci(1.e-5, 15));
+print("1.e-5", 16, fmt_sci(1.e-5, 16));
+print("1.e-5", 2, fmt_fixed(1.e-5, 2));
+print("1.e-5", 15, fmt_fixed(1.e-5, 15));
+print("1.e-5", 17, fmt_fixed(1.e-5, 17));
+print("-0.1", 14, fmt_sci(-0.1, 14));
+print("-0.1", 15, fmt_sci(-0.1, 15));
+print("-0.1", 16, fmt_sci(-0.1, 16));
+print("-0.1", 2, fmt_fixed(-0.1, 2));
+print("-0.1", 15, fmt_fixed(-0.1, 15));
+print("-0.1", 17, fmt_fixed(-0.1, 17));
+print("123456789.123456789", 14, fmt_sci(123456789.123456789, 14));
+print("123456789.123456789", 15, fmt_sci(123456789.123456789, 15));
+print("123456789.123456789", 16, fmt_sci(123456789.123456789, 16));
+print("123456789.123456789", 2, fmt_fixed(123456789.123456789, 2));
+print("123456789.123456789", 15, fmt_fixed(123456789.123456789, 15));
+print("123456789.123456789", 17, fmt_fixed(123456789.123456789, 17));
+print("min subnormal", 0, fmt_sci(2.2250738585072014e-308 / 4503599627370496., 0));
+print("min subnormal", 6, fmt_sci(2.2250738585072014e-308 / 4503599627370496., 6));
+print("min subnormal", 16, fmt_sci(2.2250738585072014e-308 / 4503599627370496., 16));
+print("min subnormal fixed", fmt_fixed(2.2250738585072014e-308 / 4503599627370496., 17));
+print("max", fmt_sci(1.7976931348623157e308, 16));

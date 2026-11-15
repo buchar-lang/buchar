@@ -4776,6 +4776,32 @@ Rejected: **(2) only `"semicolon"` and a fixed `%`**, because the next export
 would ask for the next word, and a delimiter that is a character needs no
 vocabulary at all.
 
+## Numbers spelled to a digit count
+
+### DG-1-94-A - `fmt_sci` and `fmt_fixed` take every digit from an exact `bigint` fraction
+
+**Governs:** `languages/buchar/stdlib/io/text/format.bu` · **Phase:** `BUCHAR/1-94` · **Resolved:** 2026-11-14 · **Status:** in force
+
+Resolved: **(1) an exact decimal expansion in the library, for every finite
+value.** A double is exactly an integer below 2^53 times a power of two, and
+scaling a double by a power of two is exact, so the library splits the value
+in BUCHAR source, holds it as a `bigint` fraction, scales it by a power of ten
+and rounds once. The specification proposed keeping the `int64` path for
+counts up to 15 significant digits; the measurement refused that: the path
+multiplies before it rounds, so `fmt_fixed(2.675, 2)` was `2.68` although the
+double is 2.67499999..., at two digits. No `int64` path is kept. A tie - a
+double exactly halfway, such as `0.125` at two decimals - goes to the even
+digit, `0.12`, as C's `printf`, the runtime's `textwriter` and Python's
+`decimal` spell it; the library had rounded it away from zero. The digit caps
+(17 after the point, 16 after the leading digit) and the scientific spelling
+of a fixed value past 9e18 are unchanged.
+
+Rejected: **(2) the runtime's conversion exposed as a builtin**, because it
+costs the builtin addition sites and makes the library's promise depend on the
+CRT's `printf` rounding. **(3) a documented 15-digit cap**, because it narrows
+a shipped surface and, as the measurement showed, would still have left the
+two-digit misrounding.
+
 ## Withdrawn directions
 
 - Generic dimension-polymorphic `quantity` and exported symbolic `block` were

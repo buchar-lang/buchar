@@ -62,6 +62,7 @@ std::string delimiter_row(const Json& d) {
   std::string text = str(d, "open") + "...";
   text += close == "\n" || close == "\\n" ? " end of line" : close;
   if (flag(d, "allowEscapes", false))  text += "  escapes";
+  if (flag(d, "singleLine", false))    text += "  single-line";
   if (flag(d, "allowNesting", false))  text += "  nested";
   if (flag(d, "includeDelims", false)) text += "  keeps its delimiters";
   return row(kind, text);

@@ -67,8 +67,8 @@
         "handleDirectives": true,
         "includePaths": ["."],
         "delimiters": [
-          { "id": "TK_STRING",     "name": "TK_STRING",       "open": "\"",  "close": "\"",  "allowEscapes": true,  "includeDelims": false },
-          { "id": "TK_STRING",     "name": "TK_STRING",       "open": "'",   "close": "'",   "allowEscapes": true,  "includeDelims": false },
+          { "id": "TK_STRING",     "name": "TK_STRING",       "open": "\"",  "close": "\"",  "allowEscapes": true,  "includeDelims": false, "singleLine": true },
+          { "id": "TK_STRING",     "name": "TK_STRING",       "open": "'",   "close": "'",   "allowEscapes": true,  "includeDelims": false, "singleLine": true },
           { "id": "TK_BLOCKTEXT",  "name": "TK_BLOCKCOMMENT", "open": "(*",  "close": "*)",  "isComment": true,     "allowNesting": true  },
           { "id": "TK_BLOCKTEXT",  "name": "TK_LINECOMMENT",  "open": "//",  "close": "\\n", "isComment": true,     "includeDelims": false }
         ]

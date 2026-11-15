@@ -657,12 +657,16 @@ bool CodeParser::parseCode(const std::string& programPath) {
         // ASTComputer or other internal exception during parsing.
         // pendingErr_ holds the deepest terminal mismatch seen so far — the actual
         // syntax error that triggered the cascade (e.g., wrong token after ';').
-        const std::string msg = pendingErr_.has
+        // BUCHAR/1-94: a lexer error token carries its message as its lexeme;
+        // it is reported as that message at its own position, never as source.
+        const bool lexError = pendingErr_.has && pendingErr_.gotId == bucle::lex::TK_ERROR;
+        const std::string msg = lexError ? pendingErr_.gotLexeme
+            : pendingErr_.has
             ? ("Syntax error (unexpected '" + pendingErr_.gotLexeme +
                "' while matching " + pendingErr_.atRule + ")")
             : (std::string("Parse error: ") + e.what());
         if (pendingErr_.has)
-            ErrorAt(pendingErr_.loc, pendingErr_.width, msg, 12);
+            ErrorAt(pendingErr_.loc, lexError ? 1 : pendingErr_.width, msg, 12);
         else
             Error("Parse error: " + std::string(e.what()), 12);
         finalizeParse(false);
@@ -727,6 +731,9 @@ bool CodeParser::parseCode(const std::string& programPath) {
         if (pendingIsKeywordAsName()) {
             ErrorAt(pendingErr_.loc, pendingErr_.width,
                     keywordAsNameMessage(pendingErr_.gotLexeme), /*code*/ 21);
+        } else if (pendingErr_.has && pendingErr_.gotId == bucle::lex::TK_ERROR) {
+            // BUCHAR/1-94: the lexer's own message, at the lexer's position.
+            ErrorAt(pendingErr_.loc, 1, pendingErr_.gotLexeme, /*code*/ 21);
         } else if (pendingErr_.has) {
             const bool gotEOF = (pendingErr_.gotId == bucle::lex::TK_EOF);
             std::string got = gotEOF ? "<end of file>"
@@ -777,7 +784,9 @@ void CodeParser::emitPendingSyntaxError() {
     std::string msg = "Unexpected token. Expected " + pendingErr_.expected + ", got " + got + ".";
     if (!pendingErr_.atRule.empty()) msg += " While matching rule: " + pendingErr_.atRule + ".";
     if (pendingIsKeywordAsName()) msg = keywordAsNameMessage(pendingErr_.gotLexeme);
-    L.reportErrorAt(pendingErr_.loc, std::max(1, pendingErr_.width), msg,
+    const bool lexError = pendingErr_.gotId == bucle::lex::TK_ERROR;
+    if (lexError) msg = pendingErr_.gotLexeme;
+    L.reportErrorAt(pendingErr_.loc, lexError ? 1 : std::max(1, pendingErr_.width), msg,
                     /*tabWidth=*/4, /*useColor=*/false, std::cerr);
     ++syntaxErrorCount_;
     pendingErr_ = PendingError{}; // clear (incl. sticky) for the next item

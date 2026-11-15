@@ -77,8 +77,8 @@ When present, the **code lexer** presets come from the language’s `manifest.js
   "handleDirectives": true,
   "includePaths": ["."],
   "delimiters": [
-    { "id": "TK_STRING",     "name": "TK_STRING",       "open": "\"",  "close": "\"",  "allowEscapes": true,  "includeDelims": false },
-    { "id": "TK_STRING",     "name": "TK_STRING",       "open": "'",   "close": "'",   "allowEscapes": true,  "includeDelims": false },
+    { "id": "TK_STRING",     "name": "TK_STRING",       "open": "\"",  "close": "\"",  "allowEscapes": true,  "includeDelims": false, "singleLine": true },
+    { "id": "TK_STRING",     "name": "TK_STRING",       "open": "'",   "close": "'",   "allowEscapes": true,  "includeDelims": false, "singleLine": true },
     { "id": "TK_BLOCKTEXT",  "name": "TK_BLOCKCOMMENT", "open": "/*",  "close": "*/",  "isComment": true,     "allowNesting": true  },
     { "id": "TK_BLOCKTEXT",  "name": "TK_LINECOMMENT",  "open": "//",  "close": "\\n", "isComment": true,     "includeDelims": false }
   ]
@@ -119,6 +119,7 @@ entries below state.
   * `allowNesting` *(bool, default `false`)* — allow nested block delimiters (ignored for line comments).
   * `includeDelims` *(bool, default `false`)* — if `false`, token lexeme excludes the delimiters (handy for strings).
   * `allowEscapes` *(bool, default `false`)* — enable backslash escapes inside the delimited body (e.g., `\"`, `\\n`).
+  * `singleLine` *(bool, default `false`)* — a line end before `close` is an error at the opener ("string literal is not closed on its line"), so a missing quote is reported where it is missing rather than at the next quote below.
 
 **Ordering tip:** For ambiguous starters (e.g., `/` vs `/*`), list the **longer** opener first.
 

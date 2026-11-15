@@ -109,6 +109,7 @@ allowNesting=0
 allowEscapes=0
 includeDelims=0
 isComment=0
+singleLine=0
 ...
 
 [IncludePath.1]
@@ -174,6 +175,7 @@ allowNesting=0
 allowEscapes=0
 includeDelims=0
 isComment=0
+singleLine=0
 
 [IncludePath.1]
 path=buchar/grammar/includes_shared
