@@ -1,0 +1,78 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1456_ref_literal_runtime_extent\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-99. A bracket literal assigned through a reference refills the
+# referent with the extents it has now, as it does for the variable itself
+# (DG-1-14-A). Before the fix every referent of no constant extent stopped with
+# a length mismatch against 0: a `ref[dynarray[T, n]]` local, and a `ref`
+# parameter of a rank-only type, whatever array the caller passed.
+def refill_vector(ref v: vector[int]) -> void:
+    v = [7, 8];
+::
+
+def refill_rank_only(ref v: dynarray[int, ..]) -> void:
+    v = [5, 6, 9];
+::
+
+def refill_matrix(ref m: dynarray[int, .., ..]) -> void:
+    m = [[1, 2], [3, 4]];
+::
+
+# The literal reads the old elements before the referent is replaced.
+def swap_pair(ref v: vector[int]) -> void:
+    v = [v[1], v[0]];
+::
+
+def relabel(ref v: dynarray[string, ..]) -> void:
+    v = ["al" + "pha", "beta"];
+::
+
+def size_of(n: int) -> int:
+    return n;
+::
+
+var n: int = size_of(2);
+
+var a: dynarray[int, n];
+var ra: ref[dynarray[int, n]] = ref a;
+ra = [7, 8];
+print(a[0]);                       # 7
+print(a[1]);                       # 8
+
+var b: dynarray[int, 3] = [1, 2, 3];
+refill_rank_only(ref b);
+print(b[2]);                       # 9
+
+var c: dynarray[int, 2] = [0, 0];
+refill_vector(ref c);
+print(c[1]);                       # 8
+swap_pair(ref c);
+print(c[0]);                       # 8
+
+var d: dynarray[int, 2, 2];
+refill_matrix(ref d);
+print(d[1, 1]);                    # 4
+
+var m: dynarray[float, n, n];
+var rm: ref[dynarray[float, n, n]] = ref m;
+rm = [[1.5, 2.5], [3.5, 4.5]];
+print(m[1, 0]);                    # 3.5
+
+# A string element is owned by the refilled array, not by the literal.
+var s: dynarray[string, n];
+relabel(ref s);
+print(s[0]);                       # alpha
+let rs: ref[dynarray[string, n]] = ref s;
+rs = ["g", "h" + "i"];
+print(s[1]);                       # hi
+
+# A constant extent took this path too and built the array twice.
+var f: dynarray[int, 3] = [1, 2, 3];
+var rf: ref[dynarray[int, 3]] = ref f;
+rf = [4, 5, 6];
+print(f[0] + f[1] + f[2]);         # 15

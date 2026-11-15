@@ -1,0 +1,40 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1457_ref_empty_literal_arc_array\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-99. `a = []` on an array whose elements own memory leaves every
+# element empty and usable (BUCHAR/5-26). Assigned through a reference it left
+# them unconstructed, and the next read of one crashed.
+def clear_names(ref s: array[string, 2]) -> void:
+    s = [];
+::
+
+def clear_lists(ref s: array[list[int], 2]) -> void:
+    s = [];
+::
+
+var s: array[string, 2] = ["a", "b"];
+clear_names(ref s);
+print(s[0].len);                   # 0
+s[1] = s[1] + "k";
+print(s[1]);                       # k
+
+var t: array[string, 2] = ["a", "b"];
+var rt: ref[array[string, 2]] = ref t;
+rt = [];
+t[0] = t[0] + "m";
+print(t[0]);                       # m
+
+var l: array[list[int], 2] = [[1, 2], [3]];
+clear_lists(ref l);
+print(l[0].len + l[1].len);        # 0
+l[1].append(5);
+print(l[1][0]);                    # 5
+
+# A literal with elements still refills the array through the reference.
+rt = ["x" + "y", "z"];
+print(t[0] + t[1]);                # xyz

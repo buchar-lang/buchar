@@ -16340,6 +16340,60 @@ static void buchar_assign_variant_dynarray_literal(
   C.B.store_ty(ptrTy, address, owned);
 }
 
+// BUCHAR/1-14: claim an array-literal RHS before core lowers it. Core allocates
+// the replacement itself — only it knows the target's current extents — so the
+// literal op must not build a second, differently-shaped array from the same
+// node. Marking here rather than in core keeps the policy (which target kinds
+// own their literal) in the language, as LA1 requires; core never sees the mark.
+//
+// Both aggregate kinds whose assignment path materialises the literal itself:
+// core fills a StaticArray target's inline buffer element by element, and
+// allocates a DynArray target's replacement from the target's own extents.
+// `list` and `set` are absent deliberately — core moves the value the literal
+// op produced for those, so their single construction is the right one.
+//
+// BUCHAR/1-99: `targetTy` is the type core stores, so a `ref[T]` write-through
+// passes the referent's type. That arm used to lower its RHS unclaimed, and for
+// a runtime-extent referent the literal op's own array, allocated at the
+// declared extent 0, tripped the length guard before core ever read the
+// referent's extents.
+static void buchar_claim_assigned_literal(
+    Context& C, const ::bucle::ast::BaseASTNode* rhsNode,
+    const ::bucle::sem::Type* targetTy) {
+  if (!rhsNode || !targetTy || !node_type_is(*rhsNode, "ArrayLiteralASTNode"))
+    return;
+  if (targetTy->kind == ::bucle::sem::TypeKind::DynArray
+      || targetTy->kind == ::bucle::sem::TypeKind::StaticArray)
+    C.assignOwnedCollectionLiterals.insert(rhsNode);
+}
+
+// BUCHAR/5-26 (DG-INIT-B): `a = []` on a static array whose elements own ARC.
+// Core zeroes the buffer, which is the right resting state for a language that
+// leaves an uninitialised ARC slot null — but BUCHAR default-CONSTRUCTS one
+// (5-24 for `string`, slice 1 for the collections), so a null element would be
+// the very unconstructed state slice 1 removed. Releasing the old elements and
+// rebuilding them keeps `a = []` meaning "a is now empty" rather than "a now
+// holds freed pointers". BUCHAR/1-99: a `ref[T]` write-through is the same
+// assignment at the referent's address, and skipping this there left null
+// elements that the next read dereferenced.
+static bool buchar_empties_arc_static_array(
+    const ::bucle::sem::Type* targetTy,
+    const ::bucle::ast::BaseASTNode* rhsNode) {
+  return targetTy && targetTy->kind == ::bucle::sem::TypeKind::StaticArray
+      && !targetTy->params.empty()
+      && ::bucle::sem::helpers::transitivelyOwnsArc(targetTy)
+      && rhsNode && node_type_is(*rhsNode, "ArrayLiteralASTNode")
+      && buchar_literal_names_no_elements(rhsNode);
+}
+
+static void buchar_empty_arc_static_array(
+    Context& C, ValueId addrV, const ::bucle::sem::Type* targetTy) {
+  aggregate_arc_op(C, addrV, targetTy, /*destroy=*/2);
+  C.B.memset(addrV, C.B.const_i64(0),
+             C.B.size_of_ty(sem_to_bir_inline(C, targetTy)));
+  construct_arc_value_at(C, addrV, targetTy);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // impl_buchar_lower_assign — assignment with `ref[T]` target awareness.
 // A reference target is either written through (RHS is a value of type T) or
@@ -16407,6 +16461,17 @@ void impl_buchar_lower_assign(
           C, buchar_record_slot_address(C, lhsSym, slot), referentType,
           rhsNode);
       return;
+    }
+
+    // BUCHAR/1-99: the write-through takes the plain-target path's two literal
+    // steps below at the referent's address and type, before the RHS is lowered.
+    if (!rebind) {
+      buchar_claim_assigned_literal(C, rhsNode, referentType);
+      if (buchar_empties_arc_static_array(referentType, rhsNode)) {
+        buchar_empty_arc_static_array(
+            C, buchar_record_slot_address(C, lhsSym, slot), referentType);
+        return;
+      }
     }
 
     if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
@@ -16494,11 +16559,6 @@ void impl_buchar_lower_assign(
     }
   }
 
-  // BUCHAR/1-14: claim an array-literal RHS before core lowers it. Core allocates
-  // the replacement itself — only it knows the target's current extents — so the
-  // literal op must not build a second, differently-shaped array from the same
-  // node. Marking here rather than in core keeps the policy (which target kinds
-  // own their literal) in the language, as LA1 requires; core never sees the mark.
   // The target type resolves exactly as core's `storeSemTy` does, so a field or
   // element target (`r.f = [...]`, `a[i] = [...]`) — which names no symbol — is
   // claimed too, not just a plain variable.
@@ -16510,26 +16570,9 @@ void impl_buchar_lower_assign(
       auto tit = C.S->resolvedType.find(lhsNode);
       if (tit != C.S->resolvedType.end()) targetTy = tit->second;
     }
-    // Both aggregate kinds whose assignment path materialises the literal itself:
-    // core fills a StaticArray target's inline buffer element by element, and
-    // allocates a DynArray target's replacement from the target's own extents.
-    // `list` and `set` are absent deliberately — core moves the value the literal
-    // op produced for those, so their single construction is the right one.
-    if (targetTy && (targetTy->kind == ::bucle::sem::TypeKind::DynArray
-                  || targetTy->kind == ::bucle::sem::TypeKind::StaticArray))
-      C.assignOwnedCollectionLiterals.insert(rhsNode);
+    buchar_claim_assigned_literal(C, rhsNode, targetTy);
 
-    // BUCHAR/5-26 (DG-INIT-B): `a = []` on a static array whose elements own ARC
-    // is claimed here. Core zeroes the buffer, which is the right resting state
-    // for a language that leaves an uninitialised ARC slot null — but BUCHAR
-    // default-CONSTRUCTS one (5-24 for `string`, slice 1 for the collections), so
-    // a null element would be the very unconstructed state slice 1 removed.
-    // Releasing the old elements and rebuilding them here keeps `a = []` meaning
-    // "a is now empty" rather than "a now holds freed pointers".
-    if (targetTy && targetTy->kind == ::bucle::sem::TypeKind::StaticArray
-        && !targetTy->params.empty()
-        && ::bucle::sem::helpers::transitivelyOwnsArc(targetTy)
-        && buchar_literal_names_no_elements(rhsNode)) {
+    if (buchar_empties_arc_static_array(targetTy, rhsNode)) {
       if (C.lowerExprCallback) C.lowerExprCallback(lhsNode);
       ValueId addrV = kNoValue;
       auto ait = C.addr.find(lhsNode);
@@ -16537,10 +16580,7 @@ void impl_buchar_lower_assign(
       if (addrV == kNoValue && lhsSym && C.slots.count(lhsSym))
         addrV = C.slots.at(lhsSym);
       if (addrV != kNoValue) {
-        aggregate_arc_op(C, addrV, targetTy, /*destroy=*/2);
-        C.B.memset(addrV, C.B.const_i64(0),
-                   C.B.size_of_ty(sem_to_bir_inline(C, targetTy)));
-        construct_arc_value_at(C, addrV, targetTy);
+        buchar_empty_arc_static_array(C, addrV, targetTy);
         return;
       }
     }
