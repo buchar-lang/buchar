@@ -3,7 +3,7 @@
 
 # BUCHAR/1-97 - a float literal past the normal range is a "syntax error"
 
-**Commit:** pending (2026-11-15)
+**Commit:** `ce0cac7a` (2026-11-15)
 
 **Kind:** fix
 

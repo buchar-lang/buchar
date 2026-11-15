@@ -3,7 +3,7 @@
 
 # BUCHAR/1-96 - newcomer friction: the guard idiom, `range` step, `string` from `char`
 
-**Commit:** pending (2026-11-15)
+**Commit:** `2bc3ed89` (2026-11-15)
 
 **Kind:** feature-implementation
 
