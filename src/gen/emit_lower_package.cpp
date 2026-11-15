@@ -110,6 +110,15 @@ std::string emit_package_source(const ::bucle::lower::LoweringPackage& pkg,
   // does not keeps a byte-identical package.
   if (pkg.unsignedIntegers) os << "  package.unsignedIntegers = true;\n";
   if (pkg.logicalShiftRight) os << "  package.logicalShiftRight = true;\n";
+  // BUCHAR/1-96: likewise only when the contract names the operand to defer.
+  if (!pkg.shortCircuitNode.empty()) {
+    os << "  package.shortCircuitNode = "
+       << ::bucle::gen::cxx_string_literal(pkg.shortCircuitNode) << ";\n";
+    os << "  package.shortCircuitOperField = "
+       << ::bucle::gen::cxx_string_literal(pkg.shortCircuitOperField) << ";\n";
+    os << "  package.shortCircuitRhsField = "
+       << ::bucle::gen::cxx_string_literal(pkg.shortCircuitRhsField) << ";\n";
+  }
   // BUCHAR/5-38: likewise only when the contract names them.
   if (!pkg.bigIntFromI64Fn.empty())
     os << "  package.bigIntFromI64Fn = "
@@ -1254,6 +1263,14 @@ std::string emit_lower_engine_source(const ::bucle::lower::LoweringPackage& pkg,
     contextSettings += "    C_.unsignedIntegers=true;\n";
   if (pkg.logicalShiftRight)
     contextSettings += "    C_.logicalShiftRight=true;\n";
+  if (!pkg.shortCircuitNode.empty()) {
+    contextSettings += "    C_.shortCircuitNode="
+        + ::bucle::gen::cxx_string_literal(pkg.shortCircuitNode) + ";\n";
+    contextSettings += "    C_.shortCircuitOperField="
+        + ::bucle::gen::cxx_string_literal(pkg.shortCircuitOperField) + ";\n";
+    contextSettings += "    C_.shortCircuitRhsField="
+        + ::bucle::gen::cxx_string_literal(pkg.shortCircuitRhsField) + ";\n";
+  }
   if (!pkg.bigIntFromI64Fn.empty())
     contextSettings += "    C_.bigIntFromI64Fn="
         + ::bucle::gen::cxx_string_literal(pkg.bigIntFromI64Fn) + ";\n";

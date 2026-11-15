@@ -1,0 +1,19 @@
+up 2: 0 2 4 6 8
+up 3: 1 4 7
+down 1: 5 4 3 2 1 0
+down 3: 10 7 4 1
+away up:
+away down:
+equal:
+big step: 0
+30
+0
+3
+6
+3
+2
+1
+5
+50 40 30 20 10 
+2
+2

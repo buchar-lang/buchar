@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <cctype>
 #include <functional>
+#include <limits>
 #include <string>
 #include <tuple>
 #include <unordered_set>
@@ -1158,6 +1159,15 @@ static std::vector<ValueId> collect_call_args(
               impl_widen_to_bigint(C, paramTy, argTy, vit->second));
           continue;
         }
+        // BUCHAR/1-96: and a `char` into a `string` parameter, for the same
+        // reason: the callee borrows, and the drain releases the +1.
+        if (paramTy && argTy &&
+            paramTy->kind == ::bucle::sem::TypeKind::String &&
+            argTy->kind == ::bucle::sem::TypeKind::Char) {
+          callArgs.push_back(
+              impl_widen_char_to_string(C, paramTy, argTy, vit->second));
+          continue;
+        }
         // PASCALLI/ARC-FIX-2: a record a call returns by value holds its leaves
         // at +1 and nothing names it. The callee copies a value parameter in,
         // so the caller drains the result with the statement, as a field read
@@ -1959,6 +1969,27 @@ ValueId impl_widen_to_bigint(LoweringContext& C,
   Type* ptrTy = C.B.typePtr(C.B.typeI8());
   Function* fn = ensure_fn(C, name, ptrTy, {C.B.typeI64()});
   ValueId widened = C.B.call(*fn, {value}, ptrTy);
+  C.noteArcTemp(widened);
+  return widened;
+}
+
+// BUCHAR/1-96 (DG-1-96-C). See the header.
+ValueId impl_widen_char_to_string(LoweringContext& C,
+                                  const ::bucle::sem::Type* dstTy,
+                                  const ::bucle::sem::Type* srcTy,
+                                  ValueId value) {
+  if (value == kNoValue || !dstTy || !srcTy) return value;
+  if (dstTy->kind != ::bucle::sem::TypeKind::String
+      || srcTy->kind != ::bucle::sem::TypeKind::Char)
+    return value;
+  const StringView charView = make_char_view(C, value);
+  if (charView.data == kNoValue) return value;
+  Type* ptrTy = C.B.typePtr(C.B.typeI8());
+  Function* concatFn = ensure_fn(C, rt::kViewConcat, ptrTy,
+      {ptrTy, C.B.typeI64(), ptrTy, C.B.typeI64()});
+  ValueId widened = C.B.call_v(*concatFn,
+      {charView.data, charView.length, C.B.const_cstr(""), C.B.const_i64(0)},
+      ptrTy);
   C.noteArcTemp(widened);
   return widened;
 }
@@ -2970,6 +3001,41 @@ void impl_emit_unary_op(LoweringContext& C,
   C.val[&node] = v;
 }
 
+// BUCHAR/1-96 (DG-1-96-A). See the header.
+const ::bucle::ast::BaseASTNode*
+defer_logical_operand(LoweringContext& C, const ::bucle::ast::BaseASTNode& node) {
+  if (C.shortCircuitNode.empty() || !C.currentFn) return nullptr;
+  if (!node_type_is(node, C.shortCircuitNode)) return nullptr;
+  std::string oper;
+  node.getFieldStr(C.shortCircuitOperField, oper);
+  oper = canon_op(oper);
+  if (oper != "and" && oper != "or" && oper != "nand") return nullptr;
+  const auto* ty = resolved_type(C, &node);
+  if (!ty || ty->kind != ::bucle::sem::TypeKind::Boolean) return nullptr;
+  const auto* rhs = child_field(node, C.shortCircuitRhsField);
+  if (rhs) C.deferredLogicalOperands.insert(rhs);
+  return rhs;
+}
+
+// The right operand's value, lowered here when the walk deferred it. The
+// insertion point is the operand's own block, which runs only when the left
+// operand leaves the answer open, so its temporaries are released in that block
+// - the frame a control-flow test opens - and the operand neither runs nor
+// releases anything on the other path. The value is an `i1`: nothing owned
+// leaves the frame.
+static ValueId lower_logical_rhs(LoweringContext& C,
+                                 const ::bucle::ast::BaseASTNode* rhsNode,
+                                 ValueId R) {
+  if (rhsNode && C.deferredLogicalOperands.erase(rhsNode) > 0) {
+    C.pushArcTempFrame();
+    if (C.lowerExprCallback) C.lowerExprCallback(rhsNode);
+    auto it = C.val.find(rhsNode);
+    R = it != C.val.end() ? it->second : kNoValue;
+    emit_arc_temp_frame_release(C);
+  }
+  return R != kNoValue ? R : C.B.const_i1(false);
+}
+
 void impl_emit_binary_op(LoweringContext& C,
                          const ::bucle::ast::BaseASTNode& node,
                          const std::string& operField,
@@ -3242,14 +3308,15 @@ void impl_emit_binary_op(LoweringContext& C,
   if (oper == "%")   { if (intDivisor) impl_emit_nonzero_divisor_guard(C, "%",   R); C.val[&node] = intRem(L,R); return; }
   // BUCHAR/1-60: `nand` is `not (a and b)` - on `bool` the negated `and` below,
   // evaluated exactly as `and` is, and on integers the complement of the
-  // bitwise `and`. Both operands already have values when this op runs: the
-  // branch selects the result, it does not skip evaluating the right side.
+  // bitwise `and`.
+  // BUCHAR/1-96 (DG-1-96-A): where the language short-circuits, the walk left
+  // the right operand out and it is lowered here, inside `and.rhs`; otherwise
+  // both operands already have values and the branch only selects the result.
   if (oper == "and" || oper == "nand") {
     const bool negate = oper == "nand";
     const bool boolAnd = nTy && nTy->kind == ::bucle::sem::TypeKind::Boolean;
     if (boolAnd && C.currentFn) {
       ValueId lv = (L != kNoValue) ? L : C.B.const_i1(false);
-      ValueId rv = (R != kNoValue) ? R : C.B.const_i1(false);
       auto* preBB    = C.B.BB;
       ValueId slot   = C.B.alloca_ty(C.B.typeI1());
       C.B.store_ty(C.B.typeI1(), slot, C.B.const_i1(false));
@@ -3258,6 +3325,7 @@ void impl_emit_binary_op(LoweringContext& C,
       C.B.positionAtEnd(preBB);
       C.B.cond_br(lv, rhs_bb.name, merge_bb.name);
       C.B.positionAtEnd(&rhs_bb);
+      const ValueId rv = lower_logical_rhs(C, rhsNode, R);
       C.B.store_ty(C.B.typeI1(), slot, rv);
       C.B.br(merge_bb.name);
       C.B.positionAtEnd(&merge_bb);
@@ -3280,7 +3348,6 @@ void impl_emit_binary_op(LoweringContext& C,
     const bool boolOr = nTy && nTy->kind == ::bucle::sem::TypeKind::Boolean;
     if (boolOr && C.currentFn) {
       ValueId lv = (L != kNoValue) ? L : C.B.const_i1(false);
-      ValueId rv = (R != kNoValue) ? R : C.B.const_i1(false);
       auto* preBB    = C.B.BB;
       ValueId slot   = C.B.alloca_ty(C.B.typeI1());
       C.B.store_ty(C.B.typeI1(), slot, C.B.const_i1(true));
@@ -3289,6 +3356,7 @@ void impl_emit_binary_op(LoweringContext& C,
       C.B.positionAtEnd(preBB);
       C.B.cond_br(lv, merge_bb.name, rhs_bb.name);
       C.B.positionAtEnd(&rhs_bb);
+      const ValueId rv = lower_logical_rhs(C, rhsNode, R);   // BUCHAR/1-96
       C.B.store_ty(C.B.typeI1(), slot, rv);
       C.B.br(merge_bb.name);
       C.B.positionAtEnd(&merge_bb);
@@ -6918,6 +6986,9 @@ static void store_dynarray_literal_scalar(LoweringContext& C,
   // registered +1, which the retain below shares with the array.
   elemVal = impl_widen_to_bigint(
       C, elemSemTy, resolved_type(C, leaf), elemVal);
+  // BUCHAR/1-96: a `char` element of a `string` array, likewise a +1.
+  elemVal = impl_widen_char_to_string(
+      C, elemSemTy, resolved_type(C, leaf), elemVal);
   // BUCHAR/1-77: a sparse element is a value collection too, and was moved
   // as a pointer, so `[k, k]` over a sparse variable aliased it.
   using K = ::bucle::sem::TypeKind;
@@ -6949,8 +7020,9 @@ static void store_dynarray_literal_scalar(LoweringContext& C,
   // per-element release in the dynarray destructor.
   // BUCHAR/5-38: a `bigint` is shared-immutable too, and is retained the
   // same way.
+  // BUCHAR/1-96: the value stored, which is the widened string for a `char`.
   if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::String)
-    C.B.arc_retain(C.val[leaf]);
+    C.B.arc_retain(elemVal);
   else if (elemSemTy && elemSemTy->kind == ::bucle::sem::TypeKind::BigInt)
     C.B.arc_retain(elemVal);
 }
@@ -8038,6 +8110,9 @@ void impl_assign_value_at(LoweringContext& C,
   if (storeSemTy && storeSemTy->kind == ::bucle::sem::TypeKind::String) {
     auto* strPtrTy = C.B.typePtr(C.B.typeI8());
     const auto* rhsSemTy = resolved_type(C, rhsNode);
+    // BUCHAR/1-96: `s = c;` - the widened +1 is a statement temporary, so the
+    // retain below and the drain balance as for any owned string rvalue.
+    rhsV = impl_widen_char_to_string(C, storeSemTy, rhsSemTy, rhsV);
     bool convertedFromFixed = false;
     if (rhsSemTy && rhsSemTy->kind == ::bucle::sem::TypeKind::FixedString &&
         true) {
@@ -8965,9 +9040,37 @@ void impl_lower_for(LoweringContext& C,
 //   CallASTNode { CALLEE="range", ARGS=[upper] }        — range(n) form
 //   CallASTNode { CALLEE="range", ARGS=[lower, upper] } — range(a,b) form
 //
-// The iterator variable is typed i64 and increments by 1 each step.
-// Iterates [lower, upper) — lower-inclusive, upper-exclusive.
+//   CallASTNode { CALLEE="range", ARGS=[lower, upper, step] } — BUCHAR/1-96
+//
+// The iterator variable is typed i64 and increments by 1 each step, or by the
+// step. Iterates [lower, upper) — lower-inclusive, upper-exclusive — and with a
+// negative step counts down while the variable is above `upper`.
 // ─────────────────────────────────────────────────────────────────────────────
+
+// BUCHAR/1-96 (DG-1-96-C): a step whose value semantics folded, read under a
+// sign the way the constant-divisor check reads one: `-1` is a unary minus over
+// a literal and has no folded value of its own.
+static bool range_step_known(const LoweringContext& C,
+                             const ::bucle::ast::BaseASTNode* node,
+                             long long& out) {
+  if (!C.S || !node) return false;
+  long long sign = 1;
+  const ::bucle::ast::BaseASTNode* operand = nullptr;
+  std::string unaryOp;
+  if (node->getField("OPERAND", operand) && operand
+      && (node->getFieldStr("op", unaryOp) || node->getFieldStr("oper", unaryOp))
+      && (unaryOp == "-" || unaryOp == "+")) {
+    sign = unaryOp == "-" ? -1 : 1;
+    node = operand;
+  }
+  auto it = C.S->constValue.find(node);
+  if (it == C.S->constValue.end()
+      || it->second.kind != ::bucle::sem::ConstValue::Kind::Int)
+    return false;
+  out = sign * it->second.intValue;
+  return out != 0;
+}
+
 void impl_lower_for_range(LoweringContext& C,
                           const ::bucle::ast::BaseASTNode& node,
                           const std::string& varField,
@@ -8992,6 +9095,7 @@ void impl_lower_for_range(LoweringContext& C,
   const auto* rangeNode = child_field(node, rangeField);
   const ::bucle::ast::BaseASTNode* lowerNode = nullptr;
   const ::bucle::ast::BaseASTNode* upperNode = nullptr;
+  const ::bucle::ast::BaseASTNode* stepNode = nullptr;
 
   if (rangeNode) {
     std::string typeName;
@@ -8999,7 +9103,7 @@ void impl_lower_for_range(LoweringContext& C,
     const bool isCallNode = typeName.find("CallASTNode") != std::string::npos;
 
     if (isCallNode) {
-      // range(upper) or range(lower, upper)
+      // range(upper), range(lower, upper) or range(lower, upper, step)
       const auto* args = child_field(*rangeNode, "ARGS");
       if (args) {
         const auto* arg0 = child_field(*args, "VALUE");
@@ -9008,6 +9112,9 @@ void impl_lower_for_range(LoweringContext& C,
           // two-arg form: range(lower, upper)
           lowerNode = arg0;
           upperNode = child_field(*next, "VALUE");
+          // BUCHAR/1-96: the third argument is the step.
+          if (const auto* third = child_field(*next, "NEXT"))
+            stepNode = child_field(*third, "VALUE");
         } else {
           // one-arg form: range(upper), lower = 0
           upperNode = arg0;
@@ -9024,6 +9131,35 @@ void impl_lower_for_range(LoweringContext& C,
       initVal = C.val[lowerNode];
   }
   C.B.store_ty(i64, varSlot, initVal);
+
+  // BUCHAR/1-96 (DG-1-96-C): the step is evaluated once, before the loop, and
+  // its sign chooses the test - `i < upper` counting up, `i > upper` counting
+  // down. A step semantics folded costs the loop nothing; any other one is
+  // tested where the loop needs it, and a zero stops the program here, because
+  // semantics refuses only a zero it can see.
+  long long knownStep = 1;
+  ValueId stepVal = kNoValue;
+  ValueId stepPositive = kNoValue;
+  if (stepNode && !range_step_known(C, stepNode, knownStep)) {
+    if (C.lowerExprCallback) C.lowerExprCallback(stepNode);
+    if (C.val.count(stepNode)) stepVal = C.val[stepNode];
+  }
+  if (stepVal != kNoValue) {
+    ValueId zero = C.B.icmp_i64(ICmpPred::EQ, stepVal, C.B.const_i64(0));
+    auto* zeroPreBB = C.B.BB;
+    auto& errBB = C.B.createBlock(*C.currentFn, C.freshLabel("range.zerostep"));
+    auto& okBB  = C.B.createBlock(*C.currentFn, C.freshLabel("range.step"));
+    C.B.positionAtEnd(zeroPreBB);
+    C.B.cond_br(zero, errBB.name, okBB.name);
+    C.B.positionAtEnd(&errBB);
+    Function* reportFn = ensure_fn(C, "bucle_arith_zero_step", C.B.typeVoid(),
+                                   {C.B.typePtr(C.B.typeI8())});
+    (void)C.B.call_v(*reportFn, std::vector<ValueId>{C.B.const_cstr("range")},
+                     C.B.typeVoid());
+    C.B.br(okBB.name);  // the reporter exits(1); keep the CFG well-formed
+    C.B.positionAtEnd(&okBB);
+    stepPositive = C.B.icmp_i64(ICmpPred::SGT, stepVal, C.B.const_i64(0));
+  }
 
   auto* preBB     = C.B.BB;
   auto& header_bb = C.B.createBlock(*C.currentFn, C.freshLabel("for.header"));
@@ -9042,9 +9178,21 @@ void impl_lower_for_range(LoweringContext& C,
     if (C.val.count(upperNode)) upperVal = C.val[upperNode];
   }
   ValueId currI = C.B.load_ty(i64, varSlot);
-  ValueId cmp = (upperVal != kNoValue)
-      ? C.B.icmp_i64(ICmpPred::SLT, currI, upperVal)
-      : C.B.const_i1(false);
+  ValueId cmp = kNoValue;
+  if (upperVal != kNoValue && stepPositive != kNoValue) {
+    // The sign is known only at run time: (step > 0 and i < upper) or
+    // (step < 0 and i > upper), over `i1`s, both already computed.
+    ValueId up   = C.B.icmp_i64(ICmpPred::SLT, currI, upperVal);
+    ValueId down = C.B.icmp_i64(ICmpPred::SGT, currI, upperVal);
+    ValueId stepNegative = C.B.xor_i64(stepPositive, C.B.const_i1(true));
+    cmp = C.B.or_i64(C.B.and_i64(stepPositive, up),
+                     C.B.and_i64(stepNegative, down));
+  } else if (upperVal != kNoValue) {
+    cmp = C.B.icmp_i64(knownStep > 0 ? ICmpPred::SLT : ICmpPred::SGT,
+                       currI, upperVal);
+  } else {
+    cmp = C.B.const_i1(false);
+  }
   C.B.cond_br(cmp, body_bb.name, exit_bb.name);
 
   // Body
@@ -9063,7 +9211,41 @@ void impl_lower_for_range(LoweringContext& C,
   // Step: i = i + 1
   C.B.positionAtEnd(&step_bb);
   ValueId prevI = C.B.load_ty(i64, varSlot);
-  C.B.store_ty(i64, varSlot, C.B.add_i64(prevI, C.B.const_i64(1)));
+  if (!stepNode) {
+    C.B.store_ty(i64, varSlot, C.B.add_i64(prevI, C.B.const_i64(1)));
+    C.B.br(header_bb.name);
+    C.B.positionAtEnd(&exit_bb);
+    return;
+  }
+  // BUCHAR/1-96: i = i + step, unless the sum would leave int64. A step of 1
+  // cannot pass `upper`, but a larger one can, from below int64's end to past
+  // it, and the wrapped sum would satisfy the test again. The loop ends there
+  // instead: the next value is past `upper` in either direction.
+  const ValueId step = stepVal != kNoValue ? stepVal : C.B.const_i64(knownStep);
+  const long long kMax = std::numeric_limits<long long>::max();
+  const long long kMin = std::numeric_limits<long long>::min();
+  ValueId overflow = kNoValue;
+  if (stepPositive != kNoValue) {
+    // step > 0: i > max - step; step < 0: i < min - step. Neither difference
+    // wraps on its own side, and the other side's is never selected.
+    ValueId upOvf = C.B.icmp_i64(ICmpPred::SGT, prevI,
+                                 C.B.sub_i64(C.B.const_i64(kMax), step));
+    ValueId downOvf = C.B.icmp_i64(ICmpPred::SLT, prevI,
+                                   C.B.sub_i64(C.B.const_i64(kMin), step));
+    ValueId stepNegative = C.B.xor_i64(stepPositive, C.B.const_i1(true));
+    overflow = C.B.or_i64(C.B.and_i64(stepPositive, upOvf),
+                          C.B.and_i64(stepNegative, downOvf));
+  } else {
+    overflow = knownStep > 0
+        ? C.B.icmp_i64(ICmpPred::SGT, prevI, C.B.const_i64(kMax - knownStep))
+        : C.B.icmp_i64(ICmpPred::SLT, prevI, C.B.const_i64(kMin - knownStep));
+  }
+  auto* stepPreBB = C.B.BB;
+  auto& advance_bb = C.B.createBlock(*C.currentFn, C.freshLabel("for.advance"));
+  C.B.positionAtEnd(stepPreBB);
+  C.B.cond_br(overflow, exit_bb.name, advance_bb.name);
+  C.B.positionAtEnd(&advance_bb);
+  C.B.store_ty(i64, varSlot, C.B.add_i64(prevI, step));
   C.B.br(header_bb.name);
 
   C.B.positionAtEnd(&exit_bb);

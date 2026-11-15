@@ -1,0 +1,17 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1454_char_to_string_refusals\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-96, DG-1-96-C. A `char` becomes a `string` only where a whole value
+# fills a `string` slot. A fixed-capacity `string[n]` is its own kind, and a
+# collection of `char` is not a collection of `string`. The `ref` position is
+# t1455.
+
+var c: char = 'a';
+var short: string[4] = c;
+let letters: list[char] = ['x', 'y'];
+let words: list[string] = letters;

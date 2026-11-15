@@ -140,6 +140,14 @@ buchar explain B0023
 
 A code that is not in this table has no page.
 
+## Keywords that read like names
+
+`at`, `show`, `variant`, `unit` and `bigint` are keywords, so a declaration
+such as `let at: int = 0;` is refused with "'at' is a keyword and cannot be
+used as a name". Choose another name: `pos` or `index` for `at`, `report` for
+`show`, `kind` for `variant`, `unit_name` for `unit`, and `big` for `bigint`.
+The [language guide](../overview/buchar_ai_guide.md) lists every keyword.
+
 ## When a message surprises you
 
 Read the first source-located error first; later errors may be consequences.

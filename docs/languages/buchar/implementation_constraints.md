@@ -213,6 +213,15 @@ expected-type position that reads its value without going through the
 narrow-literal check leaves the literal unclaimed, so `bigint` slots there
 refuse a literal they should accept.
 
+**A `char` fills a `string` only where a position opts in** (`1-96`,
+DG-1-96-C). Each whole-value position asks `buchar_char_fills_string` beside
+its compatibility test, and lowering widens there through
+`impl_widen_char_to_string`. The rule is not part of `buchar_types_compatible`
+or `buchar_list_elem_compatible`, which also judge in-place components and
+whole-collection conversions, where nothing widens: admitting it there passes a
+byte where a string pointer is read. A new position admits it only together
+with its widening.
+
 ## Symbolic VM
 
 **A power's exponent has one reading**, `sem::Context::powerExponent`, written
@@ -397,6 +406,12 @@ buffer widens through `buchar_widen_value_for_typed_store`, and the container's
 element witness retains what it copies. The string element witness is retain
 and release and knows no payload, so it is every shared-immutable ARC leaf's
 witness; a `bigint` element installs the string markers.
+
+**A stepped `range` records no index fact** (`1-96`, DG-1-96-C).
+`RangeLoopScope` records `lo >= 0` for `range(n)` and for `range(a, n)` with a
+literal `a >= 0`, and index-check elision trusts it. A step can count down past
+0, so the three-argument form records nothing and keeps every check. Extending
+the fact to a step means proving the step positive while compiling.
 
 ## Runtime
 

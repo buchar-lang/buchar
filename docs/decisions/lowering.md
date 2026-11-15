@@ -389,3 +389,45 @@ The count rule is not a language's to vary for the reason a zero divisor is
 not: no language that lowers through BUCLE has undefined behaviour, so none
 can want the poison. Which way `shr` fills is a promise the language makes, as
 DG-1-52-B's signedness is, and it is stated once, in its contract.
+
+## An operand the answer does not need is not evaluated
+
+### DG-1-96-A - `and`, `or` and `nand` on `bool` short-circuit where the language says so
+
+**Governs:** `src/compiler/lowering/ops/lower_ops.cpp` · `src/compiler/dyn-lower/interpreter.cpp` · `src/gen/templates/lower/` · **Phase:** `BUCHAR/1-96` · **Resolved:** 2026-11-15 · **Status:** in force
+
+Resolved: **(1) short-circuit on scalar `bool` operands, chosen per
+language.** A lowering contract that sets `shortCircuitLogical` makes core
+evaluate the right operand of a `bool` `and`, `or` or `nand` only when the
+left one leaves the answer open; `nand` is `not (a and b)`. Integer `and` and
+`or` stay bitwise and evaluate both, and `xor` needs both. BUCHAR and PASCALLI
+set it - it is Free Pascal's and Delphi's default - and BUBAS does not,
+because classic BASIC evaluates both. A contract that names nothing keeps its
+output byte for byte.
+
+The setting names the binary node, its operator field and its right-operand
+field, because the expression walk needs them before any op runs. Both
+engines' walks - the generated engine's and the dynamic interpreter's - leave
+such a right operand out of the post-order list, and the core arm lowers it
+inside its own `and.rhs` or `or.rhs` block, in an ARC-temporary frame drained
+in that block: the model a control-flow test already has. A skipped operand
+therefore neither runs nor releases anything. The result is an `i1`, so
+nothing owned leaves the frame.
+
+The arm already branched before the gate, but over operands both engines had
+computed, so the branch selected an answer and skipped nothing. The guard
+`i < n and s[i] == c` - the commonest use of `and` in code written by people
+and agents coming from Python or C - stopped the program at the edge of the
+data (`buchar-feedback`, 2026-11-13).
+
+Rejected: **(2) a separate spelling, `and then` and `or else`.** It keeps every
+existing meaning, but it is a grammar change that renumbers terminals, and a
+spelling a newcomer will not guess, so the guard written the natural way stays
+a run-time stop.
+
+Rejected: **(3) a warning** where the right operand indexes with a value the
+left one bounds. It needs a non-fatal diagnostic channel, the deferred
+`BUCLE/DIAG-SEVERITY`, and it covers only the indexing shape of the trap.
+
+Rejected: **(4) documentation only.** The trap stays, and it costs a run-time
+stop on data at the edge, which no test of ordinary data finds.

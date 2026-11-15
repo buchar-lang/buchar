@@ -233,6 +233,16 @@ void impl_emit_nonnull_guard(LoweringContext& C,
                                            const ::bucle::sem::Type* srcTy,
                                            ::bucle::bir::ValueId value);
 
+// BUCHAR/1-96 (DG-1-96-C): a `char` stored into a `string` slot becomes the
+// one-character string, built as `str(c)` builds it. The result is a fresh +1
+// registered as a statement temporary, handed on exactly as the bigint
+// widening above hands on its own. Any other pair of types returns `value`
+// unchanged; semantics admits the pair only where the language widens it.
+::bucle::bir::ValueId impl_widen_char_to_string(LoweringContext& C,
+                                                const ::bucle::sem::Type* dstTy,
+                                                const ::bucle::sem::Type* srcTy,
+                                                ::bucle::bir::ValueId value);
+
 // BUCHAR/1-52 (DG-1-52-B): true when `semTy` is an integer the language reads
 // as unsigned across all 64 bits - the language set `unsignedIntegers`, the
 // kind is one `isUnsignedIntKind` names, and its storage is not narrow. Such a
@@ -324,6 +334,15 @@ void impl_emit_binary_op(LoweringContext& C,
                          // ARC-owning +1 temporaries; register them with the frame.
                          // Default false keeps a language that omits it identical.
                          bool arcOwnedStrings = false);
+
+// BUCHAR/1-96 (DG-1-96-A): the right operand of `node` that an expression walk
+// must leave to the binary op, or null. Non-null only when the language set
+// `shortCircuitLogical`, `node` is that binary node with an `and`, `or` or
+// `nand` whose result is `bool`, and a function is being lowered. The operand is
+// recorded in `C.deferredLogicalOperands`, where impl_emit_binary_op finds it.
+// Both engines' walks call this, so both leave out the same operands (P6).
+const ::bucle::ast::BaseASTNode*
+defer_logical_operand(LoweringContext& C, const ::bucle::ast::BaseASTNode& node);
 
 // builtinFns: (name, runtime-function-name) pairs for standard builtin dispatch.
 //   Keys: "Abs", "AbsReal", "Trunc", "Round", "Sqrt", "Ord", "Length", "Concat",

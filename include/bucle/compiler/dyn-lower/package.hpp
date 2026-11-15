@@ -37,6 +37,10 @@ struct LoweringPackage {
   bool unsignedIntegers = false;
   // BUCHAR/1-60: `logicalShiftRight` in the contract; see LoweringContext.
   bool logicalShiftRight = false;
+  // BUCHAR/1-96: `shortCircuitLogical` in the contract; see LoweringContext.
+  std::string shortCircuitNode;
+  std::string shortCircuitOperField;
+  std::string shortCircuitRhsField;
   // BUCHAR/5-38: `bigIntegerRuntime` in the contract; see LoweringContext.
   std::string bigIntFromI64Fn;
   std::string bigIntFromU64Fn;

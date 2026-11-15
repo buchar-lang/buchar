@@ -18,7 +18,8 @@ that message. For anything else, search `buchar_ai_index.md`.
 - `2.` is a `float` and `2` is an `int`. An `int` widens to `float` by itself;
   narrowing is written, `int(x)`.
 - `//` is integer division, `%` the remainder, `^` the power.
-- `range(a, b)` runs from `a` to `b - 1`. Indices start at 0.
+- `range(a, b)` runs from `a` to `b - 1`, and `range(a, b, step)` steps by
+  `step`, downward when it is negative. Indices start at 0.
 - A `def` is declared at the top level of a file, and a top-level `let` or
   `var` is visible inside it. There are no closures.
 - `#` starts a comment. A string decodes no escapes: `chr(10)` is a newline.
@@ -240,8 +241,8 @@ print((x and 1) == 1, 1 shl x + 1);                       # true 64
 ```
 
 - `and`, `or`, `xor`, `not` are logical on `bool` and bitwise on integers.
-  Both operands are always evaluated: `false and check()` still calls
-  `check`.
+  On `bool`, the right operand runs only when the left one leaves the answer
+  open: `i < n and s[i] == c` never reads past the end.
 - `pi`, `e` and `I` are constants, and no name may redeclare them.
 - `sqrt`, `sin`, `exp`, `ln`, `abs`, `round`, `floor` and `ceil` are built
   in; `min` and `max` take exactly two arguments.

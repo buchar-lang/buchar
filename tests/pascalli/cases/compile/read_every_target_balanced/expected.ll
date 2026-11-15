@@ -35,9 +35,9 @@ $bucle_arc_count = comdat any
 @.str.4 = private unnamed_addr constant [12 x i8] c", capacity=\00", align 1
 @.str.6 = private unnamed_addr constant [29 x i8] c"runtime error: string index \00", align 1
 @.str.7 = private unnamed_addr constant [38 x i8] c" out of range for a string of length \00", align 1
-@.str.6.38 = private unnamed_addr constant [16 x i8] c" out of range [\00", align 1
-@.str.7.39 = private unnamed_addr constant [3 x i8] c", \00", align 1
-@.str.10.42 = private unnamed_addr constant [16 x i8] c"subrange value \00", align 1
+@.str.7.39 = private unnamed_addr constant [16 x i8] c" out of range [\00", align 1
+@.str.8.40 = private unnamed_addr constant [3 x i8] c", \00", align 1
+@.str.11.43 = private unnamed_addr constant [16 x i8] c"subrange value \00", align 1
 @.str.46 = private unnamed_addr constant [34 x i8] c"runtime error: out of memory in '\00", align 1
 @.str.3.49 = private unnamed_addr constant [15 x i8] c"' cannot hold \00", align 1
 @.str.57 = private unnamed_addr constant [3 x i8] c"%c\00", align 1
@@ -2285,11 +2285,11 @@ define dso_local noundef i64 @bucle_range_check(i64 noundef returned %0, i64 nou
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define internal fastcc void @range_check_error(i64 noundef %0, i64 noundef %1, i64 noundef %2) unnamed_addr #17 {
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.68, ptr noundef nonnull @.str.10.42) #31
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.68, ptr noundef nonnull @.str.11.43) #31
   %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.fmt.rd.i64, i64 noundef %0) #31
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.68, ptr noundef nonnull @.str.6.38) #31
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.68, ptr noundef nonnull @.str.7.39) #31
   %7 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.fmt.rd.i64, i64 noundef %1) #31
-  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.68, ptr noundef nonnull @.str.7.39) #31
+  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.68, ptr noundef nonnull @.str.8.40) #31
   %9 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.fmt.rd.i64, i64 noundef %2) #31
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.77)
   tail call void @exit(i32 noundef 1) #34

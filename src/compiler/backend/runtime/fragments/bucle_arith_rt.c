@@ -89,6 +89,17 @@ void bucle_arith_negative_shift(const char* op) {
   bucle_rt_exit(1);
 }
 
+/* Terminating report for a loop step that turned out to be zero at run time
+ * (BUCHAR/1-96, DG-1-96-C). Semantics refuses a step it can see is zero; this
+ * catches a computed one, which would otherwise never reach its end. `op` names
+ * the construct the program wrote. */
+void bucle_arith_zero_step(const char* op) {
+  bucle_rt_print_cstr("runtime error: '");
+  bucle_rt_print_cstr(op);
+  bucle_rt_print_cstr("' step is zero\n");
+  bucle_rt_exit(1);
+}
+
 /* An integer raised to a non-negative power (BUCHAR/1-67, DG-1-67-A), wrapped
  * modulo 2^64 exactly as the repeated product `b * b * ... * b` wraps. Square
  * and multiply, in uint64_t because unsigned multiplication is C's wrapping

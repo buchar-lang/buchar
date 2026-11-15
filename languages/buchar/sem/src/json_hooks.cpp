@@ -45,6 +45,19 @@ namespace bucle::langs::buchar::sem {
 // Forward declarations for helpers defined later in this file.
 static bool buchar_types_compatible(const ::bucle::sem::Type* expected,
                                     const ::bucle::sem::Type* actual);
+
+// BUCHAR/1-96 (DG-1-96-C): a `char` fills a `string` at every typed position -
+// a declaration, an assignment, an argument, a returned value, a collection
+// element and a record field. Each position asks this beside its compatibility
+// test, and lowering widens there (impl_widen_char_to_string); it is not part
+// of buchar_types_compatible, which also judges in-place components and whole
+// collection conversions, where nothing would widen.
+static bool buchar_char_fills_string(const ::bucle::sem::Type* expected,
+                                     const ::bucle::sem::Type* actual) {
+    return expected && actual
+        && expected->kind == ::bucle::sem::TypeKind::String
+        && actual->kind == ::bucle::sem::TypeKind::Char;
+}
 static bool buchar_type_is_numeric(const ::bucle::sem::Type* t);
 static const ::bucle::sem::Type* ensureReferenceType(
     ::bucle::sem::Context& sem, const ::bucle::sem::Type* referentTy);
@@ -720,7 +733,8 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
         // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
         if (buchar_check_narrow_int_literal(s, t, valueNode)) {
             // handled: retyped in range, or the range error reported
-        } else if (!buchar_types_compatible(t, valueType))
+        } else if (!buchar_types_compatible(t, valueType)
+                   && !buchar_char_fills_string(t, valueType))
             buchar_report_type_mismatch(s, valueNode, t, valueType);
         else
             buchar_validate_fixed_string_value(s, t, valueNode);
@@ -4219,7 +4233,8 @@ static bool buchar_propagate_tuple_literal_expected_type(
             // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
             if (buchar_check_narrow_int_literal(s, expectedElem, elem)) {
                 // handled: retyped in range, or the range error reported
-            } else if (!buchar_types_compatible(expectedElem, elemType))
+            } else if (!buchar_types_compatible(expectedElem, elemType)
+                       && !buchar_char_fills_string(expectedElem, elemType))
                 buchar_report_type_mismatch(s, elem, expectedElem, elemType);
             else
                 buchar_validate_fixed_string_value(s, expectedElem, elem);
@@ -4344,7 +4359,8 @@ static bool buchar_propagate_list_literal_expected_type(
         auto it = s.sem.resolvedType.find(elem);
         const ::bucle::sem::Type* elemType =
             (it != s.sem.resolvedType.end()) ? it->second : nullptr;
-        if (!buchar_list_elem_compatible(elemType, elemTy))
+        if (!buchar_list_elem_compatible(elemType, elemTy)
+            && !buchar_char_fills_string(elemTy, elemType))
             s.sem.errors.push_back({elem->getToken().loc, 1,
                 "list element initializer type does not match '"
                 + buchar_type_spelling(elemTy) + "'", "B0003"});
@@ -4402,7 +4418,8 @@ static bool buchar_propagate_set_literal_expected_type(
         auto it = s.sem.resolvedType.find(elem);
         const ::bucle::sem::Type* elemType =
             (it != s.sem.resolvedType.end()) ? it->second : nullptr;
-        if (!buchar_list_elem_compatible(elemType, elemTy))
+        if (!buchar_list_elem_compatible(elemType, elemTy)
+            && !buchar_char_fills_string(elemTy, elemType))
             s.sem.errors.push_back({elem->getToken().loc, 1,
                 "set element initializer type does not match '"
                 + buchar_type_spelling(elemTy) + "'", "B0003"});
@@ -4522,7 +4539,8 @@ static bool buchar_validate_assoc_pair(
         const ::bucle::sem::Type* actual =
             it != s.sem.resolvedType.end() ? it->second : nullptr;
         if (buchar_check_narrow_int_literal(s, expected, item)) return;
-        if (!buchar_list_elem_compatible(actual, expected)) {
+        if (!buchar_list_elem_compatible(actual, expected)
+            && !buchar_char_fills_string(expected, actual)) {
             ::bucle::sem::helpers::addDiagnostic(
                 s.sem, item,
                 "B0003",
@@ -4654,7 +4672,8 @@ static void buchar_claim_dense_literal_of_collection(
             auto it = s.sem.resolvedType.find(n);
             const ::bucle::sem::Type* actual =
                 (it != s.sem.resolvedType.end()) ? it->second : nullptr;
-            if (!buchar_types_compatible(elemTy, actual))
+            if (!buchar_types_compatible(elemTy, actual)
+                && !buchar_char_fills_string(elemTy, actual))
                 buchar_report_type_mismatch(s, n, elemTy, actual);
             return;
         }
@@ -4839,7 +4858,8 @@ static bool buchar_propagate_dense_literal_expected_type(
         // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
         if (buchar_check_narrow_int_literal(s, elemTy, leaf)) {
             // handled: retyped in range, or the range error reported
-        } else if (!buchar_types_compatible(elemTy, leafTy))
+        } else if (!buchar_types_compatible(elemTy, leafTy)
+                   && !buchar_char_fills_string(elemTy, leafTy))
             buchar_report_type_mismatch(s, leaf, elemTy, leafTy);
         else
             buchar_validate_fixed_string_value(s, elemTy, leaf);
@@ -5077,7 +5097,8 @@ void hook_buchar_resolve_grouped_value_types(::bucle::sem::SemOpState& s) {
         // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
         if (buchar_check_narrow_int_literal(s, declaredType, valueNode)) {
             // handled: retyped in range, or the range error reported
-        } else if (!buchar_types_compatible(declaredType, valueType))
+        } else if (!buchar_types_compatible(declaredType, valueType)
+                   && !buchar_char_fills_string(declaredType, valueType))
             buchar_report_type_mismatch(s, valueNode, declaredType, valueType);
         else
             buchar_validate_fixed_string_value(s, declaredType, valueNode);
@@ -10082,27 +10103,56 @@ static bool buchar_is_range_iterable(const ::bucle::ast::BaseASTNode* node);
 // but excluding the bound, and lowering reads exactly those two forms. Before
 // this check nothing else read the call: a third argument was dropped, so
 // `range(0, 10, 5)` counted every integer, and a `float` bound reached LLVM.
+// BUCHAR/1-96 (DG-1-96-C): `range(a, b, step)` is the third form. The step is
+// an integer, as the bounds are, and a zero step the source states is refused
+// here; a computed zero stops the program when the loop starts.
+static bool buchar_range_step_is_literal_zero(
+    const ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* step) {
+    if (!step) return false;
+    if (fwd_nmatch(*step, "UnaryOpASTNode")) {
+        std::string op;
+        step->getFieldStr("op", op);
+        if (op != "-" && op != "+") return false;
+        step = fwd_child(*step, "OPERAND");
+        if (!step) return false;
+    }
+    auto it = sem.constValue.find(step);
+    return it != sem.constValue.end()
+        && it->second.kind == ::bucle::sem::ConstValue::Kind::Int
+        && it->second.intValue == 0;
+}
+
 static void buchar_validate_range_arguments(
     ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode* rangeNode) {
     const auto args = buchar_call_args(fwd_child(*rangeNode, "ARGS"));
-    if (args.empty() || args.size() > 2) {
+    if (args.empty() || args.size() > 3) {
         const auto* calleeNode = fwd_child(*rangeNode, "CALLEE");
         ::bucle::sem::helpers::addDiagnostic(
-            sem, args.size() > 2 ? args[2] : calleeNode ? calleeNode : rangeNode,
+            sem, args.size() > 3 ? args[3] : calleeNode ? calleeNode : rangeNode,
             "B0056",
-            "'range' expects 1 or 2 arguments (an end, or a start and an "
-            "end), got " + std::to_string(args.size()));
+            "'range' expects 1 to 3 arguments (an end; a start and an end; or "
+            "a start, an end and a step), got " + std::to_string(args.size()));
         return;
     }
-    for (const auto* arg : args) {
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        const auto* arg = args[i];
+        const bool isStep = i == 2;
         const auto* type = buchar_resolved_type(sem, arg);
-        if (!type || type->kind == ::bucle::sem::TypeKind::Error
-            || buchar_is_integer_type(type))
+        if (!type || type->kind == ::bucle::sem::TypeKind::Error) continue;
+        if (!buchar_is_integer_type(type)) {
+            ::bucle::sem::helpers::addDiagnostic(
+                sem, arg,
+                "B0057",
+                std::string(isStep ? "'range' requires an integer step"
+                                   : "'range' requires integer bounds")
+                    + ", got '" + buchar_type_spelling(type) + "'");
             continue;
-        ::bucle::sem::helpers::addDiagnostic(
-            sem, arg,
-            "B0057",
-            "'range' requires integer bounds, got '" + buchar_type_spelling(type) + "'");
+        }
+        if (isStep && buchar_range_step_is_literal_zero(sem, arg))
+            ::bucle::sem::helpers::addDiagnostic(
+                sem, arg,
+                "B0057",
+                "'range' step is zero, so the loop would never reach its end");
     }
 }
 
@@ -12398,7 +12448,8 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             if (buchar_claim_element_literal(s, elemTy, n)) return;
             if (buchar_propagate_tuple_literal_expected_type(s, elemTy, n)) return;
             if (buchar_check_narrow_int_literal(s, elemTy, n)) return;
-            if (!buchar_list_elem_compatible(typeOf(n), elemTy))
+            if (!buchar_list_elem_compatible(typeOf(n), elemTy)
+                && !buchar_char_fills_string(elemTy, typeOf(n)))
                 s.sem.errors.push_back({n->getToken().loc, 1,
                     "list element argument type does not match '"
                     + buchar_type_spelling(elemTy) + "'", "B0003"});
@@ -12535,7 +12586,8 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
             if (buchar_claim_element_literal(s, elemTy, n)) return;
             if (buchar_propagate_tuple_literal_expected_type(s, elemTy, n)) return;
             if (buchar_check_narrow_int_literal(s, elemTy, n)) return;
-            if (!buchar_list_elem_compatible(typeOf(n), elemTy))
+            if (!buchar_list_elem_compatible(typeOf(n), elemTy)
+                && !buchar_char_fills_string(elemTy, typeOf(n)))
                 s.sem.errors.push_back({n->getToken().loc, 1,
                     "set element argument type does not match '"
                     + buchar_type_spelling(elemTy) + "'", "B0003"});
@@ -12616,7 +12668,8 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                     s, expected, args[index]))
                 return;
             if (buchar_check_narrow_int_literal(s, expected, args[index])) return;
-            if (!buchar_list_elem_compatible(typeOf(args[index]), expected))
+            if (!buchar_list_elem_compatible(typeOf(args[index]), expected)
+                && !buchar_char_fills_string(expected, typeOf(args[index])))
                 ::bucle::sem::helpers::addDiagnostic(
                     s.sem, args[index],
                     "B0003",
@@ -12845,7 +12898,8 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
     // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
     if (buchar_check_narrow_int_literal(s, targetType, valueNode)) {
         // handled: retyped in range, or the range error reported
-    } else if (!buchar_types_compatible(targetType, valueType))
+    } else if (!buchar_types_compatible(targetType, valueType)
+               && !buchar_char_fills_string(targetType, valueType))
         buchar_report_type_mismatch(s, valueNode, targetType, valueType);
     else
         buchar_validate_fixed_string_value(s, targetType, valueNode);
@@ -13613,7 +13667,8 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
     // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
     if (buchar_check_narrow_int_literal(s, retType, valueNode)) {
         // handled: retyped in range, or the range error reported
-    } else if (!buchar_types_compatible(retType, valueType))
+    } else if (!buchar_types_compatible(retType, valueType)
+               && !buchar_char_fills_string(retType, valueType))
         buchar_report_type_mismatch(s, valueNode, retType, valueType);
     else
         buchar_validate_fixed_string_value(s, retType, valueNode);
@@ -13766,7 +13821,8 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
                 // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
                 else if (buchar_check_narrow_int_literal(s, fieldType, defaultNode)) {
                     // handled: retyped in range, or the range error reported
-                } else if (!buchar_types_compatible(fieldType, defaultType))
+                } else if (!buchar_types_compatible(fieldType, defaultType)
+                           && !buchar_char_fills_string(fieldType, defaultType))
                     buchar_report_type_mismatch(s, defaultNode, fieldType, defaultType);
                 else
                     buchar_validate_fixed_string_value(s, fieldType, defaultNode);
@@ -13924,7 +13980,8 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
             // BUCHAR/1-13: a constant filling a narrow slot is judged by range.
             else if (buchar_check_narrow_int_literal(s, expectedType, valueNode)) {
                 // handled: retyped in range, or the range error reported
-            } else if (!buchar_types_compatible(expectedType, valueType))
+            } else if (!buchar_types_compatible(expectedType, valueType)
+                       && !buchar_char_fills_string(expectedType, valueType))
                 buchar_report_type_mismatch(s, valueNode, expectedType, valueType);
             else
                 buchar_validate_fixed_string_value(s, expectedType, valueNode);
@@ -15397,6 +15454,7 @@ static void buchar_validate_resolved_call_arguments(
         // range it missed rather than reporting a bare type mismatch.
         if (buchar_check_narrow_int_literal(s, paramTy, value)) continue;
         if (buchar_types_compatible(paramTy, argTy)) continue;
+        if (buchar_char_fills_string(paramTy, argTy)) continue;   // BUCHAR/1-96
         // Mirror the core op's exception: a bare function/procedure name passed to
         // a Function/Procedure-typed parameter is valid (sem resolves the name to
         // its return type, lowering emits the function address).

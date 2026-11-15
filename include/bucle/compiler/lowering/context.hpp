@@ -292,6 +292,22 @@ struct LoweringContext {
   // negative count traps, 64 or more saturates - is core's in every language.
   bool logicalShiftRight = false;
 
+  // BUCHAR/1-96 (DG-1-96-A): the right operand of a `bool` `and`, `or` or
+  // `nand` is evaluated only when the left one leaves the answer open. The
+  // language states it as `shortCircuitLogical` in its lowering contract, naming
+  // the binary node and its operator and right-operand fields, because the
+  // expression walk must leave that operand out before any op runs. Empty: both
+  // operands are evaluated, as before the gate.
+  std::string shortCircuitNode;
+  std::string shortCircuitOperField;
+  std::string shortCircuitRhsField;
+
+  // The right operands an expression walk left out under the setting above,
+  // each waiting for its binary op to lower it inside the operand's own block.
+  // An op that finds its operand here lowers it; one that does not was reached
+  // with both operands lowered, and keeps the pre-gate meaning.
+  std::unordered_set<const ::bucle::ast::BaseASTNode*> deferredLogicalOperands;
+
   // BUCHAR/5-38 (DG-5-38-E): the runtime entry points that widen a machine
   // integer into the language's arbitrary-precision integer, each returning a
   // fresh +1 handle - signed and unsigned 64-bit. Core widens at a typed store

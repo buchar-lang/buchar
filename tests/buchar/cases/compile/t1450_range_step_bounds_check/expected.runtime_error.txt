@@ -1,0 +1,4 @@
+9
+8
+7
+dynarray index -1 out of range [0, 3)

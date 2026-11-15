@@ -395,6 +395,15 @@ the compiler takes the helper, or it compiles at the 1 MB Windows default. A
 walk whose frame is large walks a chain in a loop, as the symbolic pass's
 rewrite does: at 1.3 KB per element it alone overflowed 1 MB at 770 elements.
 
+**An expression walk leaves a short-circuit operand to its op** (`BUCHAR/1-96`,
+DG-1-96-A). Under `shortCircuitLogical` both engines' `collect_post_order` ask
+`ops::defer_logical_operand` and skip the right operand of a `bool` `and`, `or`
+or `nand`; the binary op lowers it in its own block, inside an ARC frame
+drained there. A new walk over expressions makes the same call, or it lowers
+the operand twice. A new op that consumes such a node's operands reads the
+right one only through `C.deferredLogicalOperands`, because before the op runs
+it has no value.
+
 ## Harness, goldens and audits
 
 **A heap-balance marker is a claim, and the harness checks it both ways.**

@@ -1842,6 +1842,11 @@ void impl_sem_validate_call_arguments(SemOpState& s,
           if (target->kind == TypeKind::BigInt &&
               helpers::isIntegerFamilyKind(argType->kind))
             return true;
+          // BUCHAR/1-96 (DG-1-96-C): and a `char` fills a `string` parameter
+          // as the one-character string, which lowering builds at the call.
+          if (target->kind == TypeKind::String &&
+              argType->kind == TypeKind::Char)
+            return true;
           const auto isNum = [](TypeKind k) {
             return k == TypeKind::Integer || k == TypeKind::Real
                 || k == TypeKind::Longword || k == TypeKind::Byte

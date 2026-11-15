@@ -4986,3 +4986,47 @@ meaning, but every site that builds a literal against an expected type must
 then take the literal's shape - a declaration, an argument, a returned value,
 a record field - and some of those are core lowering, which this phase's
 package could not share. Lifting the refusal later breaks no program.
+
+## Newcomer friction
+
+### DG-1-96-B - `at` stays a keyword, and the name-like keywords are documented
+
+**Governs:** `languages/buchar/grammar/modules/buchar_statements.bg` · **Phase:** `BUCHAR/1-96` · **Resolved:** 2026-11-15 · **Status:** in force
+
+Resolved: **(1) document in this phase.** `at`, `show`, `variant`, `unit` and
+`bigint` read like names and are refused as names; the pitfalls page lists
+them with the spellings to use instead. A keyword that is also a name where the
+grammar allows one is a contextual keyword, a parser-wide mechanism for every
+such word, and it is its own class-G phase.
+
+Rejected: **(2) admit `at` as a contextual keyword here.** It changes the
+grammar for one word of five, renumbers the terminals after it, and moves every
+golden that prints a raw token id.
+
+### DG-1-96-C - a `range` step is an integer that is not zero, and a `char` fills every `string` position
+
+**Governs:** `languages/buchar/sem/src/json_hooks.cpp` · **Phase:** `BUCHAR/1-96` · **Resolved:** 2026-11-15 · **Status:** in force
+
+Resolved, for `range`: **a literal zero step is refused while compiling, and a
+computed zero step stops the program; the step is an integer.**
+`range(start, end, step)` has Python's meaning: the end is excluded, a negative
+step counts down, and a step that points away from the end gives no
+iterations. The step is evaluated once, before the loop. A literal zero is
+known to be wrong while compiling, so SG1 refuses it there (B0057, beside the
+integer-bound rule); a computed one can only be found at run time. An integer
+step only, as the bounds are (B0057).
+
+Rejected: **both zero steps stop at run time**, because a literal zero is
+wrong at a position known while compiling, which SG1 does not leave to run
+time.
+
+Resolved, for `char` to `string`: **every typed position.** A `char` fills a
+`string` in a declaration, an assignment, an argument, a returned value, a
+collection element and a record field. A one-character string literal already
+fills a `char`, so the reverse is expected, and a rule with no exceptions is
+the one a reader can predict.
+
+Rejected: **declaration and assignment only.** It is smaller, but it leaves
+an argument, a returned value, an element and a field refusing what a
+declaration accepts, and BUCHAR semantics has no expected-type channel that
+would make the rest follow later on their own.

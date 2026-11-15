@@ -56,6 +56,20 @@ bool loadLoweringPackage(const nlohmann::json& source,
   out.generatedOutRoot = source.value("generatedOutRoot", "");
   out.unsignedIntegers = source.value("unsignedIntegers", false);
   out.logicalShiftRight = source.value("logicalShiftRight", false);
+  if (source.contains("shortCircuitLogical")
+      && source["shortCircuitLogical"].is_object()) {
+    const auto& sc = source["shortCircuitLogical"];
+    out.shortCircuitNode = sc.value("node", "");
+    out.shortCircuitOperField = sc.value("operField", "");
+    out.shortCircuitRhsField = sc.value("rhsField", "");
+    if (out.shortCircuitNode.empty() || out.shortCircuitOperField.empty()
+        || out.shortCircuitRhsField.empty()) {
+      if (err)
+        *err = "Lowering package: shortCircuitLogical needs node, operField "
+               "and rhsField.";
+      return false;
+    }
+  }
   if (source.contains("bigIntegerRuntime") && source["bigIntegerRuntime"].is_object()) {
     const auto& big = source["bigIntegerRuntime"];
     out.bigIntFromI64Fn = big.value("fromI64", "");

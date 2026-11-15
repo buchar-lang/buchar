@@ -67,6 +67,22 @@ for j in range(2, 8):
     print(j);
 ::
 ```
+```buchar
+for v in range(0, 7, 3):               # 0, 3, 6
+    print(v);
+::
+for v in range(3, 0, -1):              # 3, 2, 1
+    print(v);
+::
+```
+```buchar
+for a in range(0, 10, 0):              # error: 'range' step is zero
+    print(a);
+::
+```
+
+- A third argument is an integer step, downward when negative. A zero step that
+  is only known at run time stops the program.
 
 `range(...)` is only the source of a `for`; it is not a value.
 
@@ -998,6 +1014,13 @@ print(is_digit('4'), is_digit('x'));   # true false
 - It goes wherever a scalar goes: a record field, an `array`/`dynarray`/`list`
   element, a `tuple` element, a `set` element, an `assoc` key, a parameter, a
   return value, a `match` selector, a `.bud` container.
+- A `char` fills a `string` wherever a whole `string` value goes, as the
+  one-character string; a `ref string` and a `string[n]` take none.
+
+```buchar
+let nl: string = chr(10);              # a one-character string
+print(nl.len);                         # 1
+```
 
 ```buchar
 let two: char = 'ab';       # error: a character literal holds one character
@@ -1739,6 +1762,16 @@ let inverse := not flag;
 let both := left and right;
 let either := left or right;
 ```
+```buchar
+let s: string = "ab";
+let k: int = 2;
+if k < s.len and s[k] == 'x':          # s[k] is not read: k < s.len is false
+    print("never");
+::
+```
+
+- On `bool`, `and`, `or` and `nand` evaluate the right operand only when the
+  left one leaves the answer open.
 
 ### Comparison
 
@@ -1780,7 +1813,7 @@ print((x and 1) == 1, 1 shl x + 1);                       # true 64
 ```
 
 - `and`, `or`, `xor`, `nand`, `not` are logical on `bool`, bitwise on integers;
-  both operands are always evaluated, and an integer never mixes with a `bool`.
+  integer operands are both evaluated, and an integer never mixes with a `bool`.
 - `shr` keeps a signed value's sign and shifts zeros into an unsigned one. A
   count of 64 or more gives 0, or -1 for a negative value shifted right.
 - Loosest to tightest: `or`, `xor`, `and` `nand`, `not`, comparisons, `is`,

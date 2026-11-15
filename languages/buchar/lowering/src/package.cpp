@@ -21,6 +21,9 @@ namespace {
   package.cppNamespace = "bucle::langs::buchar::lowering";
   package.generatedOutRoot = "out/generated/languages/buchar/lowering";
   package.unsignedIntegers = true;
+  package.shortCircuitNode = "BinaryOpASTNode";
+  package.shortCircuitOperField = "op";
+  package.shortCircuitRhsField = "RHS";
   package.bigIntFromI64Fn = "buchar_bigint_from_i64";
   package.bigIntFromU64Fn = "buchar_bigint_from_u64";
   package.bigIntFromDecimalFn = "buchar_bigint_from_decimal";

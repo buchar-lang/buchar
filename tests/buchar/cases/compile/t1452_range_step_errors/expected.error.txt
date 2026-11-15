@@ -1,0 +1,12 @@
+<repo>\tests\buchar\cases\compile\t1452_range_step_errors\main.bu:13:23: error[B0057]: 'range' step is zero, so the loop would never reach its end
+for a in range(0, 10, 0):              # error: 'range' step is zero
+----------------------^
+<repo>\tests\buchar\cases\compile\t1452_range_step_errors\main.bu:17:23: error[B0057]: 'range' step is zero, so the loop would never reach its end
+for b in range(10, 0, -0):
+----------------------^
+<repo>\tests\buchar\cases\compile\t1452_range_step_errors\main.bu:20:23: error[B0057]: 'range' requires an integer step, got 'float'
+for c in range(0, 10, 0.5):
+----------------------^
+<repo>\tests\buchar\cases\compile\t1452_range_step_errors\main.bu:23:26: error[B0056]: 'range' expects 1 to 3 arguments (an end; a start and an end; or a start, an end and a step), got 4
+for d in range(0, 10, 1, 2):
+-------------------------^

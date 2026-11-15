@@ -21,6 +21,9 @@ namespace {
   package.cppNamespace = "bucle::langs::pascalli::lowering";
   package.generatedOutRoot = "out/generated/languages/pascalli/lowering";
   package.logicalShiftRight = true;
+  package.shortCircuitNode = "BinaryOperatorASTNode";
+  package.shortCircuitOperField = "oper";
+  package.shortCircuitRhsField = "RHS";
   package.hooksDecl = ::nlohmann::json::parse("{}");
 
   {

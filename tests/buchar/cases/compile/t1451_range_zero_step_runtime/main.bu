@@ -1,0 +1,17 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1451_range_zero_step_runtime\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-96, DG-1-96-C. A step that is zero only at run time stops the
+# program when the loop starts, before the body runs once. A literal zero is
+# refused while compiling (t1452).
+var step: int = 0;
+print("before");
+for v in range(0, 10, step):
+    print(v);
+::
+print("unreachable");
