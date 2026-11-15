@@ -48,9 +48,9 @@ pure-Python lane stops at `n = 500`.
 
 | n | BUCHAR | C++ | Python | heapq (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 719 µs (1.1x) | 642 µs | 11.7 ms (18x) | 5.49 ms |
-| 500 | 23.1 ms (1.2x) | 19.3 ms | 367 ms (19x) | 178 ms |
-| 2 000 | 491 ms (1.2x) | 410 ms | skipped | 3.93 s |
+| 100 | 706 µs (1.2x) | 608 µs | 11.7 ms (19x) | 5.50 ms |
+| 500 | 23.0 ms (1.2x) | 19.6 ms | 375 ms (19x) | 179 ms |
+| 2 000 | 486 ms (1.2x) | 412 ms | skipped | 3.82 s |
 
 Smallest of 10 trials. The ratio in brackets is to C++. heapq is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -295,7 +295,7 @@ print(distances, depths);
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-11-11, at commit `db038003` |
+| Recorded | 2026-11-15, at commit `105d3690` |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0 |

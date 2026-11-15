@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="508" viewBox="0 0 720 508" role="img" aria-labelledby="title desc">
 <title id="title">chudnovsky: time relative to C++</title>
-<desc id="desc">digits = 1 000: BUCHAR 1.1x, Python 39x, Python int reference 0.56x, BUCHAR bigint reference 0.45x; digits = 10 000: BUCHAR 1.00x, Python 49x, Python int reference 0.54x, BUCHAR bigint reference 0.44x; digits = 100 000: BUCHAR 1.1x, Python skipped, Python int reference 0.54x, BUCHAR bigint reference 0.47x</desc>
+<desc id="desc">digits = 1 000: BUCHAR 1.1x, Python 38x, Python int reference 0.41x, BUCHAR bigint reference 0.43x; digits = 10 000: BUCHAR 1.1x, Python 52x, Python int reference 0.56x, BUCHAR bigint reference 0.45x; digits = 100 000: BUCHAR 1.1x, Python skipped, Python int reference 0.54x, BUCHAR bigint reference 0.47x</desc>
 <style>
 svg { --ground: #fdfdfc; --ink: #22211e; --soft: #5d5a52; --grid: #e6e3db; --axis: #c9c5bb;
       --ref: #8a867c; --buchar: #c2561a; --cpp: #2a78d6; --python: #138a70; }
@@ -33,50 +33,52 @@ text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
 </style>
 <text x="0" y="20" class="title">chudnovsky: time relative to C++</text>
 <text x="0" y="40" class="soft">Time relative to C++, logarithmic: right of the line is slower, left is faster.</text>
-<line class="grid" x1="311.7" y1="58" x2="311.7" y2="478"/>
-<text x="311.7" y="496" class="soft" text-anchor="middle">1x</text>
-<line class="grid" x1="514.3" y1="58" x2="514.3" y2="478"/>
-<text x="514.3" y="496" class="soft" text-anchor="middle">10x</text>
-<line class="base" x1="311.7" y1="58" x2="311.7" y2="478"/>
+<line class="grid" x1="295.9" y1="58" x2="295.9" y2="478"/>
+<text x="295.9" y="496" class="soft" text-anchor="middle">1x</text>
+<line class="grid" x1="475.9" y1="58" x2="475.9" y2="478"/>
+<text x="475.9" y="496" class="soft" text-anchor="middle">10x</text>
+<line class="grid" x1="656" y1="58" x2="656" y2="478"/>
+<text x="656" y="496" class="soft" text-anchor="middle">100x</text>
+<line class="base" x1="295.9" y1="58" x2="295.9" y2="478"/>
 <text x="0" y="75" class="title">digits = 1 000</text>
 <text x="160" y="100" text-anchor="end">BUCHAR</text>
-<rect class="bar k-buchar" x="311.7" y="89" width="4.6" height="14" rx="2"/>
-<text x="322.3" y="100" class="value">1.1x</text>
+<rect class="bar k-buchar" x="295.9" y="89" width="4.7" height="14" rx="2"/>
+<text x="306.6" y="100" class="value">1.1x</text>
 <text x="160" y="124" text-anchor="end">Python</text>
-<rect class="bar k-python" x="311.7" y="113" width="322.4" height="14" rx="2"/>
-<text x="640.1" y="124" class="value">39x</text>
+<rect class="bar k-python" x="295.9" y="113" width="285" height="14" rx="2"/>
+<text x="586.9" y="124" class="value">38x</text>
 <line class="axis" x1="50" y1="136" x2="656" y2="136"/>
 <text x="160" y="156" class="soft" text-anchor="end">Python int, reference</text>
-<rect class="bar k-ref" x="260.9" y="145" width="50.8" height="14" rx="2"/>
-<text x="254.9" y="156" class="value" text-anchor="end">0.56x</text>
+<rect class="bar k-ref" x="227.1" y="145" width="68.8" height="14" rx="2"/>
+<text x="221.1" y="156" class="value" text-anchor="end">0.41x</text>
 <text x="160" y="180" class="soft" text-anchor="end">BUCHAR bigint, reference</text>
-<rect class="bar k-ref variant" x="241" y="169" width="70.7" height="14" rx="2"/>
-<text x="235" y="180" class="value" text-anchor="end">0.45x</text>
+<rect class="bar k-ref variant" x="229.1" y="169" width="66.8" height="14" rx="2"/>
+<text x="223.1" y="180" class="value" text-anchor="end">0.43x</text>
 <text x="0" y="215" class="title">digits = 10 000</text>
 <text x="160" y="240" text-anchor="end">BUCHAR</text>
-<rect class="bar k-buchar" x="311.5" y="229" width="1.5" height="14" rx="2"/>
-<text x="305.5" y="240" class="value" text-anchor="end">1.00x</text>
+<rect class="bar k-buchar" x="295.9" y="229" width="4.6" height="14" rx="2"/>
+<text x="306.5" y="240" class="value">1.1x</text>
 <text x="160" y="264" text-anchor="end">Python</text>
-<rect class="bar k-python" x="311.7" y="253" width="342.7" height="14" rx="2"/>
-<text x="660.3" y="264" class="value">49x</text>
+<rect class="bar k-python" x="295.9" y="253" width="309.4" height="14" rx="2"/>
+<text x="611.3" y="264" class="value">52x</text>
 <line class="axis" x1="50" y1="276" x2="656" y2="276"/>
 <text x="160" y="296" class="soft" text-anchor="end">Python int, reference</text>
-<rect class="bar k-ref" x="257.5" y="285" width="54.2" height="14" rx="2"/>
-<text x="251.5" y="296" class="value" text-anchor="end">0.54x</text>
+<rect class="bar k-ref" x="250.6" y="285" width="45.2" height="14" rx="2"/>
+<text x="244.6" y="296" class="value" text-anchor="end">0.56x</text>
 <text x="160" y="320" class="soft" text-anchor="end">BUCHAR bigint, reference</text>
-<rect class="bar k-ref variant" x="239.5" y="309" width="72.1" height="14" rx="2"/>
-<text x="233.5" y="320" class="value" text-anchor="end">0.44x</text>
+<rect class="bar k-ref variant" x="233.4" y="309" width="62.5" height="14" rx="2"/>
+<text x="227.4" y="320" class="value" text-anchor="end">0.45x</text>
 <text x="0" y="355" class="title">digits = 100 000</text>
 <text x="160" y="380" text-anchor="end">BUCHAR</text>
-<rect class="bar k-buchar" x="311.7" y="369" width="7.3" height="14" rx="2"/>
-<text x="324.9" y="380" class="value">1.1x</text>
+<rect class="bar k-buchar" x="295.9" y="369" width="6.1" height="14" rx="2"/>
+<text x="308" y="380" class="value">1.1x</text>
 <text x="160" y="404" text-anchor="end">Python</text>
-<text x="319.7" y="404" class="soft">skipped</text>
+<text x="303.9" y="404" class="soft">skipped</text>
 <line class="axis" x1="50" y1="416" x2="656" y2="416"/>
 <text x="160" y="436" class="soft" text-anchor="end">Python int, reference</text>
-<rect class="bar k-ref" x="257.2" y="425" width="54.4" height="14" rx="2"/>
-<text x="251.2" y="436" class="value" text-anchor="end">0.54x</text>
+<rect class="bar k-ref" x="247.8" y="425" width="48.1" height="14" rx="2"/>
+<text x="241.8" y="436" class="value" text-anchor="end">0.54x</text>
 <text x="160" y="460" class="soft" text-anchor="end">BUCHAR bigint, reference</text>
-<rect class="bar k-ref variant" x="245.9" y="449" width="65.8" height="14" rx="2"/>
-<text x="239.9" y="460" class="value" text-anchor="end">0.47x</text>
+<rect class="bar k-ref variant" x="236.6" y="449" width="59.2" height="14" rx="2"/>
+<text x="230.6" y="460" class="value" text-anchor="end">0.47x</text>
 </svg>

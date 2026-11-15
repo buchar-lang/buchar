@@ -3,7 +3,7 @@
 
 # BUCHAR/5-47B - the rank-only spellings become canonical outside the tests
 
-**Commit:** pending (2026-11-15)
+**Commit:** `8c4b2b15` (2026-11-15)
 
 **Kind:** refactor
 

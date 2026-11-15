@@ -3,9 +3,9 @@
   "benchmark": "cross_language/interpreter",
   "machine": "ultra5-238v",
   "provenance": {
-    "commit": "db03800346bd2586db89a2bf1443b7f0c20b04d0",
+    "commit": "105d36907f96e133a8d5688e2b4579593a9a47cd",
     "dirty": false,
-    "date": "2026-11-11",
+    "date": "2026-11-15",
     "cpu": "Intel(R) Core(TM) Ultra 5 238V",
     "os": "Windows-11-10.0.26300-SP0",
     "buchar": {
@@ -68,20 +68,20 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0023056,
-          "seconds_process": 0.07111149991396815,
+          "seconds": 0.0023084,
+          "seconds_process": 0.09996169997612014,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0022542,
-          "seconds_process": 0.1463153000222519,
+          "seconds": 0.0022528,
+          "seconds_process": 0.15774190000956878,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.147951,
-          "seconds_process": 1.6342031999956816,
+          "seconds": 0.144775,
+          "seconds_process": 1.6045415000116918,
           "lane": "Python"
         }
       ],
@@ -92,20 +92,20 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0533824,
-          "seconds_process": 0.5611936999484897,
+          "seconds": 0.0526425,
+          "seconds_process": 0.5475371000065934,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0519864,
-          "seconds_process": 0.5614646000321954,
+          "seconds": 0.0521446,
+          "seconds_process": 0.5515437999856658,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 3.35925,
-          "seconds_process": 34.019789900048636,
+          "seconds": 3.36005,
+          "seconds_process": 34.101146200002404,
           "lane": "Python"
         }
       ],
@@ -116,14 +116,14 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 1.28983,
-          "seconds_process": 13.010785299935378,
+          "seconds": 1.2908,
+          "seconds_process": 13.012315600004513,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 1.25896,
-          "seconds_process": 12.75009150011465,
+          "seconds": 1.26221,
+          "seconds_process": 12.835592799994629,
           "lane": "C++"
         },
         {

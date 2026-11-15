@@ -50,9 +50,9 @@ pure-Python lane stops at 1 000 000 steps.
 
 | steps | BUCHAR | C++ | Python |
 | ---: | ---: | ---: | ---: |
-| 1 000 | 33.2 µs (1.0x) | 32.8 µs | 2.74 ms (84x) |
-| 1 000 000 | 34.3 ms (1.0x) | 33.9 ms | 2.82 s (83x) |
-| 50 000 000 | 1.70 s (1.0x) | 1.68 s | skipped |
+| 1 000 | 33.2 µs (1.0x) | 32.8 µs | 2.63 ms (80x) |
+| 1 000 000 | 34.5 ms (1.0x) | 33.7 ms | 2.84 s (84x) |
+| 50 000 000 | 1.70 s (1.0x) | 1.69 s | skipped |
 
 Smallest of 10 trials. The ratio in brackets is to C++. C++ is the oracle every other lane is checked against.
 
@@ -221,7 +221,7 @@ print(int(after * 1.0e12));
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-11-11, at commit `db038003` |
+| Recorded | 2026-11-15, at commit `105d3690` |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0 |

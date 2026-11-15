@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="448" viewBox="0 0 720 448" role="img" aria-labelledby="title desc">
 <title id="title">chudnovsky: seconds against size</title>
-<desc id="desc">BUCHAR: 1 000 225 µs, 10 000 7.74 ms, 100 000 329 ms; C++: 1 000 214 µs, 10 000 7.76 ms, 100 000 303 ms; Python: 1 000 8.33 ms, 10 000 381 ms; Python int (reference): 1 000 120 µs, 10 000 4.19 ms, 100 000 163 ms; BUCHAR bigint (reference): 1 000 95.7 µs, 10 000 3.42 ms, 100 000 143 ms</desc>
+<desc id="desc">BUCHAR: 1 000 236 µs, 10 000 7.93 ms, 100 000 331 ms; C++: 1 000 222 µs, 10 000 7.48 ms, 100 000 306 ms; Python: 1 000 8.51 ms, 10 000 391 ms; Python int (reference): 1 000 92.3 µs, 10 000 4.19 ms, 100 000 166 ms; BUCHAR bigint (reference): 1 000 94.7 µs, 10 000 3.36 ms, 100 000 144 ms</desc>
 <style>
 svg { --ground: #fdfdfc; --ink: #22211e; --soft: #5d5a52; --grid: #e6e3db; --axis: #c9c5bb;
       --ref: #8a867c; --buchar: #c2561a; --cpp: #2a78d6; --python: #138a70; }
@@ -64,23 +64,23 @@ text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
 <text x="668.7" y="420" class="soft" text-anchor="middle">100 000</text>
 <line class="axis" x1="78" y1="402" x2="696" y2="402"/>
 <text x="387" y="440" class="soft" text-anchor="middle">digits</text>
-<polyline class="line k-buchar" points="105.3,353 387,237.8 668.7,115.6"/>
-<circle class="mark k-buchar" cx="105.3" cy="353" r="4.5"/>
-<circle class="mark k-buchar" cx="387" cy="237.8" r="4.5"/>
-<circle class="mark k-buchar" cx="668.7" cy="115.6" r="4.5"/>
-<polyline class="line k-cpp" points="105.3,354.7 387,237.7 668.7,118.3"/>
-<rect class="mark k-cpp" x="101.3" y="350.7" width="8" height="8"/>
-<rect class="mark k-cpp" x="383" y="233.7" width="8" height="8"/>
-<rect class="mark k-cpp" x="664.7" y="114.3" width="8" height="8"/>
-<polyline class="line k-python" points="105.3,235.4 387,110.9"/>
-<polygon class="mark k-python" points="105.3,230.4 110.3,239.4 100.3,239.4"/>
-<polygon class="mark k-python" points="387,105.9 392,114.9 382,114.9"/>
-<polyline class="line k-ref" points="105.3,373.5 387,257.7 668.7,138.5"/>
-<polygon class="mark k-ref" points="105.3,368 110.8,373.5 105.3,379 99.8,373.5"/>
+<polyline class="line k-buchar" points="105.3,351.4 387,237 668.7,115.4"/>
+<circle class="mark k-buchar" cx="105.3" cy="351.4" r="4.5"/>
+<circle class="mark k-buchar" cx="387" cy="237" r="4.5"/>
+<circle class="mark k-buchar" cx="668.7" cy="115.4" r="4.5"/>
+<polyline class="line k-cpp" points="105.3,353.4 387,238.9 668.7,118"/>
+<rect class="mark k-cpp" x="101.3" y="349.4" width="8" height="8"/>
+<rect class="mark k-cpp" x="383" y="234.9" width="8" height="8"/>
+<rect class="mark k-cpp" x="664.7" y="114" width="8" height="8"/>
+<polyline class="line k-python" points="105.3,234.7 387,110"/>
+<polygon class="mark k-python" points="105.3,229.7 110.3,238.7 100.3,238.7"/>
+<polygon class="mark k-python" points="387,105 392,114 382,114"/>
+<polyline class="line k-ref" points="105.3,382 387,257.7 668.7,138"/>
+<polygon class="mark k-ref" points="105.3,376.5 110.8,382 105.3,387.5 99.8,382"/>
 <polygon class="mark k-ref" points="387,252.2 392.5,257.7 387,263.2 381.5,257.7"/>
-<polygon class="mark k-ref" points="668.7,133 674.2,138.5 668.7,144 663.2,138.5"/>
-<polyline class="line k-ref variant" points="105.3,380.9 387,264.4 668.7,142.7"/>
-<polygon class="mark k-ref variant" points="105.3,375.4 110.8,380.9 105.3,386.4 99.8,380.9"/>
-<polygon class="mark k-ref variant" points="387,258.9 392.5,264.4 387,269.9 381.5,264.4"/>
-<polygon class="mark k-ref variant" points="668.7,137.2 674.2,142.7 668.7,148.2 663.2,142.7"/>
+<polygon class="mark k-ref" points="668.7,132.5 674.2,138 668.7,143.5 663.2,138"/>
+<polyline class="line k-ref variant" points="105.3,381.2 387,264.9 668.7,142.6"/>
+<polygon class="mark k-ref variant" points="105.3,375.7 110.8,381.2 105.3,386.7 99.8,381.2"/>
+<polygon class="mark k-ref variant" points="387,259.4 392.5,264.9 387,270.4 381.5,264.9"/>
+<polygon class="mark k-ref variant" points="668.7,137.1 674.2,142.6 668.7,148.1 663.2,142.6"/>
 </svg>

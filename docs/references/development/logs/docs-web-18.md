@@ -3,7 +3,7 @@
 
 # DOCS/WEB-18 - the BUCHAR Pygments lexer takes its operators from the compiler
 
-**Commit:** `pending` (2026-11-15)
+**Commit:** `8d212553` (2026-11-15)
 
 **Kind:** fix
 

@@ -3,7 +3,7 @@
 
 # BUCHAR/1-98 - the BUCHAR compile harness's JIT lane: lost stdout and root litter
 
-**Commit:** `pending` (2026-11-15)
+**Commit:** `c72379e5` (2026-11-15)
 
 **Kind:** fix
 

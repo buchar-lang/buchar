@@ -3,7 +3,7 @@
 
 # BUCHAR/1-99 - a literal assigned through a reference to a `dynarray` of no constant extent
 
-**Commit:** pending (2026-11-15)
+**Commit:** `d2aa4fa2` (2026-11-15)
 
 **Kind:** fix
 

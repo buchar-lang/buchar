@@ -4,8 +4,8 @@
 
 | n | BUCHAR | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 38.3 µs (1.0x) | 36.5 µs | 10.8 ms (297x) | 872 µs |
-| 300 | 1.28 ms (1.1x) | 1.17 ms | 306 ms (262x) | 13.4 ms |
-| 1 000 | 67.8 ms (1.0x) | 67.3 ms | skipped | 495 ms |
+| 100 | 37.5 µs (0.99x) | 37.7 µs | 11.1 ms (293x) | 845 µs |
+| 300 | 1.10 ms (1.0x) | 1.09 ms | 304 ms (280x) | 13.1 ms |
+| 1 000 | 67.8 ms (1.00x) | 68.0 ms | skipped | 541 ms |
 
 Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.

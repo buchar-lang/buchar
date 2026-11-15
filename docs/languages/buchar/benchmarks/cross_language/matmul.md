@@ -55,9 +55,9 @@ must print exactly the reference's checksum. The pure-Python lane stops at
 
 | n | BUCHAR | BUCHAR (operator) | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 100 | 93.2 µs (0.71x) | 90.3 µs (0.69x) | 132 µs | 31.4 ms (238x) | 72.3 µs |
-| 300 | 2.40 ms (1.1x) | 2.36 ms (1.1x) | 2.17 ms | 865 ms (398x) | 641 µs |
-| 1 000 | 179 ms (1.0x) | 178 ms (1.0x) | 172 ms | skipped | 9.35 ms |
+| 100 | 92.8 µs (0.72x) | 90.9 µs (0.70x) | 130 µs | 31.5 ms (243x) | 44.9 µs |
+| 300 | 2.40 ms (1.1x) | 2.37 ms (1.1x) | 2.21 ms | 870 ms (394x) | 559 µs |
+| 1 000 | 175 ms (1.0x) | 172 ms (0.99x) | 174 ms | skipped | 8.65 ms |
 
 Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -163,7 +163,7 @@ print(int(checksum(c, n)));
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-11-11, at commit `db038003` |
+| Recorded | 2026-11-15, at commit `105d3690` |
 | BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0, NumPy 2.5.4 |
