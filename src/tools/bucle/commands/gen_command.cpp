@@ -1000,6 +1000,7 @@ public:
         de.allowNesting  = d.allowNesting;
         de.includeDelims = d.includeDelims;
         de.allowEscapes  = d.allowEscapes;
+        de.singleLine    = d.singleLine;
         opt.spec_delimiters.push_back(std::move(de));
       }
 

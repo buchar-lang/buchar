@@ -21,7 +21,7 @@ Putting each root back into its own equation
   x^2 - 3x + 2        1.0000000000000000        0.00e+00
                       2.0000000000000000        0.00e+00
   x^2 - x - 1        -0.6180339887498949        0.00e+00
-                      1.6180339887498950        0.00e+00
+                      1.6180339887498949        0.00e+00
   largest residual 0.00e+00 - every root is exact
   phi = 1.618033988749895,  phi^2 - phi - 1 = 0.00e+00
 

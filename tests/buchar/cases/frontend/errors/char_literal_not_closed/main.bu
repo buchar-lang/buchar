@@ -1,0 +1,15 @@
+# =============================================
+# File: tests\buchar\cases\frontend\errors\char_literal_not_closed\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-94: the backslash escapes the closing quote, so the literal is not
+# closed on its line. It is refused at its own opener, with the cure, rather
+# than two lines below at the next quote.
+
+let slash: char = '\';
+let bar: char = '|';
+let dash: char = '-';

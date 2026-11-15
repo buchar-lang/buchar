@@ -30,6 +30,7 @@ struct DelimiterDTO {
   bool        allowEscapes  = false;
   bool        includeDelims = false;
   bool        isComment     = false;
+  bool        singleLine    = false;
 };
 
 struct LexerSpecsDTO {

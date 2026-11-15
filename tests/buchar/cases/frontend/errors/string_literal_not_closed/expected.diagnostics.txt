@@ -1,0 +1,4 @@
+tests/buchar/cases/frontend/errors/string_literal_not_closed/main.bu:12:24: error: string literal is not closed on its line
+let greeting: string = "hello;
+-----------------------^
+Failed to parse: tests/buchar/cases/frontend/errors/string_literal_not_closed/main.bu

@@ -62,6 +62,7 @@ static bool equalSpecs(const LexerSpecsDTO& A, const LexerSpecsDTO& B, std::stri
       if (x.id            != y.id)            { ok=false; push("Delimiter."+std::to_string(i+1)+".id differs"); }
       if (x.allowNesting  != y.allowNesting)  { ok=false; push("Delimiter."+std::to_string(i+1)+".allowNesting differs"); }
       if (x.allowEscapes  != y.allowEscapes)  { ok=false; push("Delimiter."+std::to_string(i+1)+".allowEscapes differs"); }
+      if (x.singleLine    != y.singleLine)    { ok=false; push("Delimiter."+std::to_string(i+1)+".singleLine differs"); }
       if (x.includeDelims != y.includeDelims) { ok=false; push("Delimiter."+std::to_string(i+1)+".includeDelims differs"); }
       if (x.isComment     != y.isComment)     { ok=false; push("Delimiter."+std::to_string(i+1)+".isComment differs"); }
     }
@@ -119,6 +120,7 @@ static LexerSpecsDTO makeSample()
     d.allowEscapes  = false;
     d.includeDelims = false;
     d.isComment     = false;
+    d.singleLine    = true;
     s.delimiters.push_back(d);
   }
   {

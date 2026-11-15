@@ -34,6 +34,7 @@ struct DelimiterDef {
     bool        allowEscapes = false;
     bool        includeDelims = false; // whether to include open/close in lexeme
     bool        isComment = false;     // if true and skipCommentsToWhitespace, they vanish
+    bool        singleLine = false;    // if true, a line end before the close is an error at the opener
 };
 
 struct LexerSpec {

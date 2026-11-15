@@ -37,7 +37,7 @@ A **DTO (Data Transfer Object)** is a small, schema‑shaped struct we use only 
 ```cpp
 // include/buchar/lexer/lexer_specs_ini.hpp
 struct TerminalDTO { std::string spelling; int id; std::string name; bool caseSensitive; bool isKeyword; };
-struct DelimiterDTO { std::string open, close; int id; bool allowNesting, allowEscapes, includeDelims, isComment; };
+struct DelimiterDTO { std::string open, close; int id; bool allowNesting, allowEscapes, includeDelims, isComment, singleLine; };
 struct LexerSpecsDTO {
   std::optional<std::string> name, description;
   bool identifiersCaseSensitive, skipCommentsToWhitespace, handleDirectives;

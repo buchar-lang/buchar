@@ -29,7 +29,7 @@ const char* const kBoolKeys[] = {
 
 const char* const kDelimiterMembers[] = {
   "id", "name", "open", "close",
-  "isComment", "allowNesting", "includeDelims", "allowEscapes",
+  "isComment", "allowNesting", "includeDelims", "allowEscapes", "singleLine",
 };
 
 const char* const kKeyList =
@@ -73,7 +73,7 @@ bool check_delimiter(const Json& d, const Line& l, std::string* error) {
     if (!is_delimiter_member(it.key()))
       return fail(l, "a delimiter has no member '" + it.key() +
                      "'; it takes id, name, open, close, isComment, "
-                     "allowNesting, includeDelims, allowEscapes", error);
+                     "allowNesting, includeDelims, allowEscapes, singleLine", error);
   }
   for (const char* k : {"open", "close"}) {
     if (!d.contains(k) || !d.at(k).is_string() || d.at(k).get<std::string>().empty())
@@ -93,7 +93,8 @@ bool check_delimiter(const Json& d, const Line& l, std::string* error) {
   }
   if (d.contains("name") && !d.at("name").is_string())
     return fail(l, "a delimiter's 'name' is a string", error);
-  for (const char* k : {"isComment", "allowNesting", "includeDelims", "allowEscapes"}) {
+  for (const char* k : {"isComment", "allowNesting", "includeDelims", "allowEscapes",
+                        "singleLine"}) {
     if (d.contains(k) && !d.at(k).is_boolean())
       return fail(l, std::string("a delimiter's '") + k + "' is true or false", error);
   }

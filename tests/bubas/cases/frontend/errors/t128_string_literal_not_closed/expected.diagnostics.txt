@@ -1,0 +1,4 @@
+<repo>/tests/bubas/cases/frontend/errors/t128_string_literal_not_closed/main.bas:12:13: error: string literal is not closed on its line
+10 LET S$ = "oops
+------------^
+Failed to parse: <repo>/tests/bubas/cases/frontend/errors/t128_string_literal_not_closed/main.bas

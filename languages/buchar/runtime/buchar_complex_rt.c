@@ -117,11 +117,22 @@ void buchar_complex_sqrt(double re, double im, void* out) {
   }
 }
 
+/* A product of a trigonometric factor and a hyperbolic or exponential one
+ * (BUCHAR/1-94). The second factor overflows to infinity long before the
+ * first stops being exactly zero - sin(0) is 0, and cosh(800) is inf - and
+ * 0 * inf is nan, so exp(complex(800., 0.)) was inf+nan where C99's cexp
+ * gives inf+0. An exact zero factor is the exact zero result, signed as the
+ * product would be. */
+static double zero_exact_mul(double factor, double scale) {
+  if (factor == 0.0) return factor * bucle_rt_copysign(1.0, scale);
+  return factor * scale;
+}
+
 void buchar_complex_exp(double re, double im, void* out) {
   double* result = (double*)out;
   const double scale = bucle_rt_exp(re);
-  result[0] = scale * bucle_rt_cos(im);
-  result[1] = scale * bucle_rt_sin(im);
+  result[0] = zero_exact_mul(bucle_rt_cos(im), scale);
+  result[1] = zero_exact_mul(bucle_rt_sin(im), scale);
 }
 
 void buchar_complex_ln(double re, double im, void* out) {
@@ -132,27 +143,47 @@ void buchar_complex_ln(double re, double im, void* out) {
 
 void buchar_complex_sin(double re, double im, void* out) {
   double* result = (double*)out;
-  result[0] = bucle_rt_sin(re) * bucle_rt_cosh(im);
-  result[1] = bucle_rt_cos(re) * bucle_rt_sinh(im);
+  result[0] = zero_exact_mul(bucle_rt_sin(re), bucle_rt_cosh(im));
+  result[1] = zero_exact_mul(bucle_rt_cos(re), bucle_rt_sinh(im));
 }
 
 void buchar_complex_cos(double re, double im, void* out) {
   double* result = (double*)out;
-  result[0] = bucle_rt_cos(re) * bucle_rt_cosh(im);
-  result[1] = -(bucle_rt_sin(re) * bucle_rt_sinh(im));
+  result[0] = zero_exact_mul(bucle_rt_cos(re), bucle_rt_cosh(im));
+  result[1] = -zero_exact_mul(bucle_rt_sin(re), bucle_rt_sinh(im));
 }
 
+/* Complex tangent by Kahan's form, tan(z) = -i tanh(iz) (BUCHAR/1-94).
+ *
+ * The textbook form divides by cos(2a) + cosh(2b). At b = 0 and `a` the double
+ * nearest an odd multiple of pi/2, cos(2a) rounds to exactly -1, the
+ * denominator cancels to 0, and the imaginary part is 0/0 - so `tan` of a real
+ * argument at a pole was inf+nan where the real tan gives 1.633124e+16.
+ *
+ *   t = tan(a), beta = 1 + t*t, s = sinh(b), rho = sqrt(1 + s*s),
+ *   den = 1 + beta*s*s,  tan(a + ib) = t/den + i*(beta*rho*s/den)
+ *
+ * subtracts no two near-equal numbers, and at b = 0 it is exactly tan(a).
+ *
+ * Past |b| = 22, tanh has rounded to +-1, so the imaginary part is +-1 and the
+ * real part is 4 sin(a) cos(a) e^(-2|b|). That arm also replaces the earlier
+ * |b| > 350 overflow guard: near a pole beta reaches 1e32, and beta*s*s
+ * overflows long before |b| = 350, which would make the finite form inf/inf. */
 void buchar_complex_tan(double re, double im, void* out) {
   double* result = (double*)out;
-  if (bucle_rt_abs_f64(im) > 350.0) {
-    result[0] = bucle_rt_copysign(0.0, bucle_rt_sin(2.0 * re));
+  if (bucle_rt_abs_f64(im) > 22.0) {
+    const double decay = bucle_rt_exp(-2.0 * bucle_rt_abs_f64(im));
+    result[0] = 4.0 * bucle_rt_sin(re) * bucle_rt_cos(re) * decay;
     result[1] = bucle_rt_copysign(1.0, im);
     return;
   }
-  const double denominator = bucle_rt_cos(2.0 * re)
-      + bucle_rt_cosh(2.0 * im);
-  result[0] = bucle_rt_sin(2.0 * re) / denominator;
-  result[1] = bucle_rt_sinh(2.0 * im) / denominator;
+  const double t = bucle_rt_tan(re);
+  const double beta = 1.0 + t * t;
+  const double s = bucle_rt_sinh(im);
+  const double rho = bucle_rt_sqrt(1.0 + s * s);
+  const double denominator = 1.0 + beta * s * s;
+  result[0] = t / denominator;
+  result[1] = (beta * rho * s) / denominator;
 }
 
 /* Complex division by Smith's algorithm rather than the textbook formula.

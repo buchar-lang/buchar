@@ -63,6 +63,7 @@ bool readLexerSpecsIni(const std::string& filename, LexerSpecsDTO& out, std::str
     dd.allowEscapes  = ini.getBool(S, "allowEscapes", false);
     dd.includeDelims = ini.getBool(S, "includeDelims", false);
     dd.isComment     = ini.getBool(S, "isComment", false);
+    dd.singleLine    = ini.getBool(S, "singleLine", false);
     out.delimiters[i]= std::move(dd);
   }
 
@@ -110,6 +111,7 @@ bool writeLexerSpecsIni(const std::string& filename, const LexerSpecsDTO& spec, 
     ini.setBool(S, "allowEscapes",  d.allowEscapes);
     ini.setBool(S, "includeDelims", d.includeDelims);
     ini.setBool(S, "isComment",     d.isComment);
+    ini.setBool(S, "singleLine",    d.singleLine);
   }
 
   // Include paths
@@ -156,6 +158,7 @@ bool dtoFromLexerSpec(const LexerSpec& in, LexerSpecsDTO& out) {
     dd.allowEscapes  = d.allowEscapes;
     dd.includeDelims = d.includeDelims;
     dd.isComment     = d.isComment;
+    dd.singleLine    = d.singleLine;
     out.delimiters.push_back(std::move(dd));
   }
 
@@ -193,6 +196,7 @@ bool dtoToLexerSpec(const LexerSpecsDTO& in, LexerSpec& out) {
     dd.allowEscapes  = d.allowEscapes;
     dd.includeDelims = d.includeDelims;
     dd.isComment     = d.isComment;
+    dd.singleLine    = d.singleLine;
     out.delimiters.push_back(std::move(dd));
   }
 

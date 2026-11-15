@@ -1,5 +1,4 @@
-<repo>\tests\bubas\cases\compile\t103_unterminated_string\main.bas:9:10: error: Unexpected token. Expected <newline>, got 'Unterminated delimited block: "..."'. While matching rule: program_line.
+<repo>\tests\bubas\cases\compile\t103_unterminated_string\main.bas:9:10: error: string literal is not closed on its line
 10 PRINT "oops
----------^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  got token: id=3, lexeme='Unterminated delimited block: "..."'
+---------^
 Failed to parse: <repo>\tests\bubas\cases\compile\t103_unterminated_string\main.bas

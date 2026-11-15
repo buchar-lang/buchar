@@ -144,7 +144,7 @@ void print_lexer_spec_terminals(const bucle::lex::LexerSpec& spec, std::ostream&
 void print_lexer_spec_delimiters(const bucle::lex::LexerSpec& spec, std::ostream& os) {
   os << "\n[ Delimiters ]\n";
   std::vector<std::string> headers = {
-    "Idx","Id","Name","Open","Close","Comment?","Nesting?","IncludeDelims?","AllowEscapes?"
+    "Idx","Id","Name","Open","Close","Comment?","Nesting?","IncludeDelims?","AllowEscapes?","SingleLine?"
   };
   std::vector<std::vector<std::string>> rows;
   rows.reserve(spec.delimiters.size());
@@ -160,7 +160,8 @@ void print_lexer_spec_delimiters(const bucle::lex::LexerSpec& spec, std::ostream
       yn(d.isComment),
       yn(d.allowNesting),
       yn(d.includeDelims),
-      yn(d.allowEscapes)
+      yn(d.allowEscapes),
+      yn(d.singleLine)
     });
   }
 

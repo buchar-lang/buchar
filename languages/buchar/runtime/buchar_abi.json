@@ -1040,7 +1040,7 @@
       ],
       "state": "crt",
       "provenance": "ir",
-      "doc": "Complex tangent using the double-angle form with a large-imaginary asymptotic arm."
+      "doc": "Complex tangent by Kahan's cancellation-free form tan(z) = -i tanh(iz), exact at a real argument, with a large-imaginary asymptotic arm."
     },
     {
       "name": "complex_to_str",

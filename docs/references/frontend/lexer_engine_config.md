@@ -45,6 +45,7 @@ struct DelimiterDef {
   bool        allowEscapes  = false;   // treats '\\x' as a single escaped char in strings
   bool        includeDelims = false;   // include open/close in the emitted lexeme
   bool        isComment     = false;   // if true and skipCommentsToWhitespace, it is trivia
+  bool        singleLine    = false;   // a line end before the closer is an error at the opener
 };
 ```
 

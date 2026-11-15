@@ -625,10 +625,15 @@ bool LexerEngine::tryDelimited() {
         std::string payload;
         unsigned depth = 1;
         bool ok = true;
+        bool closeEscaped = false;   // an escape consumed a closing delimiter
 
         while (true) {
             char ch = src_.peek();
             if (ch == '\0') { ok = false; break; }
+
+            // A single-line delimiter ends at the line end, unconsumed, so the
+            // error stays at the opener rather than at the next quote below.
+            if (d.singleLine && ch == '\n') { ok = false; break; }
 
             // single-char newline closer (rare but supported)
             if (d.close.size() == 1 && d.close[0] == '\n' && ch == '\n') {
@@ -643,6 +648,8 @@ bool LexerEngine::tryDelimited() {
                 payload.push_back(ch); src_.advance();
                 char next = src_.peek();
                 if (next == '\0') { ok = false; break; }
+                if (d.singleLine && next == '\n') { ok = false; break; }
+                closeEscaped = closeEscaped || matchPrefixAtCursor(src_, d.close);
                 payload.push_back(next); src_.advance();
                 continue;
             }
@@ -668,6 +675,22 @@ bool LexerEngine::tryDelimited() {
             src_.advance();
         }
 
+        if (!ok && d.singleLine) {
+            const std::string what = (d.id == TK_CHARLIT) ? "character literal"
+                                   : (d.id == TK_STRING)  ? "string literal"
+                                   : d.open + "..." + d.close;
+            std::string msg = what + " is not closed on its line";
+            // A character literal decodes its escape, so the cure is certain;
+            // what a string's escape means is the language's, so it is named
+            // without a cure.
+            if (closeEscaped && d.id == TK_CHARLIT)
+                msg += "; the backslash escapes the closing " + d.close +
+                       ", so a backslash is written " + d.open + "\\\\" + d.close;
+            else if (closeEscaped)
+                msg += "; the backslash before the closing " + d.close + " escapes it";
+            emitError(msg);
+            return true;
+        }
         if (!ok) {
             emitError("Unterminated delimited block: " + d.open + "..." + d.close);
             return true;

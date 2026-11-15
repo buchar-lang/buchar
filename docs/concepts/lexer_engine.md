@@ -66,7 +66,7 @@ This loop is deterministic and non‑recursive; it prevents duplicate tokens and
 
 ## Delimiters: strings, comments, blocks
 
-* **Strings**: usually `"…"` and `'…'`. Options: `allowEscapes`, `includeDelims`.
+* **Strings**: usually `"…"` and `'…'`. Options: `allowEscapes`, `includeDelims`, `singleLine` (a line end before the closer is an error at the opener, not a newline in the literal).
 * **Block text**: arbitrary open/close pairs (e.g., `{…}`, `<…>`, `/*…*/`). Options: `allowNesting`, `includeDelims`.
 * **Comments**: configured as delimiters with `isComment=true`. They are consumed by trivia logic and **do not** produce tokens when `skipCommentsToWhitespace=true`.
 * **Line comments**: set `open="//"`, `close="\n"`. The lexer treats the end‑of‑line as a logical closer; it doesn’t need to exist in the actual line buffer.
