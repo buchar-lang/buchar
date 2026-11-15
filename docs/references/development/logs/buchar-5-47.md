@@ -3,7 +3,7 @@
 
 # BUCHAR/5-47 - a rank-only `dynarray`, `vector` and `matrix`
 
-**Commit:** pending (2026-11-15)
+**Commit:** `567fa994` (2026-11-15)
 
 **Kind:** feature-implementation
 
