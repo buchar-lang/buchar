@@ -70,7 +70,8 @@ sys.path.insert(0, str(ROOT / "tests" / "harness"))
 import bucle_locator  # noqa: E402  (needs the path above)
 # BUCLE/ABI-3: the harness's own marker, imported rather than restated, so one
 # file in a case directory decides where that case is compiled from for both.
-from bucle_harness.languages.buchar import COMPILE_CWD_MARKER  # noqa: E402
+from bucle_harness.languages.buchar import (COMPILE_CWD_MARKER,  # noqa: E402
+                                            languages_dir_args)
 
 DEFAULT_OUT = ROOT / "local" / "tmp" / "runtime_abi"
 BASELINE = ROOT / "tests" / "runtime" / "runtime_abi_baseline.json"
@@ -246,6 +247,8 @@ def compile_cwd(src: pathlib.Path, cwd_dir: pathlib.Path, lang: str):
     repository-relative path, and a scratch directory would turn it into one
     more silent "did not compile" in the corpus this audit reads.
     check_program_target.py compiles the same corpus and imports this.
+    A moved case also loses `<cwd>/languages`, the stdlib root, so a command
+    compiled from here adds `languages_dir_args(cwd != ROOT)` (BUCHAR/1-98).
     """
     if not (src.parent / COMPILE_CWD_MARKER).exists():
         return ROOT
@@ -261,9 +264,11 @@ def emit_ir(compiler: pathlib.Path, ir_dir: pathlib.Path,
         for src in sorted(ROOT.glob(glob)):
             case = src.parent.name
             out = ir_dir / lang / case
+            cwd = compile_cwd(src, cwd_dir, lang)
             cmd = [str(compiler), "compile", "--language", lang, "-O", "0",
-                   "--emit", "ll", "--output-dir", str(out), str(src)]
-            done = subprocess.run(cmd, cwd=compile_cwd(src, cwd_dir, lang),
+                   "--emit", "ll", "--output-dir", str(out),
+                   *languages_dir_args(cwd != ROOT), str(src)]
+            done = subprocess.run(cmd, cwd=cwd,
                                   capture_output=True, text=True)
             if done.returncode == 0 and (out / "main.ll").exists():
                 ok += 1

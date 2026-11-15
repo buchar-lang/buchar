@@ -180,7 +180,8 @@ sys.path.insert(0, str(ROOT / "tests" / "runtime"))
 # harvest does its work under a __main__ guard. So is the directory a case is
 # compiled from (BUCLE/ABI-3): a `compile_cwd` case writes its `@save` output
 # relative to it, and from ROOT that left `.buex` files in the repository root.
-from harvest_runtime_abi import SUITES, compile_cwd  # noqa: E402
+from harvest_runtime_abi import (SUITES, compile_cwd,  # noqa: E402
+                                 languages_dir_args)
 
 OUT_ROOT = ROOT / "local" / "tmp" / "program_target"
 BASELINE = ROOT / "tests" / "runtime" / "program_instruction_baseline.json"
@@ -498,13 +499,13 @@ def audit_case(compiler: pathlib.Path, tools: dict, language: str,
         # whether a program's own link line ASKED for a library it imports,
         # instead of comparing against one list for every program in the corpus.
         lto_args = [f"--lto={lto}"] if lto else []
+        cwd = compile_cwd(source, OUT_ROOT / "cwd", language)
         built = subprocess.run(
             [str(compiler), "compile", "--language", language,
              "--mode", "hardcoded", "--emit", "exe", *lto_args,
-             "--verbosity", "1",
+             "--verbosity", "1", *languages_dir_args(cwd != ROOT),
              "--output-dir", str(out_dir), str(source)],
-            capture_output=True, text=True,
-            cwd=compile_cwd(source, OUT_ROOT / "cwd", language))
+            capture_output=True, text=True, cwd=cwd)
         exe = out_dir / (source.stem + ".exe")
         if built.returncode != 0 or not exe.exists():
             return {"language": language, "case": case, "built": False,
