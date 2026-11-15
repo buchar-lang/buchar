@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-45 - split the rank-only `dynarray` out of BUCHAR/1-96, and file the JIT-lane harness defects
 
-**Commit:** pending (2026-11-15)
+**Commit:** `dad304b3` (2026-11-15)
 
 **Kind:** other-maintenance
 
