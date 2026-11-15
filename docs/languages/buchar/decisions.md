@@ -4884,3 +4884,51 @@ identity while making the language visible in links, installed documentation,
 and search results. The generated authoring source follows it as
 `buchar_ai_guide_master.md`; the shared authoring-contract document keeps its
 generic name because it governs all languages.
+
+## A rank without extents
+
+### DG-5-47-A - a collection's rank is stated with one whole-axis `..` per axis
+
+**Governs:** `languages/buchar/grammar/modules/buchar_types.bg` · `languages/buchar/sem/src/json_hooks.cpp` · **Phase:** `BUCHAR/5-47` · **Resolved:** 2026-11-15 · **Status:** in force
+
+Resolved: **(A) a whole-axis marker per axis, and (D) bare `vector[T]` and
+`matrix[T]`.** `dynarray[float, .., .., ..]` has rank 3 and no extent; in a
+parameter, a return type or a record field it states the rank, and in a
+declaration it is an empty array of that rank. `vector[T]` is `vector[T, ..]`
+and `matrix[T]` is `matrix[T, .., ..]`. Bare `dynarray[T]` stays refused,
+because it states no rank.
+
+The arguments of a collection type after the element type mean one thing across
+the family: an extent per axis, as in `array[T, 3]` and `vector[T, 3]`. Where no
+extent is meant, the rank had to be written as placeholder extents,
+`dynarray[float, 1, 1, 1]`; at `91b625ec9` 144 signature sites in the tracked
+`.bu` sources did so. The languages surveyed fall in two families. Julia
+(`Array{T,3}`), Rust's ndarray (`Array3<f64>`), C++ `mdspan` (`dextents<…, 3>`)
+and C# (`double[,,]`) keep sizes out of the type and allocate by a separate
+call. Fortran (`a(:,:,:)` for an allocatable or an assumed-shape dummy), Ada
+(`range <>`) and `mdspan`'s `dynamic_extent` give each axis a slot that holds
+an extent or a placeholder. BUCHAR puts extents in the type (DG-5-G), so it is
+of the second family, and the placeholder is its own whole-axis spelling, `..`
+in a view slice (`BUCHAR/5-23`). `'..'` is already a terminal and is not in
+FIRST(`<expr>`), so the grammar gains one LL(1) alternative and renumbers no
+terminal. Every existing spelling keeps its meaning.
+
+Deferred, not rejected: **(B) a named rank, `dynarray[T, rank = 3]`**, the
+most explicit spelling, because it makes `rank` a word that cannot be a name -
+the friction `BUCHAR/1-96` documents for `at` - unless contextual keywords come
+first. It is the deferred phase `BUCHAR/5-46`.
+
+Rejected: **(C) a number as the rank, `dynarray[T, 3]`**, because it changes
+the meaning of every existing `dynarray[T, k]`. Measured at `91b625ec9`: 245
+declarations write one literal extent, and the 466 sized declarations would
+need a new allocation spelling, since `dynarray[T, n, m](src)` already means
+conversion. Most misuse would be refused (an index count that disagrees with
+the rank is B0067), but the 109 `dynarray[T, 1]` declarations would silently go
+from one element to none, and a whole-array use - printing, `for`, a
+rank-generic call - can still compile. It would also make `dynarray[T, 3]` mean
+rank where `array[T, 3]` and `vector[T, 3]` mean length.
+
+Rejected: **documenting the placeholder extents only** (DG-1-96-B option 1, for
+this item), because the `1, 1, 1` spelling keeps reading as extents to a person
+and to an agent, and a record field holding a runtime-sized table still has no
+honest spelling.
