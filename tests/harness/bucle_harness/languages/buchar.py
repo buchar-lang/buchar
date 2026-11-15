@@ -13,8 +13,8 @@ import time
 from .. import fault, heap
 from ..model import CaseResult, CaseRun, CaseSpec
 from ..deep import GOLDENS as DEEP_GOLDENS, collect as collect_deep
-from ..process import (ROOT, find_bucle, norm_text, program_args, run_process,
-                       unit_cache_dir)
+from ..process import (LANGUAGES_DIR, ROOT, find_bucle, norm_text,
+                       program_args, run_process, unit_cache_dir)
 
 
 LANGUAGE = "buchar"
@@ -153,7 +153,8 @@ def _compile_command(mode: str, source: pathlib.Path,
                      output_dir: pathlib.Path,
                      heaptrc: bool = False,
                      fault_alloc: int | None = None,
-                     lto: str | None = None) -> list[str]:
+                     lto: str | None = None,
+                     moved: bool = False) -> list[str]:
     compiler = find_bucle()
     command = [
         compiler, "compile", "--mode", mode, "--language", LANGUAGE,
@@ -168,15 +169,30 @@ def _compile_command(mode: str, source: pathlib.Path,
         command += ["--fault-alloc", str(fault_alloc)]
     if lto:
         command.append(f"--lto={lto}")
+    command += languages_dir_args(moved)
     command.append(str(source))
     return command
+
+
+def languages_dir_args(moved: bool) -> list[str]:
+    """The language root a `compile_cwd` case lost with ROOT, else nothing.
+
+    BUCHAR/1-98: the compiler's last module root is `<cwd>/languages`, and a
+    build tree stages no stdlib beside its executable, so ROOT is what lets
+    every case import one. A case the marker moves names that root instead;
+    an unmoved case is left alone, because a `module not found` golden prints
+    the search list and an explicit root would add an entry to it. Every
+    corpus audit that honours the marker passes this too.
+    """
+    return ["--languages-dir", str(LANGUAGES_DIR)] if moved else []
 
 
 def _jit_command(mode: str, source: pathlib.Path,
                  heaptrc: bool = False,
                  fault_alloc: int | None = None,
                  lto: str | None = None,
-                 args: list[str] | tuple[str, ...] = ()) -> list[str]:
+                 args: list[str] | tuple[str, ...] = (),
+                 moved: bool = False) -> list[str]:
     command = [find_bucle(), "run", "--mode", mode, "--language", LANGUAGE]
     if mode == "dynamic":
         command += ["--syntax", str(GRAMMAR)]
@@ -186,6 +202,7 @@ def _jit_command(mode: str, source: pathlib.Path,
         command += ["--fault-alloc", str(fault_alloc)]
     if lto:
         command.append(f"--lto={lto}")
+    command += languages_dir_args(moved)
     command.append(str(source))
     # BUCLE/CMDLN-ARGS-1: the program's own arguments follow `--`.
     if args:
@@ -287,7 +304,8 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
         shutil.rmtree(SAVE_SINK)
     compile_cwd = _compile_cwd(case, mode, relative)
     compile_result = run_process(_compile_command(mode, source, output_dir,
-                                                  lto=lto),
+                                                  lto=lto,
+                                                  moved=compile_cwd is not None),
                                  cwd=compile_cwd or ROOT)
     compile_log = _normalize_compile_log(compile_result.stdout + compile_result.stderr)
     timings[compile_phase] = time.perf_counter() - started
@@ -354,14 +372,21 @@ def _run_mode(case: CaseSpec, mode: str, deep: bool = False,
         if execution == "jit":
             before = {path.relative_to(output_dir).as_posix()
                       for path in output_dir.rglob("*") if path.is_file()}
-            run_result = run_process(_jit_command(mode, source, lto=lto, args=args),
+            run_result = run_process(_jit_command(mode, source, lto=lto, args=args,
+                                                  moved=compile_cwd is not None),
                                      cwd=run_cwd, stdin_text=stdin_text,
                                      timeout=JIT_TIMEOUT)
             after = {path.relative_to(output_dir).as_posix()
                      for path in output_dir.rglob("*") if path.is_file()}
             result.execution_artifacts_changed = before != after
             stdout = run_result.stdout
-            compile_lines = len(result.emitted_log.rstrip().splitlines())
+            # BUCHAR/1-98: `bucle run` repeats what the compile printed ahead of
+            # the program's own output, but on the streams the compile used: a
+            # `@log` or `@dimcheck` line is stdout, a compiler warning stderr.
+            # Counting the whole emitted log dropped one real output line per
+            # warning, so only the compile's stdout, less its chrome, is cut.
+            compile_lines = len(_extract_compile_log(
+                _normalize_compile_log(compile_result.stdout)).rstrip().splitlines())
             if compile_lines:
                 stdout = "".join(stdout.splitlines(keepends=True)[compile_lines:])
         else:

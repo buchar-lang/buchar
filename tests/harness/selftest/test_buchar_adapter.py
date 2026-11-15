@@ -192,6 +192,33 @@ class BucharAdapterTests(unittest.TestCase):
             self.assertEqual([buchar.EXE_TIMEOUT] * 2, measure("exe"))
             self.assertGreater(buchar.JIT_TIMEOUT, buchar.EXE_TIMEOUT)
 
+    def test_jit_output_loses_only_the_compile_stdout_it_repeats(self):
+        # BUCHAR/1-98. `bucle run` repeats a `@log` line on stdout and a
+        # warning on stderr, as `--emit exe` does; cutting one stdout line per
+        # line of the whole emitted log lost a real output line per warning.
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            cases_root, case = self._jit_case(root)
+            log = "logged at compile time\n"
+            warning = "BUCHAR warning: a warning\n"
+
+            def run_process(command, **kwargs):
+                if "--emit" in command:
+                    return subprocess.CompletedProcess(
+                        command, 0, log + "wrote main.exe\n", warning)
+                return subprocess.CompletedProcess(
+                    command, 0, log + "first\nsecond\n", warning)
+
+            with (mock.patch.object(buchar, "CASES_ROOT", cases_root),
+                  mock.patch.object(buchar, "TMP_ROOT", root / "output"),
+                  mock.patch.object(buchar, "find_bucle", return_value="bucle"),
+                  mock.patch.object(buchar, "run_process",
+                                    side_effect=run_process)):
+                result = buchar._run_mode(case, "hardcoded", execution="jit")
+
+            self.assertEqual(log + warning, result.emitted_log)
+            self.assertEqual("first\nsecond\n", result.program_output)
+
     def test_exe_only_case_is_skipped_for_jit(self):
         case = CaseSpec(
             "buchar", "compile", "sample", pathlib.Path("sample"),

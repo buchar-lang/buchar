@@ -430,7 +430,10 @@ of the 143 failures `BUCLE/PARITY-1` opened on were this and not parity at all.
 compiler's working directory, and `ai175_snapshot_save_load` names bare
 `energy.buex`/`force.buex` because its lines render into the AI guide. A case
 that writes relative to its directory carries the harness's `compile_cwd`
-marker, and every corpus audit honours that marker - importing
+marker. So does a case whose program writes a bare name at run time: under
+`--execution jit` one process compiles and runs, from the compiler's
+directory, while the exe lane runs `main.exe` in its own output directory and
+hides the litter. Every corpus audit honours that marker - importing
 `COMPILE_CWD_MARKER` rather than restating it - instead of giving every case a
 scratch directory: `t485_load_fixture` reads a committed fixture through a
 repository-relative path, and moving it would make it one more silent "did not
