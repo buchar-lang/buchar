@@ -48,5 +48,13 @@ its block (`Set-Location ...`).
 
 Common placeholders: `<phase>` = `<agent>/<PART>/<CODE>`, `<lang>` =
 `buchar|pascalli|bubas`, `<suite>` = `frontend|compile`, `<machine>` = the
-benchmark record name already in `results/` (today `ultra5-238v`), `$v` = the
-version `release.py` prints, `<buchar-lang>` = the site worktree.
+benchmark record name already in `results/` (today `ultra5-238v`), `<buchar-lang>` = the site worktree.
+
+`$v` = the release version, `<major>.<minor>.<release>`: major and minor are
+hand-set in `project()`, the patch is the release number, so it moves on the
+first commit of a new day (DG-INSTALL-9-A). Never type it; take it from the
+configured tree after the configure the sheet runs (DG-INSTALL-9-B):
+
+```powershell
+$v = python src/scripts/windows/packaging/release.py --build stable --print-version  # e.g. 0.1.194
+```

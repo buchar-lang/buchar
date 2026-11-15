@@ -327,8 +327,12 @@ the web export. Both tails are described once here.
 *Who: the maintainer, in a clean worktree whose `HEAD` carries the change.*
 
 ```powershell
-cmake --preset llvm-mingw-release-stable          # (not Python) regenerates the install rules
+cmake --preset llvm-mingw-release-stable          # (not Python) regenerates the install rules; fixes commit and version
 cmake --build --preset build-llvm-mingw-release-stable
+
+# I0 [M] The version every folder below is named by, as that configure fixed
+#        it: <major>.<minor>.<release> (DG-INSTALL-9-A). <version> below is $v.
+$v = python src/scripts/windows/packaging/release.py --build stable --print-version
 
 # I1 [M] The documentation the image installs is out/docs/html-buchar/, as last
 #        rendered: render it now, after the content gates.

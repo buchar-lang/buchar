@@ -17,7 +17,7 @@
 
 namespace bucle {
 
-const char* buildVersion() { return "@PROJECT_VERSION@"; }
+const char* buildVersion() { return "@BUCLE_BUILD_VERSION@"; }
 
 const char* buildCommit() { return "@BUCLE_BUILD_COMMIT@"; }
 

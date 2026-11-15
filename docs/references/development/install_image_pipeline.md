@@ -274,7 +274,8 @@ own report — the same principle as the skip above, one level in.
 ## Auditing the image
 
 ```powershell
-python tests/packaging/check_install_image.py --image out/install/0.1.0-buchar
+$v = python src/scripts/windows/packaging/release.py --build stable --print-version
+python tests/packaging/check_install_image.py --image out/install/$v-buchar
 ```
 
 Thirteen checks. Five ask whether the image is the declared set; the rest ask

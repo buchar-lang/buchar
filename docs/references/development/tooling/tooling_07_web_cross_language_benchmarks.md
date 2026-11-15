@@ -89,6 +89,8 @@ Commit and merge the records (sheets 2-3), then release from the commit that car
 Set-Location <integration>
 $env:BUCLE_BUILD = "stable"
 git status --short  # must print nothing
+cmake --preset llvm-mingw-release-stable  # [M] reconfigure: records this commit and the version $v
+cmake --build --preset build-llvm-mingw-release-stable
 python tests/harness/test.py idempotence --build stable  # [M]
 python tests/examples/check_examples.py --build stable  # [M]
 python benchmarks/generate_content.py --check  # [M] benchmark gate
@@ -99,7 +101,7 @@ powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension bu
 powershell -File src/scripts/windows/editors/pulsar/build_package.ps1
 python tests/packaging/install_set.py  # [M] no "missing:"
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # [M] record
-$v = "<version release.py printed>"
+$v = python src/scripts/windows/packaging/release.py --build stable --print-version  # [M] the version the configure fixed (sheet 00); release.py printed the same
 python src/scripts/windows/packaging/web_export.py --build stable `
     --release-record out/package/buchar-$v-win-x64-release.json --replace             # [M] export incl. pages + figures
 # site: import_export.py <export> --replace; import_export.py --verify $v; build_site.py --unpinned $v  (in <buchar-lang>)

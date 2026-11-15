@@ -34,7 +34,7 @@ no options besides `--help`; any other argument is an error.
 ## What it prints
 
 ```text
-buchar 0.1.0
+buchar 0.1.231
     release 231
     build   2412
     commit  36370720af
@@ -50,8 +50,12 @@ contain.
 The first line is product and version, space separated, and is the line to
 quote or to parse. The lines under it are context.
 
-* **version** — `project(... VERSION)` in `CMakeLists.txt`. It is hand-set:
-  this repository carries no tags, so nothing derives it.
+* **version** — `<major>.<minor>.<release>`. Major and minor are
+  `project(... VERSION)` in `CMakeLists.txt`, hand-set because this repository
+  carries no tags; the patch is the release number below, so the version rises
+  on the first commit of a new day. Outside a Git worktree the patch reads `0`.
+  The install image, the installer, the archives and the website export are all
+  named by this string.
 * **commit** — the abbreviated commit the source tree sat on **when the build
   tree was last configured**, with `-dirty` appended when tracked files had
   uncommitted changes. It reads `unknown` when the tree was not a Git

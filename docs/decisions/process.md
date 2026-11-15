@@ -91,3 +91,33 @@ writing into that tree and a second downstream project would need a second
 outbox. Rejected: **(C3) an inbox in BUCHAR's tracked tree**, because the
 downstream agent would write into one of four BUCHAR worktrees and every
 report would be published with the source.
+
+## A recipe reads the release version from the build tree
+
+### DG-INSTALL-9-B - a recipe takes `$v` from `release.py --print-version`
+
+**Governs:** `docs/references/development/installer_from_scratch.md` · **Phase:** `BUCHAR/INSTALL-9` · **Resolved:** 2026-11-15 · **Status:** in force
+
+The release version moves with the release number (`DG-INSTALL-9-A`), so a
+recipe can no longer write it down. The recipes read it three ways: typed as
+`0.1.0`, copied from `release.py`'s header, and taken from the newest
+`*-release.json` by modification time.
+
+Resolved: **(B1) `release.py --build <tree> --print-version`**, which prints
+`CPACK_PACKAGE_VERSION` from that tree's `CPackConfig.cmake` - the value every
+cut reads - and nothing else. Every recipe sets
+`$v = python src/scripts/windows/packaging/release.py --build stable --print-version`
+after the configure that fixes the version, so the value is known before the
+cut and is the cut's by construction. `--trust` becomes required to cut rather
+than to run.
+
+Rejected: **(B2) a `Select-String` over `CPackConfig.cmake` in each recipe**.
+It reads the same value without code, but copies a regex into a dozen sheets.
+
+Rejected: **(B3) the newest `*-release.json`**. Once one version per day
+accumulates it chooses by modification time between products, between days
+and over a record a failed cut left, and it reads the cut's output rather than
+its input.
+
+Rejected: **(B4) the first line of `buchar version` from the build tree**. It
+gives the same string but ties folder naming to the CLI's output format.

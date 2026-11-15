@@ -22,7 +22,7 @@ as `AGENTS.md` describes.
 0  prerequisites        once per machine
 1  choose the commit    the worktree is clean and holds every change to ship
 2  provider packs       SuperLU (and optionally oneMKL); they reconfigure Stable
-3  build                cmake configure + build (Stable)
+3  build                cmake configure + build (Stable); fixes the version $v
 4  freshness gates      submitted sources, example results, benchmark content, pages match the tree
 5  release inputs       HTML docs, VS Code .vsix, Pulsar package
 6  check inputs         install_set.py lists nothing missing
@@ -68,7 +68,9 @@ out\venv-docs\Scripts\python.exe -m pip install -r tests/docs/requirements-docs.
 untracked and lives under `out/`. To discard earlier results, delete
 `out\build\llvm-mingw-release-stable-win`, `out\install`, `out\package`,
 `out\docs\html-buchar`, `out\docs\html-bglab` and `out\web-export` before you
-begin. Nothing tracked is lost, but the next build is a full one.
+begin. Nothing tracked is lost, but the next build is a full one. Each release
+day has its own version (step 3), so these folders keep one subfolder per
+version you cut until you delete them.
 
 ## Step 1 - choose the commit you release
 
@@ -164,6 +166,24 @@ cmake --build --preset build-llvm-mingw-release-stable
 Configure again even if the tree already exists. The install rules are
 generated at configure time, and `cmake --install` does not refresh them.
 
+The configure also fixes the **version** every later step names its output
+by: `<major>.<minor>.<release>`, where major and minor are hand-set in
+`project()` and the patch is the release number - the count of distinct days
+that carry a commit reachable from `HEAD` (DG-INSTALL-9-A). It rises on the
+first commit of a new day, so a commit made today releases under a new
+version without anyone editing a file. Read it from the tree you just
+configured and keep it for the rest of the page:
+
+```powershell
+$v = python src/scripts/windows/packaging/release.py --build stable --print-version
+$v                                        # e.g. 0.1.194
+```
+
+It is what `buchar version` prints on its first line, and what `release.py`,
+`web_export.py` and the site import name their folders by. A tree configured
+before the commit you release names an older day: that is one more reason this
+step's configure always runs.
+
 Optional sanity check before packaging. It runs the BUCHAR compile suite
 against the tree you just built:
 
@@ -257,15 +277,11 @@ python src/scripts/windows/packaging/release.py --build stable --trust none --re
 Stable tree has no `BUCHAR_SIGN_THUMBPRINT`, and `release.py` refuses any other
 trust level for it. `--replace-image` removes the image an earlier run left in
 `out/install/<version>-buchar/`; without it, a re-run refuses to stage over that
-image.
+image. Only a re-cut of the same version - the same release day - finds one.
 
-The header it prints names the `version:` and the `commit:`. The commit must be
-the one step 1 showed, with no `(worktree dirty)` after it. Keep the version
-for the next steps:
-
-```powershell
-$v = "0.1.0"                               # the version release.py printed
-```
+The header it prints names the `version:` and the `commit:`. The version must
+be `$v` from step 3, and the commit the one step 1 showed, with no
+`(worktree dirty)` after it.
 
 It runs these steps in order and stops at the first failure:
 
@@ -406,7 +422,8 @@ Get-ChildItem <buchar-lang-worktree>\imports\$v\examples\buchar\<bundle> -Name
 python tests/packaging/check_sandbox_install.py
 ```
 
-This uses the newest `out/package/buchar-*-setup.exe`. It opens Windows
+This uses the highest-version `out/package/buchar-*-setup.exe`, comparing the
+versions as numbers. It opens Windows
 Sandbox, installs silently, checks the layout, PATH and file types, compiles
 and runs an example, checks the docs, uninstalls, and checks that nothing is
 left behind. Expect `[ok] clean-machine lane: OK: 16 checks`. The first launch takes
@@ -444,19 +461,24 @@ Then open `$prefix\docs\index.html` in Edge, and finish by uninstalling from
 ## When you change something and go again
 
 Every change reaches the installer and the website only through a commit, so
-every row starts at step 1 on the commit that carries it. The rows say which
-steps you may skip because their output cannot have changed.
+every row starts at step 1 on the commit that carries it, and runs step 3: its
+configure records that commit and the version, which moves with the commit's
+day. On a tree that only gained a commit the build is incremental and short.
+The rows say which other steps you may skip because their output cannot have
+changed.
 
 | You changed | Run |
 | --- | --- |
 | compiler or language source | steps 1, 3 (Dev: regenerate first), then 4 to 10 |
 | an example, or a page generated from a master | steps 1, 3, then 4 to 10 |
-| a shipped documentation page | steps 1, 4 to 10 |
-| a benchmark's sources, `driver.py`, or the release itself (records are re-made for each one) | the records before step 1, then steps 1, 4 to 10 |
-| an editor adapter under `editors/`, the VS Code extension or the Pulsar grammar | steps 1, 5 to 10 (the release's editor downloads are compared with `editors/`; a new installer has new checksums, which the export carries) |
+| a shipped documentation page | steps 1, 3, then 4 to 10 |
+| a benchmark's sources, `driver.py`, or the release itself (records are re-made for each one) | the records before step 1, then steps 1, 3, then 4 to 10 |
+| an editor adapter under `editors/`, the VS Code extension or the Pulsar grammar | steps 1, 3, then 5 to 10 (the release's editor downloads are compared with `editors/`; a new installer has new checksums, which the export carries) |
 | `tests/packaging/install_set.py` | steps 1, 3 (the configure matters), then 4 to 10 |
 | the installer scripts under `src/scripts/windows/packaging/` | steps 1, 3, then 4 to 10 |
 
 When in doubt, run every step: none of them is harmful to repeat. Then run
-step 11 again on the new installer. Every re-run of step 7 needs
-`--replace-image`, of step 8 `--replace`, and of the step 9 import `--replace`.
+step 11 again on the new installer. A re-run on the same release day finds the
+same version, so step 7 needs `--replace-image`, step 8 `--replace`, and the
+step 9 import `--replace`; on a new day each writes a new folder and the flags
+are harmless.

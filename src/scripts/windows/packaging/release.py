@@ -64,6 +64,15 @@ Run:
     python src/scripts/windows/packaging/release.py --build stable --trust none
     python src/scripts/windows/packaging/release.py --build stable \\
         --trust none --product bglab
+    python src/scripts/windows/packaging/release.py --build stable \\
+        --print-version
+
+**`--print-version` is how a recipe learns the version (DG-INSTALL-9-B).**
+The version names every folder and file this script, `web_export.py` and the
+site import write, and since BUCHAR/INSTALL-9 its patch is the release number,
+so it moves on its own. The flag prints what `CPackConfig.cmake` in the named
+tree holds - the value every cut reads - and nothing else, so a recipe takes
+`$v` from it before the cut rather than copying it from a printed header.
 """
 
 from __future__ import annotations
@@ -439,10 +448,13 @@ def main() -> int:
     parser.add_argument("--build", choices=sorted(PRESETS), required=True,
                         help="which release tree to cut from; recorded")
     parser.add_argument("--trust", choices=("release", "development", "none"),
-                        required=True,
                         help="the signature trust level to verify at; "
                              "'none' for a build configured without "
-                             "BUCHAR_SIGN_THUMBPRINT")
+                             "BUCHAR_SIGN_THUMBPRINT (required to cut)")
+    parser.add_argument("--print-version", action="store_true",
+                        help="print the version the --build tree names its "
+                             "images, packages and export with, and exit; "
+                             "cuts nothing")
     parser.add_argument("--subject",
                         help="text every signer's subject must contain")
     parser.add_argument("--product", choices=PRODUCT_NAMES + ("all",),
@@ -476,6 +488,11 @@ def main() -> int:
         return 2
     config = cpack_config(build)
     version = config["CPACK_PACKAGE_VERSION"]
+    if args.print_version:
+        print(version)
+        return 0
+    if args.trust is None:
+        parser.error("the following arguments are required to cut: --trust")
     package_dir = Path(config["CPACK_PACKAGE_DIRECTORY"])
     signed = bool(config.get("CPACK_BUCHAR_SIGN_THUMBPRINT"))
     products = (PRODUCT_NAMES if args.product == "all"

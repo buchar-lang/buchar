@@ -25,8 +25,11 @@ namespace bucle {
 // reads "unknown" rather than being absent, so a caller never has to decide
 // what an empty answer means.
 
-// The project version, from project(... VERSION) in CMakeLists.txt. It is
-// hand-set: this project carries no tags, so nothing derives it.
+// The release version, `<major>.<minor>.<release>`: major and minor from
+// project(... VERSION) in CMakeLists.txt, hand-set because this project carries
+// no tags, and the patch the release number below (BUCHAR/INSTALL-9). The patch
+// reads 0 outside a Git worktree. Every image, package and export is named by
+// this string.
 const char* buildVersion();
 
 // The abbreviated commit the source tree sat on when it was configured, with

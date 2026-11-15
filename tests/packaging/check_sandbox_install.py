@@ -61,7 +61,7 @@ Run:
     python tests/packaging/check_sandbox_install.py
     python tests/packaging/check_sandbox_install.py --host-lane
     ... --product bglab   one product only
-    ... --product buchar --installer out/package/buchar-0.1.0-win-x64-setup.exe
+    ... --product buchar --installer out/package/buchar-$v-win-x64-setup.exe
     ... --keep     leave the sandbox open, or the host installs in place
     ... --manual [--offline]   a sandbox to click through by hand
 """
@@ -236,9 +236,24 @@ class Report:
         print(f"[skip] {message}")
 
 
+def version_key(installer: Path, product: str) -> tuple[int, ...]:
+    """`<product>-<a>.<b>.<c>-win-x64-setup.exe` as `(a, b, c)`.
+
+    Compared as numbers, because the patch is the release number
+    (DG-INSTALL-9-A) and as text `0.1.99` sorts after `0.1.100`. A name that
+    does not parse sorts first, so it is never taken for the newest.
+    """
+    middle = installer.name[len(product) + 1:].split("-", 1)[0]
+    try:
+        return tuple(int(field) for field in middle.split("."))
+    except ValueError:
+        return ()
+
+
 def default_installer(product: str) -> Path | None:
-    """The installer CPack last wrote, whatever version it carries."""
-    found = sorted((ROOT / "out" / "package").glob(f"{product}-*-setup.exe"))
+    """The installer of the highest version under out/package/."""
+    found = sorted((ROOT / "out" / "package").glob(f"{product}-*-setup.exe"),
+                   key=lambda path: version_key(path, product))
     return found[-1] if found else None
 
 
@@ -599,7 +614,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--installer", type=Path,
                         help="the setup executable to test, with one "
-                             "--product; defaults to the newest "
+                             "--product; defaults to the highest-version "
                              "out/package/<product>-*-setup.exe")
     parser.add_argument("--product", choices=PRODUCTS + ("all",),
                         default="all",

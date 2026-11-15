@@ -72,7 +72,7 @@ powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension bu
 powershell -File src/scripts/windows/editors/pulsar/build_package.ps1  # [M] same
 python tests/packaging/install_set.py  # [M] no "missing:"
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # [M] stage, audit, package, editors, record
-$v = "<version release.py printed>"
+$v = python src/scripts/windows/packaging/release.py --build stable --print-version  # [M] the version the configure fixed (sheet 00); release.py printed the same
 # <https-url>: the https URL the installer is published at
 python src/scripts/windows/packaging/winget_manifest.py --release out/package/buchar-$v-win-x64-release.json --installer-url <https-url>  # [O] publishable record only
 python tests/packaging/test_editor_packages.py  # [O] editor download unittest

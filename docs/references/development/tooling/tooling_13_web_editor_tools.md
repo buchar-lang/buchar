@@ -48,7 +48,7 @@ powershell -File src/scripts/windows/editors/vscode/build_vsix.ps1 -Extension bu
 powershell -File src/scripts/windows/editors/pulsar/build_package.ps1  # [M] the Pulsar zip's grammar
 python tests/packaging/install_set.py  # [M] no "missing:"
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # [M] "editors: 6 downloads, equal to editors/"
-$v = "<version release.py printed>"
+$v = python src/scripts/windows/packaging/release.py --build stable --print-version  # [M] the version the configure fixed (sheet 00); release.py printed the same
 Get-ChildItem out/package/editors -Name  # [O] 5 zips + 1 .vsix
 python src/scripts/windows/packaging/web_export.py --build stable `
     --release-record out/package/buchar-$v-win-x64-release.json --replace             # [M] -> out/web-export/$v/buchar/release/editors/

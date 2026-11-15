@@ -66,8 +66,9 @@ python tests/providers/check_onemkl_provider.py --onemkl-root "C:\Program Files 
 ## 3. Build the compiler
 
 ```powershell
-cmake --preset llvm-mingw-release-stable  # always reconfigure: install rules are made here
+cmake --preset llvm-mingw-release-stable  # always reconfigure: install rules, commit and version are fixed here
 cmake --build --preset build-llvm-mingw-release-stable
+$v = python src/scripts/windows/packaging/release.py --build stable --print-version  # <major>.<minor>.<release>; every later step uses it
 $env:BUCLE_BUILD = "stable"
 python tests/harness/test.py run buchar compile --strategy hardcoded --jobs auto --build stable --show-progress  # optional sanity run
 ```
@@ -99,8 +100,7 @@ python tests/packaging/install_set.py  # no "missing:" lines at the bottom
 ## 7. Cut the release
 
 ```powershell
-python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # BUCHAR, then bglab: stage, audit, package, verify(skip), editors, record
-$v = "0.1.0"  # the version release.py printed; commit must be step 1's, not dirty
+python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # BUCHAR, then bglab: stage, audit, package, verify(skip), editors, record; version: = $v, commit: = step 1's, not dirty
 ```
 
 Audit fails on `image_baseline_buchar.txt` and every difference is intended (never from an image without oneMKL):
@@ -151,7 +151,7 @@ Get-ChildItem <buchar-lang>\imports\$v\examples\buchar\<bundle> -Name
 ## 11. Test on a fresh system
 
 ```powershell
-python tests/packaging/check_sandbox_install.py  # 11a: install/use/uninstall both installers in one Windows Sandbox (newest out/package/<product>-*-setup.exe)
+python tests/packaging/check_sandbox_install.py  # 11a: install/use/uninstall both installers in one Windows Sandbox (highest-version out/package/<product>-*-setup.exe)
 ```
 
 11b by hand, inside Sandbox (`windows_sandbox_setup.md`, *Installing by hand in Sandbox*):
@@ -172,15 +172,16 @@ Start-Process msedge "$prefix\docs\index.html"  # check docs; then uninstall via
 
 ## Going again after a change
 
-Every re-run: step 7 `--replace-image`, step 8 `--replace`, step 9 import `--replace`.
+Every row runs step 3: its configure records the commit and the version (a new day = a new `$v`).
+Same-day re-run: step 7 `--replace-image`, step 8 `--replace`, step 9 import `--replace` (harmless on a new day).
 
 | Changed | Run |
 | --- | --- |
 | compiler / language source | 1, 3, 4-10 |
 | example or master-generated page | 1, 3, 4-10 |
-| shipped documentation page | 1, 4-10 |
-| benchmark sources, `driver.py`, or a new release | records, then 1, 4-10 |
-| editor adapter, VS Code extension, Pulsar grammar | 1, 5-10 |
+| shipped documentation page | 1, 3, 4-10 |
+| benchmark sources, `driver.py`, or a new release | records, then 1, 3, 4-10 |
+| editor adapter, VS Code extension, Pulsar grammar | 1, 3, 5-10 |
 | `tests/packaging/install_set.py` | 1, 3, 4-10 |
 | installer scripts under `src/scripts/windows/packaging/` | 1, 3, 4-10 |
 

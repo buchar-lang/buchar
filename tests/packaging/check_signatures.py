@@ -51,8 +51,8 @@ a pass.
 
 Run:
 
-    python tests/packaging/check_signatures.py --image out/install/0.1.0-buchar \\
-        --installer out/package/buchar-0.1.0-win-x64-setup.exe \\
+    python tests/packaging/check_signatures.py --image out/install/$v-buchar \\
+        --installer out/package/buchar-$v-win-x64-setup.exe \\
         --trust development --subject "Pavel Mokry"
 """
 

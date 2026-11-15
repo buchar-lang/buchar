@@ -236,3 +236,47 @@ that survives cleaning, which neither `out/` nor `local/` is by contract.
 Rejected: **(A3) today's date at configure time as the release number.** It is
 reproducible only within a day, and DG-REPRO-B already rejected a timestamp
 because it orders builds, not commits.
+
+### DG-INSTALL-9-A - the release version's patch is the release number
+
+**Governs:** `CMakeLists.txt` · **Phase:** `BUCHAR/INSTALL-9` · **Resolved:** 2026-11-15 · **Status:** in force
+
+The request: name the install images, the packages, the installer and the web
+export by a version computed from INSTALL-8's derived numbers, so that no
+release step copies a version by hand.
+
+Resolved: **(A1) `<major>.<minor>.<release>`, where `project(... VERSION)`
+hand-sets major and minor and the patch is the release number.** It amends
+`DG-REPRO-B` a third time: the hand-set half shrinks to two fields, and the
+version is otherwise derived on `DG-INSTALL-8-A`'s terms, so two worktrees at
+one commit still name the same version and produce identical bytes. CMake
+writes it as `BUCLE_BUILD_VERSION`, the one name every consumer reads -
+`buildVersion()`, the default install prefix, `CPACK_PACKAGE_VERSION` and the
+archive name - and `PROJECT_VERSION` is the hand-set half alone. Windows' file
+version, which Inno stamps on the installer, is `<version>.<build number>`.
+Outside a Git worktree the release number reads `unknown`, which no version
+field accepts, so the patch reads `0` there. It was the only form valid
+everywhere the string goes: SemVer, winget's `PackageVersion`, Inno's
+`VersionInfoVersion` and a folder name. At resolution it read `0.1.194`.
+
+What it costs: a version names a day, not a commit, so two cuts on one day
+share it and the second replaces the first, as `--replace-image` and
+`--replace` already did for the hand-set version. Publishing two releases on
+one day will need a new day or a minor bump, because winget requires a new
+version for each. Each release day leaves its own folders under `out/` and
+under the site's `imports/`. A consumer that picks the newest by sorting names
+as text breaks at the first three-digit patch, so `check_sandbox_install.py`
+compares versions as numbers.
+
+Rejected: **(A2) `0.1.0.<release>`, the release number appended as a fourth
+field**, which leaves `DG-REPRO-B`'s hand-set string untouched. It is not a
+SemVer version, and it lengthens every folder and file name for a field that
+carries nothing the patch cannot.
+
+Rejected: **(A3) SemVer build metadata, `0.1.0+r<release>`**. Inno's file
+version must be numeric, so it needs a second string to keep in step with the
+first, and `+` is awkward in file names and URLs.
+
+Rejected: **(A4) keep the hand-set version and only automate how a recipe
+reads it**. It removes the copying but not the request: the folders would not
+move with the release line.
