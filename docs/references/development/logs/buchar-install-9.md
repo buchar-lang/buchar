@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-9 - the release version derives its patch from the release number
 
-**Commit:** pending (2026-11-15)
+**Commit:** `c16543de` (2026-11-15)
 
 **Kind:** other-maintenance
 
