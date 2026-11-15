@@ -37,6 +37,7 @@ def energy(k: float, x: float) -> float:
 
 print(@d[x](energy(k, x)));
 print(string[0..4]("hello world"));
+let bits: int = (n << 2) xor (n >> 1) % 7;
 let flag: bool = true;
 ```
 
