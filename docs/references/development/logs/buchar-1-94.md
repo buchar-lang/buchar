@@ -3,7 +3,7 @@
 
 # BUCHAR/1-94 - wrong results and a misplaced diagnostic from downstream use
 
-**Commit:** pending (2026-11-15)
+**Commit:** `fa0b6d05` (2026-11-15)
 
 **Kind:** fix
 
