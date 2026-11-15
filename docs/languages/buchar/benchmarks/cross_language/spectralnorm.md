@@ -27,7 +27,7 @@ The rules every benchmark here keeps are on
 
 | Lane | Vectors |
 | --- | --- |
-| BUCHAR | `dynarray[float, 1]`, `eval_a` a `def` |
+| BUCHAR | `dynarray[float, ..]`, `eval_a` a `def` |
 | C++ | `std::vector<double>`, `eval_a` an ordinary function |
 | Python | lists |
 | NumPy (reference) | `A` built once per trial as a NumPy matrix, each product `A @ x` or `A.T @ x` |
@@ -95,7 +95,7 @@ def eval_a(i: int, j: int) -> float:
     return 1. / float(((i + j) * (i + j + 1) shr 1) + i + 1);
 ::
 
-def multiply_av(u: dynarray[float, 1], ref v: dynarray[float, 1]) -> void:
+def multiply_av(u: dynarray[float, ..], ref v: dynarray[float, ..]) -> void:
     let n: int = u.dimensions(0);
     for i in range(n):
         var s: float = 0.;
@@ -106,7 +106,7 @@ def multiply_av(u: dynarray[float, 1], ref v: dynarray[float, 1]) -> void:
     ::
 ::
 
-def multiply_atv(u: dynarray[float, 1], ref v: dynarray[float, 1]) -> void:
+def multiply_atv(u: dynarray[float, ..], ref v: dynarray[float, ..]) -> void:
     let n: int = u.dimensions(0);
     for i in range(n):
         var s: float = 0.;
@@ -117,8 +117,8 @@ def multiply_atv(u: dynarray[float, 1], ref v: dynarray[float, 1]) -> void:
     ::
 ::
 
-def multiply_atav(u: dynarray[float, 1], ref v: dynarray[float, 1],
-                  ref tmp: dynarray[float, 1]) -> void:
+def multiply_atav(u: dynarray[float, ..], ref v: dynarray[float, ..],
+                  ref tmp: dynarray[float, ..]) -> void:
     multiply_av(u, ref tmp);
     multiply_atv(tmp, ref v);
 ::

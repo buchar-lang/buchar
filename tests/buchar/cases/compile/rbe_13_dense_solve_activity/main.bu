@@ -8,8 +8,8 @@
 
 # Gaussian elimination with back substitution. `own` gives the function its
 # own copies of `a` and `b`, so it may overwrite them; the caller's are kept.
-def gauss_solve(own a: matrix[float, 1, 1],
-                own b: vector[float, 1]) -> vector[float, 1]:
+def gauss_solve(own a: matrix[float],
+                own b: vector[float]) -> vector[float]:
     let n: int = b.dimensions(0);
     for k in range(n - 1):
         for i in range(k + 1, n):

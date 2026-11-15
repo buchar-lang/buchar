@@ -273,7 +273,7 @@ for j in range(11):
 ::
 
 # The last pass wrote all 100 samples; read the binary file back and compare.
-var sample_back: vector[float, 1];
+var sample_back: vector[float];
 let read_sample := loadbin(bin_file, ref sample_back);
 var sample_diff: float = 0.;
 for k in range(largest_n):

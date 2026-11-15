@@ -188,7 +188,7 @@ expr model_terms(uu, du, d2u, x, a) =
 # choose between them. A listing materialises where it is declared, which is
 # what this wrapper is for.
 def interior(uu: float, du: float, d2u: float, x: float,
-             a: float) -> vector[float, 1]:
+             a: float) -> vector[float]:
     var t: vector[float, 4] = model_terms(uu, du, d2u, x, a);
     return t;
 ::
@@ -269,7 +269,7 @@ print("  grid points    " + str(n) + "   (h = "
 print("  parameter a    " + str(params[0]));
 print("");
 
-let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let grid: vector[float] = fdm_grid(0., 1., n);
 var u: vector[float, n];
 
 # A linear equation needs exactly ONE step. Its residual is affine in u, so the
@@ -360,7 +360,7 @@ if argc() >= 2:
 if argc() >= 3:
     let stem: string = argv(3);
     let fine: int = 201;
-    let xs: vector[float, 1] = fdm_grid(0., 1., fine);
+    let xs: vector[float] = fdm_grid(0., 1., fine);
     var ys: vector[float, fine];
     for i in range(fine):
         ys[i] = 0.5*xs[i] - 0.5*xs[i]*xs[i];

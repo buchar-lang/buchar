@@ -192,7 +192,7 @@ expr model_terms(uu, du, d2u, x, a, b) =
 # The interior equation behind a `def`, so it is callable like the boundary
 # conditions and the loop can switch between them.
 def interior(uu: float, du: float, d2u: float, x: float, a: float,
-             b: float) -> vector[float, 1]:
+             b: float) -> vector[float]:
     var t: vector[float, 4] = model_terms(uu, du, d2u, x, a, b);
     return t;
 ::
@@ -290,7 +290,7 @@ print("  damping        " + str(ctl.damping)
 print("  iteration cap  " + str(max_steps));
 print("");
 
-let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let grid: vector[float] = fdm_grid(0., 1., n);
 var u: vector[float, n];
 var slope: vector[float, n];
 var curvature: vector[float, n];
@@ -468,7 +468,7 @@ if argc() >= 2:
 if argc() >= 3:
     let stem: string = argv(3);
     let fine: int = 101;
-    let xs: vector[float, 1] = fdm_grid(0., 1., fine);
+    let xs: vector[float] = fdm_grid(0., 1., fine);
     var ys: vector[float, fine];
     for i in range(fine):
         ys[i] = 0.5*xs[i] - 0.5*xs[i]*xs[i];

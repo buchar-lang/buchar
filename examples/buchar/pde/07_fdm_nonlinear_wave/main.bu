@@ -129,14 +129,14 @@ expr space_terms(uu, du, d2u, c2, gg) = fdm_model(space(uu, du, d2u, c2, gg));
 
 def row_at(uu: float, du: float, d2u: float, uold: float, uolder: float,
            sold: float, solder: float, dtv: float, bt: float, c2: float,
-           gg: float) -> vector[float, 1]:
+           gg: float) -> vector[float]:
     var r: vector[float, 4] = row_terms(uu, du, d2u, uold, uolder, sold,
                                         solder, dtv, bt, c2, gg);
     return r;
 ::
 
 def space_at(uu: float, du: float, d2u: float, c2: float,
-             gg: float) -> vector[float, 1]:
+             gg: float) -> vector[float]:
     var r: vector[float, 4] = space_terms(uu, du, d2u, c2, gg);
     return r;
 ::
@@ -198,8 +198,8 @@ def sample_label(count: int, stride: int) -> string:
 # them; g u^4/4 belongs to this equation and is added here, from the same
 # `potential` the "derived" block prints.
 def quartic_energy(gg: float, spacing: float, count: int,
-                   unew: vector[float, 1],
-                   uold: vector[float, 1]) -> float:
+                   unew: vector[float],
+                   uold: vector[float]) -> float:
     var total: float = 0.;
     for i in range(count):
         var w: float = spacing;
@@ -249,7 +249,7 @@ let ctl: fdm_control = fdm_control(max_iterations=newton_cap,
                                    method=fm_gmres,
                                    step_relative=0., step_absolute=step_tol);
 
-let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let grid: vector[float] = fdm_grid(0., 1., n);
 let h: float = grid[1] - grid[0];
 
 print("Example 07 - a nonlinear wave equation, Newton inside every time step");
@@ -685,7 +685,7 @@ if (not failed) and (not diverged):
     if argc() >= 3:
         let stem: string = argv(3);
         let fine: int = 101;
-        let xs: vector[float, 1] = fdm_grid(0., 1., fine);
+        let xs: vector[float] = fdm_grid(0., 1., fine);
         let stride: int = max(1, (n - 1) // 40);
         let kept: int = sample_count(n, stride);
         var gx: vector[float, kept];
@@ -788,7 +788,7 @@ if (not failed) and (not diverged):
             md[j] = drift_of[k];
         ::
         let tfine: int = 401;
-        let ts: vector[float, 1] = fdm_grid(0., time_of[nsteps], tfine);
+        let ts: vector[float] = fdm_grid(0., time_of[nsteps], tfine);
         var ms: vector[float, tfine];
         for i in range(tfine):
             ms[i] = standing(0.5, ts[i], amplitude, speed);

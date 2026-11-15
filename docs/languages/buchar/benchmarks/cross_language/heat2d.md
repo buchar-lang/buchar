@@ -99,7 +99,7 @@ The plain lane:
 
 let STEPS: int = 100;
 
-def initialise(ref u: dynarray[float, 1, 1]) -> void:
+def initialise(ref u: dynarray[float, .., ..]) -> void:
     let n: int = u.dimensions(0);
     for i in range(n):
         for j in range(n):
@@ -111,7 +111,7 @@ def initialise(ref u: dynarray[float, 1, 1]) -> void:
     ::
 ::
 
-def step(u: dynarray[float, 1, 1], ref v: dynarray[float, 1, 1],
+def step(u: dynarray[float, .., ..], ref v: dynarray[float, .., ..],
          alpha: float, dt: float, dx: float) -> void:
     let n: int = u.dimensions(0);
     for i in range(1, n - 1):
@@ -123,7 +123,7 @@ def step(u: dynarray[float, 1, 1], ref v: dynarray[float, 1, 1],
     ::
 ::
 
-def simulate(n: int) -> dynarray[float, 1, 1]:
+def simulate(n: int) -> dynarray[float, .., ..]:
     let alpha: float = 1.0e-4;
     let dx: float = 1. / float(n - 1);
     let dt: float = 0.2 * dx * dx / alpha;
@@ -181,7 +181,7 @@ dim diffusivity = meter^2 / second;
 
 let STEPS: int = 100;
 
-def initialise(ref u: dynarray[temperature, 1, 1]) -> void:
+def initialise(ref u: dynarray[temperature, .., ..]) -> void:
     let n: int = u.dimensions(0);
     using SI:
         for i in range(n):
@@ -195,7 +195,7 @@ def initialise(ref u: dynarray[temperature, 1, 1]) -> void:
     ::
 ::
 
-def step(u: dynarray[temperature, 1, 1], ref v: dynarray[temperature, 1, 1],
+def step(u: dynarray[temperature, .., ..], ref v: dynarray[temperature, .., ..],
          alpha: diffusivity, dt: duration, dx: length) -> void:
     let n: int = u.dimensions(0);
     using SI:
@@ -209,7 +209,7 @@ def step(u: dynarray[temperature, 1, 1], ref v: dynarray[temperature, 1, 1],
     ::
 ::
 
-def simulate(n: int) -> dynarray[temperature, 1, 1]:
+def simulate(n: int) -> dynarray[temperature, .., ..]:
     using SI:
         let alpha: diffusivity = 1.0e-4;
         let dx: length = 1. / float(n - 1);

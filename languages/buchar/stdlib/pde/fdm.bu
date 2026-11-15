@@ -373,7 +373,7 @@ derive fdm_model_interface(R, U, D1M, D2M, D1P, D2P)
 # ---------------------------------------------------------------------------
 
 # n points from xmin to xmax inclusive, so the spacing is (xmax - xmin)/(n - 1).
-def fdm_grid(xmin: float, xmax: float, n: int) -> vector[float, 1]:
+def fdm_grid(xmin: float, xmax: float, n: int) -> vector[float]:
     var g: vector[float, n];
     let h: float = (xmax - xmin) / float(n - 1);
     for i in range(n):
@@ -458,7 +458,7 @@ def fdm_sided_fits(i: int, n: int, order: int, side: fdm_side) -> bool:
 # order and @table a literal window size, so each order is its own recipe
 # rather than a parameter; the callers refuse any other order rather than
 # reaching one of these tables with a mismatched width.
-def fdm_stencil_d1(order: int) -> matrix[float, 1, 1]:
+def fdm_stencil_d1(order: int) -> matrix[float]:
     if order == 2:
         var m3: matrix[float, 3, 3] = {fd_d1_3({ 0., 1., 2.}),
                                        fd_d1_3({-1., 0., 1.}),
@@ -473,7 +473,7 @@ def fdm_stencil_d1(order: int) -> matrix[float, 1, 1]:
     return m5;
 ::
 
-def fdm_stencil_d2(order: int) -> matrix[float, 1, 1]:
+def fdm_stencil_d2(order: int) -> matrix[float]:
     if order == 2:
         var m3: matrix[float, 3, 3] = {fd_d2_3({ 0., 1., 2.}),
                                        fd_d2_3({-1., 0., 1.}),
@@ -496,7 +496,7 @@ def fdm_stencil_d2(order: int) -> matrix[float, 1, 1]:
 # read; and BUCHAR has no door from a string to a file, so nothing can write a
 # labelled one. Seeding gives a clean directory a working run and leaves an
 # editable file behind, which the next run honours with no recompilation.
-def fdm_settings(path: string, ref values: vector[float, 1]) -> bool:
+def fdm_settings(path: string, ref values: vector[float]) -> bool:
     let r := loadtxt(path, ref values);
     if r == io_success:
         return true;
@@ -541,9 +541,9 @@ def fdm_settings_path(fallback: string) -> string:
 # derivative there is as accurate as the scheme order promises. That is what
 # makes a Neumann or Robin condition expressible - the boundary equation can
 # talk about u' because u' exists there.
-def fdm_derivatives(order: int, grid: vector[float, 1], u: vector[float, 1],
-                    ref du: vector[float, 1],
-                    ref d2u: vector[float, 1]) -> bool:
+def fdm_derivatives(order: int, grid: vector[float], u: vector[float],
+                    ref du: vector[float],
+                    ref d2u: vector[float]) -> bool:
     let n: int = grid.dimensions(0);
     let width: int = order + 1;
     if (order != 2) and (order != 4):
@@ -553,8 +553,8 @@ def fdm_derivatives(order: int, grid: vector[float, 1], u: vector[float, 1],
         return false;
     ::
     let h: float = grid[1] - grid[0];
-    let w1: matrix[float, 1, 1] = fdm_stencil_d1(order);
-    let w2: matrix[float, 1, 1] = fdm_stencil_d2(order);
+    let w1: matrix[float] = fdm_stencil_d1(order);
+    let w2: matrix[float] = fdm_stencil_d2(order);
     du.resize(n);
     d2u.resize(n);
     for i in range(n):
@@ -585,10 +585,10 @@ def fdm_derivatives(order: int, grid: vector[float, 1], u: vector[float, 1],
 # fs_minus and fs_plus for the matching node - and reads each result where that
 # side applies. The extra two cost one pass over the grid each, and they are
 # what let one node's equation mention u'(x-) and u'(x+) together.
-def fdm_derivatives_system(order: int, side: fdm_side, grid: vector[float, 1],
-                           uu: matrix[float, 1, 1],
-                           ref du: matrix[float, 1, 1],
-                           ref d2u: matrix[float, 1, 1]) -> bool:
+def fdm_derivatives_system(order: int, side: fdm_side, grid: vector[float],
+                           uu: matrix[float],
+                           ref du: matrix[float],
+                           ref d2u: matrix[float]) -> bool:
     let n: int = grid.dimensions(0);
     let k: int = uu.dimensions(1);
     let width: int = order + 1;
@@ -599,8 +599,8 @@ def fdm_derivatives_system(order: int, side: fdm_side, grid: vector[float, 1],
         return false;
     ::
     let h: float = grid[1] - grid[0];
-    let w1: matrix[float, 1, 1] = fdm_stencil_d1(order);
-    let w2: matrix[float, 1, 1] = fdm_stencil_d2(order);
+    let w1: matrix[float] = fdm_stencil_d1(order);
+    let w2: matrix[float] = fdm_stencil_d2(order);
     du.resize(n, k);
     d2u.resize(n, k);
     for i in range(n):
@@ -630,7 +630,7 @@ def fdm_derivatives_system(order: int, side: fdm_side, grid: vector[float, 1],
 # fdm_model like the interior equation.
 
 # u = target.
-def fdm_dirichlet(value: float, target: float) -> vector[float, 1]:
+def fdm_dirichlet(value: float, target: float) -> vector[float]:
     var t: vector[float, 4] = [value - target, 1., 0., 0.];
     return t;
 ::
@@ -638,14 +638,14 @@ def fdm_dirichlet(value: float, target: float) -> vector[float, 1]:
 # du/dx = target. The derivative comes from the one-sided window at that point,
 # so the condition is imposed to the scheme's own order rather than to first
 # order, which is the usual defect of a hand-written Neumann boundary.
-def fdm_neumann(slope: float, target: float) -> vector[float, 1]:
+def fdm_neumann(slope: float, target: float) -> vector[float]:
     var t: vector[float, 4] = [slope - target, 0., 1., 0.];
     return t;
 ::
 
 # a u + b du/dx = target.
 def fdm_robin(value: float, slope: float, a: float, b: float,
-              target: float) -> vector[float, 1]:
+              target: float) -> vector[float]:
     var t: vector[float, 4] = [a * value + b * slope - target, a, b, 0.];
     return t;
 ::
@@ -694,10 +694,10 @@ type fdm_history = record:
     dt: float = 0.;
     t: float = 0.;
     step: int = 0;
-    uprev: vector[float, 1];
-    uprev2: vector[float, 1];
-    sold: vector[float, 1];
-    solder: vector[float, 1];
+    uprev: vector[float];
+    uprev2: vector[float];
+    sold: vector[float];
+    solder: vector[float];
 ::
 
 # PARABOLIC: mass * u_t = S(u, u', u''). The theta-family weights the space
@@ -807,9 +807,9 @@ def fdm_history_make(n: int, dt: float, t0: float) -> fdm_history:
 # start does not, and the run converges at first order while every formula in
 # it looks right. That is the same class of defect as an unsymmetric weight
 # set, and the demos test the observed order rather than trusting either.
-def fdm_start_older(u0: vector[float, 1], v0: vector[float, 1],
-                    s0: vector[float, 1], m2: float, m1: float, dt: float,
-                    ref older: vector[float, 1]) -> bool:
+def fdm_start_older(u0: vector[float], v0: vector[float],
+                    s0: vector[float], m2: float, m1: float, dt: float,
+                    ref older: vector[float]) -> bool:
     let n: int = u0.dimensions(0);
     if (n < 1) or (m2 == 0.):
         return false;
@@ -828,9 +828,9 @@ def fdm_start_older(u0: vector[float, 1], v0: vector[float, 1],
 # Load both levels of history before the first step. A parabolic problem has
 # only one level to give and passes the same pair twice; the theta recipe never
 # reads the older one.
-def fdm_history_prime(ref h: fdm_history, u0: vector[float, 1],
-                      s0: vector[float, 1], older: vector[float, 1],
-                      s_older: vector[float, 1]) -> bool:
+def fdm_history_prime(ref h: fdm_history, u0: vector[float],
+                      s0: vector[float], older: vector[float],
+                      s_older: vector[float]) -> bool:
     let n: int = h.uprev.dimensions(0);
     if (u0.dimensions(0) != n) or (s0.dimensions(0) != n):
         return false;
@@ -850,8 +850,8 @@ def fdm_history_prime(ref h: fdm_history, u0: vector[float, 1],
 # Rotate the history and move the clock. Call it once a step has converged,
 # with the accepted u and the space side evaluated at it - which the fill loop
 # has already computed, so nothing is evaluated twice.
-def fdm_advance(ref h: fdm_history, u: vector[float, 1],
-                snew: vector[float, 1]) -> bool:
+def fdm_advance(ref h: fdm_history, u: vector[float],
+                snew: vector[float]) -> bool:
     let n: int = h.uprev.dimensions(0);
     if (u.dimensions(0) != n) or (snew.dimensions(0) != n):
         return false;
@@ -879,7 +879,7 @@ def fdm_advance(ref h: fdm_history, u: vector[float, 1],
 # answers for the first field alone. A `k`-field caller does not need it:
 # `fdm_step_system` fills `report.residual_rms` over every field from the
 # matrix it is already holding.
-def fdm_residual_rms(terms: matrix[float, 1, 1]) -> float:
+def fdm_residual_rms(terms: matrix[float]) -> float:
     let n: int = terms.dimensions(0);
     if n < 1:
         return 0.;
@@ -911,9 +911,9 @@ def fdm_residual_rms(terms: matrix[float, 1, 1]) -> float:
 # algebraically: the gradients come from the same stencils as the solution, so
 # a coarse grid shows a small constant offset from the continuum energy. It is
 # the FLATNESS that carries the information, not the value.
-def fdm_wave_energy(order: int, grid: vector[float, 1],
-                    c2: vector[float, 1], m2: float,
-                    unew: vector[float, 1], uold: vector[float, 1],
+def fdm_wave_energy(order: int, grid: vector[float],
+                    c2: vector[float], m2: float,
+                    unew: vector[float], uold: vector[float],
                     dt: float, beta: float) -> float:
     let n: int = grid.dimensions(0);
     if (n < 3) or (dt == 0.):
@@ -967,11 +967,11 @@ def fdm_wave_energy(order: int, grid: vector[float, 1],
 # Zero every block and mark every channel unused. Call it at the top of a Newton
 # iteration: a row left over from the previous sweep is the one mistake this
 # layout makes easy, because an unwritten block is silently believed.
-def fdm_clear_system(ref res: matrix[float, 1, 1],
-                     ref ju: dynarray[float, 1, 1, 1],
-                     ref jdu: dynarray[float, 1, 1, 1, 1],
-                     ref jd2u: dynarray[float, 1, 1, 1, 1],
-                     ref sides: matrix[fdm_side, 1, 1]) -> bool:
+def fdm_clear_system(ref res: matrix[float],
+                     ref ju: dynarray[float, .., .., ..],
+                     ref jdu: dynarray[float, .., .., .., ..],
+                     ref jd2u: dynarray[float, .., .., .., ..],
+                     ref sides: matrix[fdm_side]) -> bool:
     let n: int = res.dimensions(0);
     let k: int = res.dimensions(1);
     for i in range(n):
@@ -994,9 +994,9 @@ def fdm_clear_system(ref res: matrix[float, 1, 1],
 
 # One point's k residuals and its k by k value block, as fdm_model_system and
 # fdm_model_interface produce them.
-def fdm_set_point(i: int, r: vector[float, 1], block: matrix[float, 1, 1],
-                  ref res: matrix[float, 1, 1],
-                  ref ju: dynarray[float, 1, 1, 1]) -> bool:
+def fdm_set_point(i: int, r: vector[float], block: matrix[float],
+                  ref res: matrix[float],
+                  ref ju: dynarray[float, .., .., ..]) -> bool:
     let k: int = res.dimensions(1);
     if (i < 0) or (i >= res.dimensions(0)):
         return false;
@@ -1018,10 +1018,10 @@ def fdm_set_point(i: int, r: vector[float, 1], block: matrix[float, 1, 1],
 # A bulk point sets channel A to fs_slid and leaves channel B alone; an
 # interface node sets A to fs_minus and B to fs_plus.
 def fdm_set_channel(i: int, channel: int, side: fdm_side,
-                    first: matrix[float, 1, 1], second: matrix[float, 1, 1],
-                    ref jdu: dynarray[float, 1, 1, 1, 1],
-                    ref jd2u: dynarray[float, 1, 1, 1, 1],
-                    ref sides: matrix[fdm_side, 1, 1]) -> bool:
+                    first: matrix[float], second: matrix[float],
+                    ref jdu: dynarray[float, .., .., .., ..],
+                    ref jd2u: dynarray[float, .., .., .., ..],
+                    ref sides: matrix[fdm_side]) -> bool:
     let k: int = jdu.dimensions(2);
     if (i < 0) or (i >= jdu.dimensions(0)):
         return false;
@@ -1046,9 +1046,9 @@ def fdm_set_channel(i: int, channel: int, side: fdm_side,
 # Mark a channel unused and clear its blocks. The assembler skips an fs_none
 # channel outright, so this costs nothing at run time beyond the clearing.
 def fdm_clear_channel(i: int, channel: int,
-                      ref jdu: dynarray[float, 1, 1, 1, 1],
-                      ref jd2u: dynarray[float, 1, 1, 1, 1],
-                      ref sides: matrix[fdm_side, 1, 1]) -> bool:
+                      ref jdu: dynarray[float, .., .., .., ..],
+                      ref jd2u: dynarray[float, .., .., .., ..],
+                      ref sides: matrix[fdm_side]) -> bool:
     let k: int = jdu.dimensions(2);
     if (i < 0) or (i >= jdu.dimensions(0)):
         return false;
@@ -1071,10 +1071,10 @@ def fdm_clear_channel(i: int, channel: int,
 # only the diagonal 1, and both channels lose their sensitivity to it, so it may
 # be called after a bulk model has already filled the row.
 def fdm_dirichlet_at(i: int, f: int, value: float, target: float,
-                     ref res: matrix[float, 1, 1],
-                     ref ju: dynarray[float, 1, 1, 1],
-                     ref jdu: dynarray[float, 1, 1, 1, 1],
-                     ref jd2u: dynarray[float, 1, 1, 1, 1]) -> bool:
+                     ref res: matrix[float],
+                     ref ju: dynarray[float, .., .., ..],
+                     ref jdu: dynarray[float, .., .., .., ..],
+                     ref jd2u: dynarray[float, .., .., .., ..]) -> bool:
     let k: int = res.dimensions(1);
     if (i < 0) or (i >= res.dimensions(0)) or (f < 0) or (f >= k):
         return false;
@@ -1097,10 +1097,10 @@ def fdm_dirichlet_at(i: int, f: int, value: float, target: float,
 # the current iterate u[i, f], so the residual vanishes once that has been
 # driven to zero and Newton is not fighting a row it has already solved.
 def fdm_absent(i: int, f: int, value: float,
-               ref res: matrix[float, 1, 1],
-               ref ju: dynarray[float, 1, 1, 1],
-               ref jdu: dynarray[float, 1, 1, 1, 1],
-               ref jd2u: dynarray[float, 1, 1, 1, 1]) -> bool:
+               ref res: matrix[float],
+               ref ju: dynarray[float, .., .., ..],
+               ref jdu: dynarray[float, .., .., .., ..],
+               ref jd2u: dynarray[float, .., .., .., ..]) -> bool:
     return fdm_dirichlet_at(i, f, value, 0., ref res, ref ju, ref jdu,
                             ref jd2u);
 ::
@@ -1128,8 +1128,8 @@ def fdm_absent(i: int, f: int, value: float,
 # bv.bv vanishes only when A av does, which for a square nonsingular A means f
 # lies in the null space of A'. That is a genuine breakdown and is reported
 # rather than divided by.
-def _fdm_steepest(a: sparsematrix[float, 1, 1], b: vector[float, 1],
-                  ref solution: vector[float, 1]) -> numerical_status:
+def _fdm_steepest(a: sparsematrix[float, 1, 1], b: vector[float],
+                  ref solution: vector[float]) -> numerical_status:
     let n: int = b.dimensions(0);
     if (a.dimensions(0) != n) or (a.dimensions(1) != n)
        or (solution.dimensions(0) != n):
@@ -1161,7 +1161,7 @@ def _fdm_steepest(a: sparsematrix[float, 1, 1], b: vector[float, 1],
 # The named method, dispatched. fm_bicgstab is the fallthrough, so the default
 # control reaches exactly the call this module has always made.
 def _fdm_solve(method: fdm_method, a: sparsematrix[float, 1, 1],
-               b: vector[float, 1], ref solution: vector[float, 1],
+               b: vector[float], ref solution: vector[float],
                options: solver_options) -> numerical_status:
     if method == fm_gmres:
         return linsolve_gmres(a, b, ref solution, options);
@@ -1225,13 +1225,13 @@ def _fdm_solve(method: fdm_method, a: sparsematrix[float, 1, 1],
 # this module is ported from do. With a damping below 1 an endpoint therefore
 # approaches its prescribed value geometrically rather than landing on it in one
 # step - visible only when that value is not zero, and gone by convergence.
-def fdm_step_system(order: int, grid: vector[float, 1],
-                    res: matrix[float, 1, 1],
-                    ju: dynarray[float, 1, 1, 1],
-                    jdu: dynarray[float, 1, 1, 1, 1],
-                    jd2u: dynarray[float, 1, 1, 1, 1],
-                    sides: matrix[fdm_side, 1, 1],
-                    ref u: matrix[float, 1, 1],
+def fdm_step_system(order: int, grid: vector[float],
+                    res: matrix[float],
+                    ju: dynarray[float, .., .., ..],
+                    jdu: dynarray[float, .., .., .., ..],
+                    jd2u: dynarray[float, .., .., .., ..],
+                    sides: matrix[fdm_side],
+                    ref u: matrix[float],
                     ctl: fdm_control) -> fdm_report:
     let n: int = grid.dimensions(0);
     let k: int = res.dimensions(1);
@@ -1270,8 +1270,8 @@ def fdm_step_system(order: int, grid: vector[float, 1],
         return report;
     ::
     let h: float = grid[1] - grid[0];
-    let w1: matrix[float, 1, 1] = fdm_stencil_d1(order);
-    let w2: matrix[float, 1, 1] = fdm_stencil_d2(order);
+    let w1: matrix[float] = fdm_stencil_d1(order);
+    let w2: matrix[float] = fdm_stencil_d2(order);
     let m: int = n * k;
 
     var build: sparsearray[float, m, m];
@@ -1594,8 +1594,8 @@ def fdm_stabilized_converged(report: fdm_report, ctl: fdm_control,
 # this module holds one assembler and one chain rule rather than two that could
 # drift. Column 2 and column 3 become channel A reading its own slid window,
 # which is what this surface has always meant.
-def fdm_step(order: int, grid: vector[float, 1], terms: matrix[float, 1, 1],
-             ref u: vector[float, 1], ctl: fdm_control) -> fdm_report:
+def fdm_step(order: int, grid: vector[float], terms: matrix[float],
+             ref u: vector[float], ctl: fdm_control) -> fdm_report:
     let n: int = grid.dimensions(0);
     let width: int = order + 1;
     var report: fdm_report = fdm_report(status=ns_success, iterations=1,

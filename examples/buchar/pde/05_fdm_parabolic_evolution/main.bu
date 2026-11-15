@@ -123,14 +123,14 @@ expr space_terms(uu, du, d2u, x, t, a) = fdm_model(space(uu, du, d2u, x, t, a));
 
 def row_at(uu: float, du: float, d2u: float, uold: float, sold: float,
            dtv: float, th: float, x: float, t: float,
-           a: float) -> vector[float, 1]:
+           a: float) -> vector[float]:
     var r: vector[float, 4] =
         row_terms(uu, du, d2u, uold, sold, dtv, th, x, t, a);
     return r;
 ::
 
 def space_at(uu: float, du: float, d2u: float, x: float, t: float,
-             a: float) -> vector[float, 1]:
+             a: float) -> vector[float]:
     var r: vector[float, 4] = space_terms(uu, du, d2u, x, t, a);
     return r;
 ::
@@ -260,7 +260,7 @@ print("  theta          " + str(theta) + scheme_name);
 print("  solver tol.    " + str(solver_tolerance));
 print("");
 
-let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let grid: vector[float] = fdm_grid(0., 1., n);
 var u: vector[float, n];
 var slope: vector[float, n];
 var curv: vector[float, n];
@@ -422,7 +422,7 @@ if argc() >= 2:
 if argc() >= 3:
     let stem: string = argv(3);
     let fine: int = 101;
-    let xs: vector[float, 1] = fdm_grid(0., 1., fine);
+    let xs: vector[float] = fdm_grid(0., 1., fine);
 
     # The marked subset: every k-th point, at most about forty, both ends kept.
     let every: int = (n - 2) // 40 + 1;

@@ -16,9 +16,9 @@ print(to_dense(sparse_value));
 <repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:37:16: error[B0002]: argument 1 to 'residual': cannot pass 'sparsematrix[complex, 2, 2]' where 'sparsematrix[float, 1, 1]' is expected
 print(residual(sparse_value, complex_vector, complex_vector));
 ---------------^
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:37:30: error[B0002]: argument 2 to 'residual': cannot pass 'vector[complex, 2]' where 'vector[float, 1]' is expected
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:37:30: error[B0002]: argument 2 to 'residual': cannot pass 'vector[complex, 2]' where 'vector[float, ..]' is expected
 print(residual(sparse_value, complex_vector, complex_vector));
 -----------------------------^
-<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:37:46: error[B0002]: argument 3 to 'residual': cannot pass 'vector[complex, 2]' where 'vector[float, 1]' is expected
+<repo>\tests\buchar\cases\compile\t934_complex_linalg_errors\main.bu:37:46: error[B0002]: argument 3 to 'residual': cannot pass 'vector[complex, 2]' where 'vector[float, ..]' is expected
 print(residual(sparse_value, complex_vector, complex_vector));
 ---------------------------------------------^

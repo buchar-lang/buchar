@@ -186,7 +186,7 @@ def _desaturation_impulse() -> quantity[pound_force * second]:
 # THE AMD FILE AS IT WAS WRITTEN. `.basemag` is the magnitude in the base units
 # of the system in force where it is read, and here that is GravFPS - so every
 # row is a number of pound-force seconds. Nothing in the row says so.
-def small_forces_1999(ref rows: vector[float, 1]) -> void:
+def small_forces_1999(ref rows: vector[float]) -> void:
     using GravFPS:
         let impulse: pound_force * second = _desaturation_impulse();
         for k in range(amd_count):
@@ -201,7 +201,7 @@ def small_forces_1999(ref rows: vector[float, 1]) -> void:
 # rules for the foot and the slug, so nobody typed 4.44822 and nobody can
 # mistype it. On the way out of the block the impulse is carried back to GravFPS
 # untouched, so the rest of the ground software never noticed.
-def small_forces_sis(ref rows: vector[float, 1]) -> void:
+def small_forces_sis(ref rows: vector[float]) -> void:
     using GravFPS:
         let impulse: pound_force * second = _desaturation_impulse();
         rebase SI:
@@ -383,8 +383,8 @@ def delta_v_of_row(row: float) -> float:
 # draws the arrival as it stood on any day of the cruise and at another
 # desaturation rate. Returns the unmodelled velocity change in mm/s, the
 # B-plane miss in km and the periapsis altitude in km.
-def arrival(believed: vector[float, 1], delivered: vector[float, 1],
-            days: vector[float, 1], count: int, stride: int,
+def arrival(believed: vector[float], delivered: vector[float],
+            days: vector[float], count: int, stride: int,
             upto_day: float) -> tuple[float, float, float]:
     var unmodelled_mm_s: float = 0.;
     var miss_km: float = 0.;
@@ -421,8 +421,8 @@ def arrival(believed: vector[float, 1], delivered: vector[float, 1],
 # anomaly -1.2 to 1.2 rad, then turned so that its incoming asymptote is
 # parallel to the planned one's: both arrive from the same direction, and the
 # lower one simply passes closer.
-def approach_track(altitude_km: float, ref xs: vector[float, 1],
-                   ref ys: vector[float, 1]) -> void:
+def approach_track(altitude_km: float, ref xs: vector[float],
+                   ref ys: vector[float]) -> void:
     using SI:
         let gm: meter^3 / second^2 = _mars_gm();
         let v_inf: meter / second = _arrival_speed();

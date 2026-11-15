@@ -97,7 +97,7 @@ module your equation. That turned out to be the better shape anyway: the Newton
 iteration is visible in your own file, where you can change it.
 
 ```buchar
-let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let grid: vector[float] = fdm_grid(0., 1., n);
 var u: vector[float, n];
 var slope: vector[float, n];
 var curvature: vector[float, n];
@@ -689,7 +689,7 @@ needs it as an expression. Both come from one definition, because **column 0 of
     expr space_terms(uu, du, d2u, c2) = fdm_model(space(uu, du, d2u, c2));
 
     def space_at(uu: float, du: float, d2u: float,
-                 c2: float) -> vector[float, 1]:
+                 c2: float) -> vector[float]:
         var r: vector[float, 4] = space_terms(uu, du, d2u, c2);
         return r;
     ::

@@ -62,7 +62,7 @@ def _desaturation_impulse() -> quantity[pound_force * second]:
 # THE AMD FILE AS IT WAS WRITTEN. `.basemag` is the magnitude in the base units
 # of the system in force where it is read, and here that is GravFPS - so every
 # row is a number of pound-force seconds. Nothing in the row says so.
-def small_forces_1999(ref rows: vector[float, 1]) -> void:
+def small_forces_1999(ref rows: vector[float]) -> void:
     using GravFPS:
         let impulse: pound_force * second = _desaturation_impulse();
         for k in range(amd_count):
@@ -77,7 +77,7 @@ def small_forces_1999(ref rows: vector[float, 1]) -> void:
 # rules for the foot and the slug, so nobody typed 4.44822 and nobody can
 # mistype it. On the way out of the block the impulse is carried back to GravFPS
 # untouched, so the rest of the ground software never noticed.
-def small_forces_sis(ref rows: vector[float, 1]) -> void:
+def small_forces_sis(ref rows: vector[float]) -> void:
     using GravFPS:
         let impulse: pound_force * second = _desaturation_impulse();
         rebase SI:

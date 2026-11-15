@@ -235,7 +235,7 @@ def ramp(t: float) -> string:
 
 # Every `every`-th entry of a curve, the last one always included, so a dense
 # grid is drawn with markers a reader can still tell apart.
-def thinned(values: vector[float, 1], every: int) -> vector[float, 1]:
+def thinned(values: vector[float], every: int) -> vector[float]:
     let n: int = values.dimensions(0);
     var m: int = (n - 1) // every + 1;
     if (n - 1) % every != 0:
@@ -341,13 +341,13 @@ print("  damping        " + str(ctl.damping)
 print("  iteration cap  " + str(max_steps));
 print("");
 
-let grid: vector[float, 1] = fdm_grid(0., 1., count);
+let grid: vector[float] = fdm_grid(0., 1., count);
 
 # The unknown is k values per point, and so are its two derivatives. The model
 # is four collections: one residual per field, and three k by k blocks.
 var state: matrix[float, count, width];
-var slope: matrix[float, 1, 1];
-var curvature: matrix[float, 1, 1];
+var slope: matrix[float];
+var curvature: matrix[float];
 var res: matrix[float, count, width];
 var ju: dynarray[float, count, width, width];
 var jdu: dynarray[float, count, fdm_channels, width, width];
@@ -568,7 +568,7 @@ if argc() >= 2:
 if argc() >= 3:
     let stem: string = argv(3);
     let fine: int = 101;
-    let xs: vector[float, 1] = fdm_grid(0., 1., fine);
+    let xs: vector[float] = fdm_grid(0., 1., fine);
     var ys_u: vector[float, fine];
     var ys_v: vector[float, fine];
     for i in range(fine):
@@ -588,7 +588,7 @@ if argc() >= 3:
         ::
         marked = "every " + nth + " of " + str(count) + " points";
     ::
-    let gx: vector[float, 1] = thinned(grid, every);
+    let gx: vector[float] = thinned(grid, every);
     let params_text: string = "a = " + str(params[0]) + ",  b = "
                               + str(params[1]);
 

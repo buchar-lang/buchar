@@ -37,8 +37,7 @@ any format and prove nothing.
 | Destination | What a load does |
 | --- | --- |
 | `array[float, 3, 4]` | its extents are part of the type, so the file must match them; another shape is `io_format`, and the array is left as it was |
-| `matrix[float, 1, 1]` | resized to whatever the file holds - the declared extents are a starting value, not a guarantee |
-| `matrix[float]` | the same, starting empty: the type states the rank and no extent |
+| `matrix[float]` | resized to whatever the file holds; it starts empty, because the type states the rank and no extent, and a declared extent would only be a starting value, not a guarantee |
 | `array[float, 12]` | rank one takes the file's values in reading order, whatever its line structure was |
 
 A load that fails leaves an `array` exactly as it found it, so a program that
@@ -74,8 +73,9 @@ checks the status has not already lost the data it was holding.
 #   array[float, 3, 4]     extents are part of the type, so the file must match
 #                          them exactly; a file of another shape is io_format
 #                          and the array is left as it was
-#   matrix[float, 1, 1]    resized to whatever the file holds - the declared
-#                          extents are a starting value, not a guarantee
+#   matrix[float]          resized to whatever the file holds - it starts
+#                          empty, and a declared extent would only be a
+#                          starting value, not a guarantee
 #   array[float, 12]       rank 1 takes the file's values in order, whatever
 #                          its line structure was
 #
@@ -127,7 +127,7 @@ def bytes_of(path: string) -> int:
 def pieces_of(path: string, fields: bool) -> list[string]:
     var out: list[string] = list[string]();
     var f: file = open(path, "read");
-    var bytes: dynarray[uint8, 1];
+    var bytes: dynarray[uint8, ..];
     bytes.resize(f.size);
     let took := f.readbytes(ref bytes);
     let shut := f.close();
@@ -154,7 +154,7 @@ def pieces_of(path: string, fields: bool) -> list[string]:
 ::
 
 # Whether a reloaded 2 by 3 matrix is the other, value for value.
-def same_as(a: matrix[float, 1, 1], b: matrix[float, 1, 1]) -> bool:
+def same_as(a: matrix[float], b: matrix[float]) -> bool:
     var all_same: bool = true;
     for i in range(2):
         for j in range(3):
@@ -229,9 +229,10 @@ var wrong: array[float, 4, 3] = [[1., 1., 1.], [1., 1., 1.],
                                  [1., 1., 1.], [1., 1., 1.]];
 let read_wrong := loadtxt(table_file, ref wrong);
 
-# A heap destination, which is resized to whatever the file holds. Its declared
-# extents say what it starts as, not what it may become.
-var grown: matrix[float, 1, 1];
+# A heap destination, which is resized to whatever the file holds. It states
+# its rank and no extent, so it starts empty; an extent would say only what it
+# starts as, not what it may become.
+var grown: matrix[float];
 let read_grown := loadtxt(table_file, ref grown);
 
 # A rank-1 destination takes the values in order and forgets the line breaks.
@@ -245,7 +246,7 @@ print("  " + fmt_repeat("-", 66));
 print("  " + fmt_left("array[float, 4, 3]", 22)
       + fmt_left(status_text(read_wrong), 15) + "refused, still all ones: "
       + str((wrong[0, 0] == 1.0) and (wrong[3, 2] == 1.0)));
-print("  " + fmt_left("matrix[float, 1, 1]", 22)
+print("  " + fmt_left("matrix[float]", 22)
       + fmt_left(status_text(read_grown), 15) + "resized to "
       + str(grown.dimensions(0)) + " by " + str(grown.dimensions(1))
       + ", [2,1] == e: " + str(grown[2, 1] == original[2, 1]));
@@ -262,11 +263,11 @@ let as_csv := savetxt(stem + "table.csv", small, "csv");
 let as_tsv := savetxt(stem + "table.tsv", small, "tsv");
 let as_short := savetxt(stem + "short.csv", small, "csv", 3);
 
-var from_csv: matrix[float, 1, 1];
+var from_csv: matrix[float];
 let back_csv := loadtxt(stem + "table.csv", ref from_csv, "csv");
-var from_tsv: matrix[float, 1, 1];
+var from_tsv: matrix[float];
 let back_tsv := loadtxt(stem + "table.tsv", ref from_tsv, "tsv");
-var from_short: matrix[float, 1, 1];
+var from_short: matrix[float];
 let back_short := loadtxt(stem + "short.csv", ref from_short, "csv");
 
 print("Separator and digit count  (1/3, 2/3, 1 over pi, e, sqrt(2))");
@@ -298,7 +299,7 @@ var exact_count: vector[float, 17];
 var size_of: vector[float, 17];
 for d in range(1, 18):
     let w := savetxt(study_file, original, "whitespace", d);
-    var back: matrix[float, 1, 1];
+    var back: matrix[float];
     let r := loadtxt(study_file, ref back);
     var worst: float = 0.;
     var hits: int = 0;
@@ -447,7 +448,7 @@ else:
 #     destination           status         what happened
 #     ------------------------------------------------------------------
 #     array[float, 4, 3]    8 io_format    refused, still all ones: true
-#     matrix[float, 1, 1]   0 io_success   resized to 3 by 4, [2,1] == e: true
+#     matrix[float]         0 io_success   resized to 3 by 4, [2,1] == e: true
 #     array[float, 12]      0 io_success   in file order, [4] == 1e-300: true
 #
 #   Separator and digit count  (1/3, 2/3, 1 over pi, e, sqrt(2))
@@ -550,7 +551,7 @@ The destination's type decides what a load may do
   destination           status         what happened
   ------------------------------------------------------------------
   array[float, 4, 3]    8 io_format    refused, still all ones: true
-  matrix[float, 1, 1]   0 io_success   resized to 3 by 4, [2,1] == e: true
+  matrix[float]         0 io_success   resized to 3 by 4, [2,1] == e: true
   array[float, 12]      0 io_success   in file order, [4] == 1e-300: true
 
 Separator and digit count  (1/3, 2/3, 1 over pi, e, sqrt(2))

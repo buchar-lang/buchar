@@ -198,9 +198,9 @@ def graded_laplacian(side: int, contrast: float) -> sparsematrix[float, 1, 1]:
 # loop serves both, and why the comparison below is exact rather than two
 # implementations being trusted to agree. `history` receives ||r_k|| / ||b||
 # for every k, the starting residual included - the convergence picture.
-def pcg_count(a: sparsematrix[float, 1, 1], b: vector[float, 1],
-              inverse_diagonal: vector[float, 1],
-              ref solution: vector[float, 1],
+def pcg_count(a: sparsematrix[float, 1, 1], b: vector[float],
+              inverse_diagonal: vector[float],
+              ref solution: vector[float],
               relative_tolerance: float, step_limit: int,
               ref history: list[float]) -> int:
     let n: int = b.dimensions(0);
@@ -279,7 +279,7 @@ def preconditioner_row(name: string, lo: float, hi: float, plain: int,
 ::
 
 # The smallest and largest diagonal entry, read back from the Jacobi vector.
-def diagonal_range(inverse_diagonal: vector[float, 1], ref lo: float,
+def diagonal_range(inverse_diagonal: vector[float], ref lo: float,
                    ref hi: float) -> void:
     lo = 1. / inverse_diagonal[0];
     hi = lo;
@@ -596,7 +596,7 @@ def add_history(ref p: plot, history: list[float], colour: string,
              curve_style(colour = colour, width = 1.3, marker = 2.5), name);
 ::
 
-def as_vector(values: list[float]) -> vector[float, 1]:
+def as_vector(values: list[float]) -> vector[float]:
     var v: vector[float, values.len];
     for i in range(values.len):
         v[i] = values[i];

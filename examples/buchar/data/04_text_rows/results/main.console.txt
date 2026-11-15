@@ -29,7 +29,7 @@ A large file, streamed  (series.csv: k, k^2 for k = 0..1999)
   largest              3996001         3996001    true
   running total equal to (m-1) m (2m-1) / 6 after every row m: true
 
-The same file loaded whole  (loadtxt into matrix[float, 1, 1])
+The same file loaded whole  (loadtxt into matrix[float])
   0 io_success, shape 2000 by 2: 32000 bytes of doubles held, where the
   stream held one row of 16; sum the same as streamed: true, largest: true
 

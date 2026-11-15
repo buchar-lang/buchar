@@ -92,7 +92,7 @@ def bytes_of(path: string) -> int:
 def lines_of(path: string) -> list[string]:
     var out: list[string] = list[string]();
     var f: file = open(path, "read");
-    var bytes: dynarray[uint8, 1];
+    var bytes: dynarray[uint8, ..];
     bytes.resize(f.size);
     let took := f.readbytes(ref bytes);
     let shut := f.close();
@@ -143,7 +143,7 @@ let staged := savetxt(staging_file, readings, "whitespace", 4);
 # those bytes - it writes the whole buffer, not the count that was read.
 var source: file = open(staging_file, "read");
 let body_bytes: int = source.size;
-var body: dynarray[uint8, 1];
+var body: dynarray[uint8, ..];
 body.resize(body_bytes);
 let took := source.readbytes(ref body);
 let shut := source.close();
@@ -266,7 +266,7 @@ print("");
 # The same two numbers with the whole file in memory, which is what the
 # streaming pass is avoiding. At 2000 rows it costs nothing; the point is that
 # the answers are identical, so streaming is not an approximation.
-var whole: matrix[float, 1, 1];
+var whole: matrix[float];
 let loaded := loadtxt(series_file, ref whole, "csv");
 var bulk_total: float = 0.0;
 var bulk_max: float = 0.0;
@@ -274,7 +274,7 @@ for i in range(whole.dimensions(0)):
     bulk_total = bulk_total + whole[i, 1];
     bulk_max = max(bulk_max, whole[i, 1]);
 ::
-print("The same file loaded whole  (loadtxt into matrix[float, 1, 1])");
+print("The same file loaded whole  (loadtxt into matrix[float])");
 print("  " + status_text(loaded) + ", shape " + str(whole.dimensions(0))
       + " by " + str(whole.dimensions(1)) + ": "
       + str(8 * whole.dimensions(0) * whole.dimensions(1))
@@ -388,7 +388,7 @@ else:
 #     largest              3996001         3996001    true
 #     running total equal to (m-1) m (2m-1) / 6 after every row m: true
 #
-#   The same file loaded whole  (loadtxt into matrix[float, 1, 1])
+#   The same file loaded whole  (loadtxt into matrix[float])
 #     0 io_success, shape 2000 by 2: 32000 bytes of doubles held, where the
 #     stream held one row of 16; sum the same as streamed: true, largest: true
 #

@@ -515,6 +515,7 @@ A `dynarray` extent may be any integer expression; it need not be constant.
 - A parameter, return type or record field written with `..` takes an array of
   that rank and any extents; a declaration makes an empty one.
 - Every axis is `..` or every axis is an extent.
+- Write "any extent" this way, never as placeholder extents (`vector[float, 1]`).
 
 <!-- snippet {"source":"tests/buchar/cases/compile/ai287_rank_only_array_types/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 

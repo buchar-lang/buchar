@@ -302,26 +302,26 @@ expr drive_terms(uu, tt, fa, fd, ft, fw) =
 
 def row_at(uu: float, du: float, d2u: float, uold: float, uolder: float,
            sold: float, solder: float, dtv: float, bt: float, kap: float,
-           dkap: float, fsrc: float) -> vector[float, 1]:
+           dkap: float, fsrc: float) -> vector[float]:
     var r: vector[float, 4] = row_terms(uu, du, d2u, uold, uolder, sold,
                                         solder, dtv, bt, kap, dkap, fsrc);
     return r;
 ::
 
 def out_at(uu: float, du: float, uold: float, uolder: float, dtv: float,
-           speedv: float) -> vector[float, 1]:
+           speedv: float) -> vector[float]:
     var r: vector[float, 4] = out_terms(uu, du, uold, uolder, dtv, speedv);
     return r;
 ::
 
 def space_at(uu: float, du: float, d2u: float, kap: float, dkap: float,
-             fsrc: float) -> vector[float, 1]:
+             fsrc: float) -> vector[float]:
     var r: vector[float, 4] = space_terms(uu, du, d2u, kap, dkap, fsrc);
     return r;
 ::
 
 def kappa_at(x: float, ka: float, kb: float, xc: float,
-             xw: float) -> vector[float, 1]:
+             xw: float) -> vector[float]:
     var r: vector[float, 4] = kappa_terms(x, ka, kb, xc, xw);
     return r;
 ::
@@ -378,15 +378,15 @@ let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
                                    solver_iterations=5000, restart=0,
                                    method=fm_gmres);
 
-let grid: vector[float, 1] = fdm_grid(0., domain_length, n);
+let grid: vector[float] = fdm_grid(0., domain_length, n);
 let h: float = grid[1] - grid[0];
 
 # kappa and kappa' at every point, both from `kappa_of` in `config.bu`.
 var kappa: vector[float, n];
 var dkappa: vector[float, n];
 for i in range(n):
-    let k2: vector[float, 1] = kappa_at(grid[i], kappa_left, kappa_right,
-                                        interface_x, transition);
+    let k2: vector[float] = kappa_at(grid[i], kappa_left, kappa_right,
+                                     interface_x, transition);
     kappa[i] = k2[0];
     dkappa[i] = k2[1];
 ::

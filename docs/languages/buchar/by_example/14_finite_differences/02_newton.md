@@ -22,14 +22,14 @@ expr equation(uu, du, d2u, x) = d2u - uu * uu + 2. + exact(x) * exact(x);
 expr model(uu, du, d2u, x) = fdm_model(equation(uu, du, d2u, x));
 print(@text(model(u, ux, uxx, x)));
 
-def interior(uu: float, du: float, d2u: float, x: float) -> vector[float, 1]:
+def interior(uu: float, du: float, d2u: float, x: float) -> vector[float]:
     var t: vector[float, 4] = model(uu, du, d2u, x);
     return t;
 ::
 
 let n: int = 11;
 let order: int = 2;
-let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let grid: vector[float] = fdm_grid(0., 1., n);
 var u: vector[float, n];
 var slope: vector[float, n];
 var curvature: vector[float, n];

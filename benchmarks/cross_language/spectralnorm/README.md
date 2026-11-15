@@ -37,7 +37,7 @@ line for line.
 
 | Lane | Vectors |
 | --- | --- |
-| `spectralnorm.bu` | `dynarray[float, 1]`, `eval_a` a `def` |
+| `spectralnorm.bu` | `dynarray[float, ..]`, `eval_a` a `def` |
 | `spectralnorm.cpp` | `std::vector<double>`, `eval_a` an ordinary function |
 | `spectralnorm.py` | lists |
 | `spectralnorm_reference.py` | the reference row: `A` built once per trial as a NumPy matrix, each product `A @ x` or `A.T @ x` |

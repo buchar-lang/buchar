@@ -1168,6 +1168,7 @@ print(grid[1, 2]);                                       # 6
 - A parameter, return type or record field written with `..` takes an array of
   that rank and any extents; a declaration makes an empty one.
 - Every axis is `..` or every axis is an extent.
+- Write "any extent" this way, never as placeholder extents (`vector[float, 1]`).
 
 ```buchar
 var a: dynarray[int];                 # error: bare 'dynarray[T]' requires at least one dimension
@@ -3851,7 +3852,7 @@ print(back.len, back["ada"], back["grace"]);  # 2 36 45
 var a: array[float, 3];
 let fixed := loadbin("four.bud", ref a);  # io_format: 3 is part of a's type
 
-var v: vector[float, 1];
+var v: vector[float];
 let r := loadbin("four.bud", ref v);    # io_success
 print(v.dimensions(0));                 # 4
 ```
@@ -4056,7 +4057,7 @@ let p := savetxt("short.txt", one, "whitespace", 3);  # 0.1
 ```buchar
 var m: array[float, 2, 2] = [[1.5, 2.0], [3.0, 4.5]];
 let w := savetxt("m.txt", m, ";");              # 1.5;2 and 3;4.5
-var back: dynarray[float, 1, 1];
+var back: dynarray[float, .., ..];
 let r := loadtxt("m.txt", ref back, ";");       # io_success
 
 # export.txt:   % x;T        then   0;293.15   and   1;296.25
@@ -4082,7 +4083,7 @@ let r1 := loadtxt("m.txt", ref same);    # io_success
 var wrong: array[int, 3, 2];
 let r2 := loadtxt("m.txt", ref wrong);   # io_format - not this shape
 
-var grown: dynarray[int, 1, 1];
+var grown: dynarray[int, .., ..];
 let r3 := loadtxt("m.txt", ref grown);   # io_success - resized to 2 by 3
 print(grown.dimensions(1));              # 3
 ```
@@ -4104,7 +4105,7 @@ print(grown.dimensions(1));              # 3
 ```
 
 ```buchar
-var p: dynarray[float, 1, 1];
+var p: dynarray[float, .., ..];
 let r := loadtxt("from_elsewhere.txt", ref p);
 print(p.dimensions(0));                  # 2
 print(p[1, 1] == 2.25);                  # true
@@ -4118,7 +4119,7 @@ print(p[1, 1] == 2.25);                  # true
   destination's element type - it is never truncated silently.
 
 ```buchar
-var small: dynarray[uint8, 1];
+var small: dynarray[uint8, ..];
 let r := loadtxt("three_hundred.txt", ref small);   # io_format - 300 is not a uint8
 ```
 

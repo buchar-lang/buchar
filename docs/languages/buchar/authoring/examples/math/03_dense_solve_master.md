@@ -15,8 +15,8 @@ that a small residual and a small error are different things.
 - `import math.linalg;` and its `relresidual` and `residual` as external checks
   on a solution.
 - One factorisation reused across two right-hand sides.
-- The rank-marker convention in a signature, which lets one function take a
-  matrix of any size - here a size read from a file at run time.
+- A rank-only signature, which lets one function take a matrix of any size -
+  here a size read from a file at run time.
 - A matrix assembled as `sparsearray`, three entries per row, then made dense
   with `to_dense` for the dense factorisation.
 
@@ -57,19 +57,20 @@ The error is tied to it by the condition number, and for this `A` the extreme
 eigenvalues are known, `2 - 2 cos(k pi / (n + 1))` for k = 1 and k = n, so
 `cond(A)` is exact and grows like `0.4 (n + 1)^2`.
 
-## The rank marker is not a size
+## A signature states a rank, not a size
 
-`math.linalg` writes its signatures with `1` where a length might be expected:
+`math.linalg` writes its signatures with no length where one might be expected:
 
 ```text
-def relresidual(a: sparsematrix[float, 1, 1], x: vector[float, 1],
-                b: vector[float, 1]) -> float
+def relresidual(a: sparsematrix[float, 1, 1], x: vector[float],
+                b: vector[float]) -> float
 ```
 
-The 1s are a rank marker. Collection compatibility is decided by rank, because
-an extent is run-time state, so `vector[float, 1]` in a parameter reads as "some
-rank-one vector of float", and the real length is `b.dimensions(0)`. The
-program's own `cholesky_factor` is written the same way.
+Collection compatibility is decided by rank, because an extent is run-time
+state, so `vector[float]` in a parameter reads as "some rank-one vector of
+float", and the real length is `b.dimensions(0)`. `sparsematrix` has no
+rank-only spelling, so its `1, 1` gives the rank in the same way. The
+program's own `cholesky_factor` is written with `matrix[float]`.
 
 ## The program
 

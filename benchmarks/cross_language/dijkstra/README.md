@@ -5,7 +5,7 @@
 
 Shortest paths and breadth-first search on a weighted grid, written as the same
 program in BUCHAR, C++ and Python. The question: how fast BUCHAR runs a
-hand-written binary heap over `dynarray[int, 1]` - index arithmetic, moves and
+hand-written binary heap over `dynarray[int, ..]` - index arithmetic, moves and
 comparisons whose branch the data decides - and a `list[int]` that grows by
 `append`, on a graph that does not fit in cache.
 
@@ -42,7 +42,7 @@ for line.
 
 | Lane | The heap | The queue |
 | --- | --- | --- |
-| `dijkstra.bu` | two `dynarray[int, 1]` grown by `resize`, with the size, passed by `ref` | a `list[int]` grown by `append`, and a head index |
+| `dijkstra.bu` | two `dynarray[int, ..]` grown by `resize`, with the size, passed by `ref` | a `list[int]` grown by `append`, and a head index |
 | `dijkstra.cpp` | two `std::vector<std::int64_t>` grown by `resize`, written by hand rather than `std::priority_queue` | a `std::vector` grown by `push_back`, and a head index |
 | `dijkstra.py` | two lists grown by `extend` | a list grown by `append`, and a head index |
 | `dijkstra_reference.py` | the reference row: `heapq` over `(distance, node)` tuples | `collections.deque` with `popleft` |
@@ -141,7 +141,7 @@ rounds, as a ratio to the C++ lane:
 | --- | ---: | ---: | ---: |
 | `list[int]`, before `6-13` | 1.04 | 1.47 | 1.49 |
 | `list[int]` | 0.69 | 1.07 | 1.05 |
-| `dynarray[int, 1]` sized `n * n` in advance | 0.58 | 0.79 | 0.83 |
+| `dynarray[int, ..]` sized `n * n` in advance | 0.58 | 0.79 | 0.83 |
 
 The list now costs what C++'s `vector::push_back` costs, within a few percent.
 A queue sized in advance stays faster in both languages, because it has no

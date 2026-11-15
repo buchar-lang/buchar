@@ -306,7 +306,7 @@ expr model_terms(uu, du, d2u, x, a, b, mv, mc) =
     fdm_model(equation(uu, du, d2u, x, a, b, mv, mc));
 
 def interior(uu: float, du: float, d2u: float, x: float, a: float, b: float,
-             mv: float, mc: float) -> vector[float, 1]:
+             mv: float, mc: float) -> vector[float]:
     var t: vector[float, 4] = model_terms(uu, du, d2u, x, a, b, mv, mc);
     return t;
 ::
@@ -523,7 +523,7 @@ else:
 ::
 print("");
 
-let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let grid: vector[float] = fdm_grid(0., 1., n);
 var u: vector[float, n];
 # A deliberately poor starting iterate: a sawtooth of the given amplitude, which
 # is the grid's own highest mode and therefore the worst place to start.
@@ -783,7 +783,7 @@ if argc() >= 2:
 if argc() >= 3:
     let stem: string = argv(3);
     let fine: int = 101;
-    let xs: vector[float, 1] = fdm_grid(0., 1., fine);
+    let xs: vector[float] = fdm_grid(0., 1., fine);
     var ys: vector[float, fine];
     for i in range(fine):
         ys[i] = exact_value(xs[i]);

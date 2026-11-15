@@ -99,8 +99,8 @@ type plot_options = record:
 ::
 
 type series = record:
-    x: vector[float, 1];
-    y: vector[float, 1];
+    x: vector[float];
+    y: vector[float];
     style: curve_style;
     label: string = "";
 ::
@@ -162,7 +162,7 @@ def plot_new(options: plot_options) -> plot:
 # Add one curve. The two vectors are matched element by element up to the
 # shorter of the two, so a run that stopped early plots what it produced
 # instead of refusing or reading past its data.
-def plot_add(ref p: plot, xs: vector[float, 1], ys: vector[float, 1],
+def plot_add(ref p: plot, xs: vector[float], ys: vector[float],
              style: curve_style, label: string) -> void:
     var s: series = series();
     s.x = xs;

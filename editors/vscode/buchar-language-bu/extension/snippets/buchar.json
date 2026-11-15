@@ -132,7 +132,7 @@
     "prefix": "textreader",
     "body": [
       "var ${1:reader}: textreader = textreader(\"${2:input.csv}\", \"${3:csv}\");",
-      "var ${4:row}: dynarray[float, 1];",
+      "var ${4:row}: dynarray[float, ..];",
       "while ${1:reader}.next(ref ${4:row}):",
       "    print(${4}[0]);",
       "::",

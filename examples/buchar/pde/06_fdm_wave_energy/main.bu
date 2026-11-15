@@ -138,13 +138,13 @@ expr space_terms(uu, du, d2u, c2) = fdm_model(space(uu, du, d2u, c2));
 
 def row_at(uu: float, du: float, d2u: float, uold: float, uolder: float,
            sold: float, solder: float, dtv: float, bt: float, m1v: float,
-           c2: float) -> vector[float, 1]:
+           c2: float) -> vector[float]:
     var r: vector[float, 4] = row_terms(uu, du, d2u, uold, uolder, sold,
                                         solder, dtv, bt, m1v, c2);
     return r;
 ::
 
-def space_at(uu: float, du: float, d2u: float, c2: float) -> vector[float, 1]:
+def space_at(uu: float, du: float, d2u: float, c2: float) -> vector[float]:
     var r: vector[float, 4] = space_terms(uu, du, d2u, c2);
     return r;
 ::
@@ -171,7 +171,7 @@ def ramp(t: float) -> string:
 
 # Every `stride`-th entry of `v`, the last one always included, so a dense grid
 # is drawn with a readable number of markers and both ends are on the curve.
-def every(v: vector[float, 1], stride: int) -> vector[float, 1]:
+def every(v: vector[float], stride: int) -> vector[float]:
     let n: int = v.dimensions(0);
     var count: int = (n - 1) // stride + 1;
     if ((n - 1) % stride) != 0:
@@ -236,7 +236,7 @@ let ctl: fdm_control = fdm_control(max_iterations=1, min_step=1.e-12,
                                    solver_iterations=5000, restart=0,
                                    method=fm_gmres);
 
-let grid: vector[float, 1] = fdm_grid(0., 1., n);
+let grid: vector[float] = fdm_grid(0., 1., n);
 let h: float = grid[1] - grid[0];
 let speed: float = sqrt(csq);
 let cfl: float = speed * dt / h;
@@ -629,12 +629,12 @@ if argc() >= 2:
 if argc() >= 3:
     let stem: string = argv(3);
     let fine: int = 101;
-    let xs: vector[float, 1] = fdm_grid(0., 1., fine);
+    let xs: vector[float] = fdm_grid(0., 1., fine);
     var stride: int = max(1, (n - 1 + 39) // 40);
     if not finished:
         stride = 1;
     ::
-    let gx: vector[float, 1] = every(grid, stride);
+    let gx: vector[float] = every(grid, stride);
     var computed_label: string = "computed, " + str(n) + " points";
     if stride > 1:
         computed_label = "computed (every " + ordinal(stride) + " of "
@@ -658,7 +658,7 @@ if argc() >= 3:
     # first and the last level always among them. Its exact curve is sampled a
     # little more coarsely than the figures', which keeps the page small.
     let film_fine: int = 61;
-    let film_xs: vector[float, 1] = fdm_grid(0., 1., film_fine);
+    let film_xs: vector[float] = fdm_grid(0., 1., film_fine);
     let every_frame: int = max(1, (taken + 79) // 80);
     var reel: film = film_new(plot_options(
         width = 720., height = 440., title = title,

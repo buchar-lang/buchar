@@ -18,7 +18,7 @@
 # Usage: matmul_operator.exe <n> <trials>
 # Prints `seconds <smallest trial>`, then the checksum.
 
-def fill(n: int, seed: int) -> matrix[float, 1, 1]:
+def fill(n: int, seed: int) -> matrix[float]:
     var m: matrix[float, n, n];
     for i in range(n):
         for j in range(n):
@@ -28,12 +28,12 @@ def fill(n: int, seed: int) -> matrix[float, 1, 1]:
     return m;
 ::
 
-def multiply(a: matrix[float, 1, 1], b: matrix[float, 1, 1],
-             n: int) -> matrix[float, 1, 1]:
+def multiply(a: matrix[float], b: matrix[float],
+             n: int) -> matrix[float]:
     return a * b;
 ::
 
-def checksum(m: matrix[float, 1, 1], n: int) -> float:
+def checksum(m: matrix[float], n: int) -> float:
     var total: float = 0.;
     for i in range(n):
         for j in range(n):

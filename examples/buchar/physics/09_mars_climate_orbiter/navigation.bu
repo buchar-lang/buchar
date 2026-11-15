@@ -129,8 +129,8 @@ def delta_v_of_row(row: float) -> float:
 # draws the arrival as it stood on any day of the cruise and at another
 # desaturation rate. Returns the unmodelled velocity change in mm/s, the
 # B-plane miss in km and the periapsis altitude in km.
-def arrival(believed: vector[float, 1], delivered: vector[float, 1],
-            days: vector[float, 1], count: int, stride: int,
+def arrival(believed: vector[float], delivered: vector[float],
+            days: vector[float], count: int, stride: int,
             upto_day: float) -> tuple[float, float, float]:
     var unmodelled_mm_s: float = 0.;
     var miss_km: float = 0.;
@@ -167,8 +167,8 @@ def arrival(believed: vector[float, 1], delivered: vector[float, 1],
 # anomaly -1.2 to 1.2 rad, then turned so that its incoming asymptote is
 # parallel to the planned one's: both arrive from the same direction, and the
 # lower one simply passes closer.
-def approach_track(altitude_km: float, ref xs: vector[float, 1],
-                   ref ys: vector[float, 1]) -> void:
+def approach_track(altitude_km: float, ref xs: vector[float],
+                   ref ys: vector[float]) -> void:
     using SI:
         let gm: meter^3 / second^2 = _mars_gm();
         let v_inf: meter / second = _arrival_speed();

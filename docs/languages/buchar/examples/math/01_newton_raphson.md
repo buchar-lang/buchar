@@ -415,7 +415,7 @@ def rate_pairs(iterates: list[float], root: float, ref before: list[float],
     ::
 ::
 
-def as_vector(values: list[float]) -> vector[float, 1]:
+def as_vector(values: list[float]) -> vector[float]:
     var v: vector[float, values.len];
     for i in range(values.len):
         v[i] = values[i];
