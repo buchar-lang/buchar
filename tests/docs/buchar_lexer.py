@@ -17,8 +17,13 @@ A hand-kept list would have been wrong already: the guide's prose names 63
 keywords and the lexer defines 72, the difference being `as`, `assoc`, `char`,
 `is`, `matrix`, `sparsearray`, `sparsematrix`, `variant` and `vector`.
 
-Everything below the keywords - comments, strings, numbers, the `@` symbolic
-operators - is BUCHAR's surface syntax rather than a table, and is written out.
+**The operators and punctuation are derived the same way**, from every
+`d.spelling` whose `d.isKeyword` is false, so `%`, `<<` and `><` are matched as
+the compiler matches them, whole, and a character BUCHAR has no token for is
+left uncoloured (DOCS/WEB-18).
+
+Everything else - comments, strings, numbers, the `@` symbolic operators - is
+BUCHAR's surface syntax rather than a table, and is written out.
 """
 
 from pathlib import Path
@@ -44,6 +49,9 @@ LEXSPEC = ROOT / "languages" / "buchar" / "lexer" / "src" / "buchar_lexspec.cpp"
 # d.spelling="x"; \n d.caseSensitive=...; d.isKeyword=true;
 _KEYWORD = re.compile(
     r'd\.spelling="([^"]+)";\s*\n\s*d\.caseSensitive=\w+;\s*d\.isKeyword=true;')
+_SYMBOL = re.compile(
+    r'd\.spelling="([^"\\]+)";\s*\n\s*d\.caseSensitive=\w+;\s*'
+    r'd\.isKeyword=false;')
 
 # Types are keywords too, but colouring them as types rather than as control
 # words is what makes a units-and-dimensions corpus legible. This split is
@@ -58,26 +66,43 @@ TYPE_KEYWORDS = frozenset({
 
 CONSTANT_KEYWORDS = frozenset({"true", "false"})
 
+# Brackets and separators read as structure; every other non-keyword spelling
+# is an operator. Presentation again: a spelling here the language lacks is
+# simply not matched.
+PUNCTUATION = frozenset({"(", ")", "[", "]", "{", "}", ",", ";", ":", "."})
 
-def keywords() -> list[str]:
-    """Every keyword the BUCHAR lexer defines, from the submitted spec."""
+
+def _spellings(pattern: re.Pattern, what: str) -> list[str]:
     if not LEXSPEC.is_file():
         raise SystemExit(
             f"ERROR: {LEXSPEC.relative_to(ROOT).as_posix()} is missing. "
-            "The BUCHAR keyword set is derived from it; regenerate and submit "
+            f"The BUCHAR {what} are derived from it; regenerate and submit "
             "the frontend, or run from a complete checkout.")
-    found = sorted(set(_KEYWORD.findall(LEXSPEC.read_text(encoding="utf-8"))))
+    found = sorted(set(pattern.findall(LEXSPEC.read_text(encoding="utf-8"))))
     if not found:
         raise SystemExit(
-            f"ERROR: no keywords found in {LEXSPEC.name}. Its generated shape "
+            f"ERROR: no {what} found in {LEXSPEC.name}. Its generated shape "
             "changed; update the pattern in tests/docs/buchar_lexer.py rather "
-            "than pasting a keyword list here.")
+            f"than pasting a list of {what} here.")
     return found
+
+
+def keywords() -> list[str]:
+    """Every keyword the BUCHAR lexer defines, from the submitted spec."""
+    return _spellings(_KEYWORD, "keywords")
+
+
+def symbols() -> list[str]:
+    """Every operator and punctuation spelling, from the submitted spec."""
+    return _spellings(_SYMBOL, "operators and punctuation")
 
 
 _ALL = keywords()
 _CONTROL = [k for k in _ALL
             if k not in TYPE_KEYWORDS and k not in CONSTANT_KEYWORDS]
+_SYMBOLS = symbols()
+_OPERATORS = [s for s in _SYMBOLS if s not in PUNCTUATION]
+_PUNCTUATION = [s for s in _SYMBOLS if s in PUNCTUATION]
 
 
 class BucharLexer(RegexLexer):
@@ -101,8 +126,10 @@ class BucharLexer(RegexLexer):
             (r'"', String, "string"),
 
             # A trailing dot is meaningful in BUCHAR - `2.` is a float - so it
-            # is matched with the number rather than left as punctuation.
-            (r"\d+\.\d*(?:[eE][+-]?\d+)?", Number.Float),
+            # is matched with the number rather than left as punctuation. A
+            # dot followed by another is the range `..`, as the compiler's
+            # lexer decides, so `0..4` is two integers.
+            (r"\d+\.(?!\.)\d*(?:[eE][+-]?\d+)?", Number.Float),
             (r"\.\d+(?:[eE][+-]?\d+)?", Number.Float),
             (r"0[xX][0-9a-fA-F_]+", Number.Hex),
             (r"\d[\d_]*", Number.Integer),
@@ -118,8 +145,10 @@ class BucharLexer(RegexLexer):
             (r"([A-Za-z_][A-Za-z_0-9]*)(\s*)(\()",
              bygroups(Name.Function, Text, Punctuation)),
 
-            (r"::|:=|==|!=|<=|>=|\.\.|->|[-+*/^<>=&|~]", Operator),
-            (r"[()\[\]{},;:.]", Punctuation),
+            # `words` prefers the longest spelling, so `<<` is one operator and
+            # `::` is not two colons.
+            (words(tuple(_OPERATORS)), Operator),
+            (words(tuple(_PUNCTUATION)), Punctuation),
             (r"[A-Za-z_][A-Za-z_0-9]*", Name),
             (r".", Text),
         ],
@@ -205,6 +234,8 @@ def standalone_source() -> str:
             + _literal("CONSTANT_KEYWORDS", "frozenset({", CONSTANT_KEYWORDS,
                        "})")
             + _literal("_CONTROL", "[", _CONTROL, "]")
+            + _literal("_OPERATORS", "[", _OPERATORS, "]")
+            + _literal("_PUNCTUATION", "[", _PUNCTUATION, "]")
             + "\n\n" + inspect.getsource(BucharLexer))
 
 
@@ -279,3 +310,5 @@ if __name__ == "__main__":
     print(f"{len(found)} keywords from "
           f"{LEXSPEC.relative_to(ROOT).as_posix()}")
     print(" ".join(found))
+    print(f"{len(_OPERATORS)} operators: {' '.join(_OPERATORS)}")
+    print(f"{len(_PUNCTUATION)} punctuation: {' '.join(_PUNCTUATION)}")

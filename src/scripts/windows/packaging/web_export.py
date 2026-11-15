@@ -41,8 +41,8 @@ one generator writing a second destination, which is what DG-HELP-1-K asks.
 **The lexer is the renderer's, written for loading alone.** The site
 highlights BUCHAR it publishes itself, the study page among it, with
 `tools/buchar_lexer.py`: class `BucharLexer`, alias `buchar`. These three names
-are export contract. The renderer's lexer reads the compiler's keyword table
-from this tree, so the export freezes it into the file, and
+are export contract. The renderer's lexer reads the compiler's keyword and
+operator tables from this tree, so the export freezes them into the file, and
 `buchar_lexer.py --standalone` refuses a file that, loaded with only Pygments,
 lexes any shipped BUCHAR differently from the renderer, or that leaves anything
 beside it when loaded: a stray `__pycache__` would be hashed here and break the

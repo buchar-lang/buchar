@@ -57,6 +57,7 @@ from markdown_it import MarkdownIt
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import get_lexer_by_name
+from pygments.token import Name
 from pygments.util import ClassNotFound
 
 import shipped_docs
@@ -1463,6 +1464,21 @@ def self_test() -> int:
          '<span class="nd">d</span>' in page),
         ("trailing-dot float lexed as a float",
          '<span class="mf">2.</span>' in page),
+        # DOCS/WEB-18: operators come from the compiler's lexer spec.
+        ("range dots left to the range operator, not to a float",
+         '<span class="mi">0</span><span class="o">..</span>'
+         '<span class="mi">4</span>' in page),
+        ("BUCHAR shift, remainder and word operators highlighted",
+         '<span class="o">&lt;&lt;</span>' in page
+         and '<span class="o">%</span>' in page
+         and '<span class="k">xor</span>' in page),
+        ("multi-character operators lexed whole, foreign characters not",
+         [(str(kind), value) for kind, value
+          in BucharLexer().get_tokens("a << b >> c %= d >< e & f")
+          if value.strip() and kind != Name]
+         == [("Token.Operator", "<<"), ("Token.Operator", ">>"),
+             ("Token.Operator", "%="), ("Token.Operator", "><"),
+             ("Token.Text", "&")]),
         # DOCS/BGLAB-2: a grammar is coloured by bg_lexer.py.
         ("bglab grammar fence highlighted as a grammar",
          '<code class="language-bg">' in page),
