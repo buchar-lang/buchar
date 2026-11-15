@@ -1,0 +1,23 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1462_rank_only_sparse_type_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-48. A `sparsematrix` has rank 2: both axes are `..` or both are
+# extents, and the third item is still a storage format.
+let n: int = 3;
+var mixed_rows: sparsematrix[float, .., n];
+var mixed_cols: sparsematrix[float, 4, ..];
+var one_axis: sparsematrix[float, ..];
+var three_axes: sparsematrix[float, .., .., ..];
+var bad_format: sparsematrix[float, .., .., csc];
+var text: sparsematrix[string];
+
+def takes(a: sparsematrix[float]) -> int:
+    return a.dimensions(0);
+::
+var dense: matrix[float, 2, 2];
+print(takes(dense));

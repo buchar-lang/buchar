@@ -1,0 +1,52 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1460_rank_only_sparse_declaration\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-48. A declaration or a record field of a rank-only `sparsematrix`
+# is an empty matrix, 0 x 0, until a matrix is assigned to it. Assignment
+# takes the assigned matrix's extents.
+
+def ladder(n: int) -> sparsematrix[float, n, n]:
+    var coo: sparsearray[float, n, n];
+    for i in range(n):
+        coo.add(i, i, float(i + 1));
+    ::
+    return sparsematrix[float, n, n](coo);
+::
+
+type System = record:
+    operator: sparsematrix[float];
+    label: string = "unset";
+::
+
+var global_empty: sparsematrix[float];
+print(global_empty.dimensions(0), global_empty.dimensions(1));    # 0 0
+global_empty = ladder(3);
+print(global_empty.dimensions(0), global_empty[2, 2]);           # 3 3
+
+def local_round_trip(n: int) -> int:
+    var m: sparsematrix[float, .., ..];
+    let before: int = m.dimensions(0);
+    m = ladder(n);
+    return before * 100 + m.dimensions(1);
+::
+print(local_round_trip(4));                                       # 4
+
+var bare: System;
+print(bare.operator.dimensions(0), bare.operator.dimensions(1));      # 0 0
+var s: System = System();
+print(s.label, s.operator.dimensions(0), s.operator.dimensions(1));   # unset 0 0
+s.operator = ladder(2);
+s.label = "two";
+print(s.label, s.operator.dimensions(0), s.operator[1, 1]);          # two 2 2
+
+var copy: System = s;
+copy.operator = ladder(5);
+print(s.operator.dimensions(0), copy.operator.dimensions(0));        # 2 5
+
+var tagged: sparsematrix[int, .., .., csr];
+print(tagged.dimensions(0));                                          # 0

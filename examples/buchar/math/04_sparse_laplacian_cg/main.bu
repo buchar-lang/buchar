@@ -109,7 +109,7 @@ let figure_licence: string = "CC-BY-4.0";
 # Interior grid point (i, j) is unknown i*side + j. A neighbour outside the
 # grid is a boundary value of zero, so it contributes to the diagonal and to no
 # off-diagonal entry, which is exactly why the stencil is the matrix.
-def laplacian_5point(side: int) -> sparsematrix[float, 1, 1]:
+def laplacian_5point(side: int) -> sparsematrix[float]:
     let count: int = side * side;
     var entries: sparsearray[float, count, count];
 
@@ -148,7 +148,7 @@ def conductivity(i: int, side: int, contrast: float) -> float:
 # edge coefficients, counting an edge to the boundary at the cell's own value.
 # This is the finite-volume assembly, and it stays symmetric positive definite
 # whatever the coefficients are.
-def graded_laplacian(side: int, contrast: float) -> sparsematrix[float, 1, 1]:
+def graded_laplacian(side: int, contrast: float) -> sparsematrix[float]:
     let count: int = side * side;
     var entries: sparsearray[float, count, count];
 
@@ -198,7 +198,7 @@ def graded_laplacian(side: int, contrast: float) -> sparsematrix[float, 1, 1]:
 # loop serves both, and why the comparison below is exact rather than two
 # implementations being trusted to agree. `history` receives ||r_k|| / ||b||
 # for every k, the starting residual included - the convergence picture.
-def pcg_count(a: sparsematrix[float, 1, 1], b: vector[float],
+def pcg_count(a: sparsematrix[float], b: vector[float],
               inverse_diagonal: vector[float],
               ref solution: vector[float],
               relative_tolerance: float, step_limit: int,

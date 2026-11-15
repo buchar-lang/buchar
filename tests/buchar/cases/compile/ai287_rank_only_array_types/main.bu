@@ -7,10 +7,12 @@
 # BUCHAR's Universal Computational Hammer for Analysis and Research
 
 var src: array[int, 3] = [1, 2, 3];
+var coo: sparsearray[float, 2, 2];
 # snippet-doc:begin rejected_1
 var a: dynarray[int];                 # error: bare 'dynarray[T]' requires at least one dimension
 var b: dynarray[int, 3, ..];          # error: '..' cannot be mixed with an extent
 var c: matrix[int, ..];               # error: 'matrix' has rank 2
 var d: vector[int] = [1, 2, 3];       # error: 'vector[int, ..]' states no extent
 let made := vector[int](src);         # error: states a rank and no extent, so it cannot be constructed
+let s := sparsematrix[float](coo);    # error: states a rank and no extent, so it cannot be constructed
 # snippet-doc:end rejected_1

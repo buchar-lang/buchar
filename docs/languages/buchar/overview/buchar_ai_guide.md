@@ -1163,6 +1163,14 @@ var grid: dynarray[int, .., ..] = [];                    # `[]`: the same empty 
 grid.resize(2, 3);
 grid = [[1, 2, 3], [4, 5, 6]];                           # refills the shape it has
 print(grid[1, 2]);                                       # 6
+
+def rows(a: sparsematrix[float]) -> int:                 # sparsematrix[T, .., ..]
+    return a.dimensions(0);
+::
+var coo: sparsearray[float, 3, 3];
+coo.add(0, 0, 1.0);
+var none: sparsematrix[float];                           # empty: 0 x 0
+print(rows(sparsematrix[float, 3, 3](coo)), rows(none)); # 3 0
 ```
 
 - A parameter, return type or record field written with `..` takes an array of
@@ -1176,6 +1184,7 @@ var b: dynarray[int, 3, ..];          # error: '..' cannot be mixed with an exte
 var c: matrix[int, ..];               # error: 'matrix' has rank 2
 var d: vector[int] = [1, 2, 3];       # error: 'vector[int, ..]' states no extent
 let made := vector[int](src);         # error: states a rank and no extent, so it cannot be constructed
+let s := sparsematrix[float](coo);    # error: states a rank and no extent, so it cannot be constructed
 ```
 
 ### Array literal value copy
@@ -1458,6 +1467,7 @@ duplicates summed, zeros dropped.
 - `.update` at an unstored coordinate stops the program.
 - A storage format may be written last: `sparsematrix[float, 4, 4, csr]`. `csr`
   is the one available.
+- `sparsematrix[T]` is `sparsematrix[T, .., ..]`, a rank-only type as above.
 - Elements are any integer width, `float`, `complex`, or a dimension; a narrow
   width is the storage, and a merged duplicate wraps there. Finalization may
   widen integer entries to `float` or `complex`, and float entries to `complex`.

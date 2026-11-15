@@ -50,3 +50,11 @@ var grid: dynarray[int, .., ..] = [];                    # `[]`: the same empty 
 grid.resize(2, 3);
 grid = [[1, 2, 3], [4, 5, 6]];                           # refills the shape it has
 print(grid[1, 2]);                                       # 6
+
+def rows(a: sparsematrix[float]) -> int:                 # sparsematrix[T, .., ..]
+    return a.dimensions(0);
+::
+var coo: sparsearray[float, 3, 3];
+coo.add(0, 0, 1.0);
+var none: sparsematrix[float];                           # empty: 0 x 0
+print(rows(sparsematrix[float, 3, 3](coo)), rows(none)); # 3 0

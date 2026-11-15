@@ -158,7 +158,7 @@ let final_time: float = 0.1;
 # this can only be called on a matrix built with the tridiagonal pattern - the
 # same requirement that makes the analysis reusable, enforced by the
 # representation rather than by a comment.
-def set_operator(ref a: sparsematrix[float, 1, 1], dt: float,
+def set_operator(ref a: sparsematrix[float], dt: float,
                  h: float) -> void:
     let n: int = a.dimensions(0);
     let coefficient: float = dt / (h * h);

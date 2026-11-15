@@ -100,7 +100,7 @@ def _scale_inplace(factor: float,
     scale_into(factor, destination, ref destination);
 ::
 
-def _valid_solver_input(a: sparsematrix[float, 1, 1],
+def _valid_solver_input(a: sparsematrix[float],
                         b: vector[float],
                         solution: vector[float],
                         options: solver_options) -> bool:
@@ -125,7 +125,7 @@ def _valid_solver_input(a: sparsematrix[float, 1, 1],
     return true;
 ::
 
-def jacobi_precondition(a: sparsematrix[float, 1, 1],
+def jacobi_precondition(a: sparsematrix[float],
                         ref inverse_diagonal: vector[float])
                         -> numerical_status:
     let n: int = a.dimensions(0);
@@ -145,7 +145,7 @@ def jacobi_precondition(a: sparsematrix[float, 1, 1],
     return ns_success;
 ::
 
-def linsolve_cg(a: sparsematrix[float, 1, 1], b: vector[float],
+def linsolve_cg(a: sparsematrix[float], b: vector[float],
                 ref solution: vector[float], options: solver_options)
                 -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -189,7 +189,7 @@ def linsolve_cg(a: sparsematrix[float, 1, 1], b: vector[float],
     return ns_iteration_limit;
 ::
 
-def linsolve_jacobi(a: sparsematrix[float, 1, 1], b: vector[float],
+def linsolve_jacobi(a: sparsematrix[float], b: vector[float],
                     ref solution: vector[float], options: solver_options)
                     -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -228,7 +228,7 @@ def linsolve_jacobi(a: sparsematrix[float, 1, 1], b: vector[float],
     return ns_iteration_limit;
 ::
 
-def linsolve_pcg(a: sparsematrix[float, 1, 1], b: vector[float],
+def linsolve_pcg(a: sparsematrix[float], b: vector[float],
                  ref solution: vector[float], options: solver_options)
                  -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -290,7 +290,7 @@ def linsolve_pcg(a: sparsematrix[float, 1, 1], b: vector[float],
     return ns_iteration_limit;
 ::
 
-def linsolve_bicgstab(a: sparsematrix[float, 1, 1], b: vector[float],
+def linsolve_bicgstab(a: sparsematrix[float], b: vector[float],
                       ref solution: vector[float], options: solver_options)
                       -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -354,7 +354,7 @@ def linsolve_bicgstab(a: sparsematrix[float, 1, 1], b: vector[float],
     return ns_iteration_limit;
 ::
 
-def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float],
+def linsolve_gmres(a: sparsematrix[float], b: vector[float],
                    ref solution: vector[float], options: solver_options)
                    -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -464,7 +464,7 @@ def linsolve_gmres(a: sparsematrix[float, 1, 1], b: vector[float],
     return ns_iteration_limit;
 ::
 
-def linsolve_minres(a: sparsematrix[float, 1, 1], b: vector[float],
+def linsolve_minres(a: sparsematrix[float], b: vector[float],
                     ref solution: vector[float], options: solver_options)
                     -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -545,7 +545,7 @@ def linsolve_minres(a: sparsematrix[float, 1, 1], b: vector[float],
     return ns_iteration_limit;
 ::
 
-def linsolve_tfqmr(a: sparsematrix[float, 1, 1], b: vector[float],
+def linsolve_tfqmr(a: sparsematrix[float], b: vector[float],
                    ref solution: vector[float], options: solver_options)
                    -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -643,8 +643,8 @@ def linsolve_tfqmr(a: sparsematrix[float, 1, 1], b: vector[float],
 # conformance of the vectors is the kernels' own contract; this is the one
 # relation no kernel sees, because a factor and its operator never meet in the
 # same call.
-def _valid_factor(a: sparsematrix[float, 1, 1],
-                  m: sparsematrix[float, 1, 1]) -> bool:
+def _valid_factor(a: sparsematrix[float],
+                  m: sparsematrix[float]) -> bool:
     if m.dimensions(0) != a.dimensions(0):
         return false;
     ::
@@ -657,7 +657,7 @@ def _valid_factor(a: sparsematrix[float, 1, 1],
 # The least-squares methods are the only ones here that accept a rectangular
 # operator, so squareness is exactly what their input rule drops. The option
 # checks stay identical to the square rule: one options record, one meaning.
-def _valid_least_squares_input(a: sparsematrix[float, 1, 1],
+def _valid_least_squares_input(a: sparsematrix[float],
                                b: vector[float],
                                solution: vector[float],
                                options: solver_options) -> bool:
@@ -689,8 +689,8 @@ def _valid_least_squares_input(a: sparsematrix[float, 1, 1],
 # ns_not_positive_definite for one that is not, so an unusable factor is
 # diagnosed before it reaches a solver, and the apply's own status is
 # propagated unchanged here.
-def linsolve_iccg(a: sparsematrix[float, 1, 1],
-                  m: sparsematrix[float, 1, 1],
+def linsolve_iccg(a: sparsematrix[float],
+                  m: sparsematrix[float],
                   b: vector[float], ref solution: vector[float],
                   options: solver_options) -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -759,8 +759,8 @@ def linsolve_iccg(a: sparsematrix[float, 1, 1],
 # The consequence worth stating: residual_estimate is then the residual norm in
 # the M^-1 norm rather than the Euclidean one, so it is a scaled convergence
 # estimate. linalg.relresidual remains the measurement no preconditioner scales.
-def linsolve_icminres(a: sparsematrix[float, 1, 1],
-                      m: sparsematrix[float, 1, 1],
+def linsolve_icminres(a: sparsematrix[float],
+                      m: sparsematrix[float],
                       b: vector[float], ref solution: vector[float],
                       options: solver_options) -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -867,8 +867,8 @@ def linsolve_icminres(a: sparsematrix[float, 1, 1],
 # `m` must come from ilu0_into(a, ref m). Two applies per iteration, one for
 # the direction and one for the intermediate residual, are what preconditioning
 # costs here.
-def linsolve_ilubicgstab(a: sparsematrix[float, 1, 1],
-                         m: sparsematrix[float, 1, 1],
+def linsolve_ilubicgstab(a: sparsematrix[float],
+                         m: sparsematrix[float],
                          b: vector[float], ref solution: vector[float],
                          options: solver_options) -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -958,8 +958,8 @@ def linsolve_ilubicgstab(a: sparsematrix[float, 1, 1],
 # That is the only structural difference from linsolve_gmres, and it is also
 # what separates this method from linsolve_fgmres below, which pays for a
 # varying preconditioner by storing the preconditioned basis.
-def linsolve_pgmres(a: sparsematrix[float, 1, 1],
-                    m: sparsematrix[float, 1, 1],
+def linsolve_pgmres(a: sparsematrix[float],
+                    m: sparsematrix[float],
                     b: vector[float], ref solution: vector[float],
                     options: solver_options) -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -1101,8 +1101,8 @@ let fgmres_inner_tolerance: float = 0.1;
 # that may be as nonlinear as an inner Krylov method.
 #
 # `m` must come from ilu0_into(a, ref m); it preconditions the inner solve.
-def linsolve_fgmres(a: sparsematrix[float, 1, 1],
-                    m: sparsematrix[float, 1, 1],
+def linsolve_fgmres(a: sparsematrix[float],
+                    m: sparsematrix[float],
                     b: vector[float], ref solution: vector[float],
                     options: solver_options) -> numerical_status:
     if not _valid_solver_input(a, b, solution, options):
@@ -1249,7 +1249,7 @@ def linsolve_fgmres(a: sparsematrix[float, 1, 1],
 # to zero says the system is consistent and solved; ||A^T*r|| going to zero
 # says the residual is orthogonal to the range, which is all an inconsistent
 # system can offer.
-def linsolve_lsqr(a: sparsematrix[float, 1, 1], b: vector[float],
+def linsolve_lsqr(a: sparsematrix[float], b: vector[float],
                   ref solution: vector[float], options: solver_options)
                   -> numerical_status:
     if not _valid_least_squares_input(a, b, solution, options):
@@ -1328,7 +1328,7 @@ def linsolve_lsqr(a: sparsematrix[float, 1, 1], b: vector[float],
 # property that makes an early stop on an inconsistent or ill-conditioned
 # problem trustworthy, and the reason it is worth shipping beside LSQR rather
 # than instead of it.
-def linsolve_lsmr(a: sparsematrix[float, 1, 1], b: vector[float],
+def linsolve_lsmr(a: sparsematrix[float], b: vector[float],
                   ref solution: vector[float], options: solver_options)
                   -> numerical_status:
     if not _valid_least_squares_input(a, b, solution, options):
@@ -1419,7 +1419,7 @@ def linsolve_lsmr(a: sparsematrix[float, 1, 1], b: vector[float],
     return ns_iteration_limit;
 ::
 
-def linsolve(a: sparsematrix[float, 1, 1], b: vector[float],
+def linsolve(a: sparsematrix[float], b: vector[float],
              ref solution: vector[float], options: solver_options)
              -> numerical_status:
     return linsolve_cg(a, b, ref solution, options);

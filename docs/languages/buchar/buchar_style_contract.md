@@ -113,11 +113,13 @@ not replace the explicit `ref` marker.
 ## Rank-only collection types
 
 A type that means "any extent" states its rank and no extent: one `..` per
-axis, and the bare `vector[T]` and `matrix[T]` for rank 1 and rank 2:
+axis, and the bare `vector[T]`, `matrix[T]` and `sparsematrix[T]` for the
+types whose name fixes the rank:
 
 ```buchar
 def norm_of(v: vector[float]) -> float;
 def trace_of(a: matrix[float]) -> float;
+def solve(a: sparsematrix[float], b: vector[float]) -> vector[float];
 def smooth(ref field: dynarray[float, .., .., ..]) -> void;
 var loaded: matrix[float];           # empty until resized or loaded
 var settings: vector[float, 1] = [5.0];
@@ -127,7 +129,6 @@ Placeholder extents such as `vector[float, 1]` or `dynarray[float, 1, 1]` are
 not written for "any extent", because they read as extents. An extent is
 written where the program means one: a declaration that allocates, or one
 initialized by an array literal, which a rank-only type refuses.
-`sparsematrix` takes no `..`, so its signatures keep `sparsematrix[float, 1, 1]`.
 
 ## Numerical solver interface
 
@@ -135,7 +136,7 @@ Sparse iterative solvers share this argument order and return a status whose
 zero ordinal denotes success:
 
 ```buchar
-def solver(a: sparsematrix[float, 1, 1],
+def solver(a: sparsematrix[float],
            b: vector[float],
            ref solution: vector[float],
            options: solver_options) -> numerical_status;

@@ -1,0 +1,67 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1459_rank_only_sparse_signature\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-48. A `sparsematrix` states its rank alone as the bare
+# `sparsematrix[T]`, or `sparsematrix[T, .., ..]`, with or without the storage
+# format. In a parameter and a return type it takes a sparse matrix of any
+# extents, as the placeholder `sparsematrix[T, 1, 1]` does.
+def diagonal_sum(a: sparsematrix[float]) -> float:
+    var s: float = 0.0;
+    for i in range(min(a.dimensions(0), a.dimensions(1))):
+        s = s + a[i, i];
+    ::
+    return s;
+::
+
+def shape(a: sparsematrix[float, .., .., csr]) -> string:
+    return str(a.dimensions(0)) + " x " + str(a.dimensions(1));
+::
+
+def old_shape(a: sparsematrix[float, 1, 1]) -> string:
+    return str(a.dimensions(0)) + " x " + str(a.dimensions(1));
+::
+
+def ladder(n: int, m: int) -> sparsematrix[float, .., ..]:
+    var coo: sparsearray[float, n, m];
+    for i in range(min(n, m)):
+        coo.add(i, i, float(i + 1));
+    ::
+    return sparsematrix[float, n, m](coo);
+::
+
+def identity(n: int) -> sparsematrix[float]:
+    var coo: sparsearray[float, n, n];
+    for i in range(n):
+        coo.add(i, i, 1.0);
+    ::
+    let m: sparsematrix[float] = sparsematrix[float, n, n](coo);
+    return m;
+::
+
+def replace(ref target: sparsematrix[float], n: int) -> void:
+    target = ladder(n, n);
+::
+
+let a := ladder(3, 3);
+let b := ladder(5, 2);
+print(diagonal_sum(a), shape(a), old_shape(a));      # 6 3 x 3 3 x 3
+print(diagonal_sum(b), shape(b));                    # 3 5 x 2
+
+let i4 := identity(4);
+print(diagonal_sum(i4), shape(i4));                  # 4 4 x 4
+
+var r: sparsematrix[float, 2, 2];
+replace(ref r, 6);
+print(shape(r), diagonal_sum(r));                    # 6 x 6 21
+
+var x: vector[float, 3] = [1.0, 1.0, 1.0];
+let y := a * x;
+print(y[0], y[1], y[2]);                             # 1 2 3
+
+let fixed: sparsematrix[float, 3, 3] = ladder(3, 3);
+print(diagonal_sum(fixed));                          # 6

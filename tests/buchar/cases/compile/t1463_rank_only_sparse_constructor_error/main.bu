@@ -1,0 +1,18 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1463_rank_only_sparse_constructor_error\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/5-48. Finalisation takes its rows and columns from the type, so a
+# `sparsematrix` that states its rank alone cannot be constructed, with a
+# source or without one. Its declaration is legal and empty.
+var coo: sparsearray[float, 2, 2];
+coo.add(0, 0, 1.0);
+let bare := sparsematrix[float](coo);
+let axes := sparsematrix[float, .., ..](coo);
+let empty := sparsematrix[float, .., .., csr]();
+
+var fine: sparsematrix[float] = sparsematrix[float, 2, 2](coo);

@@ -1,0 +1,40 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1461_rank_only_sparse_module_export\sparse_store.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module sparse_store;
+
+type Operator = record:
+    values: sparsematrix[float];
+    name: string = "";
+::
+
+var last: sparsematrix[float, .., ..];
+
+def trace(a: sparsematrix[float]) -> float:
+    var s: float = 0.0;
+    for i in range(min(a.dimensions(0), a.dimensions(1))):
+        s = s + a[i, i];
+    ::
+    return s;
+::
+
+def diagonal(n: int, value: float) -> sparsematrix[float, .., .., csr]:
+    var coo: sparsearray[float, n, n];
+    for i in range(n):
+        coo.add(i, i, value);
+    ::
+    return sparsematrix[float, n, n](coo);
+::
+
+def remember(a: sparsematrix[float]) -> void:
+    last = a;
+::
+
+def grow(ref a: sparsematrix[float, .., ..], n: int) -> void:
+    a = diagonal(n, 2.0);
+::
