@@ -1,10 +1,7 @@
-<repo>\tests\buchar\cases\compile\t1300_range_takes_one_or_two_integer_bounds\main.bu:12:23: error[B0056]: 'range' expects 1 or 2 arguments (an end, or a start and an end), got 3
-for i in range(0, 10, 5):
-----------------------^
-<repo>\tests\buchar\cases\compile\t1300_range_takes_one_or_two_integer_bounds\main.bu:15:22: error[B0056]: 'range' expects 1 or 2 arguments (an end, or a start and an end), got 4
+<repo>\tests\buchar\cases\compile\t1300_range_takes_one_or_two_integer_bounds\main.bu:15:25: error[B0056]: 'range' expects 1 to 3 arguments (an end; a start and an end; or a start, an end and a step), got 4
 for i in range(1, 2, 3, 4):
----------------------^
-<repo>\tests\buchar\cases\compile\t1300_range_takes_one_or_two_integer_bounds\main.bu:18:10: error[B0056]: 'range' expects 1 or 2 arguments (an end, or a start and an end), got 0
+------------------------^
+<repo>\tests\buchar\cases\compile\t1300_range_takes_one_or_two_integer_bounds\main.bu:18:10: error[B0056]: 'range' expects 1 to 3 arguments (an end; a start and an end; or a start, an end and a step), got 0
 for i in range():
 ---------^
 <repo>\tests\buchar\cases\compile\t1300_range_takes_one_or_two_integer_bounds\main.bu:21:16: error[B0057]: 'range' requires integer bounds, got 'float'

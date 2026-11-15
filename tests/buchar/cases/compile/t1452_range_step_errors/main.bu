@@ -1,0 +1,25 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1452_range_step_errors\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-96, DG-1-96-C. A zero step the source states is refused, under a
+# sign too (B0057); the step is an integer, as the bounds are (B0057); and
+# `range` takes at most three arguments (B0056).
+# snippet-doc:begin zero_step
+for a in range(0, 10, 0):              # error: 'range' step is zero
+    print(a);
+::
+# snippet-doc:end zero_step
+for b in range(10, 0, -0):
+    print(b);
+::
+for c in range(0, 10, 0.5):
+    print(c);
+::
+for d in range(0, 10, 1, 2):
+    print(d);
+::

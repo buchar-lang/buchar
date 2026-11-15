@@ -38,6 +38,9 @@ struct LoweringPackage {
   std::string generatedOutRoot;
   bool unsignedIntegers = false;
   bool logicalShiftRight = false;
+  std::string shortCircuitNode;
+  std::string shortCircuitOperField;
+  std::string shortCircuitRhsField;
   nlohmann::json hooksDecl;
   std::unordered_map<std::string, LoweringNodeHook> nodeHooks;
   nlohmann::json raw;
@@ -75,6 +78,18 @@ in zeros (BUCHAR/1-60). Core otherwise shifts a signed value arithmetically, so
 because Pascal's `shr` is logical. The count rule is not a setting: in every
 language a negative count is a run-time error and a count of 64 or more
 saturates. It is copied and emitted exactly as `unsignedIntegers` is.
+
+`shortCircuitLogical` (default absent) says that the right operand of a `bool`
+`and`, `or` or `nand` is evaluated only when the left one leaves the answer
+open (BUCHAR/1-96). It is an object naming the binary node and two of its
+fields, `{"node": "BinaryOpASTNode", "operField": "op", "rhsField": "RHS"}`,
+because the expression walk needs them before any op runs: both engines' walks
+leave such an operand out of the post-order list through
+`ops::defer_logical_operand`, and `impl_emit_binary_op` lowers it inside its
+`and.rhs` or `or.rhs` block, in an ARC-temporary frame drained there. Integer
+`and` and `or` stay bitwise. BUCHAR and PASCALLI set it; BUBAS does not. It is
+copied and emitted as `unsignedIntegers` is, and a contract without it keeps
+both operands evaluated.
 
 ## Node Hooks
 
@@ -123,7 +138,8 @@ documented in
 `loadLoweringPackage`:
 
 1. requires the source to be a JSON object
-2. copies top-level metadata, including `unsignedIntegers`
+2. copies top-level metadata, including `unsignedIntegers` and
+   `shortCircuitLogical`, which must name all three of its fields
 3. copies `hooks` into `hooksDecl`
 4. requires `nodeHooks` to be an object
 5. loads each node hook and step list

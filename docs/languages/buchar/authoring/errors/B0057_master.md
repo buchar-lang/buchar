@@ -21,9 +21,10 @@ The compiler reports:
 `complex` and `variant` values. A `list` is a collection, and a collection,
 like a tuple, record, array, or view, has no printed form of its own. The
 same code reports any other builtin given a kind of value it does not take,
-such as `sqrt` given a string or `range` given a `float` bound; the message
-names what the builtin expected. A bracket literal passed where a vector is
-expected is reported as B0007 instead, because the literal has no type.
+such as `sqrt` given a string, or `range` given a `float` bound or a zero
+step; the message names what the builtin expected. A bracket literal passed
+where a vector is expected is reported as B0007 instead, because the literal
+has no type.
 
 ## The repair
 

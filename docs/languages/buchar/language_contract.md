@@ -69,7 +69,7 @@ The accepted control constructs are:
 
 - `if` / `else`;
 - `while`;
-- `for` over `range(...)` or a collection;
+- `for` over `range(...)`, with an optional integer step, or a collection;
 - `at` to bind the current iteration index;
 - `where` to filter a collection iteration;
 - `ref` iteration when the loop body mutates collection elements;
@@ -217,7 +217,9 @@ The language defines:
 - comparisons `=`, `!=`, `<`, `<=`, `>`, and `>=` where the operand type has an
   ordering;
 - `and`, `or`, `xor`, `nand`, and `not`, logical on `bool` and bitwise on
-  integers, and the shifts `shl`/`<<` and `shr`/`>>` on integers;
+  integers, and the shifts `shl`/`<<` and `shr`/`>>` on integers; on `bool`,
+  `and`, `or` and `nand` evaluate their right operand only when the left one
+  leaves the answer open;
 - assignment and augmented assignment to mutable destinations;
 - calls, member access, and subscripts.
 

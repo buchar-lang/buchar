@@ -54,11 +54,17 @@ namespace {
 
 // ---- Dispatch-level helpers (not shared with the hardcoded path) ----
 
+// BUCHAR/1-96 (DG-1-96-A): a short-circuit right operand is left out of the
+// list; its binary op lowers it inside the operand's own block. Mirrors the
+// generated engine's walk (P6).
 static void collect_post_order_impl(
+    LoweringContext& C,
     const ::bucle::ast::BaseASTNode* node,
     std::vector<const ::bucle::ast::BaseASTNode*>& result,
     std::unordered_set<const ::bucle::ast::BaseASTNode*>& seen) {
   if (!node || !seen.insert(node).second) return;
+  const ::bucle::ast::BaseASTNode* deferred =
+      ::bucle::lower::ops::defer_logical_operand(C, *node);
   for (const auto& fd : node->getFieldDescriptors()) {
     ::bucle::ast::FieldRole role = fd.role;
     if (role == ::bucle::ast::FieldRole::Auto && fd.getterAny)
@@ -66,16 +72,18 @@ static void collect_post_order_impl(
     if (role != ::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
     void* raw = nullptr;
     if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(node), raw) || !raw) continue;
-    collect_post_order_impl(static_cast<const ::bucle::ast::BaseASTNode*>(raw), result, seen);
+    const auto* child = static_cast<const ::bucle::ast::BaseASTNode*>(raw);
+    if (child == deferred) continue;
+    collect_post_order_impl(C, child, result, seen);
   }
   result.push_back(node);
 }
 
 static std::vector<const ::bucle::ast::BaseASTNode*>
-collect_post_order(const ::bucle::ast::BaseASTNode& root) {
+collect_post_order(LoweringContext& C, const ::bucle::ast::BaseASTNode& root) {
   std::vector<const ::bucle::ast::BaseASTNode*> result;
   std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
-  collect_post_order_impl(&root, result, seen);
+  collect_post_order_impl(C, &root, result, seen);
   return result;
 }
 
@@ -174,6 +182,9 @@ LoweringInterpreter::LoweringInterpreter(LoweringContext& C, const LoweringPacka
     : C_(C), pkg_(pkg) {
   C_.unsignedIntegers = pkg_.unsignedIntegers;   // BUCHAR/1-52
   C_.logicalShiftRight = pkg_.logicalShiftRight; // BUCHAR/1-60
+  C_.shortCircuitNode = pkg_.shortCircuitNode;   // BUCHAR/1-96
+  C_.shortCircuitOperField = pkg_.shortCircuitOperField;
+  C_.shortCircuitRhsField = pkg_.shortCircuitRhsField;
   C_.bigIntFromI64Fn = pkg_.bigIntFromI64Fn;     // BUCHAR/5-38
   C_.bigIntFromU64Fn = pkg_.bigIntFromU64Fn;
   C_.bigIntFromDecimalFn = pkg_.bigIntFromDecimalFn;
@@ -204,7 +215,7 @@ void LoweringInterpreter::lowerExprTree(const ::bucle::ast::BaseASTNode* root) {
   const bool isRoot = (exprDepth_++ == 0);
   const bool ownFrame = isRoot && C_.consumeReleaseExprRootTemps();
   if (ownFrame) C_.pushArcTempFrame();
-  auto nodes = collect_post_order(*root);
+  auto nodes = collect_post_order(C_, *root);
   for (const auto* n : nodes) {
     dispatchExpr(*n);
     if (!err_.empty()) break;   // still drain the frame: the stack stays balanced

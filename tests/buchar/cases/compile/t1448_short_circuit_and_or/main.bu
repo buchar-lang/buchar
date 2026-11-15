@@ -1,0 +1,81 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1448_short_circuit_and_or\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-96, DG-1-96-A. The right operand of a `bool` `and`, `or` or `nand`
+# is evaluated only when the left one leaves the answer open, so the guard
+# `i < n and s[i] == c` stops at the edge instead of reading past it. Integer
+# `and` and `or` stay bitwise and evaluate both operands.
+
+def check(tag: string, v: bool) -> bool:
+    print(tag);
+    return v;
+::
+
+def bits(tag: string, v: int) -> int:
+    print(tag);
+    return v;
+::
+
+# The guard idiom, on a string and on an array, at the edge of the data.
+# snippet-doc:begin guard
+let s: string = "ab";
+let k: int = 2;
+if k < s.len and s[k] == 'x':          # s[k] is not read: k < s.len is false
+    print("never");
+::
+# snippet-doc:end guard
+var xs: dynarray[int, 3] = [4, 5, 6];
+var j: int = 3;
+if j < 3 and xs[j] > 0:
+    print("never");
+::
+if j >= 3 or xs[j] > 0:
+    print("guarded or");
+::
+
+# A guarded scan, as a `while` condition.
+var i: int = 0;
+while i < s.len and s[i] != 'b':
+    i += 1;
+::
+print(i);
+
+# Which operands run, in which order.
+print(check("L1", false) and check("R1", true));
+print(check("L2", true) and check("R2", false));
+print(check("L3", true) or check("R3", true));
+print(check("L4", false) or check("R4", false));
+print(check("L5", false) nand check("R5", true));
+print(check("L6", true) nand check("R6", true));
+
+# Nested: the right operand is itself short-circuited, and so is the left.
+print((check("L7", true) and check("M7", false)) or check("R7", true));
+print(check("L8", false) and (check("M8", true) or check("R8", true)));
+
+# A string temporary in a skipped right operand is neither built nor released,
+# and one in a taken right operand is released where it was built.
+let t: string = "xy";
+print(false and (t + "z") == "xyz");
+print(true and (t + "z") == "xyz");
+print(true or (t + "q") == "xyz");
+print(false or (t + "q") == "xyq");
+
+# In a declaration, an assignment and a returned value.
+def first_is(text: string, c: char) -> bool:
+    return text.len > 0 and text[0] == c;
+::
+var flag: bool = s.len > 5 and s[5] == 'z';
+print(flag);
+flag = s.len > 1 and s[1] == 'b';
+print(flag);
+print(first_is("", 'a'));
+print(first_is("abc", 'a'));
+
+# Integer `and` and `or` are bitwise and evaluate both operands.
+print(bits("A", 6) and bits("B", 3));
+print(bits("C", 0) or bits("D", 5));

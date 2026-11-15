@@ -206,18 +206,18 @@ module bucle-module {
       %11 = load.i64(%9)
       %12 = const.i64 48
       %13 = icmp.sge.i1 %11, %12
-      %14 = load.i64(%9)
-      %15 = const.i64 57
-      %16 = icmp.sle.i1 %14, %15
-      %17 = alloca.ptr()
-      %18 = const.i64 0
-      store.i1(%17, %18)
+      %14 = alloca.ptr()
+      %15 = const.i64 0
+      store.i1(%14, %15)
       condbr %13, and.rhs0, and.merge1
     and.rhs0:
-      store.i1(%17, %16)
+      %16 = load.i64(%9)
+      %17 = const.i64 57
+      %18 = icmp.sle.i1 %16, %17
+      store.i1(%14, %18)
       br and.merge1
     and.merge1:
-      %19 = load.i1(%17)
+      %19 = load.i1(%14)
       store.i1(%10, %19)
       %20 = load.i1(%10)
       ret.i1 %20

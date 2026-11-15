@@ -13,16 +13,16 @@ module bucle-module {
       %7 = const.i64 1
       store.i1(%3, %7)
       %8 = load.i1(%1)
-      %9 = load.i1(%2)
-      %10 = alloca.ptr()
-      %11 = const.i64 0
-      store.i1(%10, %11)
+      %9 = alloca.ptr()
+      %10 = const.i64 0
+      store.i1(%9, %10)
       condbr %8, and.rhs0, and.merge1
     and.rhs0:
-      store.i1(%10, %9)
+      %11 = load.i1(%2)
+      store.i1(%9, %11)
       br and.merge1
     and.merge1:
-      %12 = load.i1(%10)
+      %12 = load.i1(%9)
       condbr %12, if.then2, if.else4
     if.then2:
       %13 = const.cstr "and1: true"
@@ -34,10 +34,9 @@ module bucle-module {
       br if.merge3
     if.merge3:
       %19 = load.i1(%1)
-      %20 = load.i1(%3)
-      %21 = alloca.ptr()
-      %22 = const.i64 0
-      store.i1(%21, %22)
+      %20 = alloca.ptr()
+      %21 = const.i64 0
+      store.i1(%20, %21)
       condbr %19, and.rhs5, and.merge6
     if.else4:
       %16 = const.cstr "and1: false"
@@ -48,10 +47,11 @@ module bucle-module {
       arc.release(%18)
       br if.merge3
     and.rhs5:
-      store.i1(%21, %20)
+      %22 = load.i1(%3)
+      store.i1(%20, %22)
       br and.merge6
     and.merge6:
-      %23 = load.i1(%21)
+      %23 = load.i1(%20)
       condbr %23, if.then7, if.else9
     if.then7:
       %24 = const.cstr "and2: true"
@@ -63,10 +63,9 @@ module bucle-module {
       br if.merge8
     if.merge8:
       %30 = load.i1(%2)
-      %31 = load.i1(%2)
-      %32 = alloca.ptr()
-      %33 = const.i64 1
-      store.i1(%32, %33)
+      %31 = alloca.ptr()
+      %32 = const.i64 1
+      store.i1(%31, %32)
       condbr %30, or.merge11, or.rhs10
     if.else9:
       %27 = const.cstr "and2: false"
@@ -77,10 +76,11 @@ module bucle-module {
       arc.release(%29)
       br if.merge8
     or.rhs10:
-      store.i1(%32, %31)
+      %33 = load.i1(%2)
+      store.i1(%31, %33)
       br or.merge11
     or.merge11:
-      %34 = load.i1(%32)
+      %34 = load.i1(%31)
       condbr %34, if.then12, if.else14
     if.then12:
       %35 = const.cstr "or1: true"
@@ -92,10 +92,9 @@ module bucle-module {
       br if.merge13
     if.merge13:
       %41 = load.i1(%2)
-      %42 = load.i1(%3)
-      %43 = alloca.ptr()
-      %44 = const.i64 1
-      store.i1(%43, %44)
+      %42 = alloca.ptr()
+      %43 = const.i64 1
+      store.i1(%42, %43)
       condbr %41, or.merge16, or.rhs15
     if.else14:
       %38 = const.cstr "or1: false"
@@ -106,10 +105,11 @@ module bucle-module {
       arc.release(%40)
       br if.merge13
     or.rhs15:
-      store.i1(%43, %42)
+      %44 = load.i1(%3)
+      store.i1(%42, %44)
       br or.merge16
     or.merge16:
-      %45 = load.i1(%43)
+      %45 = load.i1(%42)
       condbr %45, if.then17, if.else19
     if.then17:
       %46 = const.cstr "or2: true"
@@ -121,10 +121,9 @@ module bucle-module {
       br if.merge18
     if.merge18:
       %52 = load.i1(%1)
-      %53 = load.i1(%3)
-      %54 = alloca.ptr()
-      %55 = const.i64 0
-      store.i1(%54, %55)
+      %53 = alloca.ptr()
+      %54 = const.i64 0
+      store.i1(%53, %54)
       condbr %52, and.rhs20, and.merge21
     if.else19:
       %49 = const.cstr "or2: false"
@@ -135,20 +134,21 @@ module bucle-module {
       arc.release(%51)
       br if.merge18
     and.rhs20:
-      store.i1(%54, %53)
+      %55 = load.i1(%3)
+      store.i1(%53, %55)
       br and.merge21
     and.merge21:
-      %56 = load.i1(%54)
-      %57 = load.i1(%2)
-      %58 = alloca.ptr()
-      %59 = const.i64 0
-      store.i1(%58, %59)
+      %56 = load.i1(%53)
+      %57 = alloca.ptr()
+      %58 = const.i64 0
+      store.i1(%57, %58)
       condbr %56, and.rhs22, and.merge23
     and.rhs22:
-      store.i1(%58, %57)
+      %59 = load.i1(%2)
+      store.i1(%57, %59)
       br and.merge23
     and.merge23:
-      %60 = load.i1(%58)
+      %60 = load.i1(%57)
       condbr %60, if.then24, if.else26
     if.then24:
       %61 = const.cstr "chain-and: true"
@@ -160,10 +160,9 @@ module bucle-module {
       br if.merge25
     if.merge25:
       %67 = load.i1(%2)
-      %68 = load.i1(%2)
-      %69 = alloca.ptr()
-      %70 = const.i64 1
-      store.i1(%69, %70)
+      %68 = alloca.ptr()
+      %69 = const.i64 1
+      store.i1(%68, %69)
       condbr %67, or.merge28, or.rhs27
     if.else26:
       %64 = const.cstr "chain-and: false"
@@ -174,20 +173,21 @@ module bucle-module {
       arc.release(%66)
       br if.merge25
     or.rhs27:
-      store.i1(%69, %68)
+      %70 = load.i1(%2)
+      store.i1(%68, %70)
       br or.merge28
     or.merge28:
-      %71 = load.i1(%69)
-      %72 = load.i1(%1)
-      %73 = alloca.ptr()
-      %74 = const.i64 1
-      store.i1(%73, %74)
+      %71 = load.i1(%68)
+      %72 = alloca.ptr()
+      %73 = const.i64 1
+      store.i1(%72, %73)
       condbr %71, or.merge30, or.rhs29
     or.rhs29:
-      store.i1(%73, %72)
+      %74 = load.i1(%1)
+      store.i1(%72, %74)
       br or.merge30
     or.merge30:
-      %75 = load.i1(%73)
+      %75 = load.i1(%72)
       condbr %75, if.then31, if.else33
     if.then31:
       %76 = const.cstr "chain-or: true"
@@ -199,10 +199,9 @@ module bucle-module {
       br if.merge32
     if.merge32:
       %82 = load.i1(%2)
-      %83 = load.i1(%1)
-      %84 = alloca.ptr()
-      %85 = const.i64 1
-      store.i1(%84, %85)
+      %83 = alloca.ptr()
+      %84 = const.i64 1
+      store.i1(%83, %84)
       condbr %82, or.merge35, or.rhs34
     if.else33:
       %79 = const.cstr "chain-or: false"
@@ -213,31 +212,32 @@ module bucle-module {
       arc.release(%81)
       br if.merge32
     or.rhs34:
-      store.i1(%84, %83)
+      %85 = load.i1(%1)
+      store.i1(%83, %85)
       br or.merge35
     or.merge35:
-      %86 = load.i1(%84)
-      %87 = load.i1(%3)
-      %88 = load.i1(%2)
-      %89 = alloca.ptr()
-      %90 = const.i64 0
-      store.i1(%89, %90)
-      condbr %87, and.rhs36, and.merge37
+      %86 = load.i1(%83)
+      %87 = alloca.ptr()
+      %88 = const.i64 0
+      store.i1(%87, %88)
+      condbr %86, and.rhs36, and.merge37
     and.rhs36:
-      store.i1(%89, %88)
-      br and.merge37
+      %89 = load.i1(%3)
+      %90 = alloca.ptr()
+      %91 = const.i64 0
+      store.i1(%90, %91)
+      condbr %89, and.rhs38, and.merge39
     and.merge37:
-      %91 = load.i1(%89)
-      %92 = alloca.ptr()
-      %93 = const.i64 0
-      store.i1(%92, %93)
-      condbr %86, and.rhs38, and.merge39
+      %94 = load.i1(%87)
+      condbr %94, if.then40, if.else42
     and.rhs38:
-      store.i1(%92, %91)
+      %92 = load.i1(%2)
+      store.i1(%90, %92)
       br and.merge39
     and.merge39:
-      %94 = load.i1(%92)
-      condbr %94, if.then40, if.else42
+      %93 = load.i1(%90)
+      store.i1(%87, %93)
+      br and.merge37
     if.then40:
       %95 = const.cstr "mixed: true"
       %96 = const.i64 11

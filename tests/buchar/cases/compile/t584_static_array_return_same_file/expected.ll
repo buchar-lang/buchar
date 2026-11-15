@@ -4,11 +4,11 @@ target datalayout = "e-m:w-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-f80:
 target triple = "x86_64-w64-windows-gnu"
 
 @__bucle.src.1.b = local_unnamed_addr global [3 x i64] zeroinitializer
-@.str.4.44 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
-@.str.5.45 = private unnamed_addr constant [13 x i8] c"array index \00", align 1
-@.str.6.46 = private unnamed_addr constant [16 x i8] c" out of range [\00", align 1
-@.str.7.47 = private unnamed_addr constant [3 x i8] c", \00", align 1
-@.str.9.49 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
+@.str.5.45 = private unnamed_addr constant [3 x i8] c"%s\00", align 1
+@.str.6.46 = private unnamed_addr constant [13 x i8] c"array index \00", align 1
+@.str.7.47 = private unnamed_addr constant [16 x i8] c" out of range [\00", align 1
+@.str.8.48 = private unnamed_addr constant [3 x i8] c", \00", align 1
+@.str.10.50 = private unnamed_addr constant [5 x i8] c"%lld\00", align 1
 @str = private unnamed_addr constant [2 x i8] c")\00", align 1
 
 ; Function Attrs: nofree nounwind uwtable
@@ -17,13 +17,13 @@ entry:
   store i64 10, ptr @__bucle.src.1.b, align 16
   store i64 20, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.b, i64 8), align 8
   store i64 30, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.b, i64 16), align 16
-  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.9.49, i64 noundef 10) #6
+  %0 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.10.50, i64 noundef 10) #6
   %putchar.i = tail call i32 @putchar(i32 10)
   %1 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.b, i64 8), align 8
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.9.49, i64 noundef %1) #6
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.10.50, i64 noundef %1) #6
   %putchar.i1 = tail call i32 @putchar(i32 10)
   %3 = load i64, ptr getelementptr inbounds nuw (i8, ptr @__bucle.src.1.b, i64 16), align 16
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.9.49, i64 noundef %3) #6
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.10.50, i64 noundef %3) #6
   %putchar.i2 = tail call i32 @putchar(i32 10)
   ret i64 0
 }
@@ -40,7 +40,7 @@ declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) 
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @buchar_print_i64_noeol(i64 noundef %0) local_unnamed_addr #2 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.9.49, i64 noundef %0) #6
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.10.50, i64 noundef %0) #6
   ret void
 }
 
@@ -63,13 +63,13 @@ define dso_local range(i64 0, -1) i64 @bucle_array_index(i64 noundef %0, i64 nou
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
 define internal fastcc void @array_index_error(i64 noundef %0, i64 noundef %1, i64 noundef %2) unnamed_addr #4 {
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.44, ptr noundef nonnull @.str.5.45) #6
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.9.49, i64 noundef %0) #6
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.44, ptr noundef nonnull @.str.6.46) #6
-  %7 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.9.49, i64 noundef %1) #6
-  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.44, ptr noundef nonnull @.str.7.47) #6
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.45, ptr noundef nonnull @.str.6.46) #6
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.10.50, i64 noundef %0) #6
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.45, ptr noundef nonnull @.str.7.47) #6
+  %7 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.10.50, i64 noundef %1) #6
+  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.5.45, ptr noundef nonnull @.str.8.48) #6
   %9 = add i64 %2, %1
-  %10 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.9.49, i64 noundef %9) #6
+  %10 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.10.50, i64 noundef %9) #6
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str)
   tail call void @exit(i32 noundef 1) #7
   unreachable

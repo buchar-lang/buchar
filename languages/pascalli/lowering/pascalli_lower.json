@@ -4,6 +4,11 @@
   "cppNamespace": "bucle::langs::pascalli::lowering",
   "generatedOutRoot": "out/generated/languages/pascalli/lowering",
   "logicalShiftRight": true,
+  "shortCircuitLogical": {
+    "node": "BinaryOperatorASTNode",
+    "operField": "oper",
+    "rhsField": "RHS"
+  },
   "extensions": {
     "opcodeRegistrar": "registerPascalliLoweringExtensions",
     "runtimeRegistrar": "::bucle::runtime::registerPascalliRuntime",

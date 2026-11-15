@@ -1,0 +1,6 @@
+<repo>\tests\buchar\cases\compile\t1454_char_to_string_refusals\main.bu:15:24: error[B0002]: type mismatch: cannot initialize 'string[4]' from 'char'
+var short: string[4] = c;
+-----------------------^
+<repo>\tests\buchar\cases\compile\t1454_char_to_string_refusals\main.bu:17:27: error[B0002]: type mismatch: cannot initialize 'list[string]' from 'list[char]'
+let words: list[string] = letters;
+--------------------------^

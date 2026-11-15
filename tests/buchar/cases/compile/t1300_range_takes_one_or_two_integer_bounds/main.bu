@@ -7,8 +7,8 @@
 # BUCHAR's Universal Computational Hammer for Analysis and Research
 
 # BUCHAR/1-80: `range` takes an end, or a start and an end, and both are
-# integers. A third argument is refused rather than dropped, and so is a
-# `float` or `bool` bound.
+# integers. Since BUCHAR/1-96 a third argument is the step (t1449); a fourth is
+# refused rather than dropped, and so is a `float` or `bool` bound.
 for i in range(0, 10, 5):
     print(i);
 ::

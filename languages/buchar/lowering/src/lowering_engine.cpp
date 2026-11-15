@@ -30,11 +30,16 @@
 namespace bucle::langs::buchar::lowering {
 namespace {
 
+// BUCHAR/1-96 (DG-1-96-A): a short-circuit right operand is left out of the
+// list; its binary op lowers it inside the operand's own block.
 static void collect_post_order_impl(
+    ::bucle::lower::LoweringContext& C,
     const ::bucle::ast::BaseASTNode* node,
     std::vector<const ::bucle::ast::BaseASTNode*>& result,
     std::unordered_set<const ::bucle::ast::BaseASTNode*>& seen) {
   if (!node || !seen.insert(node).second) return;
+  const ::bucle::ast::BaseASTNode* deferred=
+      ::bucle::lower::ops::defer_logical_operand(C,*node);
   for (const auto& fd : node->getFieldDescriptors()) {
     ::bucle::ast::FieldRole role = fd.role;
     if (role==::bucle::ast::FieldRole::Auto && fd.getterAny)
@@ -42,16 +47,19 @@ static void collect_post_order_impl(
     if (role!=::bucle::ast::FieldRole::Child || !fd.getterAny) continue;
     void* raw = nullptr;
     if (!fd.getterAny(const_cast<::bucle::ast::BaseASTNode*>(node),raw)||!raw) continue;
-    collect_post_order_impl(static_cast<const ::bucle::ast::BaseASTNode*>(raw),result,seen);
+    const auto* child=static_cast<const ::bucle::ast::BaseASTNode*>(raw);
+    if (child==deferred) continue;
+    collect_post_order_impl(C,child,result,seen);
   }
   result.push_back(node);
 }
 
 static std::vector<const ::bucle::ast::BaseASTNode*>
-collect_post_order(const ::bucle::ast::BaseASTNode& root) {
+collect_post_order(::bucle::lower::LoweringContext& C,
+                   const ::bucle::ast::BaseASTNode& root) {
   std::vector<const ::bucle::ast::BaseASTNode*> result;
   std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
-  collect_post_order_impl(&root,result,seen);
+  collect_post_order_impl(C,&root,result,seen);
   return result;
 }
 
@@ -76,6 +84,9 @@ class GeneratedLowerer {
 public:
   explicit GeneratedLowerer(::bucle::langs::buchar::lowering::Context& C) : C_(C) {
     C_.unsignedIntegers=true;
+    C_.shortCircuitNode="BinaryOpASTNode";
+    C_.shortCircuitOperField="op";
+    C_.shortCircuitRhsField="RHS";
     C_.bigIntFromI64Fn="buchar_bigint_from_i64";
     C_.bigIntFromU64Fn="buchar_bigint_from_u64";
     C_.bigIntFromDecimalFn="buchar_bigint_from_decimal";
@@ -96,7 +107,7 @@ public:
     const bool isRoot = (exprDepth_++ == 0);
     const bool ownFrame = isRoot && C_.consumeReleaseExprRootTemps();
     if (ownFrame) C_.pushArcTempFrame();
-    auto nodes=collect_post_order(*root);
+    auto nodes=collect_post_order(C_,*root);
     for (const auto* n:nodes) dispatchExpr(*n);
     if (ownFrame) ::bucle::lower::ops::emit_arc_temp_frame_release(C_);
     --exprDepth_;

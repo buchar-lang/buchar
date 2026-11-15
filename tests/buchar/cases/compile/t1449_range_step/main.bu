@@ -1,0 +1,72 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1449_range_step\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-96, DG-1-96-C. `range(start, end, step)`: the end is excluded, a
+# negative step counts down, and a step that points away from the end gives no
+# iterations. The step is an integer, evaluated once, before the loop.
+
+def walk(label: string, a: int, b: int, step: int):
+    var line: string = label + ":";
+    for v in range(a, b, step):
+        line = line + " " + str(v);
+    ::
+    print(line);
+::
+
+walk("up 2", 0, 10, 2);
+walk("up 3", 1, 10, 3);
+walk("down 1", 5, -1, -1);
+walk("down 3", 10, 0, -3);
+walk("away up", 5, 0, 1);
+walk("away down", 0, 5, -1);
+walk("equal", 3, 3, 1);
+walk("big step", 0, 10, 100);
+
+# Literal steps, which the loop reads from the source.
+var total: int = 0;
+for v in range(10, 0, -2):
+    total += v;
+::
+print(total);
+# snippet-doc:begin stepped
+for v in range(0, 7, 3):               # 0, 3, 6
+    print(v);
+::
+for v in range(3, 0, -1):              # 3, 2, 1
+    print(v);
+::
+# snippet-doc:end stepped
+
+# The step is read once: changing its variable inside the body changes nothing.
+var step: int = 2;
+var count: int = 0;
+for v in range(0, 10, step):
+    step = 100;
+    count += 1;
+::
+print(count);
+
+# A descending index walk over an array.
+let xs: dynarray[int, 5] = [10, 20, 30, 40, 50];
+var back: string = "";
+for idx in range(4, -1, -1):
+    back = back + str(xs[idx]) + " ";
+::
+print(back);
+
+# Near the ends of int64 the loop stops instead of wrapping around.
+var near: int = 0;
+for v in range(9223372036854775800, 9223372036854775807, 5):
+    near += 1;
+::
+print(near);
+var low: int = 0;
+for v in range(-9223372036854775800, -9223372036854775807, -5):
+    low += 1;
+::
+print(low);

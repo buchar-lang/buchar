@@ -4,6 +4,11 @@
   "cppNamespace": "bucle::langs::buchar::lowering",
   "generatedOutRoot": "out/generated/languages/buchar/lowering",
   "unsignedIntegers": true,
+  "shortCircuitLogical": {
+    "node": "BinaryOpASTNode",
+    "operField": "op",
+    "rhsField": "RHS"
+  },
   "bigIntegerRuntime": {
     "fromI64": "buchar_bigint_from_i64",
     "fromU64": "buchar_bigint_from_u64",

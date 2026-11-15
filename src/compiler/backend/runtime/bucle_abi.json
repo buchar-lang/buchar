@@ -1597,6 +1597,23 @@
       "doc": "Report a shift whose count was negative at run time, and terminate. BUCHAR/1-60 (DG-1-60-C) splits it as DG-RT-J splits a zero divisor: semantics rejects a count it can prove is negative, and this catches the rest. A count of 64 or more saturates and is never reported. Lowering emits the guard only for a count of a signed type. `op` is lowering's literal, so `<<` and `shl` name themselves."
     },
     {
+      "name": "arith_zero_step",
+      "legacyName": "bucle_arith_zero_step",
+      "domain": "arith",
+      "visibility": "abi",
+      "returns": "void",
+      "params": [
+        {
+          "name": "op",
+          "type": "cstr"
+        }
+      ],
+      "state": "crt",
+      "provenance": "source",
+      "implementation": "bucle",
+      "doc": "Report a loop step that was zero at run time, and terminate. BUCHAR/1-96 (DG-1-96-C) splits it as DG-RT-J splits a zero divisor: semantics rejects a step it can see is zero, and this catches a computed one. Lowering evaluates the step once, before the loop, and emits the guard only for a step it could not read from the source. `op` names the construct, `range`."
+    },
+    {
       "name": "arith_upow",
       "legacyName": "bucle_arith_upow",
       "domain": "arith",

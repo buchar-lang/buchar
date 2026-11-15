@@ -46,6 +46,11 @@ derived from compile/runtime cases.
 ### For with range
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai004_for_with_range/main.bu","outcome":"frontend-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1449_range_step/main.bu","outcome":"compile-pass","region":"stepped"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1452_range_step_errors/main.bu","outcome":"compile-error","region":"zero_step"} -->
+
+- A third argument is an integer step, downward when negative. A zero step that
+  is only known at run time stops the program.
 
 `range(...)` is only the source of a `for`; it is not a value.
 
@@ -450,6 +455,10 @@ already be a variant.
 - It goes wherever a scalar goes: a record field, an `array`/`dynarray`/`list`
   element, a `tuple` element, a `set` element, an `assoc` key, a parameter, a
   return value, a `match` selector, a `.bud` container.
+- A `char` fills a `string` wherever a whole `string` value goes, as the
+  one-character string; a `ref string` and a `string[n]` take none.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1453_char_to_string/main.bu","outcome":"compile-pass","region":"widen"} -->
 
 <!-- snippet {"source":"tests/buchar/cases/compile/ai058_character/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai058_character/main.bu","outcome":"compile-error","region":"rejected_2"} -->
@@ -768,6 +777,10 @@ domain is the joined domain.
 ### Unary and boolean
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai096_unary_and_boolean/main.bu","outcome":"frontend-pass"} -->
+<!-- snippet {"source":"tests/buchar/cases/compile/t1448_short_circuit_and_or/main.bu","outcome":"compile-pass","region":"guard"} -->
+
+- On `bool`, `and`, `or` and `nand` evaluate the right operand only when the
+  left one leaves the answer open.
 
 ### Comparison
 
@@ -783,7 +796,7 @@ Strings compare for equality only; a `char` is ordered:
 <!-- snippet {"source":"tests/buchar/cases/compile/ai279_bitwise_and_shift_operators/main.bu","outcome":"compile-pass"} -->
 
 - `and`, `or`, `xor`, `nand`, `not` are logical on `bool`, bitwise on integers;
-  both operands are always evaluated, and an integer never mixes with a `bool`.
+  integer operands are both evaluated, and an integer never mixes with a `bool`.
 - `shr` keeps a signed value's sign and shifts zeros into an unsigned one. A
   count of 64 or more gives 0, or -1 for a negative value shifted right.
 - Loosest to tightest: `or`, `xor`, `and` `nand`, `not`, comparisons, `is`,

@@ -18,7 +18,7 @@ public:
     const bool isRoot = (exprDepth_++ == 0);
     const bool ownFrame = isRoot && C_.consumeReleaseExprRootTemps();
     if (ownFrame) C_.pushArcTempFrame();
-    auto nodes=collect_post_order(*root);
+    auto nodes=collect_post_order(C_,*root);
     for (const auto* n:nodes) dispatchExpr(*n);
     if (ownFrame) ::bucle::lower::ops::emit_arc_temp_frame_release(C_);
     --exprDepth_;

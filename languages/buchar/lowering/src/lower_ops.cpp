@@ -883,6 +883,9 @@ static ValueId buchar_widen_value_for_typed_store(
   // retains it, and the statement drain releases this +1.
   value = ::bucle::lower::ops::impl_widen_to_bigint(
       C, destinationType, sourceType, value);
+  // BUCHAR/1-96: a `char` element of a `string` collection, likewise.
+  value = ::bucle::lower::ops::impl_widen_char_to_string(
+      C, destinationType, sourceType, value);
   return ::bucle::lower::ops::impl_widen_to_complex(
       C, destinationType, sourceType, value);
 }
@@ -896,9 +899,13 @@ static ValueId buchar_value_for_typed_store(
   // which then moves the fresh value instead of retaining a machine word.
   if (C.S && valueNode) {
     auto it = C.S->resolvedType.find(valueNode);
-    if (it != C.S->resolvedType.end())
+    if (it != C.S->resolvedType.end()) {
       value = ::bucle::lower::ops::impl_widen_to_bigint(
           C, destinationType, it->second, value);
+      // BUCHAR/1-96: and a `char` into a `string` slot.
+      value = ::bucle::lower::ops::impl_widen_char_to_string(
+          C, destinationType, it->second, value);
+    }
   }
   value = copyin_arc_decl_value(C, valueNode, destinationType, value);
   // The bigint widening has run above; only the complex one remains.
@@ -2750,6 +2757,9 @@ void impl_buchar_lower_value_decl(
       // finds a registered temporary and moves it.
       storeVal = ::bucle::lower::ops::impl_widen_to_bigint(
           C, semType, valueType, storeVal);
+      // BUCHAR/1-96: `let s: string = c;` widens first for the same reason.
+      storeVal = ::bucle::lower::ops::impl_widen_char_to_string(
+          C, semType, valueType, storeVal);
       // B3b: retain a borrowed `string` (or clone a borrowed `list`) read into an
       // owning var — unless it is a fresh conversion result (already owned).
       if (!ownedByConversion)
@@ -2930,6 +2940,9 @@ void impl_buchar_lower_grouped_value_decl(
       }
       // BUCHAR/5-38: widen before the copy-in, as the single declaration does.
       storeVal = ::bucle::lower::ops::impl_widen_to_bigint(
+          C, semType, valueType, storeVal);
+      // BUCHAR/1-96: and a `char` into a `string`, likewise.
+      storeVal = ::bucle::lower::ops::impl_widen_char_to_string(
           C, semType, valueType, storeVal);
       // B3b: retain a borrowed `string` / clone a borrowed `list` (value semantics).
       if (!ownedByConversion)
@@ -3506,6 +3519,10 @@ void impl_buchar_lower_return(
     // BUCHAR/5-38: and `-> bigint` from a machine integer. The widening is a
     // registered +1, which the withdrawal below hands to the caller.
     retVal = ::bucle::lower::ops::impl_widen_to_bigint(
+        C, C.resultType,
+        (rvit != C.S->resolvedType.end()) ? rvit->second : nullptr, retVal);
+    // BUCHAR/1-96: and `-> string` from a `char`, handed on the same way.
+    retVal = ::bucle::lower::ops::impl_widen_char_to_string(
         C, C.resultType,
         (rvit != C.S->resolvedType.end()) ? rvit->second : nullptr, retVal);
   }

@@ -1988,6 +1988,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_arith_zero_step",
+   "sig": "void(ptr)"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_array_index",
    "sig": "i64(i64, i64, i64)"
   },

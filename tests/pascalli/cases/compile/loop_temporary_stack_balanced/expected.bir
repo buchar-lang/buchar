@@ -239,12 +239,9 @@ module bucle-module {
       %59 = load.i64(%50)
       %60 = const.i64 2
       %61 = icmp.sgt.i1 %59, %60
-      %62 = load.i64(%50)
-      %63 = const.i64 9
-      %64 = icmp.slt.i1 %62, %63
-      %65 = alloca.ptr()
-      %66 = const.i64 0
-      store.i1(%65, %66)
+      %62 = alloca.ptr()
+      %63 = const.i64 0
+      store.i1(%62, %63)
       condbr %61, and.rhs4, and.merge5
     for.step2:
       %71 = load.i64(%50)
@@ -258,10 +255,13 @@ module bucle-module {
       call void @write_newline()
       ret.void
     and.rhs4:
-      store.i1(%65, %64)
+      %64 = load.i64(%50)
+      %65 = const.i64 9
+      %66 = icmp.slt.i1 %64, %65
+      store.i1(%62, %66)
       br and.merge5
     and.merge5:
-      %67 = load.i1(%65)
+      %67 = load.i1(%62)
       condbr %67, if.then6, if.merge7
     if.then6:
       %68 = load.i64(%51)

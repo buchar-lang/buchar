@@ -1,0 +1,70 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1453_char_to_string\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-96, DG-1-96-C. A `char` fills a `string` at every typed position:
+# a declaration, an assignment, an argument, a returned value, a collection
+# element and a record field. Each becomes the one-character string.
+
+type Label = record:
+    text: string;
+    mark: string = '*';
+::
+
+def shout(text: string) -> string:
+    return text + "!";
+::
+
+def initial(text: string) -> string:
+    return text[0];
+::
+
+let c: char = 'q';
+
+# Declarations, single and grouped, from a variable, a call and a literal.
+# snippet-doc:begin widen
+let nl: string = chr(10);              # a one-character string
+print(nl.len);                         # 1
+# snippet-doc:end widen
+var one: string = c;
+print(one);
+var left, right: string = '<', c;
+print(left + right);
+
+# Assignment, including over a string that held something.
+one = 'z';
+print(one);
+one = "longer";
+one = c;
+print(one);
+
+# Argument and returned value.
+print(shout(c));
+print(initial("hello"));
+
+# Collection elements: literals, and the methods that add one.
+var words: list[string] = [c, "ab", 'x'];
+words.append('y');
+print(words.len);
+for w in words:
+    print(w);
+::
+var seen: set[string] = set[string]();
+seen.add(c);
+seen.add("q");
+print(seen.len);
+var table: assoc[string, string] = assoc[string, string]();
+table.insert("k", c);
+print(table["k"]);
+let fixed: array[string, 2] = [c, 'r'];
+print(fixed[0] + fixed[1]);
+var grid: dynarray[string, 2] = [c, 's'];
+print(grid[1]);
+
+# Record fields: a constructor argument, and a default.
+let lab: Label = Label(text = c);
+print(lab.text + lab.mark);
