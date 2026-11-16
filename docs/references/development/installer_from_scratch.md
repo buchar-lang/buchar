@@ -33,6 +33,10 @@ as `AGENTS.md` describes.
 11 test in Sandbox      automated gate, then by hand
 ```
 
+This page cuts an **unsigned** release. A signed one changes steps 3, 7 and
+11 and adds two parts before step 0; [A signed release](#a-signed-release)
+gives the order.
+
 Every output of this pipeline is a **copy** of the tree at one moment: the
 image, the installer, `out/docs/html-buchar/`, `out/web-export/<version>/`, and
 `buchar-lang`'s `imports/<version>/`. None of them updates itself, and none of
@@ -275,7 +279,9 @@ python src/scripts/windows/packaging/release.py --build stable --trust none --re
 
 `--trust none` means *unsigned*. That is correct for a local test build: the
 Stable tree has no `BUCHAR_SIGN_THUMBPRINT`, and `release.py` refuses any other
-trust level for it. `--replace-image` removes the image an earlier run left in
+trust level for it. A tree configured for a signed release refuses
+`--trust none` instead; its cut is part D of
+[A signed release](#a-signed-release). `--replace-image` removes the image an earlier run left in
 `out/install/<version>-buchar/`; without it, a re-run refuses to stage over that
 image. Only a re-cut of the same version - the same release day - finds one.
 
@@ -457,6 +463,39 @@ buchar run main.bu
 
 Then open `$prefix\docs\index.html` in Edge, and finish by uninstalling from
 **Settings -> Apps**.
+
+## A signed release
+
+A signed release is the same pipeline with the maintainer's signing identity:
+a code-signing certificate whose private key lives on a hardware token
+(DG-SIGN-1-A, -B). Its commands, and the identity's values, are in the
+maintainer's internal signing notes - `tooling_14_code_signing.md` in
+`buchar-internal/docs/signing/`, beside the canonical checkout - and are not
+part of this repository. This section fixes only **where each of its parts
+falls**, because the order is what has gone wrong before: CPack packages its
+own copy of the build tree, so a signature applied anywhere but inside step 7
+never reaches the installer.
+
+| When | Sheet 14 part | What it does |
+| --- | --- | --- |
+| Before step 0, once per machine | A | installs the signing tools and lets Windows see the token's certificate |
+| Before step 0, once per certificate | B | puts the certificate on the token, records its subject and thumbprint, and runs the check's negative controls against it |
+| Step 3, in place of its configure | C | configures Stable with the certificate's thumbprint; the build then signs every shipped PE inside `cpack` |
+| Steps 4 to 6 | - | unchanged |
+| Step 7, in place of its cut | D | `--trust release` with the certificate's subject, the token plugged in: one PIN prompt per file signed, and `release.py` verifies what shipped |
+| Steps 8 to 10 | - | unchanged; the record and the export now say `trust: release` and publishable |
+| Step 11, then once per certificate | E | the Sandbox gate on the signed installer, then a download-and-install on a clean Windows 11 that records what SmartScreen did |
+| After the release | F | reconfigures Stable without the thumbprint, so the next test build needs no token |
+
+Steps 1 to 10 still describe one commit, and the signed cut is still a copy of
+it. Signing changes who vouches for the artefacts, not which tree they come
+from, so a signed release starts again at step 1 exactly as an unsigned one
+does.
+
+**The thumbprint stays in the CMake cache.** Once part C has run, every later
+`cmake --preset llvm-mingw-release-stable` keeps it, step 7's `--trust none` is
+refused, and `cpack` asks for the token. Part F is what returns the tree to
+unsigned; a build never requires a key.
 
 ## When you change something and go again
 

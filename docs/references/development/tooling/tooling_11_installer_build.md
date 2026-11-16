@@ -7,9 +7,24 @@ Authority: `docs/references/development/installer_from_scratch.md` (steps 0-11
 below use its numbering). Sheets 4-10's and 12-13's publication halves are
 subsets of this.
 
+**Signed release.** The same steps, in the same order, with sheet 14's parts
+where the `[M if signed]` lines below put them. Sheet 14 is
+`tooling_14_code_signing.md` in the maintainer's internal signing notes
+(`buchar-internal/docs/signing/`), not in this repository; the recipe's
+*A signed release* section is the authority for the order.
+
+| Order | Signed release runs |
+| --- | --- |
+| before 0 | 14 A once per machine, 14 B once per certificate |
+| 3 | 14 C instead of the configure |
+| 7 | 14 D instead of the cut |
+| 11 | 14 E after 11a |
+| after the release | 14 F, back to unsigned |
+
 ## 0. Prerequisites (once per machine)
 
 ```powershell
+# [M if signed] sheet 14 A (once per machine), then 14 B (once per certificate)
 python --version  # 3.13 (docs renderer needs it)
 npx --version  # Node.js: packages the .vsix
 Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"  # True, else cpack makes no -setup.exe
@@ -66,6 +81,7 @@ python tests/providers/check_onemkl_provider.py --onemkl-root "C:\Program Files 
 ## 3. Build the compiler
 
 ```powershell
+# [M if signed] sheet 14 C replaces the next line (configure with the thumbprint)
 cmake --preset llvm-mingw-release-stable  # always reconfigure: install rules, commit and version are fixed here
 cmake --build --preset build-llvm-mingw-release-stable
 $v = python src/scripts/windows/packaging/release.py --build stable --print-version  # <major>.<minor>.<release>; every later step uses it
@@ -100,6 +116,7 @@ python tests/packaging/install_set.py  # no "missing:" lines at the bottom
 ## 7. Cut the release
 
 ```powershell
+# [M if signed] sheet 14 D replaces the next line (--trust release, token plugged in)
 python src/scripts/windows/packaging/release.py --build stable --trust none --replace-image  # BUCHAR, then bglab: stage, audit, package, verify(skip), editors, record; version: = $v, commit: = step 1's, not dirty
 ```
 
@@ -152,6 +169,7 @@ Get-ChildItem <buchar-lang>\imports\$v\examples\buchar\<bundle> -Name
 
 ```powershell
 python tests/packaging/check_sandbox_install.py  # 11a: install/use/uninstall both installers in one Windows Sandbox (highest-version out/package/<product>-*-setup.exe)
+# [M if signed] then sheet 14 E (SmartScreen on a clean Windows 11), and after the release 14 F (back to unsigned)
 ```
 
 11b by hand, inside Sandbox (`windows_sandbox_setup.md`, *Installing by hand in Sandbox*):
