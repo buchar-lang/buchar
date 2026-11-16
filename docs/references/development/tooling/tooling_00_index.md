@@ -33,6 +33,7 @@ whole `<...>`, angle brackets included.
 | 11 | [tooling_11_installer_build.md](tooling_11_installer_build.md) | build the installer from scratch, export, site import, Sandbox test (the whole release; 4-10's and 12-13's publication halves are parts of it) | maintainer, clean release worktree |
 | 12 | [tooling_12_image_editor_tools.md](tooling_12_image_editor_tools.md) | editor extensions and plug-ins: build, check -> installer image | phase worktree, then release worktree |
 | 13 | [tooling_13_web_editor_tools.md](tooling_13_web_editor_tools.md) | editor extensions and plug-ins -> web export downloads | phase worktree, then release worktree |
+| 14 | `tooling_14_code_signing.md`, **internal**: in `buchar-internal/docs/signing/`, not in this repository | the signing toolchain, the certificate on the token, the signed configure and cut; sheet 11 says where each part falls | maintainer, with the token |
 
 Worktree placeholders - resolve each with `git worktree list`, never assume a
 path:

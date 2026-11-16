@@ -58,6 +58,7 @@ Run:
 
 from pathlib import Path
 import argparse
+import base64
 import json
 import os
 import struct
@@ -210,14 +211,23 @@ def signer_subjects(paths: list[Path]) -> dict[str, dict]:
     if not paths:
         return {}
     listing = "', '".join(str(p) for p in paths)
+    # Windows PowerShell 5.1 writes a pipe in the console's code page, which
+    # turns a subject's `ý` into `y` before Python sees it - measured on the
+    # first real certificate (`S=Liberecký kraj`, `OTHER/SIGN-2`). The text
+    # fields therefore cross the pipe as Base64 of their UTF-8 bytes, which is
+    # ASCII in every code page. Setting [Console]::OutputEncoding instead was
+    # tried and rejected: it changes the code page of the console the whole
+    # terminal shares, and later output from other programs came out garbled.
+    # The path is encoded too, because it is the key a row is found by.
+    utf8 = "[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]{}))"
     script = (
         "$ErrorActionPreference='SilentlyContinue';"
         f"@('{listing}') | ForEach-Object {{"
         " $s = Get-AuthenticodeSignature -LiteralPath $_;"
         " [pscustomobject]@{"
-        "  Path=$_;"
+        f"  Path={utf8.format('$_')};"
         "  Status=[string]$s.Status;"
-        "  Subject=[string]$s.SignerCertificate.Subject;"
+        f"  Subject={utf8.format('$s.SignerCertificate.Subject')};"
         "  Thumbprint=[string]$s.SignerCertificate.Thumbprint"
         " } } | ConvertTo-Json -Compress"
     )
@@ -238,6 +248,9 @@ def signer_subjects(paths: list[Path]) -> dict[str, dict]:
         return {}
     if isinstance(rows, dict):
         rows = [rows]
+    for row in rows:
+        for field in ("Path", "Subject"):
+            row[field] = base64.b64decode(row[field]).decode("utf-8")
     return {row["Path"]: row for row in rows}
 
 
