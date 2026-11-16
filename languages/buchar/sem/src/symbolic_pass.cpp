@@ -6872,6 +6872,7 @@ void eraseSubtreeFacts(const BaseASTNode& node, ::bucle::sem::Context& sem) {
     sem.resolvedType.erase(&node);
     sem.constValue.erase(&node);
     sem.resolvedCall.erase(&node);
+    sem.taggedUnionAlternative.erase(&node);
     sem.valueCategory.erase(&node);
     sem.iterationInfo.erase(&node);
 

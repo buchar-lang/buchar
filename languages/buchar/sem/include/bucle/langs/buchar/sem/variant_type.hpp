@@ -59,6 +59,32 @@ inline std::vector<const ::bucle::sem::Type*> variantAlternatives(
           ::bucle::sem::helpers::ensureBuiltinType(sem, "string")};
 }
 
+// BUCLE/VARIANT-1 (DG-VARIANT-1-A): the alternative a value of `source` is
+// BOXED into when it fills `variant`, as its tag, or -1 when no alternative
+// accepts it. This is BUCHAR's boxing rule, stated once: semantics asks it to
+// accept a value and records its answer in `taggedUnionAlternative`, which is
+// the only place lowering learns it. A value boxes by its existing domain and
+// never widens to reach an alternative: a narrow integer selects the `int`
+// alternative and a fixed string the ARC `string` one. A variant source is
+// copied whole, not boxed, and so answers -1 here.
+inline int variantAcceptingAlternative(const ::bucle::sem::Type* variant,
+                                       const ::bucle::sem::Type* source) {
+  if (!variant || variant->kind != ::bucle::sem::TypeKind::TaggedUnion
+      || !source || source->kind == ::bucle::sem::TypeKind::TaggedUnion)
+    return -1;
+  for (std::size_t i = 0; i < variant->params.size(); ++i) {
+    const auto* alternative = variant->params[i];
+    if (!alternative) continue;
+    if (alternative == source
+        || (alternative->kind == ::bucle::sem::TypeKind::Integer
+            && ::bucle::sem::helpers::isIntegerFamilyKind(source->kind))
+        || (alternative->kind == ::bucle::sem::TypeKind::String
+            && ::bucle::sem::helpers::isStringLike(source)))
+      return static_cast<int>(i);
+  }
+  return -1;
+}
+
 // The interned `variant` type. Every reach — an annotation, an imported unit's
 // annotation, a `case type` arm — must come through here, so that one payload
 // width and one alternative order describe every variant in the program.

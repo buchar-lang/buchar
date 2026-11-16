@@ -1,0 +1,18 @@
+7 int fixed string
+fixed 7
+1 grouped
+3 made
+borrowed string
+7 int
+2.5 float
+pair 1
+5 0
+x 1+2i
+4
+2 fixed
+borrowed 9
+4 3.5 1 a fixed
+2 borrowed
+one 7 borrowed
+true false text
+matched text

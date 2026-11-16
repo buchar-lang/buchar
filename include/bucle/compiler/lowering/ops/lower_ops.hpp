@@ -121,6 +121,14 @@ bool impl_materialize_global_slot(LoweringContext& C,
 // its two conversions therefore have to be emitted.
 bool impl_is_narrow_int(const ::bucle::sem::Type* semTy);
 
+// BUCLE/VARIANT-1: the layout of a TaggedUnion - an i64 tag, then its payload
+// width (taggedUnionPayloadBytes) rounded up to whole i64 words - and its
+// struct name, which carries the width. The single definition: core's
+// `bir_type` and a language's own sem-to-BIR mapping both answer a union with
+// this, so the two cannot lay one union out twice.
+::bucle::bir::Type* impl_tagged_union_bir_type(LoweringContext& C,
+                                               const ::bucle::sem::Type* semTy);
+
 // The IN-MEMORY width in bytes of a scalar semantic type, or 0 for a type that
 // is not a scalar. The same number `size_of_ty(bir_type(semTy))` answers, asked
 // in C++ because a caller needs it as a constant rather than as an emitted
@@ -705,6 +713,71 @@ bool impl_copy_aggregate(
     const ::bucle::ast::BaseASTNode* sourceNode,
     bool sourceIsBorrowed = true,
     bool destinationIsStagingBuffer = false);
+
+// ─── BUCLE/VARIANT-1 (DG-VARIANT-1-A): closed tagged-union box and checked unbox
+//
+// Core owns the mechanism: storing a value into alternative k (tag, payload,
+// ARC ownership), copying a whole union, testing and projecting alternative k.
+// Which k a value enters or a projection names is a SEMANTIC fact, read from
+// `sem::Context::taggedUnionAlternative`, so core learns no acceptance rule, tag
+// number or spelling. An ARC alternative is held by reference and must be one a
+// retain copies (string, bigint, resource); a collection alternative would need
+// a clone the union has no name for, and is refused as an internal error.
+
+// How a store treats the destination and the source's ownership.
+enum class TaggedUnionStore {
+  // Fresh storage: take the source's reference - move an owned temporary,
+  // retain a borrowed lvalue.
+  Initialize,
+  // Live storage: as Initialize, after destroying the old active payload, which
+  // happens once the source has been lowered. A self-assignment is a no-op.
+  Overwrite,
+  // A transient argument buffer that must own its value independently: always
+  // copy in. The caller registers it as a statement temporary, whose drain
+  // releases it after the consumer has copied in its own reference.
+  Staging,
+};
+
+// The storage a union-typed expression occupies: an exposed address, else a
+// named union's slot, else the value of a union-typed producer (whose value is
+// its address). kNoValue when it has none.
+::bucle::bir::ValueId impl_tagged_union_address(
+    LoweringContext& C,
+    const ::bucle::ast::BaseASTNode* node);
+
+// The alternative semantics recorded for `node` in `unionTy`, or -1 after
+// recording an internal lowering error: a box or projection with no record is a
+// semantic pass that accepted a value without saying where it goes.
+long long impl_tagged_union_alternative(
+    LoweringContext& C,
+    const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Type* unionTy);
+
+// Store `sourceNode`'s value into the union at `destination`: a union-typed
+// source is copied whole, any other is boxed into its recorded alternative.
+// Lowers the source first if nothing has. Returns false, emitting nothing, when
+// the source has no value or storage to store.
+bool impl_store_tagged_union(
+    LoweringContext& C,
+    ::bucle::bir::ValueId destination,
+    const ::bucle::sem::Type* unionTy,
+    const ::bucle::ast::BaseASTNode* sourceNode,
+    TaggedUnionStore mode);
+
+// Tier B: `value is T` - true when the union in `valueField` holds the
+// alternative recorded for `node`.
+void impl_lower_tagged_union_is(LoweringContext& C,
+                                const ::bucle::ast::BaseASTNode& node,
+                                const std::string& valueField);
+
+// Tier B: `value as T` - the payload of the alternative recorded for `node`,
+// after a tag check that calls the language's `typeErrorFn(i64 activeTag,
+// i64 expectedTag)` on a mismatch. An ARC payload is retained into an owned
+// temporary, so the projection never consumes the union.
+void impl_lower_tagged_union_as(LoweringContext& C,
+                                const ::bucle::ast::BaseASTNode& node,
+                                const std::string& valueField,
+                                const std::string& typeErrorFn);
 
 // B3b Stage A (element-ARC): ensure a per-type element-ARC witness function
 //   void __arc_elem_witness_<T>(i64 op, i8* slot)   (op 0 copy-in / 1 retain / 2 destroy)

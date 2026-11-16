@@ -3,14 +3,14 @@ module bucle-module {
     entry:
       %1 = op.ptr()
       %8 = const.i64 0
-      %9 = sizeof.struct tagged_union()
+      %9 = sizeof.struct tagged_union_16()
       memset %1, %8, %9
       %18 = alloca.ptr()
       %10 = const.cstr "before"
       %11 = const.i64 6
       %12 = call ptr @buchar_string_from_literal(%10, %11)
-      %13 = gep.struct.struct tagged_union(%1)
-      %14 = gep.struct.struct tagged_union(%1)
+      %13 = gep.struct.struct tagged_union_16(%1)
+      %14 = gep.struct.struct tagged_union_16(%1)
       %15 = const.i64 0
       %16 = const.i64 16
       memset %14, %15, %16
@@ -23,8 +23,8 @@ module bucle-module {
       %21 = const.i64 7
       %22 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%22, %20)
-      %23 = gep.struct.struct tagged_union(%20)
-      %24 = gep.struct.struct tagged_union(%20)
+      %23 = gep.struct.struct tagged_union_16(%20)
+      %24 = gep.struct.struct tagged_union_16(%20)
       %25 = const.i64 0
       %26 = const.i64 16
       memset %24, %25, %26

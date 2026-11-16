@@ -619,3 +619,18 @@ facts:
     n55 buchar::CallASTNode -> builtin=Unknown callee=y63 runtimeIntrinsic=false
     n93 buchar::CallASTNode -> builtin=Unknown callee=y64 runtimeIntrinsic=false
     n140 buchar::CallASTNode -> builtin=Unknown callee=y63 runtimeIntrinsic=false
+  taggedUnionAlternative:
+    n20 buchar::NumberLiteralASTNode -> 0
+    n25 buchar::NumberLiteralASTNode -> 1
+    n30 buchar::StringLiteralASTNode -> 3
+    n83 buchar::NumberLiteralASTNode -> 1
+    n88 buchar::IdentifierASTNode -> 0
+    n93 buchar::CallASTNode -> 2
+    n104 buchar::IdentifierASTNode -> 3
+    n109 buchar::IdentifierASTNode -> 3
+    n114 buchar::BinaryOpASTNode -> 3
+    n126 buchar::NumberLiteralASTNode -> 0
+    n130 buchar::StringLiteralASTNode -> 3
+    n138 buchar::StringLiteralASTNode -> 3
+    n148 buchar::NumberLiteralASTNode -> 0
+    n165 buchar::NumberLiteralASTNode -> 0

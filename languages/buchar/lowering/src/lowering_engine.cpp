@@ -428,11 +428,11 @@ public:
   }
 
   void exec_VariantAsASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_variant_as(C_, node, "VALUE", "TYPE");
+    ::bucle::lower::ops::impl_lower_tagged_union_as(C_, node, "VALUE", "buchar_variant_type_error");
   }
 
   void exec_VariantIsASTNode(const ::bucle::ast::BaseASTNode& node) {
-    ::bucle::langs::buchar::lowering::ops::impl_buchar_lower_variant_is(C_, node, "VALUE", "TYPE");
+    ::bucle::lower::ops::impl_lower_tagged_union_is(C_, node, "VALUE");
   }
 
   void exec_ViewConstructorASTNode(const ::bucle::ast::BaseASTNode& node) {

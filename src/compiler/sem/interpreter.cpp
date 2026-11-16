@@ -786,6 +786,8 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   // BUCHAR/5-38: an over-wide integer literal such a body left unresolved.
   auto bridgeUnresolvedIntegerLiterals = std::move(sem.unresolvedIntegerLiterals);
   auto bridgeResolvedCall     = std::move(sem.resolvedCall);
+  // BUCLE/VARIANT-1: the alternative a boxed value or a projection names.
+  auto bridgeTaggedUnionAlternative = std::move(sem.taggedUnionAlternative);
   auto bridgeDimSystems       = std::move(sem.dimSystems);
   auto bridgeDimNamespaces    = std::move(sem.dimNamespaces);
   auto bridgeDimPrefixes      = std::move(sem.dimPrefixes);
@@ -840,6 +842,7 @@ bool interpretSemanticPackage(const SemanticPackage& package,
   sem.powerExponent   = std::move(bridgePowerExponent);
   sem.unresolvedIntegerLiterals = std::move(bridgeUnresolvedIntegerLiterals);
   sem.resolvedCall    = std::move(bridgeResolvedCall);
+  sem.taggedUnionAlternative = std::move(bridgeTaggedUnionAlternative);
   sem.dimSystems      = std::move(bridgeDimSystems);
   sem.dimNamespaces   = std::move(bridgeDimNamespaces);
   sem.dimPrefixes       = std::move(bridgeDimPrefixes);

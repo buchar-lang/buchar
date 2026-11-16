@@ -188,6 +188,27 @@ static bool param_passed_by_address(const ::bucle::sem::Type* ty) {
                 ty->kind == ::bucle::sem::TypeKind::Array);
 }
 
+// BUCHAR/1-36 (DG-1-36-A): the payload width comes from the TYPE, which is what
+// makes this a layout rule rather than one language's ABI written into core. It
+// was a hardcoded [2 x i64] — BUCHAR's 16 bytes — and nothing checked that an
+// alternative fit inside it.
+//
+// The name carries the width for the same reason every other composite's does:
+// two structurally different layouts may not share a struct name, or the
+// second silently reuses the first's field offsets. Rounded up to whole i64
+// words, and never zero: ensureTaggedUnionType requires the width, so a 0 means
+// a construction site that bypassed it, and `[0 x i64]` would lower cleanly and
+// address nothing.
+//
+// BUCLE/VARIANT-1: exported, so a language's own sem-to-BIR mapping answers a
+// union with this rather than restating it. BUCHAR's did, under a second struct
+// name with the width written in.
+static long long tagged_union_payload_words(const ::bucle::sem::Type* ty) {
+  const long long stated =
+      ty ? static_cast<long long>(ty->taggedUnionPayloadBytes) : 0;
+  return stated > 8 ? (stated + 7) / 8 : 1;
+}
+
 static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
   if (!ty) return C.B.typeI64();
   switch (ty->kind) {
@@ -346,29 +367,8 @@ static Type* bir_type(LoweringContext& C, const ::bucle::sem::Type* ty) {
         elemBirTypes.push_back(bir_type_inline(C, p));
       return C.B.typeStruct("tuple_" + std::to_string(ty->params.size()), elemBirTypes);
     }
-    case ::bucle::sem::TypeKind::TaggedUnion: {
-      // BUCHAR/1-36 (DG-1-36-A): the payload width comes from the TYPE, which
-      // is what makes this arm a layout rule rather than one language's ABI
-      // written into core. It was a hardcoded [2 x i64] — BUCHAR's 16 bytes —
-      // and nothing checked that an alternative fit inside it.
-      //
-      // The name carries the width for the same reason every other composite's
-      // does: two structurally different layouts may not share a struct name,
-      // or the second silently reuses the first's field offsets.
-      // Rounded up to whole i64 words, and never zero: ensureTaggedUnionType
-      // requires the width, so a 0 means a construction site that bypassed it,
-      // and `[0 x i64]` would lower cleanly and address nothing.
-      const long long stated =
-          static_cast<long long>(ty->taggedUnionPayloadBytes);
-      const long long words = stated > 8 ? (stated + 7) / 8 : 1;
-      const long long payloadBytes = words * 8;
-      Type* result = C.B.typeStruct(
-          "tagged_union_" + std::to_string(payloadBytes),
-          {C.B.typeI64(), C.B.typeArray(C.B.typeI64(),
-                                        static_cast<unsigned>(words))});
-      result->copyKind = ::bucle::bir::CopyKind::Managed;
-      return result;
-    }
+    case ::bucle::sem::TypeKind::TaggedUnion:
+      return impl_tagged_union_bir_type(C, ty);
     default:                              return C.B.typeI64();
   }
 }
@@ -1904,6 +1904,18 @@ bool impl_materialize_global_slot(LoweringContext& C,
 bool impl_is_narrow_int(const ::bucle::sem::Type* semTy) {
   return semTy && impl_is_width_carrying_kind(semTy->kind)
       && semTy->intWidth < 64;
+}
+
+// BUCLE/VARIANT-1: see tagged_union_payload_words.
+Type* impl_tagged_union_bir_type(LoweringContext& C,
+                                 const ::bucle::sem::Type* ty) {
+  const long long words = tagged_union_payload_words(ty);
+  Type* result = C.B.typeStruct(
+      "tagged_union_" + std::to_string(words * 8),
+      {C.B.typeI64(), C.B.typeArray(C.B.typeI64(),
+                                    static_cast<unsigned>(words))});
+  result->copyKind = ::bucle::bir::CopyKind::Managed;
+  return result;
 }
 
 Type* impl_narrow_int_bir_type(LoweringContext& C,
@@ -5332,6 +5344,25 @@ bool impl_copy_aggregate(LoweringContext& C,
       storeSemTy->kind != K::StaticArray && storeSemTy->kind != K::TaggedUnion)
     return false;
 
+  // BUCLE/VARIANT-1: a value that is not a union fills a union by a box into
+  // the alternative semantics recorded, never by a bulk copy of its bytes.
+  if (storeSemTy->kind == K::TaggedUnion) {
+    const ::bucle::sem::Type* sourceType = resolved_type(C, sourceNode);
+    if (sourceType && sourceType->kind != K::TaggedUnion) {
+      // A staging buffer's consumer copies in, so its box would hold no
+      // reference of its own, which TaggedUnionStore does not offer. No caller
+      // stages a box through here: a language stages with TaggedUnionStore.
+      if (destinationIsStagingBuffer) {
+        set_lower_error(C, sourceNode,
+            "internal: a tagged-union box into a staging buffer must use "
+            "impl_store_tagged_union's Staging mode");
+        return true;
+      }
+      return impl_store_tagged_union(C, destination, storeSemTy, sourceNode,
+                                     TaggedUnionStore::Initialize);
+    }
+  }
+
   Type* birTy = bir_type(C, storeSemTy);
   if (!::bucle::bir::isAggregate(birTy)) return false;
 
@@ -5373,6 +5404,230 @@ bool impl_copy_aggregate(LoweringContext& C,
   take_copied_aggregate_leaves(C, storeSemTy, destination, srcAddr,
                                sourceIsBorrowed);
   return true;
+}
+
+// ─── BUCLE/VARIANT-1 (DG-VARIANT-1-A): closed tagged-union box and checked unbox
+
+// The ARC work a whole union needs, on its active payload only: through the
+// per-type witness when the language emitted one, else core's inline
+// per-alternative walk. A union whose alternatives own nothing needs none.
+static void tagged_union_arc_op(LoweringContext& C, ValueId addr,
+                                const ::bucle::sem::Type* unionTy,
+                                AggArcOp op) {
+  if (addr == kNoValue
+      || !::bucle::sem::helpers::transitivelyOwnsArc(unionTy))
+    return;
+  if (Function* w = aggregate_witness_if_defined(C, unionTy)) {
+    const long long code = op == AggArcOp::Destroy ? kWitnessDestroy
+        : op == AggArcOp::Retain ? kWitnessRetain : kWitnessCopyin;
+    call_aggregate_witness(C, w, code, addr);
+    return;
+  }
+  emit_aggregate_arc_walk(C, unionTy, addr, op);
+}
+
+// An ARC alternative is held by one reference, so a copy of it is a retain.
+// That is a copy only for a value no holder mutates; a collection would need
+// a deep clone the union has no name for.
+static bool tagged_union_alternative_copies_by_retain(
+    const ::bucle::sem::Type* alternative) {
+  using K = ::bucle::sem::TypeKind;
+  return alternative
+      && (alternative->kind == K::String || alternative->kind == K::BigInt
+          || alternative->kind == K::Resource);
+}
+
+ValueId impl_tagged_union_address(LoweringContext& C,
+                                  const ::bucle::ast::BaseASTNode* node) {
+  if (!node) return kNoValue;
+  auto ait = C.addr.find(node);
+  if (ait != C.addr.end()) return ait->second;
+  if (const auto* symbol = resolved_symbol(C, node)) return slot_for(C, symbol);
+  const auto* type = resolved_type(C, node);
+  auto vit = C.val.find(node);
+  if (type && type->kind == ::bucle::sem::TypeKind::TaggedUnion
+      && vit != C.val.end())
+    return vit->second;
+  return kNoValue;
+}
+
+long long impl_tagged_union_alternative(LoweringContext& C,
+                                        const ::bucle::ast::BaseASTNode* node,
+                                        const ::bucle::sem::Type* unionTy) {
+  if (C.S && node && unionTy) {
+    auto it = C.S->taggedUnionAlternative.find(node);
+    if (it != C.S->taggedUnionAlternative.end()
+        && it->second < unionTy->params.size())
+      return static_cast<long long>(it->second);
+  }
+  set_lower_error(C, node,
+      "internal: no tagged-union alternative was recorded for this value; "
+      "semantics accepted it without stating which alternative it enters");
+  return -1;
+}
+
+bool impl_store_tagged_union(LoweringContext& C, ValueId destination,
+                             const ::bucle::sem::Type* unionTy,
+                             const ::bucle::ast::BaseASTNode* sourceNode,
+                             TaggedUnionStore mode) {
+  using K = ::bucle::sem::TypeKind;
+  if (!unionTy || unionTy->kind != K::TaggedUnion || destination == kNoValue)
+    return false;
+  Type* unionBir = bir_type(C, unionTy);
+  if (!sourceNode) {
+    if (mode == TaggedUnionStore::Staging) return false;
+    // No source: the zero union, which holds no reference.
+    C.B.memset(destination, C.B.const_i64(0), C.B.size_of_ty(unionBir));
+    return true;
+  }
+  if (!C.val.count(sourceNode) && !C.addr.count(sourceNode)
+      && C.lowerExprCallback)
+    C.lowerExprCallback(sourceNode);
+  const ::bucle::sem::Type* sourceType = resolved_type(C, sourceNode);
+  if (!sourceType) return false;
+
+  // A whole union: a bulk copy and the copy-in of its active payload, or a
+  // move of an owned temporary's.
+  if (sourceType->kind == K::TaggedUnion) {
+    ValueId source = impl_tagged_union_address(C, sourceNode);
+    if (source == kNoValue) return false;
+    if (mode == TaggedUnionStore::Staging) {
+      C.B.memcpy(destination, source, C.B.size_of_ty(unionBir));
+      tagged_union_arc_op(C, destination, unionTy, AggArcOp::Copyin);
+      return true;
+    }
+    if (source == destination) return true;
+    if (mode == TaggedUnionStore::Overwrite)
+      tagged_union_arc_op(C, destination, unionTy, AggArcOp::Destroy);
+    C.B.memcpy(destination, source, C.B.size_of_ty(unionBir));
+    if (impl_source_is_borrowed_lvalue(C, sourceNode))
+      tagged_union_arc_op(C, destination, unionTy, AggArcOp::Copyin);
+    else
+      C.consumeArcAggregateTemp(source);
+    return true;
+  }
+
+  // A box: the tag semantics recorded, and the value in that alternative's
+  // representation.
+  const long long tag = impl_tagged_union_alternative(C, sourceNode, unionTy);
+  auto vit = C.val.find(sourceNode);
+  ValueId value = vit != C.val.end() ? vit->second : kNoValue;
+  if (tag < 0 || value == kNoValue) return false;
+  const ::bucle::sem::Type* alternative =
+      unionTy->params[static_cast<std::size_t>(tag)];
+  const bool arcAlternative = ::bucle::sem::helpers::isArcOwning(alternative);
+  if (arcAlternative && !tagged_union_alternative_copies_by_retain(alternative)) {
+    set_lower_error(C, sourceNode,
+        "internal: a tagged-union alternative that is a collection cannot be "
+        "boxed; a union holds an ARC alternative only by a shared reference");
+    return false;
+  }
+  if (mode == TaggedUnionStore::Overwrite)
+    tagged_union_arc_op(C, destination, unionTy, AggArcOp::Destroy);
+
+  ValueId tagAddress = C.B.gep_struct(unionBir, destination, 0);
+  ValueId payloadAddress = C.B.gep_struct(unionBir, destination, 1);
+  C.B.memset(payloadAddress, C.B.const_i64(0),
+             C.B.const_i64(tagged_union_payload_words(unionTy) * 8));
+  C.B.store_ty(C.B.typeI64(), tagAddress, C.B.const_i64(tag));
+  Type* alternativeBir = bir_type(C, alternative);
+  if (arcAlternative) {
+    Type* ptrTy = C.B.typePtr(C.B.typeI8());
+    if (sourceType->kind == K::FixedString) {
+      // A fresh +1 the payload owns, in every mode.
+      Function* toArc = ensure_fn(C, rt::kFixedToArc, ptrTy, {ptrTy});
+      value = C.B.call(*toArc, {value}, ptrTy);
+    } else if (mode == TaggedUnionStore::Staging) {
+      value = C.B.arc_retain(value);
+    } else if (!C.consumeArcTemp(value)
+               && impl_source_is_borrowed_lvalue(C, sourceNode)) {
+      // A moved owned temporary needs no retain; a borrowed lvalue does.
+      value = C.B.arc_retain(value);
+    }
+  } else {
+    value = impl_widen_to_complex(C, alternative, sourceType, value);
+  }
+  C.B.store_ty(alternativeBir, payloadAddress, value);
+  return true;
+}
+
+void impl_lower_tagged_union_is(LoweringContext& C,
+                                const ::bucle::ast::BaseASTNode& node,
+                                const std::string& valueField) {
+  const auto* valueNode = child_field(node, valueField);
+  if (!valueNode || !C.S) return;
+  if (!C.addr.count(valueNode) && C.lowerExprCallback)
+    C.lowerExprCallback(valueNode);
+  ValueId address = impl_tagged_union_address(C, valueNode);
+  const ::bucle::sem::Type* unionTy = resolved_type(C, valueNode);
+  if (address == kNoValue || !unionTy
+      || unionTy->kind != ::bucle::sem::TypeKind::TaggedUnion)
+    return;
+  const long long tag = impl_tagged_union_alternative(C, &node, unionTy);
+  if (tag < 0) return;
+  Type* unionBir = bir_type(C, unionTy);
+  ValueId activeTag = C.B.load_ty(
+      C.B.typeI64(), C.B.gep_struct(unionBir, address, 0));
+  C.val[&node] = C.B.icmp_i64(
+      ::bucle::bir::ICmpPred::EQ, activeTag, C.B.const_i64(tag));
+}
+
+void impl_lower_tagged_union_as(LoweringContext& C,
+                                const ::bucle::ast::BaseASTNode& node,
+                                const std::string& valueField,
+                                const std::string& typeErrorFn) {
+  const auto* valueNode = child_field(node, valueField);
+  if (!valueNode || !C.S) return;
+  if (!C.addr.count(valueNode) && C.lowerExprCallback)
+    C.lowerExprCallback(valueNode);
+  ValueId address = impl_tagged_union_address(C, valueNode);
+  const ::bucle::sem::Type* unionTy = resolved_type(C, valueNode);
+  if (address == kNoValue || !unionTy
+      || unionTy->kind != ::bucle::sem::TypeKind::TaggedUnion)
+    return;
+  const long long tag = impl_tagged_union_alternative(C, &node, unionTy);
+  if (tag < 0) return;
+  if (typeErrorFn.empty()) {
+    set_lower_error(C, &node,
+        "internal: lower_tagged_union_as names no typeErrorFn");
+    return;
+  }
+  const ::bucle::sem::Type* alternative =
+      unionTy->params[static_cast<std::size_t>(tag)];
+  const bool arcAlternative = ::bucle::sem::helpers::isArcOwning(alternative);
+  if (arcAlternative && !tagged_union_alternative_copies_by_retain(alternative)) {
+    set_lower_error(C, &node,
+        "internal: a tagged-union alternative that is a collection cannot be "
+        "projected; a union holds an ARC alternative only by a shared reference");
+    return;
+  }
+
+  Type* unionBir = bir_type(C, unionTy);
+  ValueId activeTag = C.B.load_ty(
+      C.B.typeI64(), C.B.gep_struct(unionBir, address, 0));
+  ValueId matches = C.B.icmp_i64(
+      ::bucle::bir::ICmpPred::EQ, activeTag, C.B.const_i64(tag));
+  const std::string okLabel = C.freshLabel("variant_as_ok_");
+  const std::string failLabel = C.freshLabel("variant_as_fail_");
+  C.B.cond_br(matches, okLabel, failLabel);
+  (void)C.B.createBlock(*C.B.F, failLabel);
+  Type* i64Ty = C.B.typeI64();
+  Function* typeError =
+      ensure_fn(C, typeErrorFn, C.B.typeVoid(), {i64Ty, i64Ty});
+  (void)C.B.call(*typeError, {activeTag, C.B.const_i64(tag)}, C.B.typeVoid());
+  C.B.br(okLabel);
+  (void)C.B.createBlock(*C.B.F, okLabel);
+
+  ValueId payloadAddress = C.B.gep_struct(unionBir, address, 1);
+  ValueId result = C.B.load_ty(bir_type(C, alternative), payloadAddress);
+  if (arcAlternative) {
+    // Projection does not consume the union. Materialise an independently
+    // owned result so a binding or return can move it and an unbound
+    // expression drains at the statement boundary without touching the source.
+    result = C.B.arc_retain(result);
+    C.noteArcTemp(result);
+  }
+  C.val[&node] = result;
 }
 
 // B3b Stage A (element-ARC): emit (emit-once, by name) a per-type element-ARC
@@ -7742,6 +7997,18 @@ void impl_assign_value_at(LoweringContext& C,
                      storeSemTy->kind == ::bucle::sem::TypeKind::Record ||
                      storeSemTy->kind == ::bucle::sem::TypeKind::Tuple ||
                      storeSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion)) {
+    // BUCLE/VARIANT-1: a value that is not a union is boxed into live storage,
+    // whose old payload is released once the value has been lowered.
+    if (storeSemTy->kind == ::bucle::sem::TypeKind::TaggedUnion) {
+      const ::bucle::sem::Type* rhsTy = resolved_type(C, rhsNode);
+      if (rhsTy && rhsTy->kind != ::bucle::sem::TypeKind::TaggedUnion) {
+        (void)ensure_aggregate_witness_from_table(C, storeSemTy,
+                                                  collectionCloneFns);
+        (void)impl_store_tagged_union(C, addrV, storeSemTy, rhsNode,
+                                      TaggedUnionStore::Overwrite);
+        return;
+      }
+    }
     ValueId srcAddr = kNoValue;
     auto ait = C.addr.find(rhsNode);
     if (ait != C.addr.end()) srcAddr = ait->second;
