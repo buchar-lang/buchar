@@ -210,6 +210,20 @@ struct Context {
   // Saved/restored across interpretSemanticPackage's reset with powerExponent,
   // for the same bridge-pass reason (rule P2).
   std::unordered_set<const bucle::ast::BaseASTNode*> unresolvedIntegerLiterals;
+  // BUCLE/VARIANT-1 (DG-VARIANT-1-A): the alternative of a TaggedUnion, as an
+  // index into its params[] (its tag), that a node enters or names. Keyed by
+  // the value an accepting position BOXES - a non-union expression that fills
+  // a union-typed declaration, assignment, argument, return, element or field -
+  // and by a node that PROJECTS one alternative out of a union (an `is`, an
+  // `as`, a type-pattern arm). The language's typing records it where it
+  // accepts the value, so the alternative a value is accepted as and the one it
+  // is stored in come from one decision; core lowering reads it and knows no
+  // acceptance rule. A union-typed source is copied whole and has no entry. A
+  // box with no entry is an internal lowering error, never a guess.
+  // Saved/restored across interpretSemanticPackage's reset with powerExponent,
+  // for the same bridge-pass reason (rule P2).
+  std::unordered_map<const bucle::ast::BaseASTNode*, std::uint32_t>
+      taggedUnionAlternative;
   std::unordered_map<const bucle::ast::BaseASTNode*, CallBinding> resolvedCall;
   std::unordered_map<const bucle::ast::BaseASTNode*, ValueCategory> valueCategory;
   std::unordered_map<const bucle::ast::BaseASTNode*, IterationInfo> iterationInfo;

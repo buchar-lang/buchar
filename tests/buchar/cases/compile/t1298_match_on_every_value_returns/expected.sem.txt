@@ -866,3 +866,12 @@ facts:
     n230 buchar::CallASTNode -> builtin=Unknown callee=y72 runtimeIntrinsic=false
     n246 buchar::CallASTNode -> builtin=Unknown callee=y71 runtimeIntrinsic=false
     n254 buchar::CallASTNode -> builtin=Unknown callee=y71 runtimeIntrinsic=false
+  taggedUnionAlternative:
+    n82 buchar::TypeCaseItemASTNode -> 0
+    n96 buchar::TypeCaseItemASTNode -> 1
+    n110 buchar::TypeCaseItemASTNode -> 2
+    n125 buchar::TypeCaseItemASTNode -> 3
+    n220 buchar::NumberLiteralASTNode -> 0
+    n225 buchar::NumberLiteralASTNode -> 1
+    n230 buchar::CallASTNode -> 2
+    n240 buchar::StringLiteralASTNode -> 3

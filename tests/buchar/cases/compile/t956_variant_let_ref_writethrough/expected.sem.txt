@@ -214,3 +214,6 @@ facts:
     n16 buchar::NumberLiteralASTNode -> Int(7)
   resolvedCall:
     n18 buchar::CallASTNode -> builtin=Unknown callee=y50 runtimeIntrinsic=false
+  taggedUnionAlternative:
+    n5 buchar::StringLiteralASTNode -> 3
+    n16 buchar::NumberLiteralASTNode -> 0

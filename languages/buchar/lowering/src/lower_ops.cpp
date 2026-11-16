@@ -55,8 +55,12 @@ static ValueId construct_dynarray_value(Context& C,
                                         const ::bucle::sem::Type* semType,
                                         const ::bucle::ast::BaseASTNode* valNode,
                                         ::bucle::bir::Type* birType,
-                                        const ::bucle::ast::BaseASTNode* typeNode = nullptr,
-                                        const std::vector<ValueId>* knownExtents = nullptr);
+                                        const ::bucle::ast::BaseASTNode* typeNode = nullptr);
+// BUCLE/VARIANT-1: the qualified-call arm of the member-expression op, which
+// precedes it, boxes its `variant` arguments through this.
+static void buchar_box_variant_arguments_of(Context& C,
+                                            const ::bucle::sem::Type* calleeTy,
+                                            const ::bucle::ast::BaseASTNode* argsHead);
 
 // BUCHAR/5-8a: default-empty sparse allocation. Declared at ops scope (NOT inside
 // the anonymous namespace below) so it names the same entity as its definition
@@ -296,12 +300,10 @@ static ::bucle::bir::Type* sem_to_bir(Context& C, const ::bucle::sem::Type* t) {
       elems.push_back(sem_to_bir_inline(C, p));
     return C.B.typeStruct("tuple_" + std::to_string(t->params.size()), elems);
   }
-  if (t->kind == ::bucle::sem::TypeKind::TaggedUnion) {
-    ::bucle::bir::Type* result = C.B.typeStruct(
-        "tagged_union", {C.B.typeI64(), C.B.typeArray(C.B.typeI64(), 2)});
-    result->copyKind = ::bucle::bir::CopyKind::Managed;
-    return result;
-  }
+  // BUCLE/VARIANT-1: core's one layout, so the width is the type's and the
+  // struct name the one core gives it.
+  if (t->kind == ::bucle::sem::TypeKind::TaggedUnion)
+    return ::bucle::lower::ops::impl_tagged_union_bir_type(C, t);
   if (t->kind == ::bucle::sem::TypeKind::Record) {
     std::vector<::bucle::bir::Type*> elems;
     elems.reserve(t->fieldTypes.size());
@@ -918,92 +920,24 @@ static ValueId buchar_value_for_typed_store(
       C, destinationType, sourceType, value);
 }
 
-static ValueId buchar_variant_source_address(
-    Context& C, const ::bucle::ast::BaseASTNode* sourceNode) {
-  if (!sourceNode) return kNoValue;
-  auto ait = C.addr.find(sourceNode);
-  if (ait != C.addr.end()) return ait->second;
-  const auto* symbol = resolved_symbol(C, sourceNode);
-  if (symbol) return slot_for(C, symbol);
-  const auto* type = resolved_type(C, sourceNode);
-  auto vit = C.val.find(sourceNode);
-  if (type && type->kind == ::bucle::sem::TypeKind::TaggedUnion
-      && vit != C.val.end())
-    return vit->second;
-  return kNoValue;
-}
-
-static long long buchar_variant_tag(const ::bucle::sem::Type* type) {
-  using K = ::bucle::sem::TypeKind;
-  if (!type) return -1;
-  if (::bucle::sem::helpers::isIntegerFamilyKind(type->kind)) return 0;
-  if (type->kind == K::Real) return 1;
-  if (type->kind == K::Complex) return 2;
-  if (::bucle::sem::helpers::isStringLike(type)) return 3;
-  return -1;
-}
-
-// Store one closed BUCHAR variant directly into its address-only destination.
-// A scalar source is boxed into the fixed tag/payload ABI; a variant source is
-// byte-copied and its active ARC payload is copied in through the same witness
-// used by list/array elements. `overwrite` destroys the old active payload only
-// after the RHS has been evaluated, and self-assignment is a no-op.
+// BUCLE/VARIANT-1 (DG-VARIANT-1-A): a variant store is core's box or whole copy
+// (impl_store_tagged_union), into the alternative semantics recorded. BUCHAR
+// keeps only what is BUCHAR's here: the element witness its runtime names,
+// emitted before core asks for it, so a variant's ARC work is the one call it
+// was rather than core's inline walk.
+//
+// `overwrite` destroys the old active payload once the RHS has been lowered;
+// self-assignment is a no-op.
 static bool buchar_store_variant(
     Context& C, ValueId destination, const ::bucle::sem::Type* variantType,
     const ::bucle::ast::BaseASTNode* sourceNode, bool overwrite) {
-  using K = ::bucle::sem::TypeKind;
-  if (!variantType || variantType->kind != K::TaggedUnion
-      || destination == kNoValue)
+  if (!variantType || variantType->kind != ::bucle::sem::TypeKind::TaggedUnion)
     return false;
-
-  Type* variantBir = sem_to_bir(C, variantType);
-  if (!sourceNode) {
-    C.B.memset(destination, C.B.const_i64(0), C.B.size_of_ty(variantBir));
-    return true;
-  }
-  if (!C.val.count(sourceNode) && !C.addr.count(sourceNode)
-      && C.lowerExprCallback)
-    C.lowerExprCallback(sourceNode);
-  const ::bucle::sem::Type* sourceType = resolved_type(C, sourceNode);
-  if (!sourceType) return false;
-
-  if (sourceType->kind == K::TaggedUnion) {
-    ValueId source = buchar_variant_source_address(C, sourceNode);
-    if (source == kNoValue) return false;
-    if (source == destination) return true;
-    if (overwrite) aggregate_arc_op(C, destination, variantType, 2);
-    C.B.memcpy(destination, source, C.B.size_of_ty(variantBir));
-    if (arc_init_is_borrowed(C, sourceNode))
-      aggregate_arc_op(C, destination, variantType, 0);
-    else
-      C.consumeArcAggregateTemp(source);
-    return true;
-  }
-
-  const long long tag = buchar_variant_tag(sourceType);
-  auto vit = C.val.find(sourceNode);
-  ValueId value = vit != C.val.end() ? vit->second : kNoValue;
-  if (tag < 0 || value == kNoValue) return false;
-  if (overwrite) aggregate_arc_op(C, destination, variantType, 2);
-
-  ValueId tagAddress = C.B.gep_struct(variantBir, destination, 0);
-  ValueId payloadAddress = C.B.gep_struct(variantBir, destination, 1);
-  C.B.memset(payloadAddress, C.B.const_i64(0), C.B.const_i64(16));
-  C.B.store_ty(C.B.typeI64(), tagAddress, C.B.const_i64(tag));
-  if (tag == 0) {
-    C.B.store_ty(C.B.typeI64(), payloadAddress, value);
-  } else if (tag == 1) {
-    C.B.store_ty(C.B.typeF64(), payloadAddress, value);
-  } else if (tag == 2) {
-    C.B.store_ty(sem_to_bir(C, sourceType), payloadAddress, value);
-  } else {
-    if (sourceType->kind == K::FixedString)
-      value = fixed_string_to_arc(C, value);
-    else
-      value = copyin_arc_decl_value(C, sourceNode, sourceType, value);
-    C.B.store_ty(C.B.typePtr(C.B.typeI8()), payloadAddress, value);
-  }
-  return true;
+  (void)ensure_buchar_aggregate_elem_witness(C, variantType);
+  return ::bucle::lower::ops::impl_store_tagged_union(
+      C, destination, variantType, sourceNode,
+      overwrite ? ::bucle::lower::ops::TaggedUnionStore::Overwrite
+                : ::bucle::lower::ops::TaggedUnionStore::Initialize);
 }
 
 // Build an independently-owned variant in a transient argument buffer. Unlike
@@ -1013,43 +947,13 @@ static bool buchar_store_variant(
 static bool buchar_store_variant_staging(
     Context& C, ValueId destination, const ::bucle::sem::Type* variantType,
     const ::bucle::ast::BaseASTNode* sourceNode) {
-  using K = ::bucle::sem::TypeKind;
-  if (!variantType || variantType->kind != K::TaggedUnion || !sourceNode)
+  if (!variantType || variantType->kind != ::bucle::sem::TypeKind::TaggedUnion
+      || !sourceNode)
     return false;
-  if (!C.val.count(sourceNode) && !C.addr.count(sourceNode)
-      && C.lowerExprCallback)
-    C.lowerExprCallback(sourceNode);
-  const auto* sourceType = resolved_type(C, sourceNode);
-  if (!sourceType) return false;
-  Type* variantBir = sem_to_bir(C, variantType);
-  if (sourceType->kind == K::TaggedUnion) {
-    ValueId source = buchar_variant_source_address(C, sourceNode);
-    if (source == kNoValue) return false;
-    C.B.memcpy(destination, source, C.B.size_of_ty(variantBir));
-    aggregate_arc_op(C, destination, variantType, /*copy-in=*/0);
-    return true;
-  }
-  const long long tag = buchar_variant_tag(sourceType);
-  auto it = C.val.find(sourceNode);
-  ValueId value = it != C.val.end() ? it->second : kNoValue;
-  if (tag < 0 || value == kNoValue) return false;
-  ValueId tagAddress = C.B.gep_struct(variantBir, destination, 0);
-  ValueId payloadAddress = C.B.gep_struct(variantBir, destination, 1);
-  C.B.memset(payloadAddress, C.B.const_i64(0), C.B.const_i64(16));
-  C.B.store_ty(C.B.typeI64(), tagAddress, C.B.const_i64(tag));
-  if (tag == 0) {
-    C.B.store_ty(C.B.typeI64(), payloadAddress, value);
-  } else if (tag == 1) {
-    C.B.store_ty(C.B.typeF64(), payloadAddress, value);
-  } else if (tag == 2) {
-    C.B.store_ty(sem_to_bir(C, sourceType), payloadAddress, value);
-  } else {
-    value = sourceType->kind == K::FixedString
-        ? fixed_string_to_arc(C, value)
-        : C.B.arc_retain(value);
-    C.B.store_ty(C.B.typePtr(C.B.typeI8()), payloadAddress, value);
-  }
-  return true;
+  (void)ensure_buchar_aggregate_elem_witness(C, variantType);
+  return ::bucle::lower::ops::impl_store_tagged_union(
+      C, destination, variantType, sourceNode,
+      ::bucle::lower::ops::TaggedUnionStore::Staging);
 }
 
 // 1-11/R2a: lower an operand only if it is not already lowered.
@@ -5034,6 +4938,8 @@ void impl_buchar_lower_member_expr(
     std::string bracketKind;
     node.getFieldStr("bracket_kind", bracketKind);
     if (bracketKind == "()") {
+      buchar_box_variant_arguments_of(C, qualifiedSymbol->declaredType,
+                                      child_field(node, "ARGS"));
       ::bucle::lower::ops::impl_emit_resolved_call(
           C, node, qualifiedSymbol, "ARGS",
           /*addressInlineAggregateArgs=*/true,
@@ -5065,7 +4971,7 @@ void impl_buchar_lower_member_expr(
   if (arrTy && arrTy->kind == ::bucle::sem::TypeKind::TaggedUnion
       && memberName == "typename") {
     lower_operand_once(C, objNode);
-    ValueId address = buchar_variant_source_address(C, objNode);
+    ValueId address = ::bucle::lower::ops::impl_tagged_union_address(C, objNode);
     if (address == kNoValue) return;
     auto* ptrTy = C.B.typePtr(C.B.typeI8());
     ValueId result = dynarray_rt_call(
@@ -8138,22 +8044,21 @@ static bool buchar_lower_net_call(Context& C,
 // an initializer does. Core passes a variant parameter by address, so a scalar
 // argument is boxed here into a staging buffer whose address the core call then
 // passes; the statement drain releases the buffer's copy-in after the call.
-static void buchar_box_variant_arguments(Context& C,
-                                         const ::bucle::ast::BaseASTNode& node,
-                                         const std::string& calleeField,
-                                         const std::string& argumentsField) {
+//
+// BUCLE/VARIANT-1: a qualified call `m.f(...)` is a member expression carrying
+// the export's symbol (BUCHAR/3-10), so it reaches this with that symbol's type
+// rather than through a callee field. It was never boxed: `m.f(5)` against a
+// `variant` parameter passed the bare scalar.
+static void buchar_box_variant_arguments_of(Context& C,
+                                            const ::bucle::sem::Type* calleeTy,
+                                            const ::bucle::ast::BaseASTNode* argsHead) {
     using K = ::bucle::sem::TypeKind;
     if (!C.S || !C.currentFn) return;
-    const auto* calleeNode = child_field(node, calleeField);
-    if (!calleeNode) return;
-    auto sit = C.S->resolvedSymbol.find(calleeNode);
-    if (sit == C.S->resolvedSymbol.end() || !sit->second) return;
-    const ::bucle::sem::Type* calleeTy = sit->second->declaredType;
     if (!calleeTy || (calleeTy->kind != K::Function
                       && calleeTy->kind != K::Procedure))
         return;
     const std::size_t offset = calleeTy->kind == K::Function ? 1 : 0;
-    const auto args = collect_sequence_items(child_field(node, argumentsField));
+    const auto args = collect_sequence_items(argsHead);
     for (std::size_t i = 0; i < args.size(); ++i) {
         const std::size_t paramIdx = offset + i;
         if (paramIdx >= calleeTy->params.size()) break;
@@ -8172,6 +8077,19 @@ static void buchar_box_variant_arguments(Context& C,
         C.noteArcAggregateTemp(tmp, paramTy);
         C.addr[args[i]] = tmp;
     }
+}
+
+static void buchar_box_variant_arguments(Context& C,
+                                         const ::bucle::ast::BaseASTNode& node,
+                                         const std::string& calleeField,
+                                         const std::string& argumentsField) {
+    if (!C.S) return;
+    const auto* calleeNode = child_field(node, calleeField);
+    if (!calleeNode) return;
+    auto sit = C.S->resolvedSymbol.find(calleeNode);
+    if (sit == C.S->resolvedSymbol.end() || !sit->second) return;
+    buchar_box_variant_arguments_of(C, sit->second->declaredType,
+                                    child_field(node, argumentsField));
 }
 
 void impl_buchar_lower_call(
@@ -11153,73 +11071,6 @@ void impl_buchar_lower_unary_op(
   ::bucle::lower::ops::impl_emit_unary_op(C, node, operField, operandField);
 }
 
-void impl_buchar_lower_variant_is(
-    Context& C,
-    const ::bucle::ast::BaseASTNode& node,
-    const std::string& valueField,
-    const std::string& typeField) {
-  const auto* valueNode = child_field(node, valueField);
-  const auto* typeNode = child_field(node, typeField);
-  if (!valueNode || !typeNode || !C.S) return;
-  if (!C.addr.count(valueNode) && C.lowerExprCallback)
-    C.lowerExprCallback(valueNode);
-  ValueId address = buchar_variant_source_address(C, valueNode);
-  const ::bucle::sem::Type* targetType = resolved_type(C, typeNode);
-  const ::bucle::sem::Type* variantType = resolved_type(C, valueNode);
-  const long long tag = buchar_variant_tag(targetType);
-  if (address == kNoValue || tag < 0 || !variantType) return;
-  Type* variantBir = sem_to_bir(C, variantType);
-  ValueId activeTag = C.B.load_ty(
-      C.B.typeI64(), C.B.gep_struct(variantBir, address, 0));
-  C.val[&node] = C.B.icmp_i64(
-      ICmpPred::EQ, activeTag, C.B.const_i64(tag));
-}
-
-void impl_buchar_lower_variant_as(
-    Context& C,
-    const ::bucle::ast::BaseASTNode& node,
-    const std::string& valueField,
-    const std::string& typeField) {
-  const auto* valueNode = child_field(node, valueField);
-  const auto* typeNode = child_field(node, typeField);
-  if (!valueNode || !typeNode || !C.S) return;
-  if (!C.addr.count(valueNode) && C.lowerExprCallback)
-    C.lowerExprCallback(valueNode);
-  ValueId address = buchar_variant_source_address(C, valueNode);
-  const ::bucle::sem::Type* targetType = resolved_type(C, typeNode);
-  const ::bucle::sem::Type* variantType = resolved_type(C, valueNode);
-  const long long expectedTag = buchar_variant_tag(targetType);
-  if (address == kNoValue || expectedTag < 0 || !variantType) return;
-
-  Type* variantBir = sem_to_bir(C, variantType);
-  ValueId activeTag = C.B.load_ty(
-      C.B.typeI64(), C.B.gep_struct(variantBir, address, 0));
-  ValueId matches = C.B.icmp_i64(
-      ICmpPred::EQ, activeTag, C.B.const_i64(expectedTag));
-  const std::string okLabel = C.freshLabel("variant_as_ok_");
-  const std::string failLabel = C.freshLabel("variant_as_fail_");
-  C.B.cond_br(matches, okLabel, failLabel);
-  (void)C.B.createBlock(*C.B.F, failLabel);
-  (void)dynarray_rt_call(
-      C, "buchar_variant_type_error", C.B.typeVoid(),
-      {C.B.typeI64(), C.B.typeI64()},
-      {activeTag, C.B.const_i64(expectedTag)});
-  C.B.br(okLabel);
-  (void)C.B.createBlock(*C.B.F, okLabel);
-
-  ValueId payloadAddress = C.B.gep_struct(variantBir, address, 1);
-  Type* resultBir = sem_to_bir(C, targetType);
-  ValueId result = C.B.load_ty(resultBir, payloadAddress);
-  if (targetType->kind == ::bucle::sem::TypeKind::String) {
-    // Projection does not consume the variant. Materialise an independently
-    // owned result so binding/return can move it and an unbound expression can
-    // drain at the statement boundary without touching the source.
-    result = C.B.arc_retain(result);
-    C.noteArcTemp(result);
-  }
-  C.val[&node] = result;
-}
-
 void impl_buchar_lower_match(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
@@ -11241,7 +11092,8 @@ void impl_buchar_lower_match(
   if (!valueNode || !C.S || !C.currentFn) return;
   lower_operand_once(C, valueNode);
   const ::bucle::sem::Type* variantType = resolved_type(C, valueNode);
-  ValueId variantAddress = buchar_variant_source_address(C, valueNode);
+  ValueId variantAddress =
+      ::bucle::lower::ops::impl_tagged_union_address(C, valueNode);
   if (variantAddress == kNoValue) {
     auto vit = C.val.find(valueNode);
     if (vit != C.val.end() && vit->second != kNoValue && variantType) {
@@ -11286,9 +11138,10 @@ void impl_buchar_lower_match(
   C.B.br(arms.front().check->name);
   for (std::size_t i = 0; i < arms.size(); ++i) {
     C.B.positionAtEnd(arms[i].check);
-    const auto* typeNode = child_field(*arms[i].item, "TYPE");
-    const auto* armType = resolved_type(C, typeNode);
-    const long long tag = buchar_variant_tag(armType);
+    // BUCLE/VARIANT-1: the alternative semantics recorded for the arm.
+    const long long tag = ::bucle::lower::ops::impl_tagged_union_alternative(
+        C, arms[i].item, variantType);
+    if (tag < 0) return;
     BasicBlock* next = i + 1 < arms.size()
         ? arms[i + 1].check
         : (otherwiseBlock ? otherwiseBlock : &mergeBlock);
@@ -13116,18 +12969,15 @@ static ValueId construct_dynarray_value(Context& C,
                                         const ::bucle::sem::Type* semType,
                                         const ::bucle::ast::BaseASTNode* valNode,
                                         ::bucle::bir::Type* birType,
-                                        const ::bucle::ast::BaseASTNode* typeNode,
-                                        const std::vector<ValueId>* knownExtents) {
+                                        const ::bucle::ast::BaseASTNode* typeNode) {
   // 5-19: if the declaration's dynarray type carries any runtime extent
   // (arrayDims[i] < 0), lower every DIMS expression of its type-spec node to a
   // runtime i64 and hand the full extent vector to the core allocator. A purely
   // compile-time-extent type (or no type node — e.g. the module-global path)
   // passes nullptr and lowers exactly as before (no golden churn).
-  // BUCHAR/1-93: an assignment has no type node; it passes the extents it read
-  // off the array it replaces as `knownExtents`, which are used as given.
   std::vector<ValueId> extents;
-  const std::vector<ValueId>* extentsPtr = knownExtents;
-  if (!extentsPtr && typeNode && semType
+  const std::vector<ValueId>* extentsPtr = nullptr;
+  if (typeNode && semType
       && semType->kind == ::bucle::sem::TypeKind::DynArray
       && C.lowerExprCallback) {
     // BUCHAR/5-47: an axis written `..` (kDynExtentUnstated) has no extent
@@ -13360,8 +13210,11 @@ static bool buchar_elem_compatible_lower(const ::bucle::sem::Type* argTy,
   using K = ::bucle::sem::TypeKind;
   if (!argTy || !elemTy) return true;
   if (argTy->kind == K::Error || elemTy->kind == K::Error) return true;
+  // BUCLE/VARIANT-1: which scalars box is semantics' record, not a rule
+  // restated here. The one caller asks only about a collection, and no variant
+  // alternative is a collection, so only a variant is one variant element.
   if (elemTy->kind == K::TaggedUnion)
-    return argTy->kind == K::TaggedUnion || buchar_variant_tag(argTy) >= 0;
+    return argTy->kind == K::TaggedUnion;
   if (::bucle::sem::helpers::areTypesStructurallyEquivalent(argTy, elemTy))
     return true;
   const auto argDomain = ::bucle::sem::domainOf(argTy);
@@ -16293,57 +16146,6 @@ void impl_buchar_lower_ref_expr(
     C.val[&node] = ait->second;
 }
 
-// BUCHAR/1-93: `c = [s, 4]` into a `dynarray[variant, …]` is built by the
-// declaration's construction, which boxes each leaf through
-// `buchar_store_variant`. Core's literal population stored each scalar raw,
-// because boxing is BUCHAR's, and the first read found no valid tag. `c = []`
-// names no element to box and stays on core's path.
-static bool buchar_assigns_variant_dynarray_literal(
-    const ::bucle::sem::Type* targetType,
-    const ::bucle::ast::BaseASTNode* rhsNode) {
-  return targetType && targetType->kind == ::bucle::sem::TypeKind::DynArray
-      && !targetType->params.empty() && targetType->params[0]
-      && targetType->params[0]->kind == ::bucle::sem::TypeKind::TaggedUnion
-      && rhsNode && node_type_is(*rhsNode, "ArrayLiteralASTNode")
-      && !buchar_literal_names_no_elements(rhsNode);
-}
-
-// The rest is core's whole-dynarray assignment, restated at `address`: a
-// runtime-extent target keeps the shape it has now (1-14), read before the RHS
-// is lowered, and the old array is released only after the new one is built,
-// so `c = [c[1], c[0]]` reads the old elements.
-static void buchar_assign_variant_dynarray_literal(
-    Context& C, ValueId address, const ::bucle::sem::Type* targetType,
-    const ::bucle::ast::BaseASTNode* rhsNode) {
-  auto* ptrTy = C.B.typePtr(C.B.typeI8());
-  auto* i64Ty = C.B.typeI64();
-  std::vector<ValueId> extents;
-  const std::vector<ValueId>* extentsPtr = nullptr;
-  const long long rank =
-      targetType->dynArrayRank >= 1 ? targetType->dynArrayRank : 1;
-  const bool anyRuntime = std::any_of(
-      targetType->arrayDims.begin(), targetType->arrayDims.end(),
-      [](long long d) { return d < 0; });
-  if (anyRuntime
-      && static_cast<long long>(targetType->arrayDims.size()) == rank) {
-    ValueId shapeSrc = C.B.load_ty(ptrTy, address);
-    for (long long i = 0; i < rank; ++i) {
-      // A null target falls back to the declared extent, as in core.
-      const long long declared =
-          targetType->arrayDims[i] < 0 ? 0 : targetType->arrayDims[i];
-      extents.push_back(dynarray_rt_call(
-          C, "buchar_dynarray_dimension_or", i64Ty, {ptrTy, i64Ty, i64Ty},
-          {shapeSrc, C.B.const_i64(i), C.B.const_i64(declared)}));
-    }
-    extentsPtr = &extents;
-  }
-  ValueId owned = construct_dynarray_value(
-      C, targetType, rhsNode, ptrTy, /*typeNode=*/nullptr, extentsPtr);
-  ValueId oldV = C.B.load_ty(ptrTy, address);
-  C.B.arc_release(oldV);
-  C.B.store_ty(ptrTy, address, owned);
-}
-
 // BUCHAR/1-14: claim an array-literal RHS before core lowers it. Core allocates
 // the replacement itself — only it knows the target's current extents — so the
 // literal op must not build a second, differently-shaped array from the same
@@ -16459,13 +16261,6 @@ void impl_buchar_lower_assign(
                                  /*overwrite=*/true);
       return;
     }
-    if (!rebind
-        && buchar_assigns_variant_dynarray_literal(referentType, rhsNode)) {
-      buchar_assign_variant_dynarray_literal(
-          C, buchar_record_slot_address(C, lhsSym, slot), referentType,
-          rhsNode);
-      return;
-    }
 
     // BUCHAR/1-99: the write-through takes the plain-target path's two literal
     // steps below at the referent's address and type, before the RHS is lowered.
@@ -16542,25 +16337,6 @@ void impl_buchar_lower_assign(
     if (buchar_store_variant(C, address, targetType, rhsNode,
                              /*overwrite=*/true))
       return;
-  }
-
-  if (buchar_assigns_variant_dynarray_literal(targetType, rhsNode) && lhsNode) {
-    ValueId address = kNoValue;
-    auto ait = C.addr.find(lhsNode);
-    if (ait != C.addr.end()) address = ait->second;
-    if (address == kNoValue && lhsSym) {
-      (void)::bucle::lower::ops::impl_materialize_global_slot(C, lhsSym);
-      address = slot_for(C, lhsSym);
-    }
-    if (address == kNoValue && C.lowerExprCallback) {
-      C.lowerExprCallback(lhsNode);
-      ait = C.addr.find(lhsNode);
-      if (ait != C.addr.end()) address = ait->second;
-    }
-    if (address != kNoValue) {
-      buchar_assign_variant_dynarray_literal(C, address, targetType, rhsNode);
-      return;
-    }
   }
 
   // The target type resolves exactly as core's `storeSemTy` does, so a field or

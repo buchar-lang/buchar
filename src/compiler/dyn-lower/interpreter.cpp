@@ -589,6 +589,21 @@ bool LoweringInterpreter::execStep(const LoweringInstruction& step,
     return true;
   }
 
+  // BUCLE/VARIANT-1: the alternative is semantics', the error runtime the
+  // language's; neither is a core name.
+  if (op == "lower_tagged_union_is") {
+    ops::impl_lower_tagged_union_is(C_, node,
+      args.value("valueField", "VALUE"));
+    return true;
+  }
+
+  if (op == "lower_tagged_union_as") {
+    ops::impl_lower_tagged_union_as(C_, node,
+      args.value("valueField",  "VALUE"),
+      args.value("typeErrorFn", ""));
+    return true;
+  }
+
   if (op == "lower_new_stmt") {
     ops::impl_lower_new_stmt(C_, node,
       args.value("ptrVarField", "POINTER_VAR"));

@@ -58,6 +58,30 @@ static bool buchar_char_fills_string(const ::bucle::sem::Type* expected,
         && expected->kind == ::bucle::sem::TypeKind::String
         && actual->kind == ::bucle::sem::TypeKind::Char;
 }
+
+// BUCLE/VARIANT-1 (DG-VARIANT-1-A): a value ACCEPTED at a typed position whose
+// type is the `variant` is boxed there, and this records which alternative it
+// enters, by the same rule that accepted it. Each accepting position calls it
+// beside its fixed-string check, as each asks buchar_char_fills_string beside its
+// compatibility test; core lowering boxes from the record and from nothing else,
+// so a position that accepts without recording fails lowering loudly instead of
+// storing an unboxed scalar. A variant-typed value is copied whole: no record.
+static void buchar_note_variant_alternative(
+    ::bucle::sem::Context& sem,
+    const ::bucle::sem::Type* expected,
+    const ::bucle::ast::BaseASTNode* valueNode) {
+    if (!expected || expected->kind != ::bucle::sem::TypeKind::TaggedUnion
+        || !valueNode)
+        return;
+    const auto it = sem.resolvedType.find(valueNode);
+    if (it == sem.resolvedType.end()) return;
+    const int alternative =
+        ::bucle::langs::buchar::sem::variantAcceptingAlternative(expected,
+                                                                 it->second);
+    if (alternative >= 0)
+        sem.taggedUnionAlternative[valueNode] =
+            static_cast<std::uint32_t>(alternative);
+}
 static bool buchar_type_is_numeric(const ::bucle::sem::Type* t);
 static const ::bucle::sem::Type* ensureReferenceType(
     ::bucle::sem::Context& sem, const ::bucle::sem::Type* referentTy);
@@ -736,8 +760,10 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
         } else if (!buchar_types_compatible(t, valueType)
                    && !buchar_char_fills_string(t, valueType))
             buchar_report_type_mismatch(s, valueNode, t, valueType);
-        else
+        else {
             buchar_validate_fixed_string_value(s, t, valueNode);
+            buchar_note_variant_alternative(s.sem, t, valueNode);
+        }
         }
     }
 }
@@ -2635,7 +2661,9 @@ static bool buchar_validate_variant_projection_types(
         s.sem.resolvedType[s.currentNode] = errorType;
         return false;
     }
-    if (buchar_variant_alternative_index(valueType, targetType) < 0) {
+    const int alternative =
+        buchar_variant_alternative_index(valueType, targetType);
+    if (alternative < 0) {
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, typeNode,
             "B0075",
@@ -2644,6 +2672,9 @@ static bool buchar_validate_variant_projection_types(
         s.sem.resolvedType[s.currentNode] = errorType;
         return false;
     }
+    // BUCLE/VARIANT-1: the alternative this `is`/`as` names, for lowering.
+    s.sem.taggedUnionAlternative[s.currentNode] =
+        static_cast<std::uint32_t>(alternative);
     return true;
 }
 
@@ -2679,13 +2710,19 @@ void hook_buchar_resolve_variant_type_case(::bucle::sem::SemOpState& s) {
     const auto* targetType = buchar_resolved_type(s.sem, typeNode);
     const auto* variantType = buchar_ensure_variant_type(s.sem);
     if (!targetType || targetType->kind == ::bucle::sem::TypeKind::Error) return;
-    if (buchar_variant_alternative_index(variantType, targetType) < 0) {
+    const int alternative =
+        buchar_variant_alternative_index(variantType, targetType);
+    if (alternative < 0) {
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, typeNode,
             "'" + buchar_type_spelling(targetType)
                 + "' is not a variant alternative; expected int, float, complex, or string");
         return;
     }
+    // BUCLE/VARIANT-1: the alternative this type-pattern arm selects, keyed by
+    // the arm, which is the node lowering dispatches on.
+    s.sem.taggedUnionAlternative[s.currentNode] =
+        static_cast<std::uint32_t>(alternative);
     const auto symbolIt = s.sem.resolvedSymbol.find(nameNode);
     if (symbolIt != s.sem.resolvedSymbol.end() && symbolIt->second) {
         auto* symbol = const_cast<::bucle::sem::Symbol*>(symbolIt->second);
@@ -3995,22 +4032,14 @@ static bool buchar_types_compatible_impl(
     // BUCHAR/1-16: assigning into the closed variant boxes the source according
     // to its existing scalar domain. There is no implicit projection in the
     // opposite direction. Narrow integers select the canonical `int` arm;
-    // fixed strings select the canonical ARC `string` arm.
+    // fixed strings select the canonical ARC `string` arm. BUCLE/VARIANT-1: the
+    // rule is variantAcceptingAlternative's, which the accepting position also
+    // asks to record the alternative (buchar_note_variant_alternative).
     if (expected->kind == ::bucle::sem::TypeKind::TaggedUnion) {
         if (inPlace || actual->kind == ::bucle::sem::TypeKind::TaggedUnion)
             return expected == actual;
-        for (const auto* alternative : expected->params) {
-            if (alternative == actual) return true;
-            if (alternative
-                && alternative->kind == ::bucle::sem::TypeKind::Integer
-                && ::bucle::sem::helpers::isIntegerFamilyKind(actual->kind))
-                return true;
-            if (alternative
-                && alternative->kind == ::bucle::sem::TypeKind::String
-                && ::bucle::sem::helpers::isStringLike(actual))
-                return true;
-        }
-        return false;
+        return ::bucle::langs::buchar::sem::variantAcceptingAlternative(
+                   expected, actual) >= 0;
     }
     // DG-INIT-C: the numeric axis is decided by the one rule, before the strict
     // kind comparison below can reject a legal widening.
@@ -4236,8 +4265,10 @@ static bool buchar_propagate_tuple_literal_expected_type(
             } else if (!buchar_types_compatible(expectedElem, elemType)
                        && !buchar_char_fills_string(expectedElem, elemType))
                 buchar_report_type_mismatch(s, elem, expectedElem, elemType);
-            else
+            else {
                 buchar_validate_fixed_string_value(s, expectedElem, elem);
+                buchar_note_variant_alternative(s.sem, expectedElem, elem);
+            }
         }
     }
 
@@ -4364,6 +4395,8 @@ static bool buchar_propagate_list_literal_expected_type(
             s.sem.errors.push_back({elem->getToken().loc, 1,
                 "list element initializer type does not match '"
                 + buchar_type_spelling(elemTy) + "'", "B0003"});
+        else
+            buchar_note_variant_alternative(s.sem, elemTy, elem);
     }
 
     // Type the literal as the declared list so any later reader sees a List
@@ -4423,6 +4456,8 @@ static bool buchar_propagate_set_literal_expected_type(
             s.sem.errors.push_back({elem->getToken().loc, 1,
                 "set element initializer type does not match '"
                 + buchar_type_spelling(elemTy) + "'", "B0003"});
+        else
+            buchar_note_variant_alternative(s.sem, elemTy, elem);
     }
 
     s.sem.resolvedType[valueNode] = expected;
@@ -4546,6 +4581,8 @@ static bool buchar_validate_assoc_pair(
                 "B0003",
                 std::string("assoc initializer ") + role + " type does not match '"
                     + buchar_type_spelling(expected) + "'");
+        } else {
+            buchar_note_variant_alternative(s.sem, expected, item);
         }
     };
     checkItem(items[0], keyTy, "key");
@@ -4675,6 +4712,8 @@ static void buchar_claim_dense_literal_of_collection(
             if (!buchar_types_compatible(elemTy, actual)
                 && !buchar_char_fills_string(elemTy, actual))
                 buchar_report_type_mismatch(s, n, elemTy, actual);
+            else
+                buchar_note_variant_alternative(s.sem, elemTy, n);
             return;
         }
         if (!fwd_nmatch(*n, "ArrayLiteralASTNode")) {
@@ -4861,8 +4900,10 @@ static bool buchar_propagate_dense_literal_expected_type(
         } else if (!buchar_types_compatible(elemTy, leafTy)
                    && !buchar_char_fills_string(elemTy, leafTy))
             buchar_report_type_mismatch(s, leaf, elemTy, leafTy);
-        else
+        else {
             buchar_validate_fixed_string_value(s, elemTy, leaf);
+            buchar_note_variant_alternative(s.sem, elemTy, leaf);
+        }
     }
 
     s.sem.resolvedType[valueNode] = expected;
@@ -5100,8 +5141,10 @@ void hook_buchar_resolve_grouped_value_types(::bucle::sem::SemOpState& s) {
         } else if (!buchar_types_compatible(declaredType, valueType)
                    && !buchar_char_fills_string(declaredType, valueType))
             buchar_report_type_mismatch(s, valueNode, declaredType, valueType);
-        else
+        else {
             buchar_validate_fixed_string_value(s, declaredType, valueNode);
+            buchar_note_variant_alternative(s.sem, declaredType, valueNode);
+        }
     }
 }
 
@@ -9388,6 +9431,8 @@ void hook_buchar_resolve_list_constructor(::bucle::sem::SemOpState& s) {
                 s.sem.errors.push_back({valNode->getToken().loc, 1,
                     "list element initializer type does not match '"
                     + buchar_type_spelling(elemTy) + "'", "B0003"});
+            else
+                buchar_note_variant_alternative(s.sem, elemTy, valNode);
         }
         const ::bucle::ast::BaseASTNode* next = nullptr;
         cur->getField("NEXT", next);
@@ -9547,6 +9592,8 @@ void hook_buchar_resolve_set_constructor(::bucle::sem::SemOpState& s) {
                 s.sem.errors.push_back({valNode->getToken().loc, 1,
                     "set element initializer type does not match '"
                     + buchar_type_spelling(elemTy) + "'"});
+            else
+                buchar_note_variant_alternative(s.sem, elemTy, valNode);
         }
         const ::bucle::ast::BaseASTNode* next = nullptr;
         cur->getField("NEXT", next);
@@ -12484,6 +12531,8 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                 s.sem.errors.push_back({n->getToken().loc, 1,
                     "list element argument type does not match '"
                     + buchar_type_spelling(elemTy) + "'", "B0003"});
+            else
+                buchar_note_variant_alternative(s.sem, elemTy, n);
         };
         auto arityError = [&](const std::string& form) {
             ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
@@ -12622,6 +12671,8 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                 s.sem.errors.push_back({n->getToken().loc, 1,
                     "set element argument type does not match '"
                     + buchar_type_spelling(elemTy) + "'", "B0003"});
+            else
+                buchar_note_variant_alternative(s.sem, elemTy, n);
         };
         auto arityError = [&](const std::string& form) {
             ::bucle::sem::helpers::addDiagnostic(s.sem, s.currentNode,
@@ -12706,6 +12757,8 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                     "B0003",
                     std::string("assoc ") + role + " argument type does not match '"
                         + buchar_type_spelling(expected) + "'");
+            else
+                buchar_note_variant_alternative(s.sem, expected, args[index]);
         };
         const auto arity = [&](std::size_t expected, const char* form) {
             if (args.size() != expected)
@@ -12932,8 +12985,10 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
     } else if (!buchar_types_compatible(targetType, valueType)
                && !buchar_char_fills_string(targetType, valueType))
         buchar_report_type_mismatch(s, valueNode, targetType, valueType);
-    else
+    else {
         buchar_validate_fixed_string_value(s, targetType, valueNode);
+        buchar_note_variant_alternative(s.sem, targetType, valueNode);
+    }
 }
 
 // SG1 assignment-target authority. Every `=` and augmented assignment reaches
@@ -13701,8 +13756,10 @@ void hook_buchar_check_return_type(::bucle::sem::SemOpState& s) {
     } else if (!buchar_types_compatible(retType, valueType)
                && !buchar_char_fills_string(retType, valueType))
         buchar_report_type_mismatch(s, valueNode, retType, valueType);
-    else
+    else {
         buchar_validate_fixed_string_value(s, retType, valueNode);
+        buchar_note_variant_alternative(s.sem, retType, valueNode);
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13855,8 +13912,10 @@ void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s) {
                 } else if (!buchar_types_compatible(fieldType, defaultType)
                            && !buchar_char_fills_string(fieldType, defaultType))
                     buchar_report_type_mismatch(s, defaultNode, fieldType, defaultType);
-                else
+                else {
                     buchar_validate_fixed_string_value(s, fieldType, defaultNode);
+                    buchar_note_variant_alternative(s.sem, fieldType, defaultNode);
+                }
             }
 
             if (!fieldName.empty()) {
@@ -14014,8 +14073,10 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
             } else if (!buchar_types_compatible(expectedType, valueType)
                        && !buchar_char_fills_string(expectedType, valueType))
                 buchar_report_type_mismatch(s, valueNode, expectedType, valueType);
-            else
+            else {
                 buchar_validate_fixed_string_value(s, expectedType, valueNode);
+                buchar_note_variant_alternative(s.sem, expectedType, valueNode);
+            }
         }
 
         const ::bucle::ast::BaseASTNode* nextNode = nullptr;
@@ -15371,9 +15432,13 @@ void hook_buchar_validate_fixed_string_call_arguments(
         const ::bucle::ast::BaseASTNode* valueNode = nullptr;
         argument->getField("VALUE", valueNode);
         const std::size_t typeIndex = parameterOffset + parameterIndex;
-        if (valueNode && typeIndex < routineType->params.size())
+        if (valueNode && typeIndex < routineType->params.size()) {
             buchar_validate_fixed_string_value(
                 s, routineType->params[typeIndex], valueNode);
+            // BUCLE/VARIANT-1: an argument filling a `variant` parameter.
+            buchar_note_variant_alternative(
+                s.sem, routineType->params[typeIndex], valueNode);
+        }
         const ::bucle::ast::BaseASTNode* next = nullptr;
         argument->getField("NEXT", next);
         argument = next;
@@ -15484,7 +15549,11 @@ static void buchar_validate_resolved_call_arguments(
         // by range, so `take(7)` against `int8` passes and `take(200)` names the
         // range it missed rather than reporting a bare type mismatch.
         if (buchar_check_narrow_int_literal(s, paramTy, value)) continue;
-        if (buchar_types_compatible(paramTy, argTy)) continue;
+        if (buchar_types_compatible(paramTy, argTy)) {
+            // BUCLE/VARIANT-1: the only check a qualified call's argument meets.
+            buchar_note_variant_alternative(s.sem, paramTy, value);
+            continue;
+        }
         if (buchar_char_fills_string(paramTy, argTy)) continue;   // BUCHAR/1-96
         // Mirror the core op's exception: a bare function/procedure name passed to
         // a Function/Procedure-typed parameter is valid (sem resolves the name to

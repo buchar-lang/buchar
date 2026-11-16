@@ -37,8 +37,6 @@ void registerBucharLoweringExtensions() {
         "buchar_lower_string_slice",
         "buchar_lower_subscript",
         "buchar_lower_member_expr",
-        "buchar_lower_variant_is",
-        "buchar_lower_variant_as",
         "buchar_lower_call",
         "buchar_lower_binary_op",
         "buchar_lower_unary_op",

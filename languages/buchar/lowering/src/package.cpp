@@ -719,8 +719,8 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "buchar_lower_variant_as";
-      step.args = ::nlohmann::json::parse("{\"typeField\":\"TYPE\",\"valueField\":\"VALUE\"}");
+      step.op = "lower_tagged_union_as";
+      step.args = ::nlohmann::json::parse("{\"typeErrorFn\":\"buchar_variant_type_error\",\"valueField\":\"VALUE\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["VariantAsASTNode"] = std::move(hook);
@@ -731,8 +731,8 @@ namespace {
     hook.hook = "";
     {
       ::bucle::lower::LoweringInstruction step;
-      step.op = "buchar_lower_variant_is";
-      step.args = ::nlohmann::json::parse("{\"typeField\":\"TYPE\",\"valueField\":\"VALUE\"}");
+      step.op = "lower_tagged_union_is";
+      step.args = ::nlohmann::json::parse("{\"valueField\":\"VALUE\"}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["VariantIsASTNode"] = std::move(hook);

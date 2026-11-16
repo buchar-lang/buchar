@@ -266,20 +266,6 @@ bool buchar_stmt_dispatcher(
     return true;
   }
 
-  if (opName == "buchar_lower_variant_is") {
-    ops::impl_buchar_lower_variant_is(
-        C, node, args.value("valueField", "VALUE"),
-        args.value("typeField", "TYPE"));
-    return true;
-  }
-
-  if (opName == "buchar_lower_variant_as") {
-    ops::impl_buchar_lower_variant_as(
-        C, node, args.value("valueField", "VALUE"),
-        args.value("typeField", "TYPE"));
-    return true;
-  }
-
   if (opName == "buchar_lower_match") {
     ops::impl_buchar_lower_match(
         C, node, args.value("valueField", "VALUE"),

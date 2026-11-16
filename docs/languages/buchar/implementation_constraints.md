@@ -226,6 +226,17 @@ whole-collection conversions, where nothing widens: admitting it there passes a
 byte where a string pointer is read. A new position admits it only together
 with its widening.
 
+**A position that accepts a value into a `variant` records which alternative
+it enters** (`BUCLE/VARIANT-1`, DG-VARIANT-1-A). It calls
+`buchar_note_variant_alternative` in its accept branch, beside its
+fixed-string check, and an `is`, `as` or type-pattern arm records the
+alternative it names. Core lowering boxes and projects from
+`sem::Context::taggedUnionAlternative` alone, and the rule that chose the
+alternative is `variantAcceptingAlternative`, stated once. A position that
+accepts without recording builds and type-checks, then stops lowering with
+`no tagged-union alternative was recorded`. A qualified call `alias.f(x)`
+meets only `buchar_validate_resolved_call_arguments`, so it records there.
+
 ## Symbolic VM
 
 **A power's exponent has one reading**, `sem::Context::powerExponent`, written

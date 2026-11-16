@@ -164,3 +164,47 @@ boxing, function arguments - into the language, where a drift reports a
 mismatch twice or not at all. Rejected: **spelling at print time**, the way a
 diagnostic code is resolved, which needs this same registry and also makes a
 `SemDiagnostic` carry `Type` pointers whose lifetime must outlast the pass.
+
+## A tagged union's alternative is decided once, by the typing that accepts it
+
+### DG-VARIANT-1-A - core boxes and unboxes a tagged union, into the alternative semantics records
+
+**Governs:** `include/bucle/compiler/sem/context.hpp` · `src/compiler/lowering/ops/lower_ops.cpp` · **Phase:** `BUCLE/VARIANT-1` · **Resolved:** 2026-11-16 · **Status:** in force
+
+Resolved: **(B) core owns the box and the checked unbox, and the alternative
+is a semantic fact.** `sem::Context::taggedUnionAlternative` maps a node to the
+index of the alternative it enters or names: the value an accepting position
+boxes, and the `is`, `as` or type-pattern arm that projects one. The language's
+typing writes it where it accepts the value; core lowering reads it and knows
+no acceptance rule. `impl_store_tagged_union` stores into alternative *k* in
+three ownership modes, or copies a whole union; `lower_tagged_union_is` and
+`lower_tagged_union_as` are Tier B, the language naming the type-error runtime;
+`impl_tagged_union_bir_type` is the one layout. The alternative set, tag
+order, width, spellings, boxing rule and every diagnostic stay the language's.
+
+The evidence was that BUCHAR already decided the alternative twice. Its
+typing accepted a value by "integer family to `int`, string-like to `string`"
+and returned only a bool, while lowering restated the same rule as a
+hardcoded tag table; its `is`/`as` checks computed the index and dropped it.
+The precedent is DG-3-16-A: a power's dimension and its value come from one
+`powerExponent`, so the type a value is accepted as and the alternative it is
+stored in come from one record here. A box with no record is an internal
+lowering error, never a guess, which is what made the positions the first
+draft missed - list and assoc members, a qualified call - announce
+themselves rather than store an unboxed scalar. The move left the BIR of every
+existing variant case unchanged up to the struct name, and core's own store
+paths now box: an assigned `dynarray[variant]` literal needs no BUCHAR claim,
+and an assigned `array[variant]` literal, which no claim covered, stopped
+failing.
+
+Rejected: **(A) the same core mechanism, with a language callback answering
+which alternative accepts a type**, because it keeps the decision in two
+places - the typing that accepts and the callback lowering asks - and adds a
+second seam by which core lowering calls back into the language. Its one
+advantage, that a pure function over two types cannot be missed at a
+position, is what the internal error recovers for B.
+
+Rejected: **(C) the mechanism kept BUCHAR's, every core store into a union
+routed through a BUCHAR callback**, because it leaves the hardcoded tags and
+width, a second struct name for one layout, the rule stated twice, and the
+generator naming BUCHAR's `is`/`as` ops (LA1) where they were.

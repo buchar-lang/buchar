@@ -3,39 +3,39 @@ module bucle-module {
     entry:
       %72 = op.ptr()
       %73 = const.i64 0
-      %74 = sizeof.struct tagged_union()
+      %74 = sizeof.struct tagged_union_16()
       memset %72, %73, %74
       %86 = op.ptr()
       %87 = const.i64 0
-      %88 = sizeof.struct tagged_union()
+      %88 = sizeof.struct tagged_union_16()
       memset %86, %87, %88
       %127 = op.ptr()
       %128 = const.i64 0
-      %129 = sizeof.struct tagged_union()
+      %129 = sizeof.struct tagged_union_16()
       memset %127, %128, %129
       %133 = op.ptr()
       %134 = const.i64 0
-      %135 = sizeof.struct tagged_union()
+      %135 = sizeof.struct tagged_union_16()
       memset %133, %134, %135
       %142 = op.ptr()
       %143 = const.i64 0
-      %144 = sizeof.struct tagged_union()
+      %144 = sizeof.struct tagged_union_16()
       memset %142, %143, %144
       %158 = op.ptr()
       %159 = const.i64 0
-      %160 = sizeof.struct tagged_union()
+      %160 = sizeof.struct tagged_union_16()
       memset %158, %159, %160
       %245 = op.ptr()
       %246 = const.i64 0
-      %247 = sizeof.struct tagged_union()
+      %247 = sizeof.struct tagged_union_16()
       memset %245, %246, %247
       %303 = op.ptr()
       %304 = const.i64 0
-      %305 = sizeof.struct tagged_union()
+      %305 = sizeof.struct tagged_union_16()
       memset %303, %304, %305
       %420 = op.ptr()
       %421 = const.i64 0
-      %422 = sizeof.struct tagged_union()
+      %422 = sizeof.struct tagged_union_16()
       memset %420, %421, %422
       %434 = alloca.ptr()
       %444 = op.ptr()
@@ -50,7 +50,7 @@ module bucle-module {
       %490 = alloca.ptr()
       %500 = op.ptr()
       %501 = const.i64 0
-      %502 = sizeof.struct tagged_union()
+      %502 = sizeof.struct tagged_union_16()
       memset %500, %501, %502
       %505 = op.ptr()
       %508 = alloca.ptr()
@@ -64,19 +64,19 @@ module bucle-module {
       %646 = alloca.ptr()
       %653 = op.ptr()
       %654 = const.i64 0
-      %655 = sizeof.struct tagged_union()
+      %655 = sizeof.struct tagged_union_16()
       memset %653, %654, %655
       %667 = alloca.ptr()
       %676 = alloca.ptr()
       %75 = const.i64 0
-      %76 = sizeof.struct tagged_union()
+      %76 = sizeof.struct tagged_union_16()
       memset %72, %75, %76
       %77 = load.struct tagged_union_16(%72)
       %78 = load.struct tagged_union_16(%72)
       %79 = call ptr @buchar_variant_typename(%72)
       %80 = load.struct tagged_union_16(%72)
       %81 = load.struct tagged_union_16(%72)
-      %82 = gep.struct.struct tagged_union(%72)
+      %82 = gep.struct.struct tagged_union_16(%72)
       %83 = load.i64(%82)
       %84 = const.i64 0
       %85 = icmp.eq.i1 %83, %84
@@ -88,8 +88,8 @@ module bucle-module {
       call void @write_newline()
       arc.release(%79)
       %89 = const.i64 7
-      %90 = gep.struct.struct tagged_union(%86)
-      %91 = gep.struct.struct tagged_union(%86)
+      %90 = gep.struct.struct tagged_union_16(%86)
+      %91 = gep.struct.struct tagged_union_16(%86)
       %92 = const.i64 0
       %93 = const.i64 16
       memset %91, %92, %93
@@ -101,13 +101,13 @@ module bucle-module {
       %97 = call ptr @buchar_variant_typename(%86)
       %98 = load.struct tagged_union_16(%86)
       %99 = load.struct tagged_union_16(%86)
-      %100 = gep.struct.struct tagged_union(%86)
+      %100 = gep.struct.struct tagged_union_16(%86)
       %101 = load.i64(%100)
       %102 = const.i64 0
       %103 = icmp.eq.i1 %101, %102
       %104 = load.struct tagged_union_16(%86)
       %105 = load.struct tagged_union_16(%86)
-      %106 = gep.struct.struct tagged_union(%86)
+      %106 = gep.struct.struct tagged_union_16(%86)
       %107 = load.i64(%106)
       %108 = const.i64 1
       %109 = icmp.eq.i1 %107, %108
@@ -122,7 +122,7 @@ module bucle-module {
       arc.release(%97)
       %110 = load.struct tagged_union_16(%86)
       %111 = load.struct tagged_union_16(%86)
-      %112 = gep.struct.struct tagged_union(%86)
+      %112 = gep.struct.struct tagged_union_16(%86)
       %113 = load.i64(%112)
       %114 = const.i64 0
       %115 = icmp.eq.i1 %113, %114
@@ -130,20 +130,20 @@ module bucle-module {
     if.then9:
       %116 = load.struct tagged_union_16(%86)
       %117 = load.struct tagged_union_16(%86)
-      %118 = gep.struct.struct tagged_union(%86)
+      %118 = gep.struct.struct tagged_union_16(%86)
       %119 = load.i64(%118)
       %120 = const.i64 0
       %121 = icmp.eq.i1 %119, %120
       condbr %121, variant_as_ok_11, variant_as_fail_12
     if.merge10:
       %130 = load.struct tagged_union_16(%86)
-      %131 = sizeof.struct tagged_union()
+      %131 = sizeof.struct tagged_union_16()
       memcpy %127, %86, %131
       %132 = const.i64 0
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%132, %127)
       %136 = const.f64 2.5
-      %137 = gep.struct.struct tagged_union(%133)
-      %138 = gep.struct.struct tagged_union(%133)
+      %137 = gep.struct.struct tagged_union_16(%133)
+      %138 = gep.struct.struct tagged_union_16(%133)
       %139 = const.i64 0
       %140 = const.i64 16
       memset %138, %139, %140
@@ -160,8 +160,8 @@ module bucle-module {
       %151 = gep.struct.struct complex(%149)
       store.f64(%151, %148)
       %152 = load.struct complex(%149)
-      %153 = gep.struct.struct tagged_union(%142)
-      %154 = gep.struct.struct tagged_union(%142)
+      %153 = gep.struct.struct tagged_union_16(%142)
+      %154 = gep.struct.struct tagged_union_16(%142)
       %155 = const.i64 0
       %156 = const.i64 16
       memset %154, %155, %156
@@ -171,8 +171,8 @@ module bucle-module {
       %161 = const.cstr "hello"
       %162 = const.i64 5
       %163 = call ptr @buchar_string_from_literal(%161, %162)
-      %164 = gep.struct.struct tagged_union(%158)
-      %165 = gep.struct.struct tagged_union(%158)
+      %164 = gep.struct.struct tagged_union_16(%158)
+      %165 = gep.struct.struct tagged_union_16(%158)
       %166 = const.i64 0
       %167 = const.i64 16
       memset %165, %166, %167
@@ -190,8 +190,8 @@ module bucle-module {
       %173 = const.f64 2.5
       %174 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%174, %86)
-      %175 = gep.struct.struct tagged_union(%86)
-      %176 = gep.struct.struct tagged_union(%86)
+      %175 = gep.struct.struct tagged_union_16(%86)
+      %176 = gep.struct.struct tagged_union_16(%86)
       %177 = const.i64 0
       %178 = const.i64 16
       memset %176, %177, %178
@@ -203,7 +203,7 @@ module bucle-module {
       %182 = call ptr @buchar_variant_typename(%86)
       %183 = load.struct tagged_union_16(%86)
       %184 = load.struct tagged_union_16(%86)
-      %185 = gep.struct.struct tagged_union(%86)
+      %185 = gep.struct.struct tagged_union_16(%86)
       %186 = load.i64(%185)
       %187 = const.i64 1
       %188 = icmp.eq.i1 %186, %187
@@ -213,7 +213,7 @@ module bucle-module {
       call void @buchar_variant_type_error(%119, %122)
       br variant_as_ok_11
     variant_as_ok_11:
-      %123 = gep.struct.struct tagged_union(%86)
+      %123 = gep.struct.struct tagged_union_16(%86)
       %124 = load.i64(%123)
       %125 = const.i64 1
       %126 = add.i64 %124, %125
@@ -225,7 +225,7 @@ module bucle-module {
       call void @buchar_variant_type_error(%186, %189)
       br variant_as_ok_13
     variant_as_ok_13:
-      %190 = gep.struct.struct tagged_union(%86)
+      %190 = gep.struct.struct tagged_union_16(%86)
       %191 = load.f64(%190)
       call void @buchar_variant_print_noeol(%86)
       call void @buchar_print_sep()
@@ -246,8 +246,8 @@ module bucle-module {
       %199 = load.struct complex(%196)
       %200 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%200, %86)
-      %201 = gep.struct.struct tagged_union(%86)
-      %202 = gep.struct.struct tagged_union(%86)
+      %201 = gep.struct.struct tagged_union_16(%86)
+      %202 = gep.struct.struct tagged_union_16(%86)
       %203 = const.i64 0
       %204 = const.i64 16
       memset %202, %203, %204
@@ -259,7 +259,7 @@ module bucle-module {
       %208 = call ptr @buchar_variant_typename(%86)
       %209 = load.struct tagged_union_16(%86)
       %210 = load.struct tagged_union_16(%86)
-      %211 = gep.struct.struct tagged_union(%86)
+      %211 = gep.struct.struct tagged_union_16(%86)
       %212 = load.i64(%211)
       %213 = const.i64 2
       %214 = icmp.eq.i1 %212, %213
@@ -269,7 +269,7 @@ module bucle-module {
       call void @buchar_variant_type_error(%212, %215)
       br variant_as_ok_15
     variant_as_ok_15:
-      %216 = gep.struct.struct tagged_union(%86)
+      %216 = gep.struct.struct tagged_union_16(%86)
       %217 = load.struct complex(%216)
       call void @buchar_variant_print_noeol(%86)
       call void @buchar_print_sep()
@@ -289,8 +289,8 @@ module bucle-module {
       %225 = call ptr @buchar_string_from_literal(%223, %224)
       %226 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%226, %86)
-      %227 = gep.struct.struct tagged_union(%86)
-      %228 = gep.struct.struct tagged_union(%86)
+      %227 = gep.struct.struct tagged_union_16(%86)
+      %228 = gep.struct.struct tagged_union_16(%86)
       %229 = const.i64 0
       %230 = const.i64 16
       memset %228, %229, %230
@@ -302,7 +302,7 @@ module bucle-module {
       %234 = call ptr @buchar_variant_typename(%86)
       %235 = load.struct tagged_union_16(%86)
       %236 = load.struct tagged_union_16(%86)
-      %237 = gep.struct.struct tagged_union(%86)
+      %237 = gep.struct.struct tagged_union_16(%86)
       %238 = load.i64(%237)
       %239 = const.i64 3
       %240 = icmp.eq.i1 %238, %239
@@ -312,7 +312,7 @@ module bucle-module {
       call void @buchar_variant_type_error(%238, %241)
       br variant_as_ok_17
     variant_as_ok_17:
-      %242 = gep.struct.struct tagged_union(%86)
+      %242 = gep.struct.struct tagged_union_16(%86)
       %243 = load.ptr(%242)
       %244 = arc.retain.ptr(%243)
       call void @buchar_variant_print_noeol(%86)
@@ -324,7 +324,7 @@ module bucle-module {
       arc.release(%244)
       arc.release(%234)
       %248 = load.struct tagged_union_16(%86)
-      %249 = sizeof.struct tagged_union()
+      %249 = sizeof.struct tagged_union_16()
       memcpy %245, %86, %249
       %250 = const.i64 0
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%250, %245)
@@ -348,8 +348,8 @@ module bucle-module {
       %264 = const.i64 7
       %265 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%265, %86)
-      %266 = gep.struct.struct tagged_union(%86)
-      %267 = gep.struct.struct tagged_union(%86)
+      %266 = gep.struct.struct tagged_union_16(%86)
+      %267 = gep.struct.struct tagged_union_16(%86)
       %268 = const.i64 0
       %269 = const.i64 16
       memset %267, %268, %269
@@ -371,8 +371,8 @@ module bucle-module {
       %279 = call ptr @buchar_string_from_literal(%277, %278)
       %280 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%280, %245)
-      %281 = gep.struct.struct tagged_union(%245)
-      %282 = gep.struct.struct tagged_union(%245)
+      %281 = gep.struct.struct tagged_union_16(%245)
+      %282 = gep.struct.struct tagged_union_16(%245)
       %283 = const.i64 0
       %284 = const.i64 16
       memset %282, %283, %284
@@ -382,8 +382,8 @@ module bucle-module {
       %286 = const.i64 9
       %287 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%287, %245)
-      %288 = gep.struct.struct tagged_union(%245)
-      %289 = gep.struct.struct tagged_union(%245)
+      %288 = gep.struct.struct tagged_union_16(%245)
+      %289 = gep.struct.struct tagged_union_16(%245)
       %290 = const.i64 0
       %291 = const.i64 16
       memset %289, %290, %291
@@ -395,8 +395,8 @@ module bucle-module {
       %295 = call ptr @buchar_string_from_literal(%293, %294)
       %296 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%296, %245)
-      %297 = gep.struct.struct tagged_union(%245)
-      %298 = gep.struct.struct tagged_union(%245)
+      %297 = gep.struct.struct tagged_union_16(%245)
+      %298 = gep.struct.struct tagged_union_16(%245)
       %299 = const.i64 0
       %300 = const.i64 16
       memset %298, %299, %300
@@ -407,8 +407,8 @@ module bucle-module {
       call void @buchar_variant_print_noeol(%245)
       call void @write_newline()
       %306 = const.i64 1
-      %307 = gep.struct.struct tagged_union(%303)
-      %308 = gep.struct.struct tagged_union(%303)
+      %307 = gep.struct.struct tagged_union_16(%303)
+      %308 = gep.struct.struct tagged_union_16(%303)
       %309 = const.i64 0
       %310 = const.i64 16
       memset %308, %309, %310
@@ -418,8 +418,8 @@ module bucle-module {
       %312 = const.f64 2
       %313 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%313, %303)
-      %314 = gep.struct.struct tagged_union(%303)
-      %315 = gep.struct.struct tagged_union(%303)
+      %314 = gep.struct.struct tagged_union_16(%303)
+      %315 = gep.struct.struct tagged_union_16(%303)
       %316 = const.i64 0
       %317 = const.i64 16
       memset %315, %316, %317
@@ -429,8 +429,8 @@ module bucle-module {
       %319 = const.i64 3
       %320 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%320, %303)
-      %321 = gep.struct.struct tagged_union(%303)
-      %322 = gep.struct.struct tagged_union(%303)
+      %321 = gep.struct.struct tagged_union_16(%303)
+      %322 = gep.struct.struct tagged_union_16(%303)
       %323 = const.i64 0
       %324 = const.i64 16
       memset %322, %323, %324
@@ -447,8 +447,8 @@ module bucle-module {
       %331 = load.struct complex(%328)
       %332 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%332, %303)
-      %333 = gep.struct.struct tagged_union(%303)
-      %334 = gep.struct.struct tagged_union(%303)
+      %333 = gep.struct.struct tagged_union_16(%303)
+      %334 = gep.struct.struct tagged_union_16(%303)
       %335 = const.i64 0
       %336 = const.i64 16
       memset %334, %335, %336
@@ -458,8 +458,8 @@ module bucle-module {
       %338 = const.i64 6
       %339 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%339, %303)
-      %340 = gep.struct.struct tagged_union(%303)
-      %341 = gep.struct.struct tagged_union(%303)
+      %340 = gep.struct.struct tagged_union_16(%303)
+      %341 = gep.struct.struct tagged_union_16(%303)
       %342 = const.i64 0
       %343 = const.i64 16
       memset %341, %342, %343
@@ -471,8 +471,8 @@ module bucle-module {
       %347 = call ptr @buchar_string_from_literal(%345, %346)
       %348 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%348, %303)
-      %349 = gep.struct.struct tagged_union(%303)
-      %350 = gep.struct.struct tagged_union(%303)
+      %349 = gep.struct.struct tagged_union_16(%303)
+      %350 = gep.struct.struct tagged_union_16(%303)
       %351 = const.i64 0
       %352 = const.i64 16
       memset %350, %351, %352
@@ -482,8 +482,8 @@ module bucle-module {
       %354 = const.f64 8
       %355 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%355, %303)
-      %356 = gep.struct.struct tagged_union(%303)
-      %357 = gep.struct.struct tagged_union(%303)
+      %356 = gep.struct.struct tagged_union_16(%303)
+      %357 = gep.struct.struct tagged_union_16(%303)
       %358 = const.i64 0
       %359 = const.i64 16
       memset %357, %358, %359
@@ -500,8 +500,8 @@ module bucle-module {
       %366 = load.struct complex(%363)
       %367 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%367, %303)
-      %368 = gep.struct.struct tagged_union(%303)
-      %369 = gep.struct.struct tagged_union(%303)
+      %368 = gep.struct.struct tagged_union_16(%303)
+      %369 = gep.struct.struct tagged_union_16(%303)
       %370 = const.i64 0
       %371 = const.i64 16
       memset %369, %370, %371
@@ -511,8 +511,8 @@ module bucle-module {
       %373 = const.f64 11
       %374 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%374, %303)
-      %375 = gep.struct.struct tagged_union(%303)
-      %376 = gep.struct.struct tagged_union(%303)
+      %375 = gep.struct.struct tagged_union_16(%303)
+      %376 = gep.struct.struct tagged_union_16(%303)
       %377 = const.i64 0
       %378 = const.i64 16
       memset %376, %377, %378
@@ -524,8 +524,8 @@ module bucle-module {
       %382 = call ptr @buchar_string_from_literal(%380, %381)
       %383 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%383, %303)
-      %384 = gep.struct.struct tagged_union(%303)
-      %385 = gep.struct.struct tagged_union(%303)
+      %384 = gep.struct.struct tagged_union_16(%303)
+      %385 = gep.struct.struct tagged_union_16(%303)
       %386 = const.i64 0
       %387 = const.i64 16
       memset %385, %386, %387
@@ -542,8 +542,8 @@ module bucle-module {
       %394 = load.struct complex(%391)
       %395 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%395, %303)
-      %396 = gep.struct.struct tagged_union(%303)
-      %397 = gep.struct.struct tagged_union(%303)
+      %396 = gep.struct.struct tagged_union_16(%303)
+      %397 = gep.struct.struct tagged_union_16(%303)
       %398 = const.i64 0
       %399 = const.i64 16
       memset %397, %398, %399
@@ -555,8 +555,8 @@ module bucle-module {
       %403 = call ptr @buchar_string_from_literal(%401, %402)
       %404 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%404, %303)
-      %405 = gep.struct.struct tagged_union(%303)
-      %406 = gep.struct.struct tagged_union(%303)
+      %405 = gep.struct.struct tagged_union_16(%303)
+      %406 = gep.struct.struct tagged_union_16(%303)
       %407 = const.i64 0
       %408 = const.i64 16
       memset %406, %407, %408
@@ -566,8 +566,8 @@ module bucle-module {
       %410 = const.i64 16
       %411 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%411, %303)
-      %412 = gep.struct.struct tagged_union(%303)
-      %413 = gep.struct.struct tagged_union(%303)
+      %412 = gep.struct.struct tagged_union_16(%303)
+      %413 = gep.struct.struct tagged_union_16(%303)
       %414 = const.i64 0
       %415 = const.i64 16
       memset %413, %414, %415
@@ -585,7 +585,7 @@ module bucle-module {
       %423 = load.struct tagged_union_16(%158)
       %424 = alloca.ptr()
       call void @__bucle.src.4.echo(%424, %158)
-      %425 = sizeof.struct tagged_union()
+      %425 = sizeof.struct tagged_union_16()
       memcpy %420, %424, %425
       %426 = load.struct tagged_union_16(%420)
       %427 = load.struct tagged_union_16(%420)
@@ -596,7 +596,7 @@ module bucle-module {
       call void @write_newline()
       arc.release(%428)
       %429 = load.struct tagged_union_16(%420)
-      %430 = gep.struct.struct tagged_union(%420)
+      %430 = gep.struct.struct tagged_union_16(%420)
       %431 = load.i64(%430)
       br variant.match.check.21
     variant.match.merge.19:
@@ -607,8 +607,8 @@ module bucle-module {
       %461 = sizeof.struct holder()
       memset %459, %460, %461
       %462 = gep.struct.struct holder(%459)
-      %463 = gep.struct.struct tagged_union(%462)
-      %464 = gep.struct.struct tagged_union(%462)
+      %463 = gep.struct.struct tagged_union_16(%462)
+      %464 = gep.struct.struct tagged_union_16(%462)
       %465 = const.i64 0
       %466 = const.i64 16
       memset %464, %465, %466
@@ -626,8 +626,8 @@ module bucle-module {
       %488 = call ptr @buchar_string_from_literal(%486, %487)
       %489 = const.i64 9
       %491 = gep.struct.struct tuple_2(%490)
-      %492 = gep.struct.struct tagged_union(%491)
-      %493 = gep.struct.struct tagged_union(%491)
+      %492 = gep.struct.struct tagged_union_16(%491)
+      %493 = gep.struct.struct tagged_union_16(%491)
       %494 = const.i64 0
       %495 = const.i64 16
       memset %493, %494, %495
@@ -640,7 +640,7 @@ module bucle-module {
       %499 = sizeof.struct tuple_2()
       memcpy %471, %490, %499
       %503 = const.i64 0
-      %504 = sizeof.struct tagged_union()
+      %504 = sizeof.struct tagged_union_16()
       memset %500, %503, %504
       %506 = const.i64 0
       store.i64(%505, %506)
@@ -649,7 +649,7 @@ module bucle-module {
       %509 = gep.struct.struct tuple_2(%508)
       %510 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%510, %500)
-      %511 = sizeof.struct tagged_union()
+      %511 = sizeof.struct tagged_union_16()
       memcpy %500, %509, %511
       %512 = const.i64 0
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%512, %500)
@@ -668,8 +668,8 @@ module bucle-module {
       %550 = const.i64 0
       %551 = gep.ptr(%517, %550)
       %552 = const.i64 1
-      %553 = gep.struct.struct tagged_union(%551)
-      %554 = gep.struct.struct tagged_union(%551)
+      %553 = gep.struct.struct tagged_union_16(%551)
+      %554 = gep.struct.struct tagged_union_16(%551)
       %555 = const.i64 0
       %556 = const.i64 16
       memset %554, %555, %556
@@ -679,8 +679,8 @@ module bucle-module {
       %558 = const.i64 1
       %559 = gep.ptr(%517, %558)
       %560 = const.f64 2.5
-      %561 = gep.struct.struct tagged_union(%559)
-      %562 = gep.struct.struct tagged_union(%559)
+      %561 = gep.struct.struct tagged_union_16(%559)
+      %562 = gep.struct.struct tagged_union_16(%559)
       %563 = const.i64 0
       %564 = const.i64 16
       memset %562, %563, %564
@@ -697,8 +697,8 @@ module bucle-module {
       %572 = gep.struct.struct complex(%570)
       store.f64(%572, %569)
       %573 = load.struct complex(%570)
-      %574 = gep.struct.struct tagged_union(%567)
-      %575 = gep.struct.struct tagged_union(%567)
+      %574 = gep.struct.struct tagged_union_16(%567)
+      %575 = gep.struct.struct tagged_union_16(%567)
       %576 = const.i64 0
       %577 = const.i64 16
       memset %575, %576, %577
@@ -710,8 +710,8 @@ module bucle-module {
       %581 = const.cstr "array"
       %582 = const.i64 5
       %583 = call ptr @buchar_string_from_literal(%581, %582)
-      %584 = gep.struct.struct tagged_union(%580)
-      %585 = gep.struct.struct tagged_union(%580)
+      %584 = gep.struct.struct tagged_union_16(%580)
+      %585 = gep.struct.struct tagged_union_16(%580)
       %586 = const.i64 0
       %587 = const.i64 16
       memset %585, %586, %587
@@ -759,12 +759,12 @@ module bucle-module {
       %619 = const.cstr "list"
       %620 = const.i64 4
       %621 = call ptr @buchar_string_from_literal(%619, %620)
-      %622 = sizeof.struct tagged_union()
+      %622 = sizeof.struct tagged_union_16()
       %623 = call ptr @buchar_list_new(%622)
       %624 = op.ptr()
       call void @buchar_list_mark_witness(%623, %624)
-      %626 = gep.struct.struct tagged_union(%625)
-      %627 = gep.struct.struct tagged_union(%625)
+      %626 = gep.struct.struct tagged_union_16(%625)
+      %627 = gep.struct.struct tagged_union_16(%625)
       %628 = const.i64 0
       %629 = const.i64 16
       memset %627, %628, %629
@@ -774,8 +774,8 @@ module bucle-module {
       call void @buchar_list_append(%623, %625)
       %631 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%631, %625)
-      %633 = gep.struct.struct tagged_union(%632)
-      %634 = gep.struct.struct tagged_union(%632)
+      %633 = gep.struct.struct tagged_union_16(%632)
+      %634 = gep.struct.struct tagged_union_16(%632)
       %635 = const.i64 0
       %636 = const.i64 16
       memset %634, %635, %636
@@ -785,8 +785,8 @@ module bucle-module {
       call void @buchar_list_append(%623, %632)
       %638 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%638, %632)
-      %640 = gep.struct.struct tagged_union(%639)
-      %641 = gep.struct.struct tagged_union(%639)
+      %640 = gep.struct.struct tagged_union_16(%639)
+      %641 = gep.struct.struct tagged_union_16(%639)
       %642 = const.i64 0
       %643 = const.i64 16
       memset %641, %642, %643
@@ -796,8 +796,8 @@ module bucle-module {
       call void @buchar_list_append(%623, %639)
       %645 = const.i64 2
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%645, %639)
-      %647 = gep.struct.struct tagged_union(%646)
-      %648 = gep.struct.struct tagged_union(%646)
+      %647 = gep.struct.struct tagged_union_16(%646)
+      %648 = gep.struct.struct tagged_union_16(%646)
       %649 = const.i64 0
       %650 = const.i64 16
       memset %648, %649, %650
@@ -811,8 +811,8 @@ module bucle-module {
       %656 = const.cstr "list"
       %657 = const.i64 4
       %658 = call ptr @buchar_string_from_literal(%656, %657)
-      %659 = gep.struct.struct tagged_union(%653)
-      %660 = gep.struct.struct tagged_union(%653)
+      %659 = gep.struct.struct tagged_union_16(%653)
+      %660 = gep.struct.struct tagged_union_16(%653)
       %661 = const.i64 0
       %662 = const.i64 16
       memset %660, %661, %662
@@ -822,7 +822,7 @@ module bucle-module {
       %664 = load.ptr(%609)
       %665 = load.struct tagged_union_16(%653)
       %666 = load.ptr(%609)
-      %668 = sizeof.struct tagged_union()
+      %668 = sizeof.struct tagged_union_16()
       memcpy %667, %653, %668
       %669 = const.i64 0
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%669, %667)
@@ -834,8 +834,8 @@ module bucle-module {
       %673 = const.i64 4
       %674 = call ptr @buchar_string_from_literal(%672, %673)
       %675 = load.ptr(%609)
-      %677 = gep.struct.struct tagged_union(%676)
-      %678 = gep.struct.struct tagged_union(%676)
+      %677 = gep.struct.struct tagged_union_16(%676)
+      %678 = gep.struct.struct tagged_union_16(%676)
       %679 = const.i64 0
       %680 = const.i64 16
       memset %678, %679, %680
@@ -934,7 +934,7 @@ module bucle-module {
       %433 = icmp.eq.i1 %431, %432
       condbr %433, variant.match.body.22, variant.match.otherwise.20
     variant.match.body.22:
-      %435 = gep.struct.struct tagged_union(%420)
+      %435 = gep.struct.struct tagged_union_16(%420)
       %436 = load.i64(%435)
       store.i64(%434, %436)
       %437 = const.cstr "unexpected"
@@ -953,15 +953,15 @@ module bucle-module {
       %5 = alloca.ptr()
       %1 = arg 0
       %2 = const.i64 0
-      %3 = sizeof.struct tagged_union()
+      %3 = sizeof.struct tagged_union_16()
       memset %1, %2, %3
       %4 = arg 1
-      %6 = sizeof.struct tagged_union()
+      %6 = sizeof.struct tagged_union_16()
       memcpy %5, %4, %6
       %13 = const.i64 1
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%13, %5)
       %14 = load.struct tagged_union_16(%5)
-      %15 = sizeof.struct tagged_union()
+      %15 = sizeof.struct tagged_union_16()
       memcpy %1, %5, %15
       %16 = const.i64 0
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%16, %1)
@@ -979,12 +979,12 @@ module bucle-module {
       %60 = ptr.null.ptr()
       store.ptr(%59, %60)
       %18 = arg 0
-      %20 = sizeof.struct tagged_union()
+      %20 = sizeof.struct tagged_union_16()
       memcpy %19, %18, %20
       %21 = const.i64 1
       call void @__arc_elem_witness_tagged_union_int_float_complex_string(%21, %19)
       %22 = load.struct tagged_union_16(%19)
-      %23 = gep.struct.struct tagged_union(%19)
+      %23 = gep.struct.struct tagged_union_16(%19)
       %24 = load.i64(%23)
       br variant.match.check.1
     variant.match.merge.0:
@@ -998,7 +998,7 @@ module bucle-module {
       %26 = icmp.eq.i1 %24, %25
       condbr %26, variant.match.body.2, variant.match.check.3
     variant.match.body.2:
-      %34 = gep.struct.struct tagged_union(%19)
+      %34 = gep.struct.struct tagged_union_16(%19)
       %35 = load.i64(%34)
       store.i64(%33, %35)
       %36 = const.cstr "int"
@@ -1016,7 +1016,7 @@ module bucle-module {
       %28 = icmp.eq.i1 %24, %27
       condbr %28, variant.match.body.4, variant.match.check.5
     variant.match.body.4:
-      %41 = gep.struct.struct tagged_union(%19)
+      %41 = gep.struct.struct tagged_union_16(%19)
       %42 = load.f64(%41)
       store.f64(%40, %42)
       %43 = const.cstr "float"
@@ -1034,7 +1034,7 @@ module bucle-module {
       %30 = icmp.eq.i1 %24, %29
       condbr %30, variant.match.body.6, variant.match.check.7
     variant.match.body.6:
-      %48 = gep.struct.struct tagged_union(%19)
+      %48 = gep.struct.struct tagged_union_16(%19)
       %49 = load.struct complex(%48)
       store.struct complex(%47, %49)
       %50 = const.cstr "complex"
@@ -1058,7 +1058,7 @@ module bucle-module {
       %32 = icmp.eq.i1 %24, %31
       condbr %32, variant.match.body.8, variant.match.merge.0
     variant.match.body.8:
-      %61 = gep.struct.struct tagged_union(%19)
+      %61 = gep.struct.struct tagged_union_16(%19)
       %62 = load.ptr(%61)
       %63 = arc.retain.ptr(%62)
       store.ptr(%59, %63)

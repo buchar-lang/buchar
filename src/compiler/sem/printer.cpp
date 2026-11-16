@@ -358,6 +358,18 @@ void print(const Context& sem,
        << " runtimeIntrinsic=" << (row.second.isRuntimeIntrinsic ? "true" : "false");
     os << '\n';
   }
+
+  // BUCLE/VARIANT-1: printed only where a program boxes or projects a tagged
+  // union, so the dump of every program that has none is unchanged.
+  if (!sem.taggedUnionAlternative.empty()) {
+    os << "  taggedUnionAlternative:\n";
+    for (const auto& row : sort_node_map(sem.taggedUnionAlternative, nodeIndex)) {
+      const auto* nodePtr = row.first < nodesByIndex.size() ? nodesByIndex[row.first] : nullptr;
+      os << "    n" << row.first;
+      if (nodePtr) os << " " << node_name(*nodePtr);
+      os << " -> " << row.second << '\n';
+    }
+  }
 }
 
 } // namespace bucle::sem

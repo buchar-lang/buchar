@@ -180,6 +180,9 @@ bool run_dynamic_pipeline(const ::bucle::ast::BaseASTNode& root,
     // make that call at all.
     result.sem.powerExponent      = std::move(pre.powerExponent);
     result.sem.resolvedCall       = std::move(pre.resolvedCall);
+    // BUCLE/VARIANT-1: and the tagged-union alternative each boxed value or
+    // projection in them names, which lowering reads instead of deciding.
+    result.sem.taggedUnionAlternative = std::move(pre.taggedUnionAlternative);
   }
 
   // Populate literal type names BEFORE interpretSemanticPackage so the

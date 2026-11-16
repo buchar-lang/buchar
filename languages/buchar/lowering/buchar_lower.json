@@ -138,14 +138,6 @@
       "kind": "expr"
     },
     {
-      "name": "buchar_lower_variant_is",
-      "kind": "expr"
-    },
-    {
-      "name": "buchar_lower_variant_as",
-      "kind": "expr"
-    },
-    {
       "name": "buchar_lower_match",
       "kind": "stmt"
     },
@@ -818,8 +810,8 @@
       "mode": "expr",
       "steps": [
         {
-          "op": "buchar_lower_variant_is",
-          "args": {"valueField": "VALUE", "typeField": "TYPE"}
+          "op": "lower_tagged_union_is",
+          "args": {"valueField": "VALUE"}
         }
       ]
     },
@@ -827,8 +819,8 @@
       "mode": "expr",
       "steps": [
         {
-          "op": "buchar_lower_variant_as",
-          "args": {"valueField": "VALUE", "typeField": "TYPE"}
+          "op": "lower_tagged_union_as",
+          "args": {"valueField": "VALUE", "typeErrorFn": "buchar_variant_type_error"}
         }
       ]
     },

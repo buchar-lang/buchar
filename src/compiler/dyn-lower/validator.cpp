@@ -35,6 +35,9 @@ static const std::unordered_set<std::string> kExprOpcodes = {
   "lower_address_of",
   "lower_nil",
   "lower_set_literal",
+  // BUCLE/VARIANT-1: Tier B, the type-error runtime named by the language.
+  "lower_tagged_union_is",
+  "lower_tagged_union_as",
 };
 
 static const std::unordered_set<std::string> kStmtOpcodes = {

@@ -1,0 +1,104 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1464_variant_boxes_at_every_position\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCLE/VARIANT-1: a scalar fills a `variant` at every position that accepts
+# one - a declaration, a grouped declaration, an assignment, a return, an
+# argument, a tuple element, a record default and constructor field, static
+# and dynamic array literals in both forms, list, assoc and their members - and
+# each box takes the alternative semantics recorded. A narrow integer and a
+# fixed string box by their domain. The static-array assignment `arr = [...]`
+# stored each scalar raw before, and the first read failed with
+# `variant holds '<invalid>'`.
+
+type slot = record:
+    first: variant = 5;
+    second: variant;
+::
+
+def give_int() -> variant:
+    return 3;
+::
+
+def give_text(s: string) -> variant:
+    return s;
+::
+
+def display(v: variant) -> void:
+    print(v, v.typename);
+::
+
+def pair() -> tuple[variant, int]:
+    return ("pair", 1);
+::
+
+# A narrow integer and a fixed string, each into a fresh and a live variant.
+let small: int8 = 7;
+let fixed: string[8] = "fixed";
+var from_small: variant = small;
+var from_fixed: variant = fixed;
+print(from_small, from_small.typename, from_fixed, from_fixed.typename);
+from_small = fixed;
+from_fixed = small;
+print(from_small, from_fixed);
+
+var grouped_a, grouped_b: variant = 1, "grouped";
+print(grouped_a, grouped_b);
+
+# A return, an argument, and a borrowed string argument.
+print(give_int(), give_text("made"));
+let name: string = "borrowed";
+display(name);
+display(small);
+display(2.5);
+
+# A tuple element boxed at the callee's return.
+let returned: tuple[variant, int] = pair();
+var pair_value: variant;
+var pair_tag: int = 0;
+pair_value, pair_tag = returned;
+print(pair_value, pair_tag);
+
+# A record default, constructor fields, and a field assignment.
+let defaulted: slot = slot();
+print(defaulted.first, defaulted.second);
+var built: slot = slot(first="x", second=complex(1., 2.));
+print(built.first, built.second);
+built.first = 4;
+print(built.first);
+
+# Static and dynamic array literals, declared and assigned.
+var arr: array[variant, 2] = [name, 1];
+arr = [2., fixed];
+print(arr[0], arr[1]);
+var dyn: dynarray[variant, 2] = [small, "d"];
+dyn = [name, 9];
+print(dyn[0], dyn[1]);
+
+# A list literal, constructor, append and insert.
+var items: list[variant] = [1, "a"];
+let built_items: list[variant] = list[variant](2, name);
+items.append(fixed);
+items.insert(0, 3.5);
+print(items.len, items[0], items[1], items[2], items[3]);
+print(built_items[0], built_items[1]);
+
+# An assoc literal value, insert, and subscript assignment.
+var table: assoc[int, variant] = [(1, "one"), (2, 2)];
+table.insert(3, name);
+table[2] = small;
+print(table[1], table[2], table[3]);
+
+# The projections read the alternative semantics recorded for each.
+let text: variant = "text";
+print(text is string, text is int, text as string);
+match text:
+    case type string s:
+        print("matched", s);
+    else:
+        print("other");
+::

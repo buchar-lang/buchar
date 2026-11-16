@@ -1,0 +1,21 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1465_variant_qualified_call_boxes_argument\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCLE/VARIANT-1: a scalar passed to a `variant` parameter of a qualified
+# call `vm.wrap(5)` is boxed as an unqualified call boxes it. It reached the
+# callee unboxed before, and the first read of the result failed with
+# `variant holds '<invalid>'`. A string argument, a variant passed through,
+# a box made in the module, and a module global close the set.
+
+import vmod as vm;
+
+let name: string = "arg";
+print(vm.wrap(5), vm.wrap(name), vm.boxed(3), vm.held);
+print(vm.wrap(vm.held), vm.wrap(complex(1., -1.)));
+let result: variant = vm.wrap(2.5);
+print(result, result.typename);

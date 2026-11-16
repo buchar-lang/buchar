@@ -687,20 +687,6 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
     return true;
   }
 
-  if (op == "buchar_lower_variant_is") {
-    os << I << BNS << "impl_buchar_lower_variant_is(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("valueField", "VALUE")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("typeField", "TYPE")) << ");\n";
-    return true;
-  }
-
-  if (op == "buchar_lower_variant_as") {
-    os << I << BNS << "impl_buchar_lower_variant_as(C_, node, "
-       << ::bucle::gen::cxx_string_literal(A.value("valueField", "VALUE")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("typeField", "TYPE")) << ");\n";
-    return true;
-  }
-
   if (op == "buchar_lower_match") {
     os << I << BNS << "impl_buchar_lower_match(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("valueField", "VALUE")) << ", "
@@ -1140,6 +1126,20 @@ void emit_lower_step_body(std::ostringstream& os,
 
   if (op == "lower_nil") {
     os << I << NS << "impl_lower_nil(C_, node);\n";
+    return;
+  }
+
+  // BUCLE/VARIANT-1: Tier B; the language names the type-error runtime.
+  if (op == "lower_tagged_union_is") {
+    os << I << NS << "impl_lower_tagged_union_is(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField", "VALUE")) << ");\n";
+    return;
+  }
+
+  if (op == "lower_tagged_union_as") {
+    os << I << NS << "impl_lower_tagged_union_as(C_, node, "
+       << ::bucle::gen::cxx_string_literal(A.value("valueField",  "VALUE")) << ", "
+       << ::bucle::gen::cxx_string_literal(A.value("typeErrorFn", ""))      << ");\n";
     return;
   }
 
