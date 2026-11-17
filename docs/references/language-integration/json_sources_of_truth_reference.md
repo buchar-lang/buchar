@@ -51,7 +51,7 @@ corresponding sections below.
 | `generator.enabled.lexer`, `.parser` | boolean | lexer/parser default selection |
 | `generator.clean`, `generator.lexer.clean`, `generator.parser.clean` | boolean | opt-in generated lexer/parser-root cleanup only |
 | `generator.lexer.ns`, `.func` | C++ namespace and function strings | generated lexer factory identity |
-| `generator.lexer.out.cpp`, `.hpp`, `.ini` | output paths; `.ini` may be empty | generated lexer output locations |
+| `generator.lexer.out.cpp`, `.hpp` | output paths | generated lexer output locations |
 | `generator.lexer.spec` | lexer-engine JSON object | delimiter, comment, directive, newline, and include behavior |
 | `generator.parser.ns`, `.class` | C++ namespace and class strings | generated parser identity |
 | `generator.parser.scaffold` | output-path object | parser header/source and token-header paths |

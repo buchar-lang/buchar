@@ -195,7 +195,6 @@ configure_file(
 # =============================
 # Options
 # =============================
-option(BUCLE_BUILD_EXAMPLES           "Build example executables" ON)
 option(BUCLE_BUILD_TOOLS              "Build CLI tools (bucle)" ON)
 option(BUCLE_BUILD_CUT_TOOLS          "Build per-language cut CLI tools" ON)
 
@@ -458,7 +457,6 @@ add_library(syntax STATIC
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/syntax_specs.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/terminal_catalog.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/catalog_to_lexerspec.cpp
-  ${BUCLE_SRC_DIR}/compiler/frontend/syntax/lexerspec_export.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/predict_dispatch.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/lexer_directives.cpp
   ${BUCLE_SRC_DIR}/compiler/frontend/syntax/snippet_site.cpp
@@ -572,12 +570,7 @@ add_library(bucle_lang_registry
 target_include_directories(bucle_lang_registry PUBLIC include)
 target_link_libraries(bucle_lang_registry PUBLIC bucle_utils)
 
-# ---- util wrappers (ini/json) ----
-add_library(bucle_ini_wrapper STATIC
-  ${BUCLE_SRC_DIR}/util/ini_wrapper.cpp
-)
-target_include_directories(bucle_ini_wrapper PUBLIC ${BUCLE_INCLUDE_DIR})
-
+# ---- util wrappers (json) ----
 add_library(bucle_utils STATIC
   ${BUCLE_SRC_DIR}/util/json_wrapper.cpp
   ${BUCLE_SRC_DIR}/util/manifest_utils.cpp
@@ -587,13 +580,6 @@ target_include_directories(bucle_utils PUBLIC
   ${PROJECT_SOURCE_DIR}/include
   ${PROJECT_SOURCE_DIR}/third_party     # for <nlohmann/json.hpp>
 )
-
-# ---- lexer ini I/O ----
-add_library(bucle_lexer_ini STATIC
-  ${BUCLE_SRC_DIR}/compiler/frontend/lexer/lexer_specs_ini.cpp
-)
-target_include_directories(bucle_lexer_ini PUBLIC ${BUCLE_INCLUDE_DIR})
-target_link_libraries(bucle_lexer_ini PUBLIC bucle_ini_wrapper)
 
 # ---- the version statement every binary makes ----
 # The second subcommand with no language dimension, on the terms of `licence`
@@ -2260,7 +2246,6 @@ function(bucle_add_cut_cli L)
     bucle_cppgen         # parity with bucle parse command
     bucle::lang_${L}
     bucle_utils
-    bucle_lexer_ini      # parity with bucle when using lex presets/INI
     bucle_cli_cmd_engines
     bucle_passes
     bucle_bir
@@ -2480,7 +2465,6 @@ if(BUCLE_BUILD_TOOLS)
     # - parse command needs bucle::parser (and sometimes cppgen helpers)
     $<$<OR:$<BOOL:${BUCLE_CLI_GEN}>,$<BOOL:${_ENABLE_PARSE}>>:bucle_cppgen>
     $<$<BOOL:${_ENABLE_PARSE}>:bucle::parser>
-    $<$<BOOL:${_ENABLE_LEX}>:bucle_lexer_ini>
   )
   # Link all built language frontends into bucle
   foreach(_L IN LISTS BUCLE_FRONTENDS_BUILT)
@@ -2594,27 +2578,6 @@ if(BUCLE_BUILD_TOOLS)
 endif()
 
 
-# =============================
-# Examples (optional)
-# =============================
-if(BUCLE_BUILD_EXAMPLES)
-  function(bucle_example NAME)
-    add_executable(${NAME} ${ARGN})
-    target_include_directories(${NAME} PRIVATE ${BUCLE_INCLUDE_DIR})
-    set_target_properties(${NAME} PROPERTIES FOLDER "examples")
-  endfunction()
-
-  # Lexer examples
-  bucle_example(example_lexer_text            ${BUCLE_SRC_DIR}/examples/lexer/demo_lexer_text/main.cpp)
-  target_link_libraries(example_lexer_text     PRIVATE bucle::lexer)
-
-  bucle_example(example_lexer_syntax          ${BUCLE_SRC_DIR}/examples/lexer/demo_lexer_syntax/main.cpp)
-  target_link_libraries(example_lexer_syntax   PRIVATE bucle::lexer bucle::syntax)
-
-  # INI roundtrip
-  bucle_example(example_lexer_specs_ini_roundtrip ${BUCLE_SRC_DIR}/examples/ini/01_lexer_specs_ini_roundtrip.cpp)
-  target_link_libraries(example_lexer_specs_ini_roundtrip PRIVATE bucle_lexer_ini)
-endif()
 # =============================
 # BUCHAR/7-2D - fixture providers
 # =============================

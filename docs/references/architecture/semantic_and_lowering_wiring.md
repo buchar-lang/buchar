@@ -222,8 +222,6 @@ lexer/src/<lang>_lexspec.cpp
 lexer/include/bucle/langs/<lang>/lexer/<lang>_tokens.hpp
 ```
 
-An optional lexer INI is emitted only when configured in the manifest.
-
 ### `bucle gen parser`
 
 ```text

@@ -348,3 +348,42 @@ Rejected: **(2) a BUCHAR check that a `char` literal is one character**,
 because it fires only when the runaway literal closes cleanly at a later
 quote, and in the reported program it did not. **(3) only the error display
 corrected**, because the refusal stayed lines below the mistake.
+
+### DG-CLEANUP-1-A - the lexer specification has no INI form
+
+**Governs:** `src/compiler/frontend/lexer/` · **Phase:** `OTHER/CLEANUP-1` · **Resolved:** 2026-11-17 · **Status:** in force
+
+Resolved, with the maintainer: **(3) the INI form is removed** - the
+`bucle::util::Ini` wrapper, the lexer-spec DTO with its INI reader and writer,
+`exportLexerSpecIni`, `gen`'s `generator.lexer.out.ini` output, the libraries
+`bucle_ini_wrapper` and `bucle_lexer_ini`, and the manifest key, which every
+manifest in the tree left empty. A lexer specification has two forms that
+something reads: the manifest's `generator.lexer.spec` with the grammar's
+`#lexer` lines, and the C++ `gen` writes from them.
+
+The INI was written by `gen` only for a manifest that asked, and none did; it
+was read by one program, the example `src/examples/ini/01_lexer_specs_ini_roundtrip.cpp`,
+which this phase retired. Moving that round trip into `tests/` was chosen
+first, and the check found two defects at once. **The INI was not the
+specification**: `exportLexerSpecIni` built it from the terminal catalog alone,
+so its directive and comment flags were the catalog builder's constants and it
+carried no include path and no delimiter, where the generated lexer takes all
+four from the manifest - a reader of the specification outside
+`lexer_presets_from_spec`, the one mapping DG-BUCLE-LEXER-1-A requires. **And
+the writer did not quote a value that begins and ends with `"`**, which the
+reader then strips, so a spelling `""` read back empty. A format no language
+uses, wrong in what it says and lossy in how it says it, is cheaper removed
+than repaired.
+
+Rejected: **(1) repairing both defects and keeping the check**, which keeps a
+second form of the specification in step with the first for no reader.
+Rejected: **(2) keeping the check with its goldens pinning today's output and
+recording the defects**, which pins output known to be wrong. Rejected, as the
+first answer to where the check lives: **a driver, cases and a runner under
+`tests/lexer/`** beside the parser fixture's, **a driver under
+`tests/parser/`**, a check in **`tests/runtime/`**, **CTest** and a **suite of
+`tests/harness/test.py`**; they ask where an INI check lives, and there is no
+INI left to check.
+
+A manifest that still names `generator.lexer.out.ini` is not refused; `gen`
+does not read the key.

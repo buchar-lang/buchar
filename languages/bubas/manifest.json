@@ -46,8 +46,7 @@
       "emit_banner": true,
       "out": {
         "cpp": "${outRoot}/lexer/src/bubas_lexspec.cpp",
-        "hpp": "${outRoot}/lexer/include/bucle/langs/bubas/lexer/bubas_tokens.hpp",
-        "ini": ""
+        "hpp": "${outRoot}/lexer/include/bucle/langs/bubas/lexer/bubas_tokens.hpp"
       },
       "spec": {
         "identifiersCaseSensitive": false,

@@ -29,7 +29,6 @@
 #include <bucle/compiler/frontend/syntax/syntax_parser.hpp>
 #include <bucle/compiler/frontend/syntax/terminal_catalog.hpp>
 #include <bucle/compiler/frontend/syntax/catalog_to_lexerspec.hpp>
-#include <bucle/compiler/frontend/syntax/lexerspec_export.hpp>
 #include <bucle/compiler/frontend/syntax/lexer_directives.hpp>
 #include <bucle/compiler/frontend/parser/lexer_presets.hpp>
 #include <bucle/compiler/frontend/lexer/token_names.hpp>
@@ -947,7 +946,6 @@ public:
       const auto& Jout = JG(Jlexer, "out");
       std::string out_cpp = substitute_outroot(S(JG(Jout, "cpp"), "${outRoot}/lexer/src/lexspec.cpp"), outRoot);
       std::string out_hpp = substitute_outroot(S(JG(Jout, "hpp"), ("${outRoot}/lexer/include/buchar/langs/"+lang+"/lexer/tokens.hpp").c_str()), outRoot);
-      std::string out_ini = substitute_outroot(S(JG(Jout, "ini"), ""), outRoot);
 
       // -------- Read lexer.spec (flags, includePaths, delimiters) -----
       // The grammar's own `#lexer` lines win over the manifest, exactly as the
@@ -1004,10 +1002,9 @@ public:
         opt.spec_delimiters.push_back(std::move(de));
       }
 
-      std::string e1, e2, e3;
+      std::string e1, e2;
       if (!ensure_parent_dir(out_cpp, &e1)) { std::cerr << e1 << "\n"; return 3; }
       if (!out_hpp.empty() && !ensure_parent_dir(out_hpp, &e2)) { std::cerr << e2 << "\n"; return 3; }
-      if (!out_ini.empty() && !ensure_parent_dir(out_ini, &e3)) { std::cerr << e3 << "\n"; return 3; }
 
       std::string genErr;
       bucle::cppgen::lexspec::LexspecEmitResult lexResult;
@@ -1015,16 +1012,8 @@ public:
               lexCatalog, opt, out_cpp, out_hpp, &lexResult, &genErr)) {
         std::cerr << "lexer codegen error: " << genErr << "\n"; return 3;
       }
-      if (!out_ini.empty()) {
-        std::string perr;
-        if (!bucle::syntax::exportLexerSpecIni(lexCatalog, out_ini, opt.ids_base, opt.identifiersCaseSensitive, &perr)) {
-          std::cerr << "Failed to write INI '" << out_ini << "': " << perr << "\n";
-          return 3;
-        }
-      }
-      std::cout << "Generated lexer:\n  " << out_cpp << (out_hpp.empty() ? "" : ("\n  " + out_hpp)) << (out_ini.empty() ? "" : ("\n  " + out_ini)) << "\n";
+      std::cout << "Generated lexer:\n  " << out_cpp << (out_hpp.empty() ? "" : ("\n  " + out_hpp)) << "\n";
       append_outputs(emittedOutputs, lexResult.outputs);
-      if (!out_ini.empty()) emittedOutputs.push_back(out_ini);
     }
 
     // ----------------- PARSER GENERATION (if enabled) -----------------
