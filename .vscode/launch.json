@@ -253,7 +253,8 @@
         //"${workspaceFolder}/local/playground/buchar/dimensions_mortale/main4.bu"
         //"${workspaceFolder}/local/playground/buchar/experimento_mortale/main27.bu"        
         //"${workspaceFolder}/examples/buchar/basic/03_machin_pi/main.bu"
-        "${workspaceFolder}/examples/buchar/pde/11_fdm_evolution_served/main.bu"
+        //"${workspaceFolder}/examples/buchar/pde/11_fdm_evolution_served/main.bu"
+        "${workspaceFolder}/local/playground/buchar/experimento_mortale/lidu_ukol.bu"
       ],
       "cwd": "${workspaceFolder}",
       "environment": [
