@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * BUCLE/RUNTIME-8 - the two terminating reports an allocation can end in.
  *
  * WHAT IT IS FOR. DG-RT-L, resolved to option (a): an allocation failure a

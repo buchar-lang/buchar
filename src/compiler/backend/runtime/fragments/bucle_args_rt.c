@@ -6,6 +6,10 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. The tokenizer implements the Microsoft C runtime's
+ * documented command-line parsing rules, a specification rather than an
+ * implementation; no other implementation was a source.
+ *
  * BUCLE/CMDLN-ARGS-1 - the program's command-line arguments.
  *
  * WHAT THIS FIXES. A compiled program could not see a single argument: `main`

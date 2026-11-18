@@ -102,4 +102,3 @@ task recipes in `docs/howto/`.
 * [`development/debugging_pipeline_failures.md`](./development/debugging_pipeline_failures.md)
 * [`development/regeneration_workflow.md`](./development/regeneration_workflow.md)
 * [`development/validation_commands.md`](./development/validation_commands.md)
-* [`development/ini_api.md`](./development/ini_api.md)

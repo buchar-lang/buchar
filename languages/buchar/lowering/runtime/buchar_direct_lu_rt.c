@@ -6,6 +6,11 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR language implementation
  *
+ * Derivation: original. Left-looking LU from its published description
+ * (Gilbert and Peierls, 1988). The 2026-09 licence audit read it against
+ * CSparse's cs_lu and found it independent in every respect an independent
+ * implementation would be.
+ *
  * BUCHAR/7-2C's native sparse LU, moved into a fragment of its own by 7-2C2.
  *
  * Simplicial left-looking LU with threshold partial pivoting - Gilbert and

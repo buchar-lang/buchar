@@ -6,6 +6,10 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. The delimited-text rules follow RFC 4180, a published
+ * specification rather than an implementation; no other implementation was a
+ * source.
+ *
  * BUCHAR/1-18D - buffered numerical text, as a BUCLE-owned runtime fragment.
  *
  * WHY IT IS BUCLE'S, AND WHY IT IS A FRAGMENT OF ITS OWN (DG-1-18-I, DG-RT-B).

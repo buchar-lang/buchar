@@ -6,6 +6,11 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR's Universal Computational Hammer for Analysis and Research
  *
+ * Derivation: original. Complex arithmetic and functions from their published
+ * formulas - Smith's division, Kahan's form of the tangent, the defining
+ * identities - over the C runtime's real functions; no other implementation
+ * was a source.
+ *
  * BUCLE/RUNTIME-5 - the BUCHAR complex runtime, as a runtime fragment.
  *
  * One fragment, one ABI cluster (DG-RT-B). It owns BUCHAR's complex numeric

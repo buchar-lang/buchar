@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR's Universal Computational Hammer for Analysis and Research
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * BUCHAR/1-16 - algorithms over the closed inline variant ABI.
  */
 

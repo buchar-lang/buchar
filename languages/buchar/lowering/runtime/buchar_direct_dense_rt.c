@@ -6,6 +6,10 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR language implementation
  *
+ * Derivation: original. The dense LU with partial pivoting, block-pivoted
+ * LDLT and QR from their textbook descriptions, written over this runtime's
+ * own storage; no other implementation was a source.
+ *
  * BUCHAR/7-2B2's dense reference backend, unchanged in its arithmetic and moved
  * into a fragment of its own by BUCHAR/7-2C2.
  *

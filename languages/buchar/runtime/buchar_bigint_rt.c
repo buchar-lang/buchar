@@ -6,6 +6,17 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR's Universal Computational Hammer for Analysis and Research
  *
+ * Derivation: derived from Hacker's Delight's divmnu64 (H. S. Warren), for
+ * divide_knuth alone: its names, its qhat correction loop and its
+ * shift-by-zero cast are that routine's. The book's site published its code
+ * under "You are free to use, copy, and distribute any of the code on this
+ * web site, whether modified by you or not. You need not give attribution."
+ * (hackersdelight.org/permissions.htm, read in the Wayback Machine's copy of
+ * the site of 2019-09-16 on 2026-11-18; the domain has since changed hands).
+ * Karatsuba multiplication and Burnikel and Ziegler's recursive division
+ * (1998) are written from their published descriptions, and the rest is
+ * original (re-audited for OTHER/IP-1).
+ *
  * BUCHAR/5-38 - the arbitrary-precision integer `bigint`, as a runtime fragment.
  *
  * The arithmetic is this file's own (DG-5-38-A): a compiled program embeds its

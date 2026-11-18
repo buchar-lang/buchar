@@ -115,7 +115,9 @@ Three conventions are deliberate:
   source tree has repeatedly broken tooling that opens a file in the
   platform's default encoding.
 
-  The year is 2025-2026 everywhere, which is the span of the work. Deriving a
+  The year is never bumped. A file of the first two years says 2025-2026,
+  the span of the work when the tags were first written; a file created from
+  2027 on says the single year it was created in, such as 2027. Deriving a
   range per file from the history was measured and rejected: it yields 2026
   for 97% of the tree, and it makes every header go stale the next time the
   file is edited.
@@ -149,8 +151,13 @@ Three conventions are deliberate:
 What is not open
 ----------------
 
-Nothing in this repository is withheld. Every file here is under one of the
-licences above.
+Every file here is under one of the licences above.
+
+The public repository is a filtered copy of the repository the project is
+developed in. It carries the full history, but not the open work queue, the
+specifications of phases not yet completed, a few development records, or the
+sources of some optional components. Withholding a file changes nothing about
+the licence of anything published.
 
 The project reserves separately licensed commercial components that are not
 part of this repository and are not built from it: professional tooling, a

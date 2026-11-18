@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * BUCLE/RUNTIME-8 - the checked allocation doors, for the caller that has
  * nowhere to put a failure.
  *

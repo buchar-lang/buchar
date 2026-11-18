@@ -113,4 +113,3 @@ See [`bglab.md`](./bglab.md) for the full reference.
 
 * [`../readme.md`](../readme.md) — documentation index
 * [`../todo.md`](../todo.md) — tracked planned / ongoing / finished work
-* [`../references/development/ini_api.md`](../references/development/ini_api.md) — INI and lexer-spec support

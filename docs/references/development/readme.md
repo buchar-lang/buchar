@@ -10,7 +10,6 @@ agent sessions.
 
 * [`agent_session_bootstrap_router.md`](./agent_session_bootstrap_router.md)
 * [`live_repository_inventory.md`](./live_repository_inventory.md)
-* [`ini_api.md`](./ini_api.md)
 * [`session_bootstrap_reference.md`](./session_bootstrap_reference.md)
 * [`reference_authoring_workflow.md`](./reference_authoring_workflow.md)
 * [`common_entry_points.md`](./common_entry_points.md)

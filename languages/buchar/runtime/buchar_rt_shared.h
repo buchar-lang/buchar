@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR language implementation
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * DG-LA4-A - the one header BUCHAR's own runtime fragments may share.
  *
  * LA4's purpose is negative: a fragment restates neither a CRT declaration, nor

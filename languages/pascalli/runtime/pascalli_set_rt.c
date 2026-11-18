@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * BUCLE/RUNTIME-3A - PASCALLI's set support, as a runtime fragment.
  *
  * One symbol, its own fragment: it shares nothing with the string closure or

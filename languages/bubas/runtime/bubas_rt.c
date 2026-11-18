@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUBAS's Ultrasimple BUCLE Applied Syntax
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * BUCLE/RUNTIME-3B - the BUBAS scalar runtime, as a runtime fragment.
  *
  * This file began at RUNTIME-2 as the revival of the orphaned native

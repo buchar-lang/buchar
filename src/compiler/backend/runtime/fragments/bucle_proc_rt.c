@@ -6,6 +6,11 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. Process creation is written over the platform's
+ * documented API, and the argument quoting implements the Microsoft C
+ * runtime's documented parsing rules in reverse; no other implementation was
+ * a source.
+ *
  * BUCLE/SYSTEM - running another program.
  *
  * WHAT IT IS. Seven entry points: start an executable with the parent's console

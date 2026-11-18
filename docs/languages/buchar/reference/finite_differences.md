@@ -168,9 +168,9 @@ equation - including a nonlinear one, such as a radiation condition
 
 ## Subdomains: different equations in different regions
 
-The loop above already shows the mechanism, and it is the one the Wolfram
-original spells as a list of `{predicate, equations}` rules: **each point is
-asked which equation it carries.** Nothing in the module privileges the interior
+The loop above already shows the mechanism, which a list of
+`{predicate, equations}` rules would express as well: **each point is asked
+which equation it carries.** Nothing in the module privileges the interior
 equation - it is simply what the `else` branch happened to choose.
 
 So a domain split into regions with different physics is written by switching on
@@ -825,8 +825,7 @@ so a compiled solver behaves as
 and a file that does not exist yet is seeded with the defaults. Starting a new
 case is therefore choosing a new name and editing what the run leaves behind - a
 directory of settings files is a directory of computations from a single build,
-which is how the Wolfram demo corpus's parameter families are reproduced without
-a demo per parameter. An empty first argument falls back rather than opening
+so a family of parameter variations needs no program per parameter. An empty first argument falls back rather than opening
 `""`, so a shell variable that expands to nothing does not quietly change which
 file a run reads.
 

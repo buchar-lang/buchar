@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR language implementation
  *
+ * Derivation: original. Written for this runtime over the platform's
+ * documented API and the C runtime; no other implementation was a source.
+ *
  * BUCHAR/7-2D - the external provider registry, one backend behind the 7-2C
  * vtable.
  *

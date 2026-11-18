@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * BUCLE/RUNTIME-3A - the PASCALLI string runtime, as a runtime fragment.
  *
  * One fragment, one ABI cluster (DG-RT-B). This is the whole PascalString

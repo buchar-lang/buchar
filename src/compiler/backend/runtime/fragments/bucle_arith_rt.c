@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * BUCLE/RUNTIME-7 (7-J) - the arithmetic contract's one runtime symbol.
  *
  * WHAT IT IS FOR. DG-RT-J splits an integer zero divisor in two: semantics

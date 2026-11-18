@@ -58,8 +58,7 @@
       "emit_banner": true,
       "out": {
         "cpp": "${outRoot}/lexer/src/pascalli_lexspec.cpp",
-        "hpp": "${outRoot}/lexer/include/bucle/langs/pascalli/lexer/pascalli_tokens.hpp",
-        "ini": ""
+        "hpp": "${outRoot}/lexer/include/bucle/langs/pascalli/lexer/pascalli_tokens.hpp"
       },
       "spec": {
         "identifiersCaseSensitive": false,
