@@ -3,7 +3,7 @@
 
 # OTHER/CLEANUP-1 - the obsolete examples and scripts retired, and the lexer specification's INI form removed
 
-**Commit:** pending (2026-11-17)
+**Commit:** `4231b3d4` (2026-11-17)
 
 **Kind:** other-maintenance
 

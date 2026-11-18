@@ -3,7 +3,7 @@
 
 # OTHER/IP-1 - publication decided, its tooling built, and the tree made ready for a public copy
 
-**Commit:** pending (2026-11-18)
+**Commit:** `8208116c` (2026-11-18)
 
 **Kind:** other-maintenance
 
