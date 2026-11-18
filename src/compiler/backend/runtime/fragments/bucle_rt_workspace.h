@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * BUCLE/RUNTIME-7 (7-E) - the workspace ownership convention: who allocates a
  * kernel's scratch, who frees it, and how a buffer the kernel allocated crosses
  * into ARC ownership on the way out.

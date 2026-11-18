@@ -6,6 +6,10 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR language implementation
  *
+ * Derivation: original. The ordering is reverse Cuthill-McKee from its
+ * published description (Cuthill and McKee, 1969); no other implementation
+ * was a source.
+ *
  * BUCHAR/7-2C  - structural analysis for the native sparse solvers.
  * BUCHAR/7-2C2 - lifted out of the LU when a second native backend arrived.
  *

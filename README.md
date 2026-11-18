@@ -324,6 +324,21 @@ project is looking for, and explains in full why the agreement is asked for -
 including the undertaking it carries in return, that every contribution stays
 available to the public under an OSI-approved open-source licence.
 
+Security problems go to the address in [`SECURITY.md`](SECURITY.md), not to
+an issue.
+
+## How this repository is published
+
+This is a published copy of the repository the project is developed in. It
+carries the full history, commit by commit, with the dates as they were made;
+each commit names its development counterpart in a `Private-Commit:` trailer,
+which is how a hash cited in a phase log finds its commit here. What it does
+not carry is the open work queue, the specifications of phases still in
+progress, a few development records and the sources of some optional
+components - so a document that links to one of those links to a file this
+copy does not have. [`COPYRIGHT`](COPYRIGHT) says the same, and none of it
+changes the licence of anything published.
+
 ## Authorship
 
 Copyright (c) 2025-2026 Pavel Mokrý. This project was developed by its human

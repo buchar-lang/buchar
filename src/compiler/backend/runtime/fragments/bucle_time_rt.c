@@ -6,6 +6,13 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: derived from Howard Hinnant's days_from_civil
+ * (chrono-Compatible Low-Level Date Algorithms), for calendar_days alone: its
+ * era arithmetic and constants are that algorithm's, which the paper donates
+ * to the public domain ("Consider these donated to the public domain",
+ * confirmed on the author's page on 2026-11-18). The rest is original glue
+ * over the platform clock.
+ *
  * BUCLE/RUNTIME-10 - the clocks.
  *
  * WHAT THIS FIXES. A compiled program could not read a clock at all. Not a

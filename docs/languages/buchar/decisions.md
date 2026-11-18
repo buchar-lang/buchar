@@ -3504,6 +3504,34 @@ documented geometric approach of an endpoint under damping below 1 stands. A
 wholly decoupled system hands the method a zero right-hand side, which
 `fm_steepest` now answers with the zero step instead of a 0/0 breakdown.
 
+### DG-IP-N - the finite-difference module is independent of the Wolfram packages that set its goals
+
+**Governs:** `languages/buchar/stdlib/pde/fdm.bu` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **`stdlib/pde/fdm.bu` is independent of the author's own unpublished
+Wolfram Language packages `FDM/LinearParametric.wl` and
+`FDM/NonlinearParametric.wl`.** Those packages settle which problems the module
+must be able to express. They contributed no code and no method. The module's
+`# Derivation:` line states the same relation, and `DG-LICENCE-C` records how
+it was established.
+
+Two records of this home say otherwise and keep their words, because a record
+is never reworded (DR6):
+- the record opening *The finite-difference module* says `fdm.bu` "ports" the
+  two packages;
+- `DG-7-4-A` speaks of "the Wolfram Language sources this library draws from".
+
+Both were written before `DG-LICENCE-C`. Their decisions stand: the hybrid
+configuration, the module of recipes, the Lagrange-basis stencils, the
+folder-named modules. What this record replaces is only their account of where
+the module comes from. The same correction applies wherever a document of the
+tree calls a package "the Wolfram original" of a module.
+
+Rejected: **superseding the two records.** Their decisions are right, and a
+superseding record would have to restate all of them to correct one sentence.
+Rejected: **leaving them uncorrected.** A reader of this home would meet the
+one claim the provenance record exists to refute, with nothing beside it.
+
 ## Cross-language benchmarks - DG-BENCHMARK-1-A
 
 **What a cross-language benchmark compares. Resolved (BUCHAR/BENCHMARK-1): the

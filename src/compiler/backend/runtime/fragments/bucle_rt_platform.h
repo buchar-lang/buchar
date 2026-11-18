@@ -6,6 +6,10 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. Declarations of the platform's and the C runtime's
+ * documented interfaces, and this runtime's own doors over them; no other
+ * implementation was a source.
+ *
  * BUCLE/RUNTIME-2 - the runtime fragments' only door to the C runtime.
  *
  * A fragment includes this header and its own generated <owner>_rt_abi.h, and

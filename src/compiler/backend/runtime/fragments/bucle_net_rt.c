@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. Written for this runtime over the platform's
+ * documented API and the C runtime; no other implementation was a source.
+ *
  * BUCLE/NETWORKING - loopback TCP sockets.
  *
  * WHAT IT IS. Eleven entry points: initialise and shut down the platform's

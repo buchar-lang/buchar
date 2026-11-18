@@ -79,7 +79,7 @@ to prevent.
 
 ### DG-LICENCE-B - publication scope
 
-**Governs:** `LICENSE` · **Status:** in force
+**Governs:** `LICENSE` · **Status:** superseded by DG-IP-J
 
 Resolved (2026-09-20): **a filtered history.** One `filter-repo` pass over the
 history at publication keeps the real single-author commit record for the
@@ -637,3 +637,276 @@ checker.** The tracked file would no longer be what the program writes. And
 rejected, for the licence itself: **Apache-2.0 WITH LLVM-exception**, the
 directory's existing licence. It would have needed no new text, but it asks
 for a NOTICE no reuser of a figure carries.
+
+## The public repository is a derived copy
+
+**Governs:** `LICENSE` · **Status:** in force
+
+Development stays in a private repository, and what the public sees is derived
+from it mechanically at each publication. The records below follow from that
+choice: what the derivation removes, what it rewrites, and what it must never
+change. Each was resolved by the maintainer in `OTHER/IP-1` on the evidence of
+its S1 measurement and an S2 reading list.
+
+### DG-IP-J - the public repository is a filtered copy of the private `main`
+
+**Governs:** `LICENSE` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **(M1) development stays in the private `pavelm75/buchar-dev`, and
+the public `buchar-lang/buchar` is re-derived from its `main` at each
+publication** by one deterministic filter over the whole history. The result is
+pushed only if the previous public tip is an ancestor of it. This supersedes
+`DG-LICENCE-B`: it keeps that record's filtered history and reverses its
+premise that the public repository becomes the development repository.
+
+The premise fell because the private tree holds more than its first audit saw.
+Open plans, phase specifications, the release strategy and the provider sources
+are all built and worked on there, and under the old premise each would have
+had to be published or rewritten out of every commit. With a derived copy,
+withholding costs the development tree nothing (`DG-IP-B`).
+
+Determinism is what makes a single maintainer's sync safe. The same private
+`main` and the same filter specification always give the same public commits,
+so a sync either extends the public history or is refused. A filter changed
+carelessly cannot quietly rewrite what is already public.
+
+The public copy carries the **full** filtered history. Every commit is kept,
+an empty one included, so `0.1.N`, derived from the commit count, is the same
+number on both sides. Every public commit carries a `Private-Commit: <hash>`
+trailer, through which the private hashes cited by the phase logs find their
+public counterparts. The owner is the GitHub organisation `buchar-lang`, an
+account the maintainer owns, with no legal entity behind it. Its GitHub
+Releases host the direct download `DG-SIGN-1-D` chose, which stands unchanged.
+
+Three obligations are permanent:
+- **No pull request is merged on GitHub.** An accepted contribution is applied
+  privately under the contributor agreement (`DG-LICENCE-H`), and the next sync
+  publishes it.
+- **A published file may link to a withheld one.** The public `README.md`
+  explains why.
+- **Every sync runs the checks `DG-IP-G` names.**
+
+Rejected: **developing in the public repository** (`DG-LICENCE-B`'s premise),
+for the reason above. Rejected: **a public history that starts from one
+snapshot commit.** It is simpler to keep, but it loses `0.1.N`, the commit
+hashes the logs cite, and the dated, per-commit record `DG-LICENCE-B` kept the
+history for. Rejected: **a sync that replays each new private commit onto the
+public tip.** It needs no full re-filter, but a mistake in one replay persists
+in every later one, and nothing can check it against a recomputation.
+
+### DG-IP-B - what the public copy withholds
+
+**Governs:** `COPYRIGHT` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **(B4) the vendor solver-pack sources, together with open work and
+seven documents, withheld from every public commit**, on top of the junk purge
+(`DG-IP-C`).
+
+- **The solver packs.** Withheld:
+  - the oneMKL adapter source and `stage_pack.py`;
+  - all of `providers/superlu/`;
+  - the SuperLU pack build script;
+  - the how-to for building the packs;
+  - the two pack documents.
+
+  The aim is to keep a premium solver pack possible. Two oneMKL files stay
+  public, because configure reads both unconditionally: the opt-in hook
+  `onemkl.cmake`, and `runtime_files.py`, which generates the free installer's
+  oneMKL file list. The free installer still ships both adapters as binaries
+  (`DG-INSTALL-1-E`), so this withholds their source, not the capability. The
+  public tree configures and builds an image without the two optional provider
+  components.
+- **Open work is private, finished work is public.** `docs/todo.md` and
+  `docs/references/phases/` are withheld. A completed phase's specification
+  moves into the logs and is published with them.
+- **Documents:** seven development records whose subjects the maintainer keeps
+  private. The reason for each is recorded in the last of them, the phase's own
+  specification.
+  - the licensing concept, which left the tree on 2026-09-24 but is in three
+    commits of history;
+  - the licence campaign specification and the log of `OTHER/LICENCE-1`;
+  - the specification of `OTHER/IP-1`, which moves into the logs with its
+    phase;
+  - both files of `OTHER/SETUP-PUMP-PROBE-1`;
+  - the log of `DOCS/UPDATE-24`.
+
+Everything else on the reading list is published. That includes this record's
+home and `release.md`, whose commercial and employment subjects `COPYRIGHT`,
+`PROVENANCE.md` and `CONTRIBUTING.md` already state. About 490 published files
+then name a withheld file, almost all in passing. `COPYRIGHT`'s sentence
+"Nothing in this repository is withheld" is corrected to describe the public
+copy.
+
+Rejected: **(B1) withholding no packaging.** It is the simplest, but the
+solver-pack source would be public under an irrevocable grant, and a premium
+pack could then only improve on it. Rejected: **(B2) the release audit
+only.** Everything it hides, a release shows. Rejected: **(B3) the whole
+packaging surface.** The public tree would not configure without a second
+`CMakeLists.txt` maintained by the filter.
+
+### DG-IP-C - the junk blobs are deleted by id, in both repositories
+
+**Governs:** `LICENSE` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **(C1) every version of `.git.zip` and the harness archive is deleted
+by blob id**:
+
+- **In the private repository, once,** inside `OTHER/IP-1`'s R. The original is
+  kept as the archived `pavelm75/buchar` (`DG-IP-A`).
+- **In the public copy, again by M1's filter specification,** so a blob cannot
+  return by either route.
+
+The private purge keeps every commit (`--prune-empty never`), so the commit
+count and every `0.1.N` stay the same. The old-to-new hash map is kept beside
+the offline bundle, and a fix-up commit applies it to the files that cite a
+hash. Afterwards no object over 5 MiB may survive. That size check is the
+assertion that does not depend on having named every archive.
+
+Rejected: **(C2) filtering `.git.zip` as a path.** It has the same outcome for
+the known blobs, but a path filter never reaches inside an archive, and the
+blob-level deletion states the intent exactly.
+
+### DG-IP-D - host paths are published as they are
+
+**Governs:** `PROVENANCE.md` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **(D-A) the filter only removes; it never rewrites file content.**
+
+S1 found two things:
+- **No credential shape anywhere,** and no profile path outside the purged
+  `.claude/settings.local.json`.
+- **498 historical blobs and ten tip files that name host paths.** They disclose
+  the author's first name, public on every commit already, and a folder layout:
+  the worktrees, an earlier checkout, and the toolchain location the README
+  documents.
+
+Four published logs quote such a path as the very evidence they record, and
+they stay true. The committed `__pycache__/` files are removed from the public
+copy as junk, which is a removal like any other.
+
+Rejected: **(D-B) rewriting every spelling in every blob.** Public content
+would diverge from private, the evidence logs would lose their evidence, and a
+spelling the map missed would leak anyway. Rejected: **(D-C) neutralising the
+tip only.** It needs build wiring for the presets, and it hides nothing that
+the history does not publish anyway. The presets' hardcoded toolchain location
+is a portability question, not a disclosure, and is queued separately.
+
+### DG-IP-E - three commit messages are rewritten, and every phase code stays
+
+**Governs:** `LICENSE` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **(E3) every subject and phase code is published.** The bodies of
+three messages are replaced through a map keyed by private hash, kept in the
+private filter specification and applied by every sync:
+
+- `OTHER/SETUP-PUMP-PROBE-1`'s, which summarises the record withheld with its
+  log;
+- the first bullet of `DOCS/UPDATE-24`'s, for the same reason;
+- the first bullet of `BUCHAR/7-9`'s, which calls `fdm.bu` a port of the
+  maintainer's Wolfram packages, the relation `DG-LICENCE-C` corrected.
+
+M1 rewrites every public message anyway, for the identity and the
+`Private-Commit:` trailer, so this adds no new kind of divergence.
+
+`OTHER/LICENCE-1`'s message is published as it is. Its Cholesky finding is told
+by `DG-LICENCE-C` and `PROVENANCE.md`, and it carries none of the sentence
+its log is withheld for.
+
+Rejected: **(E2) stripping the phase codes**, which cuts the link between a
+commit and its log, the citation mechanism of `PROVENANCE.md`. Rejected:
+**(E1) rewriting nothing**, which would publish through a commit message the
+very subjects `DG-IP-B` withholds.
+
+### DG-IP-F - the public copy publishes `main` only
+
+**Governs:** `LICENSE` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **(F2) `main` only**, which M1 makes structural. `main` is reached
+only by promotion from a validated `integration`, so it is already the branch
+that means "this was reviewed". The first release tag is cut on the public
+`main` after the first publication, never on a commit the purge rewrites.
+
+Rejected: **(F1) publishing `integration` and the phase branches.** It would
+publish unreviewed work in flight, and their history before a promotion is
+not the record.
+
+### DG-IP-H - commit dates are published as they were made
+
+**Governs:** `LICENSE` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **(H1) author and committer dates pass through every filter
+unchanged.** The maintainer decided this with legal counsel. The dated record
+is the history, and a normalised time would be a published claim about when
+work was done that the private record contradicts.
+
+Rejected: **(H2) normalising both dates to the start of the day.** Rejected:
+**(H3) a single snapshot commit**, which `DG-IP-J` rejects for its own
+reasons.
+
+### DG-IP-I - the identity a public commit carries
+
+**Governs:** `LICENSE` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **`pavel@buchar-lang.org` as author and committer of every public
+commit**, written by M1's identity map into the public copy only. The private
+history keeps the original. `contact@buchar-lang.org` is the role address for
+the website, `SECURITY.md` and the return of signed contributor agreements, and
+appears in no commit. Both forward to the maintainer's mailbox. Setting them up
+is a phase of the website repository, done before the first publication.
+
+The personal address appears in no file, only in commit identities, so the map
+removes it from the public copy completely. A role address can later be
+pointed at someone else without touching a commit.
+
+Rejected: **GitHub's `noreply` address**, which hides the mailbox but cannot be
+written to. Rejected: **the personal address**, permanent in every public
+commit once published.
+
+### DG-IP-K - the copyright year is never bumped
+
+**Governs:** `COPYRIGHT` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **an existing `2025-2026` line stays as it is, and a file created
+later carries its own first year.** This revises `DG-LICENCE-A`'s rider "the
+year is the years of the work in the file". The rest of that record stands,
+and its condition on publication is met: the employer statements it
+requires are signed. `check_license_headers.py`, which today pins exactly
+`2025-2026 Pavel Mokry`, is changed to accept both forms.
+
+A copyright notice is declaratory, and its first year is what it states. A
+yearly pass would touch some 12,600 files every January, in a commit every
+sync then carries.
+
+Rejected: **bumping every file each January.** Rejected: **bumping a file's
+range when it changes in a new year**, which is precise but needs a checker
+for no gain the notice provides.
+
+### DG-IP-L - every runtime fragment states its derivation
+
+**Governs:** `PROVENANCE.md` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **each runtime fragment's header carries a `Derivation:` line**,
+opening with one of the standard library's three relations (`original.`,
+`derived from ...`, `independent of ...`), enforced by a check as
+`check_stdlib_provenance.py` enforces it for the standard library. The
+fragments added after the 2026-09 audit are re-audited:
+- `bucle_net_rt.c`, `buchar_net_rt.c` and `bucle_proc_rt.c`;
+- `bucle_console_rt.c` and `bucle_pool_rt.c`;
+- `buchar_bigint_rt.c` and `bucle_digest_rt.c`, which are read side by side
+  against the obvious public implementations.
+
+This extends `DG-LICENCE-C`'s rule, which bound the standard library alone, to
+the code every compiled program embeds.
+
+What is known today:
+- **One fragment wraps third-party code.** `bucle_libm_rt.cpp` wraps the
+  vendored LLVM libc, pinned, under the runtime's own licence (`DG-7-23-B`).
+- **The rest were written in this repository, in AI-assisted phases,** from
+  published algorithms and specifications.
+
+The rule exists because an author's account is evidence only while it is
+contemporaneous.
+
+Rejected: **a private provenance table only.** It is never published and
+enforced at no moment of writing, so it is a reconstruction by the time anyone
+asks.

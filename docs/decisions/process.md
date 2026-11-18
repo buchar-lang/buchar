@@ -121,3 +121,92 @@ its input.
 
 Rejected: **(B4) the first line of `buchar version` from the build tree**. It
 gives the same string but ties folder naming to the CLI's output format.
+
+## Publication is a sync from the private repository
+
+**Governs:** `docs/references/development/git_pipeline.md` · **Status:** in force
+
+The repository the agents and the maintainer work in is private. A public copy
+is derived from its `main` by a sync only the maintainer pushes
+(`DG-IP-J`, in `legal.md`). The two records below govern the repositories that
+arrangement needs, and the routine that keeps it honest.
+
+### DG-IP-A - the private repository is purged once into a fresh one, and the original is archived
+
+**Governs:** `docs/references/development/git_pipeline.md` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **the junk blobs leave the private history once, in a fresh private
+repository `pavelm75/buchar-dev`.** The original `pavelm75/buchar` is archived
+under its own name, read-only and never deleted.
+
+The R sequence, all of it the maintainer's:
+1. **Quiesce.** Every package is merged, and the in-flight phase branches are
+   named.
+2. **Bundle.** An offline `git bundle --all` is written.
+3. **Archive.** `pavelm75/buchar` is archived.
+4. **Create.** An empty `buchar-dev` is created.
+5. **Purge.** The purge runs on a mirror clone of the archive, keeping only
+   `main`, `integration` and the named in-flight branches.
+6. **Fix up.** The hash map is applied in a fix-up commit.
+7. **Push and re-clone.** The result is pushed, and every clone and worktree
+   on both machines is re-created from it.
+
+The scripts are deterministic and rehearsed by an agent on throwaway clones
+first, so the real run must reproduce the rehearsal's hashes. Archiving under
+the old name does three things at once:
+- it keeps the name;
+- it keeps the only place where the pre-purge hashes resolve;
+- it refuses every push, including one from a clone that step 7 missed.
+
+Rejected: **(A1) force-updating the existing remote**, which leaves every old
+clone able to push the blobs and the old history back. Rejected: **(A2)
+developing in the public copy and freezing the private one**, whose premise
+`DG-IP-J` reverses. Rejected: **(A3) rewriting the canonical repository in
+place**, which destroys the only unrewritten copy in the operation that makes
+the rewritten one. Rejected: **renaming the original to an archive name**,
+which frees the old name for a repository with unrelated history.
+
+### DG-IP-G - the regime after publication
+
+**Governs:** `docs/references/development/git_pipeline.md` · **Phase:** `OTHER/IP-1` · **Resolved:** 2026-11-18 · **Status:** in force
+
+Resolved: **the guard sits in the sync, and a human confirms each
+publication.** The private tree legitimately tracks every withheld path, so a
+checker that fails on a tracked withheld file cannot be the guard.
+
+- **The sync refuses** a public result that contains any of:
+  - a path the filter specification withholds;
+  - a blob over 5 MiB;
+  - a credential shape;
+  - a host path outside `DG-IP-D`'s exceptions, matched by patterns as well as
+    the live roots.
+- **It then writes a publication report**, and pushes only after the
+  maintainer confirms it. The report lists every path new since the previous
+  publication, and the subject-scan and message-scan hits over the new commits.
+  It is the check for a sensitive new document no rule foresaw.
+  `docs/references/phases/` is withheld as a directory, so new open
+  specifications need no rule.
+- **When and by whom.**
+  - The maintainer syncs after a promotion to `main` when they choose, and
+    always before a release tag. A skipped sync leaves the public copy stale,
+    not wrong.
+  - An agent may run the sync as a dry run into a scratch clone and hand over
+    the report. The push is the maintainer's.
+- **The public repository.**
+  - A ruleset on `main`: no force-push, no deletion, and pushes only by the
+    maintainer.
+  - Issues on, triaged into the private queue.
+  - Pull requests may be opened and are never merged there.
+  - Discussions off.
+- **No public CI at first.** The build needs the maintainer's toolchain, and
+  four documentation checks read the withheld `docs/todo.md`. The private tree
+  stays the validated one, and each publication report names the validations
+  its commits passed.
+- **The agent policy gains one rule:** never add the public repository as a
+  remote, and never push to it.
+
+Rejected: **a sync obligatory after every promotion.** M1 is cumulative, so
+the obligation buys nothing a sync before each tag does not. Rejected: **a
+public CI subset at publication.** It is a later phase, after the presets are
+portable, because a check that fails on every public commit teaches readers to
+ignore it.

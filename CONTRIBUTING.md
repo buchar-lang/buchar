@@ -88,11 +88,11 @@ If that happens, the licence they granted was a licence they did not hold, and
 the project has to remove the code and everything derived from it. In a
 compiler, "everything derived from it" is rarely a small area.
 
-The maintainer is settling exactly the same question about his own work with
-his own employer, in writing, before publication. Asking contributors for the
-same clarity is not a double standard - it is the same standard, and it is why
-the corporate form of the agreement exists and matters more than the individual
-one.
+The maintainer settled exactly the same question about the maintainer's own
+work with each employer, in writing, before publication. Asking contributors
+for the same clarity is not a double standard - it is the same standard, and it
+is why the corporate form of the agreement exists and matters more than the
+individual one.
 
 ### 2. Because the project sells commercial licences alongside the open one
 
@@ -145,7 +145,8 @@ Sign once. The agreement covers either everything you contribute or only the
 contributions you name in its first schedule - a single feature, for
 instance - and a named list is extended later by a one-page supplement rather
 than by signing again. How to complete each form is at the top of the
-document.
+document; send the signed form to `contact@buchar-lang.org`. **No code is
+adopted without a signed agreement**, whatever its size.
 
 **Both documents are drafts pending review by a qualified lawyer.** They are
 published in this state deliberately, so that the terms are visible and can be
@@ -238,13 +239,24 @@ Worth knowing, because it is unusual and it explains the review latency:
   maintainer does.
 - **Every git operation that writes refs, history or remotes is the
   maintainer's.** Branches, merges, tags and pushes are not delegated, to
-  humans or to tools. Your pull request will be merged by hand.
+  humans or to tools.
+- **This repository is a published copy.** Development happens in a private
+  repository, and this one is derived from its `main` at each publication:
+  the same commits, minus the material [`COPYRIGHT`](COPYRIGHT) describes, each
+  with a `Private-Commit:` trailer naming its private counterpart. So **a pull
+  request is never merged here.** An accepted contribution is applied in the
+  private repository by hand, with you as its author, and reaches this one with
+  the next publication. Your pull request is then closed with a link to the
+  published commit.
+- **Some links lead nowhere here.** The open work queue and the specifications
+  of phases still in progress are not published, so a document or log that
+  names one of them names a file this copy does not carry. A finished phase's
+  specification is published with its log.
 
 ## Security
 
 If you believe you have found a vulnerability, please do not open a public
-issue. Report it privately to the maintainer, and allow reasonable time for a
-fix before disclosing it.
+issue. [`SECURITY.md`](SECURITY.md) says how to report it privately.
 
 ## Conduct
 

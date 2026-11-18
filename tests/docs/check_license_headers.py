@@ -25,12 +25,15 @@ Three rules over every file Git tracks:
        SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
        SPDX-License-Identifier: <the identifier its directory takes>
 
-   The copyright text is one fixed string across the whole tree. `COPYRIGHT`
-   explains both halves of why: the holder is spelled without diacritics inside
-   a file because a non-ASCII byte in a source tree has repeatedly broken tooling
-   that opens a file in the platform's default encoding, and the year is the span
-   of the work rather than a per-file range, because a per-file range goes stale
-   the next time the file is edited.
+   The copyright text takes one of two forms. `COPYRIGHT` explains both
+   halves of why: the holder is spelled without diacritics inside a file
+   because a non-ASCII byte in a source tree has repeatedly broken tooling that
+   opens a file in the platform's default encoding, and the year is never
+   bumped (DG-IP-K). A file of the first two years says `2025-2026`; a file
+   created from 2027 on says the single year it was created in, such as
+   `2027 Pavel Mokry`. A year after the current one, a range other than
+   `2025-2026`, or a single year before 2027 fails, because each is a header
+   nobody wrote by this rule.
 
 2. The identifier is the one its directory takes, from LICENCE_MAP:
    `editors/` is MIT, `graphics/` is LicenseRef-BUCHAR-marks, what an example
@@ -63,6 +66,7 @@ library is the only dependency, as everywhere else in tests/.
 """
 
 import argparse
+import datetime
 import io
 import os
 import subprocess
@@ -71,9 +75,24 @@ import sys
 COPYRIGHT_TAG = "SPDX-FileCopyrightText:"
 LICENCE_TAG = "SPDX-License-Identifier:"
 
-# The one copyright text the tree uses. COPYRIGHT states the two conventions it
-# encodes; this is the single place a script may assume them.
+# The copyright texts the tree uses. COPYRIGHT states the conventions they
+# encode; this is the single place a script may assume them. A file of the
+# first two years carries COPYRIGHT_TEXT, and a file created from FIRST_SINGLE_YEAR
+# on carries the single year it was created in (DG-IP-K: never bumped).
 COPYRIGHT_TEXT = "2025-2026 Pavel Mokry"
+COPYRIGHT_HOLDER = "Pavel Mokry"
+FIRST_SINGLE_YEAR = 2027
+
+
+def copyright_text_ok(value):
+    """True for `2025-2026 Pavel Mokry`, or `<year> Pavel Mokry` with the year
+    from FIRST_SINGLE_YEAR up to the current one."""
+    if value == COPYRIGHT_TEXT:
+        return True
+    year, _, holder = value.partition(" ")
+    if holder != COPYRIGHT_HOLDER or len(year) != 4 or not year.isdigit():
+        return False
+    return FIRST_SINGLE_YEAR <= int(year) <= datetime.date.today().year
 
 # How far into a file a header may sit. A shebang, an encoding line, and the
 # project banner all come first in at least one file kind, and the generated
@@ -300,11 +319,13 @@ def check_file(root, path):
             "%s: no `%s` line in the first %d lines. Add the two tags in this "
             "file's own comment syntax, or classify it in exemption()."
             % (path, COPYRIGHT_TAG, HEAD_LINES))
-    elif copyright_value != COPYRIGHT_TEXT:
+    elif not copyright_text_ok(copyright_value):
         failures.append(
-            "%s: copyright text is `%s`, and the tree uses `%s` everywhere. "
-            "COPYRIGHT states why it is one fixed string."
-            % (path, copyright_value, COPYRIGHT_TEXT))
+            "%s: copyright text is `%s`. The tree uses `%s`, or `<year> %s` "
+            "for a file created from %d on, with that year never bumped; "
+            "COPYRIGHT states why."
+            % (path, copyright_value, COPYRIGHT_TEXT, COPYRIGHT_HOLDER,
+               FIRST_SINGLE_YEAR))
 
     licence_value = tag_value(lines, LICENCE_TAG)
     if licence_value is None:

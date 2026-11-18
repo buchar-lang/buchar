@@ -6,6 +6,11 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. SHA-256 as FIPS 180-4 specifies it (sections 5.1.1
+ * and 6.2); the round constants and initial state are the standard's.
+ * Re-audited for OTHER/IP-1 against the familiar public-domain
+ * implementations: it shares none of their names, macros or structure.
+ *
  * BUCHAR/1-95 - SHA-256, as a BUCLE-owned runtime fragment.
  *
  * WHAT THIS IS FOR. A program that writes a run records the digest of every

@@ -6,6 +6,10 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR's Universal Computational Hammer for Analysis and Research
  *
+ * Derivation: original. Textbook dense and sparse linear-algebra kernels, the
+ * sparse product by Gustavson's published algorithm, written over this
+ * runtime's own payloads; no other implementation was a source.
+ *
  * BUCHAR/5-8b — linear-algebra compute kernels (DG-5-Y, DG-5-Z).
  *
  * A BUCLE/RUNTIME-2 runtime fragment: compiled to LLVM bitcode by the build

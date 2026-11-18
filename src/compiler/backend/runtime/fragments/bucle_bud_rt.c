@@ -6,6 +6,11 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: derived from the public-domain CRC-32 sample code printed in
+ * RFC 1952 section 8 and the PNG specification's Annex D, for the CRC routine
+ * alone, as its own comment names. The .bud reader and writer around it
+ * implement this project's own format and are original.
+ *
  * BUCHAR/1-18B - the `.bud` portable binary container, as a BUCLE-owned runtime
  * fragment.
  *

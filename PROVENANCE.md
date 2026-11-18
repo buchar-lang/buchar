@@ -188,8 +188,8 @@ is the one not to believe.
 - **The wording has not been reviewed by a lawyer.** The grant, the output
   exception, the trademark policy and the contributor agreements are drafts by
   a non-lawyer. `docs/legal/` says so on each page that needs it.
-- **Employment.** The maintainer's position with his employer regarding the
-  works named here is being settled in writing before publication.
+- **Employment.** The maintainer's position with each employer regarding the
+  works named here has been settled in writing.
   [`CONTRIBUTING.md`](CONTRIBUTING.md) explains why the same question is put to
   contributors, and why the corporate form of the agreement is the one that
   matters most.

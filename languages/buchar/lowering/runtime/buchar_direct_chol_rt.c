@@ -6,6 +6,11 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR language implementation
  *
+ * Derivation: original. Up-looking Cholesky and LDL', the elimination tree
+ * and its row patterns, rewritten from their published descriptions (Davis
+ * 2006; Davis, ACM TOMS Algorithm 849; Liu 1986) under DG-LICENCE-C, as the
+ * comment below records; no implementation was a source.
+ *
  * BUCHAR/7-2C2 - the native sparse Cholesky: LLT, and pivot-free LDLT.
  *
  * -- why this is a backend of its own rather than a factor class of the LU ----

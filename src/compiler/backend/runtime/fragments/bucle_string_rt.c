@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * BUCLE/RUNTIME-4 - the shared string algorithms, as a runtime fragment.
  *
  * These functions were always BUCLE's. They lived in

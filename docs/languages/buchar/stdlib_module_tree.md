@@ -8,7 +8,9 @@ planned module set it is shaped to hold. It is the tree proposed and adopted by
 `BUCHAR/7-4`.
 
 Bare file names are today's modules relocated unchanged; annotated ones are
-candidate future modules with their Wolfram origin. Nothing outside the
+candidate future modules, each beside the author's unpublished Wolfram Language
+package that sets its goal - what the module must express, never how it does it
+(DG-IP-N). Nothing outside the
 `physics/units/` and `math/` moves is part of BUCHAR/7-4's implementation.
 
 ```
@@ -117,9 +119,9 @@ describing its contents (DG-7-16-D).
 Two properties of this shape are deliberate. Filenames are unchanged for every
 relocated file, so no `module X;` declaration and no `import X;` in any test or
 benchmark is touched by BUCHAR/7-4. And the depth stays at two levels except
-for `physics/units/conv/` and `physics/materials/`, which mirrors the Wolfram
-two-level convention the sources already use - and which becomes the dotted
-path each module answers to under BUCHAR/3-12.
+for `physics/units/conv/` and `physics/materials/`, matching the two-level
+convention of the author's Wolfram Language packages - a depth that becomes the
+dotted path each module answers to under BUCHAR/3-12.
 
 ## Constraints on extending the library
 

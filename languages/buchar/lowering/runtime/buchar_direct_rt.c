@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR language implementation
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * BUCHAR/7-2B2 - persistent direct-factor resources.
  * BUCHAR/7-2C  - the in-house sparse LU, and the backend seam it arrives behind.
  * BUCHAR/7-2C2 - sparse Cholesky, and the fragment split DG-LA4-A unblocked.

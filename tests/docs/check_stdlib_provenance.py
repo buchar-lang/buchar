@@ -44,6 +44,16 @@ by someone who had to think about it:
    keyword - at least a few words, on the same line - so that `derived from` on
    its own is not a way to satisfy rule 2 and answer nothing.
 
+THE RUNTIME FRAGMENTS (DG-IP-L)
+
+The same three rules, with the same allowlist, bind every runtime fragment -
+the code every compiled program embeds - since OTHER/IP-1. A fragment is every
+SOURCE a `bucle_add_runtime_fragment(...)` call in CMakeLists.txt names, read
+from that file so a new fragment cannot escape the check. The shared fragment
+headers are covered too: every `.h` in src/compiler/backend/runtime/fragments/
+and in a language's runtime/ directory. The record is a `Derivation:` line in
+the file's leading comment block, after the `*` or `//` of a C or C++ comment.
+
 Run it directly, or with --list to print what every module currently claims:
 
     python tests/docs/check_stdlib_provenance.py
@@ -54,12 +64,19 @@ library is the only dependency, as everywhere else in tests/.
 """
 
 import argparse
+import glob
 import io
 import os
+import re
 import sys
 
 STDLIB = os.path.join("languages", "buchar", "stdlib")
 MARKER = "# Derivation:"
+FRAGMENT_MARKER = "Derivation:"
+FRAGMENT_HEADER_GLOBS = (
+    "src/compiler/backend/runtime/fragments/*.h",
+    "languages/*/runtime/*.h",
+)
 
 # The allowlist. A relation is (keyword, needs_a_named_source).
 RELATIONS = (
@@ -123,18 +140,72 @@ def claim_of(path):
     return None
 
 
-def check_module(root, path):
-    """Every failure this module has, as a list of sentences."""
-    relative = os.path.relpath(path, root).replace(os.sep, "/")
-    claim = claim_of(path)
+def runtime_fragments(root):
+    """Every fragment SOURCE CMakeLists.txt declares, and the shared headers."""
+    with io.open(os.path.join(root, "CMakeLists.txt"), encoding="utf-8") as handle:
+        text = handle.read()
+    sources = re.findall(
+        r'^bucle_add_runtime_fragment\(\w+\s+SOURCE\s+"\$\{CMAKE_SOURCE_DIR\}/([^"]+)"',
+        text, re.M)
+    found = [os.path.join(root, *s.split("/")) for s in sources]
+    for pattern in FRAGMENT_HEADER_GLOBS:
+        found.extend(glob.glob(os.path.join(root, *pattern.split("/"))))
+    return sorted(set(os.path.normpath(p) for p in found))
+
+
+def fragment_claim_of(path):
+    """The text after `Derivation:` in a C or C++ file's leading comment."""
+    block = []
+    with io.open(path, encoding="utf-8", newline="") as handle:
+        for raw in handle:
+            stripped = raw.rstrip("\r\n").strip()
+            if not stripped:
+                continue
+            if stripped.startswith(("/*", "*", "//")):
+                block.append(stripped.lstrip("/*").strip())
+                if stripped.endswith("*/"):
+                    break
+                continue
+            break
+    for index, line in enumerate(block):
+        if not line.startswith(FRAGMENT_MARKER):
+            continue
+        text = line[len(FRAGMENT_MARKER):].strip()
+        for follow in block[index + 1:]:
+            if not follow:
+                break
+            text += " " + follow
+        return text
+    return None
+
+
+def check_claim(relative, claim, marker):
+    """The allowlist rules over one claim, as a list of failure sentences."""
     if claim is None:
         return [
             "%s: no `%s` line in the leading comment block. Add one naming the "
-            "relation this module bears to any prior work: `original.`, "
+            "relation this file bears to any prior work: `original.`, "
             "`derived from <source and its licence>`, or "
-            "`independent of <prior work>`." % (relative, MARKER)
+            "`independent of <prior work>`." % (relative, marker)
         ]
+    return check_relation(relative, claim, marker)
 
+
+def check_module(root, path):
+    """Every failure this module has, as a list of sentences."""
+    relative = os.path.relpath(path, root).replace(os.sep, "/")
+    return check_claim(relative, claim_of(path), MARKER)
+
+
+def check_fragment(root, path):
+    relative = os.path.relpath(path, root).replace(os.sep, "/")
+    if not os.path.isfile(path):
+        return ["%s: declared as a runtime fragment but not found" % relative]
+    return check_claim(relative, fragment_claim_of(path), FRAGMENT_MARKER)
+
+
+def check_relation(relative, claim, marker):
+    """The relation rules (2 and 3) over a claim that exists."""
     for keyword, needs_source in RELATIONS:
         if not claim.startswith(keyword):
             continue
@@ -145,7 +216,7 @@ def check_module(root, path):
             return [
                 "%s: `%s%s` names no source. The relation that points outward "
                 "has to say what it points at, in the record itself."
-                % (relative, MARKER + " ", keyword.strip())
+                % (relative, marker + " ", keyword.strip())
             ]
         return []
 
@@ -161,7 +232,7 @@ def check_module(root, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--list", action="store_true",
-                        help="print each module's derivation record and exit 0")
+                        help="print each file's derivation record and exit 0")
     args = parser.parse_args()
 
     root = repository_root()
@@ -169,25 +240,36 @@ def main():
     if not modules:
         print("check_stdlib_provenance: no modules found under %s" % STDLIB)
         return 1
+    fragments = runtime_fragments(root)
+    if not fragments:
+        print("check_stdlib_provenance: CMakeLists.txt declares no runtime fragment")
+        return 1
 
     if args.list:
         for path in modules:
             relative = os.path.relpath(path, root).replace(os.sep, "/")
             print("%s\n    %s\n" % (relative, claim_of(path) or "(none)"))
+        for path in fragments:
+            relative = os.path.relpath(path, root).replace(os.sep, "/")
+            claim = fragment_claim_of(path) if os.path.isfile(path) else None
+            print("%s\n    %s\n" % (relative, claim or "(none)"))
         return 0
 
     failures = []
     for path in modules:
         failures.extend(check_module(root, path))
+    for path in fragments:
+        failures.extend(check_fragment(root, path))
 
     if failures:
-        print("check_stdlib_provenance: %d of %d modules failed\n"
-              % (len(failures), len(modules)))
+        print("check_stdlib_provenance: %d failures over %d modules and %d runtime "
+              "fragments\n" % (len(failures), len(modules), len(fragments)))
         for failure in failures:
             print("  " + failure)
         return 1
 
-    print("check_stdlib_provenance: %d modules carry a derivation record" % len(modules))
+    print("check_stdlib_provenance: %d modules and %d runtime fragments carry a "
+          "derivation record" % (len(modules), len(fragments)))
     return 0
 
 

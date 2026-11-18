@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCHAR's Universal Computational Hammer for Analysis and Research
  *
+ * Derivation: original. The key hash combines with FNV-1a, a public-domain
+ * published algorithm; no other implementation was a source.
+ *
  * BUCLE/RUNTIME-6 - the BUCHAR dynarray, list and set runtime, as a runtime
  * fragment.
  *

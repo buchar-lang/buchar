@@ -6,6 +6,12 @@
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 // BUCLE's Unified Chassis for Language Engineering
 //
+// Derivation: derived from LLVM libc at llvmorg-22.1.8 (Apache-2.0 WITH
+// LLVM-exception, the runtime's own licence), vendored unmodified under
+// third_party/llvm-libc (DG-7-23-B). This file is the wrapper around it; its
+// sinh and cosh, which that tag lacks, are written here over exp and expm1
+// from their defining identities.
+//
 // BUCLE/RUNTIME-15-LIBM - the program's own elementary functions, and the first
 // runtime fragment written in C++.
 //

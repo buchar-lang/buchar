@@ -6,6 +6,10 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. A size-class page allocator designed for this runtime
+ * from its own measurements (BUCLE/ARC-UPGRADE-1); no allocator's code was a
+ * source.
+ *
  * BUCLE/ARC-UPGRADE-1 - the program allocator (DG-ARC-UPGRADE-1-B, option A).
  *
  * WHAT IT IS FOR. A compiled program allocates small blocks by the million - an

@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * PASCALLI's Academic Study Chassis for an Applied Learning-oriented Language Implementation
  *
+ * Derivation: original. Written for this runtime over the platform's
+ * documented API and the C runtime; no other implementation was a source.
+ *
  * BUCLE/RUNTIME-3A - PASCALLI's scalar builtins, as a runtime fragment.
  *
  * Six leaves, no shared state and no calls among them, so DG-RT-B's closure

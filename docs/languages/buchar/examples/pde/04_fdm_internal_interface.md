@@ -410,8 +410,8 @@ let cleared: bool = fdm_clear_system(ref res, ref ju, ref jdu, ref jd2u,
                                      ref sides);
 
 # The fill loop. Each point is asked which equation it carries and which window
-# its derivatives come from - the same {predicate, equations} shape the Wolfram
-# original uses, with the window now part of the answer.
+# its derivatives come from - a {predicate, equations} rule, with the window now
+# part of the answer.
 for i in range(count):
 
     # THE INTERFACE NODE. Channel A reads the backward window, channel B the

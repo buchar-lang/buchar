@@ -8,7 +8,7 @@
     "grammar",
     "language"
   ],
-  "repository": "https://github.com/pavelm75/buchar",
+  "repository": "https://github.com/buchar-lang/buchar",
   "license": "MIT",
   "engines": {
     "atom": ">=1.0.0"

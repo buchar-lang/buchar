@@ -6,6 +6,9 @@
  * SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
  * BUCLE's Unified Chassis for Language Engineering
  *
+ * Derivation: original. Written for this runtime; no other implementation was
+ * a source.
+ *
  * BUCLE/RUNTIME-3A - the ARC object model, as a runtime fragment sees it.
  *
  * bucle_rt_platform.h is the door to the *C runtime*. This is the door to the
