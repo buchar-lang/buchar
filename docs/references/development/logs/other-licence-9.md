@@ -3,7 +3,7 @@
 
 # OTHER/LICENCE-9 - Withhold the draft contributor agreements from the first publication
 
-**Commit:** pending (2026-11-19)
+**Commit:** `6e538085` (2026-11-19)
 
 **Date:** 2026-11-19
 
