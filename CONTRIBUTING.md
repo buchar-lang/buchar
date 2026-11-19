@@ -16,7 +16,7 @@ it, fork it, build a business on it, and never speak to anyone about it.
 
 **Code contributions need a signed agreement first.** Not because the project
 distrusts anyone, and not as a step towards closing the source - the agreement
-itself forbids that, in the section quoted below. The reasons are stated in
+itself forbids that, as the section below says. The reasons are stated in
 full in [Why an agreement](#why-an-agreement), because a requirement whose
 reason is withheld is one people are right to be suspicious of.
 
@@ -110,29 +110,16 @@ material whose rights-holder has not granted that authority.
 
 ### What the agreement promises you in return
 
-The agreement carries a reciprocal undertaking. In the version 0.3 drafts,
-clause 4 requires:
-
-> When the maintainer releases a Project version containing your contribution
-> or a derivative, the source of that version is released publicly under an
-> OSI-approved licence and remains available under those terms. The maintainer
-> may additionally offer commercial licences over the same material.
-
-This is a summary; the signed agreement carries the terms. The trigger includes
-paid or private customer deliveries and public hosted access to the Project.
-Private development need not be published before release. The Project includes
-later and renamed derivatives of its components; independently developed
-products do not become part of it merely by using its interfaces. Non-software
-contributions under other directory terms need a qualifying additional source
-licence or a separate written arrangement; trademark permission is separate.
-
-Read plainly, that means:
+The agreement carries a reciprocal undertaking. Its wording is still under
+legal review, but these principles are fixed, and the signed agreement carries
+the exact terms:
 
 - The project **may** sell commercial licences over your code. That is the
   point of the agreement and it is said openly.
-- The project **may not** release covered Project versions only under
-  proprietary or non-OSI source-available terms. The open-source obligation
-  follows later releases containing your contribution or its derivatives.
+- The project **may not** release a version containing your contribution, or
+  a derivative of it, only under proprietary or non-OSI source-available
+  terms. The source of such a version is released publicly under an
+  OSI-approved licence and remains available under those terms.
 - It does **not** promise the licence will always be Apache-2.0 specifically. A
   future move to another OSI-approved licence is possible. Every version
   already published stays under the licence it was published with, permanently,
@@ -141,37 +128,29 @@ Read plainly, that means:
   under any terms you like, forever. You are granting a licence, not giving
   anything away.
 - A successor taking over the agreement must assume the maintainer's
-  obligations. The agreement provides notice and a cure period for a breach
-  of the source-release promise while preserving valid recipient licences.
+  obligations.
 
-### The two forms
+### How to sign
 
-- **[Individual agreement](docs/legal/cla-individual.md)** - if you are
-  contributing rights you can grant on your own behalf. Being employed does
-  not by itself require an employer signature.
-- **[Corporate agreement](docs/legal/cla-corporate.md)** - signed by someone
-  authorised to bind the organisation that holds or exercises relevant rights,
-  including an employer or commissioning client. If written clearance instead
-  establishes your own authority to grant the rights, the individual form may
-  be used. Resolve uncertain ownership before contributing; equipment use or
-  a shared field of business is a reason to check, not a complete ownership test.
+A pull request is accepted only after you have signed the agreement. Write to
+`contact@buchar-lang.org`, best when you open the issue that discusses your
+work, and you will receive the agreement together with a notice of how the
+signing record is kept. Asking for it commits you to nothing.
 
-Sign once. The agreement covers either everything you contribute or only the
-contributions you name in its first schedule - a single feature, for
-instance. Earlier submissions and future maintenance of a specified item
-must be expressly included. Extend coverage by a signed supplement. Both
-parties sign and date the agreement; the maintainer returns the complete copy.
-The individual form requests a legal name, notice email and GitHub username;
-the corporate form adds organisation identity and signing authority. The
-[privacy notice](docs/legal/cla-privacy.md) explains the private signing record
-and public contribution history. Send the signed form to
-`contact@buchar-lang.org`. **No code is adopted without a signed agreement**,
-whatever its size.
+There are two forms:
 
-**Both documents are drafts pending review by a qualified lawyer.** They are
-published in this state deliberately, so that the terms are visible and can be
-argued with before anybody signs one, rather than appearing fully formed on the
-day the project needs them.
+- **Individual** - if you are contributing rights you can grant on your own
+  behalf. Being employed does not by itself require an employer signature.
+- **Corporate** - signed by someone authorised to bind the organisation that
+  holds or exercises the relevant rights, such as an employer or a
+  commissioning client.
+
+Both parties sign and date the agreement, and the maintainer returns the
+complete copy. **No code is adopted without a signed agreement**, whatever its
+size.
+
+The agreements are not published here while a qualified lawyer reviews their
+wording. They are sent on request instead.
 
 ## AI-assisted contributions
 

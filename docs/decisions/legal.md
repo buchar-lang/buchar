@@ -967,3 +967,33 @@ increase friction without resolving the actual rights-holder question better.
 Rejected: **protecting only the original contribution snapshot**, because it
 would allow later released Project derivatives to become proprietary-only,
 contrary to the protection the maintainer agreed to give contributors.
+
+### DG-LICENCE-9-A - the contributor agreements are withheld until reviewed
+
+**Governs:** `CONTRIBUTING.md` · **Phase:** `OTHER/LICENCE-9` · **Resolved:** 2026-11-19 · **Status:** in force
+
+Resolved: **(A) the five `docs/legal/cla-*.md` files are withheld from every
+public commit, and the agreement is sent on request.** They are the two forms,
+the privacy notice and the two review notes. `CONTRIBUTING.md` keeps why the
+agreement exists and the principles of its reciprocal undertaking, and states
+that a pull request is accepted only after signing, with the agreement asked
+for at `contact@buchar-lang.org`. The privacy notice travels with the form,
+because it must reach a contributor before their details are collected. This
+adds a group to `DG-IP-B`'s withhold list and leaves that record as it is;
+`DG-LICENCE-H` and `DG-UPDATE-47-A` stand.
+
+The maintainer judged version 0.3 not ready to publish, and its legal review
+needs more time than the first publication should wait. Earlier versions of
+`CONTRIBUTING.md`, which quote and summarise the drafts, stay in the published
+history, as do the records and logs that describe their direction.
+
+The filter withholds a path from every public commit, so withdrawing a path
+from the list later rewrites the public commits that carried it, and the
+sync's ancestor guard refuses that. The reviewed agreement is therefore
+published under a new file name, and these five paths stay withheld. Each is
+named exactly, so no rule can catch the new file.
+
+Rejected: **(B) deleting the drafts from the tree without withholding them.**
+Every earlier version would still be published through the history. Rejected:
+**(C) publishing them as drafts**, as `CONTRIBUTING.md` did, because the
+maintainer does not want unreviewed terms read as the project's offer.

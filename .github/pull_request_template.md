@@ -4,7 +4,7 @@
 <!--
 Thank you. Before you send this, three things from CONTRIBUTING.md:
 
-- No code is adopted without a signed contributor agreement, sent to
+- No code is adopted without a signed contributor agreement. Ask for it at
   contact@buchar-lang.org. A typo fix is better sent as an issue.
 - This repository is a published copy. A pull request is never merged here:
   accepted code is applied in the development repository, with you as its
