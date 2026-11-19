@@ -910,3 +910,60 @@ contemporaneous.
 Rejected: **a private provenance table only.** It is never published and
 enforced at no moment of writing, so it is a reconstruction by the time anyone
 asks.
+
+### DG-UPDATE-47-A - compact contributor agreements preserve the reciprocal bargain
+
+**Governs:** `docs/legal/` · **Phase:** `DOCS/UPDATE-47` · **Resolved:** 2026-11-19 · **Status:** in force
+
+Resolved: **use compact, self-contained individual and corporate forms with
+the grant structure and minimum identification informed by the JetBrains
+Czech-law CLA, while retaining this project's reciprocal safeguards.** The
+maintainer explicitly approved this direction after reviewing the threat
+model and the comparison, then authorised revision of both forms. This status
+records the drafting direction: version 0.3 remains a draft pending qualified
+legal review, not an agreement in force.
+
+Preserve DG-LICENCE-H's non-exclusive commercial grant and OSI undertaking,
+actual rights-holder authorisation, general or specified scope, and express
+opt-in for identified earlier submissions. Both Parties sign and date the
+instrument. Individual identification is legal name, notice email and GitHub
+account, without routine birth date, residential address or identity-document
+collection. Corporate identity, signing authority and an authorised roster
+remain; private employment alone no longer demands an employer signature.
+The signed record links the person and account; account control does not
+establish intellectual-property authority.
+
+The open-source promise follows released Project versions and their renamed
+derivatives, including paid or private customer delivery and public hosted
+access. Private unreleased development and independent products merely using
+interfaces are outside that trigger. A breach has a 90-day cure period, then
+suspends new non-OSI sublicensing, including new authorisations through earlier
+arrangements, until remedied. Valid recipient licences are preserved. An
+assignee must assume all obligations, including publication and attribution;
+moral rights and the necessary-claims patent boundary remain protected.
+
+Separate the shared privacy notice and counsel questions from the licensing
+terms. AI review and understanding stay in CONTRIBUTING.md. Non-software
+directory terms do not silently override the OSI promise: accepted material
+needs a qualifying additional source licence or a separate written arrangement.
+No new signing infrastructure or mandatory DCO is introduced.
+
+This also corrects the legal explanation in DG-LICENCE-H's historical reasoning,
+without rewriting that record: Apache-2.0 section 2 already permits sublicensing,
+and sections 4-5 govern redistribution and contributions. The additional grant
+seeks alternate licensing without relying on those permissions; commercial use
+alone does not require this CLA. Third-party licence conditions remain unless
+the actual rights-holder supplies additional permissions.
+[Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)
+
+Rejected: **adopting JetBrains' agreement unchanged**, because it omits the
+project's continuing OSI promise, scope choices and conditional succession,
+and uses submission-based acceptance inconsistent with the approved signatures.
+
+Rejected: **retaining the version 0.2 paperwork**, because repeated schedules,
+unnecessary identity data and routine employer statements for private work
+increase friction without resolving the actual rights-holder question better.
+
+Rejected: **protecting only the original contribution snapshot**, because it
+would allow later released Project derivatives to become proprietary-only,
+contrary to the protection the maintainer agreed to give contributors.

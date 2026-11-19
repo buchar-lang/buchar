@@ -84,9 +84,10 @@ extends expressly to computer programs. So an engineer or an academic who
 writes a numerical routine on a Tuesday afternoon may sincerely believe the
 code is theirs to give, and be wrong about it, through no fault of their own.
 
-If that happens, the licence they granted was a licence they did not hold, and
-the project has to remove the code and everything derived from it. In a
-compiler, "everything derived from it" is rarely a small area.
+If that happens, the purported permission may be ineffective. The project may
+need to obtain the rights-holder's permission, replace the code or remove it
+and affected derivatives. The agreement helps establish the necessary rights;
+it cannot make a missing right exist.
 
 The maintainer settled exactly the same question about the maintainer's own
 work with each employer, in writing, before publication. Asking contributors
@@ -101,29 +102,37 @@ by offering the same code under separate commercial terms to organisations that
 cannot or will not accept the open licence, and by professional tooling and
 services built around it.
 
-Selling a licence to a piece of code requires the right to sublicense that
-code. The open licence does not give the project that right over *your*
-contribution; only an agreement with you does. This is stated here, up front,
-rather than discovered later.
+Apache-2.0 already permits commercial use, redistribution and sublicensing,
+subject to its conditions. The agreement supplies an additional grant from you
+so the maintainer can offer your contribution under separate terms without
+relying on those permissions. It does not remove conditions on third-party
+material whose rights-holder has not granted that authority.
 
 ### What the agreement promises you in return
 
-The agreement is not one-directional. It carries this undertaking, and the
-undertaking is the reason it can be signed without worrying about what happens
-in five years:
+The agreement carries a reciprocal undertaking. In the version 0.3 drafts,
+clause 4 requires:
 
-> The project undertakes that every contribution accepted under this agreement
-> will remain available to the public under an OSI-approved open-source
-> licence, in perpetuity. The project may additionally offer the same code
-> under separate commercial terms.
+> When the maintainer releases a Project version containing your contribution
+> or a derivative, the source of that version is released publicly under an
+> OSI-approved licence and remains available under those terms. The maintainer
+> may additionally offer commercial licences over the same material.
+
+This is a summary; the signed agreement carries the terms. The trigger includes
+paid or private customer deliveries and public hosted access to the Project.
+Private development need not be published before release. The Project includes
+later and renamed derivatives of its components; independently developed
+products do not become part of it merely by using its interfaces. Non-software
+contributions under other directory terms need a qualifying additional source
+licence or a separate written arrangement; trademark permission is separate.
 
 Read plainly, that means:
 
 - The project **may** sell commercial licences over your code. That is the
   point of the agreement and it is said openly.
-- The project **may not** take the code source-available or proprietary. Doing
-  what several well-known projects did - moving to a licence that is not
-  OSI-approved - would breach this undertaking.
+- The project **may not** release covered Project versions only under
+  proprietary or non-OSI source-available terms. The open-source obligation
+  follows later releases containing your contribution or its derivatives.
 - It does **not** promise the licence will always be Apache-2.0 specifically. A
   future move to another OSI-approved licence is possible. Every version
   already published stays under the licence it was published with, permanently,
@@ -131,22 +140,33 @@ Read plainly, that means:
 - You keep your copyright. You may use your own contribution anywhere else,
   under any terms you like, forever. You are granting a licence, not giving
   anything away.
+- A successor taking over the agreement must assume the maintainer's
+  obligations. The agreement provides notice and a cure period for a breach
+  of the source-release promise while preserving valid recipient licences.
 
 ### The two forms
 
 - **[Individual agreement](docs/legal/cla-individual.md)** - if you are
-  contributing on your own behalf and no employer has a claim on the work.
+  contributing rights you can grant on your own behalf. Being employed does
+  not by itself require an employer signature.
 - **[Corporate agreement](docs/legal/cla-corporate.md)** - signed by someone
-  authorised to bind your employer, if the work was done in the course of your
-  employment, on your employer's equipment, or in your employer's field of
-  business. If you are unsure which applies, it is the corporate one.
+  authorised to bind the organisation that holds or exercises relevant rights,
+  including an employer or commissioning client. If written clearance instead
+  establishes your own authority to grant the rights, the individual form may
+  be used. Resolve uncertain ownership before contributing; equipment use or
+  a shared field of business is a reason to check, not a complete ownership test.
 
 Sign once. The agreement covers either everything you contribute or only the
 contributions you name in its first schedule - a single feature, for
-instance - and a named list is extended later by a one-page supplement rather
-than by signing again. How to complete each form is at the top of the
-document; send the signed form to `contact@buchar-lang.org`. **No code is
-adopted without a signed agreement**, whatever its size.
+instance. Earlier submissions and future maintenance of a specified item
+must be expressly included. Extend coverage by a signed supplement. Both
+parties sign and date the agreement; the maintainer returns the complete copy.
+The individual form requests a legal name, notice email and GitHub username;
+the corporate form adds organisation identity and signing authority. The
+[privacy notice](docs/legal/cla-privacy.md) explains the private signing record
+and public contribution history. Send the signed form to
+`contact@buchar-lang.org`. **No code is adopted without a signed agreement**,
+whatever its size.
 
 **Both documents are drafts pending review by a qualified lawyer.** They are
 published in this state deliberately, so that the terms are visible and can be
