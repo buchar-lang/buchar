@@ -94,6 +94,15 @@ name whatever commit that tree was configured on.
 generated products, so counting untracked files would mark every build dirty
 and the marker would stop meaning anything.
 
+### A release names a commit of the development repository
+
+Releases are built in the private development repository, and the commit a
+release binary prints is that repository's. The public repository carries
+every development commit under a different hash, each with a
+`Private-Commit: <hash>` trailer naming its original, so the commit a binary
+names is found with `git log --grep="Private-Commit: <commit>"`. The version,
+the build number and the release number are the same on both sides.
+
 ---
 
 ## Exit codes
