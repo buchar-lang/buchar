@@ -280,3 +280,34 @@ first, and `+` is awkward in file names and URLs.
 Rejected: **(A4) keep the hand-set version and only automate how a recipe
 reads it**. It removes the copying but not the request: the folders would not
 move with the release line.
+
+### DG-IP-M - a release binary names its private commit
+
+**Governs:** `CMakeLists.txt` · **Phase:** `OTHER/IP-2` · **Resolved:** 2026-11-19 · **Status:** in force
+
+The question: the build embeds `git rev-parse --short=10 HEAD`, and releases
+are built in the private development repository, so a release binary names a
+commit that no reader of the public repository can look up.
+
+Resolved: **(C) the binary keeps the private hash, and the public commit's
+`Private-Commit:` trailer links the two.** `git log --grep="Private-Commit:
+<hash>"` in the public repository finds the public commit. No build wiring
+changes; `docs/cli/version.md` tells the reader.
+
+The rehearsal (`OTHER/IP-2` S4) measured what each option costs. A build of the
+published tree printed `0.1.197`, build `1766`, commit `b79aec8c1e`; the same
+content built privately names `bb2b8bf58f` under the same version and build
+number, because the sync keeps every commit and every date (`DG-IP-H`). Only
+the hash differs, and the trailer maps it exactly. The public route to a
+release's source is its tag on the public `main` (`DG-IP-F`); the hash in a
+binary chiefly serves whoever triages a report, who holds both histories.
+
+Rejected: **(A) build releases from a public clone.** The installer image
+bundles the SuperLU pack and the oneMKL adapter, whose sources `DG-IP-B`
+withholds, so a public clone cannot produce it without a hybrid build or a
+reopened `DG-IP-B`.
+
+Rejected: **(B) a configure-time override carrying the public hash.** It adds a
+path through the version wiring whose only failure is a hash that is silently
+wrong, and a private build has nothing to check it against. C extends to B
+later without reopening this gate.
