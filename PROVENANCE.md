@@ -186,8 +186,9 @@ is the one not to believe.
   network copy of a third-party project, so "no marker of it was found here" is
   what the findings say, and it is not the same as clearance.
 - **The wording has not been reviewed by a lawyer.** The grant, the output
-  exception, the trademark policy and the contributor agreements are drafts by
-  a non-lawyer. `docs/legal/` says so on each page that needs it.
+  exception and the trademark policy are drafts by a non-lawyer, and
+  `docs/legal/` says so on each page that needs it. The contributor agreements
+  are not published until a lawyer has reviewed them.
 - **Employment.** The maintainer's position with each employer regarding the
   works named here has been settled in writing.
   [`CONTRIBUTING.md`](CONTRIBUTING.md) explains why the same question is put to

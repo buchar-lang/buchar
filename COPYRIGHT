@@ -155,8 +155,9 @@ Every file here is under one of the licences above.
 
 The public repository is a filtered copy of the repository the project is
 developed in. It carries the full history, but not the open work queue, the
-specifications of phases not yet completed, a few development records, or the
-sources of some optional components. Withholding a file changes nothing about
+specifications of phases not yet completed, a few development records, the
+contributor agreements while they are under legal review, or the sources of
+some optional components. Withholding a file changes nothing about
 the licence of anything published.
 
 The project reserves separately licensed commercial components that are not

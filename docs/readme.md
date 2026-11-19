@@ -169,11 +169,6 @@ How the work is run, and the contracts a change is checked against.
 ### Legal
 
 * [`legal/compiler-output.md`](./legal/compiler-output.md) — what a compiled program contains, and the one obligation it carries
-* [`legal/cla-individual.md`](./legal/cla-individual.md) — the individual contributor licence agreement (draft)
-* [`legal/cla-corporate.md`](./legal/cla-corporate.md) — the corporate contributor licence agreement (draft), and why it is the one that matters
-* [`legal/cla-privacy.md`](./legal/cla-privacy.md) — the contributor agreement privacy notice (draft)
-* [`legal/cla-review-notes.md`](./legal/cla-review-notes.md) — review questions and administration notes for the version 0.3 drafts
-* [`legal/cla-review-2026-11.md`](./legal/cla-review-2026-11.md) — comparative review of the draft agreements and proposed adjustments
 
 ## Where the project is
 
