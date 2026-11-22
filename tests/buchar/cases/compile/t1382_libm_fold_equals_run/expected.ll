@@ -1983,8 +1983,8 @@ entry:
 __bucle.src.4.same.exit:                          ; preds = %entry
   %5 = fcmp uno double %1, 0.000000e+00
   %6 = fcmp uno double %2, 0.000000e+00
-  %.0.i = and i1 %5, %6
-  br i1 %.0.i, label %if.then4, label %if.else6
+  %.09.i = and i1 %5, %6
+  br i1 %.09.i, label %if.then4, label %if.else6
 
 if.then4:                                         ; preds = %entry, %__bucle.src.4.same.exit
   %7 = tail call fastcc ptr @buchar_string_alloc(i64 noundef 4)
@@ -2252,26 +2252,38 @@ define dso_local void @buchar_complex_sin(double noundef %0, double noundef %1, 
   %7 = tail call double @bucle_libm_sinh(double noundef %1) #43
   %8 = insertelement <2 x double> poison, double %4, i64 0
   %9 = insertelement <2 x double> %8, double %6, i64 1
-  %10 = insertelement <2 x double> poison, double %5, i64 0
-  %11 = insertelement <2 x double> %10, double %7, i64 1
-  %12 = fmul <2 x double> %9, %11
-  store <2 x double> %12, ptr %2, align 8, !tbaa !47
+  %10 = fcmp oeq <2 x double> %9, zeroinitializer
+  %11 = insertelement <2 x double> poison, double %5, i64 0
+  %12 = insertelement <2 x double> %11, double %7, i64 1
+  %13 = tail call <2 x double> @llvm.copysign.v2f64(<2 x double> splat (double 1.000000e+00), <2 x double> %12)
+  %14 = select <2 x i1> %10, <2 x double> %13, <2 x double> %12
+  %15 = fmul <2 x double> %9, %14
+  store <2 x double> %15, ptr %2, align 8, !tbaa !47
   ret void
 }
+
+; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
+declare <2 x double> @llvm.copysign.v2f64(<2 x double>, <2 x double>) #5
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: write) uwtable
 define dso_local void @buchar_complex_cos(double noundef %0, double noundef %1, ptr noundef writeonly captures(none) initializes((0, 16)) %2) local_unnamed_addr #8 {
   %4 = tail call double @bucle_libm_cos(double noundef %0) #43
   %5 = tail call double @bucle_libm_cosh(double noundef %1) #43
-  %6 = tail call double @bucle_libm_sin(double noundef %0) #43
-  %7 = tail call double @bucle_libm_sinh(double noundef %1) #43
-  %8 = fneg double %7
-  %9 = insertelement <2 x double> poison, double %4, i64 0
-  %10 = insertelement <2 x double> %9, double %6, i64 1
-  %11 = insertelement <2 x double> poison, double %5, i64 0
-  %12 = insertelement <2 x double> %11, double %8, i64 1
-  %13 = fmul <2 x double> %10, %12
-  store <2 x double> %13, ptr %2, align 8, !tbaa !47
+  %6 = fcmp oeq double %4, 0.000000e+00
+  %7 = tail call double @llvm.copysign.f64(double 1.000000e+00, double %5)
+  %8 = select i1 %6, double %7, double %5
+  %9 = tail call double @bucle_libm_sin(double noundef %0) #43
+  %10 = tail call double @bucle_libm_sinh(double noundef %1) #43
+  %11 = fcmp oeq double %9, 0.000000e+00
+  %12 = tail call double @llvm.copysign.f64(double 1.000000e+00, double %10)
+  %13 = select i1 %11, double %12, double %10
+  %14 = fneg double %13
+  %15 = insertelement <2 x double> poison, double %4, i64 0
+  %16 = insertelement <2 x double> %15, double %9, i64 1
+  %17 = insertelement <2 x double> poison, double %8, i64 0
+  %18 = insertelement <2 x double> %17, double %14, i64 1
+  %19 = fmul <2 x double> %16, %18
+  store <2 x double> %19, ptr %2, align 8, !tbaa !47
   ret void
 }
 
