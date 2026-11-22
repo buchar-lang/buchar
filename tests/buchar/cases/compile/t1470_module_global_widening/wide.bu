@@ -1,0 +1,29 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1470_module_global_widening\wide.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-100. A module's top-level declarations are initialised in the
+# module's own init, apart from a program's. Each implicit widening semantics
+# admits there must be lowered there too: a `char` into a `string` from a call
+# and from another binding, an integer into a `bigint`, an integer and a real
+# into a `complex`, and a `uint64` past the largest `int` into a `float`.
+module wide;
+
+let letter: char = chr(66);
+let newline: string = chr(10);
+let copied: string = letter;
+var label: string = chr(65);
+let big: bigint = 12345678901234;
+let whole: complex = 2;
+let half: complex = 1.5;
+let quarter: uint64 = 4611686018427387904;
+let unsigned_big: uint64 = quarter + quarter;
+let unsigned_real: float = unsigned_big;
+
+def describe() -> string:
+    return label + copied;
+::

@@ -224,7 +224,11 @@ its compatibility test, and lowering widens there through
 or `buchar_list_elem_compatible`, which also judge in-place components and
 whole-collection conversions, where nothing widens: admitting it there passes a
 byte where a string pointer is read. A new position admits it only together
-with its widening.
+with its widening. A module's top-level declaration is one such position with
+a store path of its own, `GlobalValueLowerer::emit_init`; it widens through
+the declaration path's `buchar_value_for_typed_store` and
+`buchar_widen_value_for_typed_store`, which carry the `bigint` and `complex`
+widenings too, and a widening added to those reaches it (`1-100`).
 
 **A position that accepts a value into a `variant` records which alternative
 it enters** (`BUCLE/VARIANT-1`, DG-VARIANT-1-A). It calls

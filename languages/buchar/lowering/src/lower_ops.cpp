@@ -1651,8 +1651,11 @@ struct GlobalValueLowerer {
       ValueId v = (it != C.val.end()) ? it->second : kNoValue;
       if (v != kNoValue) {
         // string retains, list/set/sparse deep-clone, and only when borrowed;
-        // an owned rvalue moves (1-11/R2b).
-        return copyin_arc_decl_value(C, d.valueNode, d.semTy, v);
+        // an owned rvalue moves (1-11/R2b). BUCHAR/1-100: through the
+        // declaration path's store helper, which first applies the widenings
+        // semantics admitted - an int into a `bigint`, a `char` into a
+        // `string` - so the global holds the owning pointer, not the scalar.
+        return buchar_value_for_typed_store(C, d.valueNode, d.semTy, v);
       }
     }
     return emit_class1_default_value(C, d.semTy, d.typeNode, d.birType);
@@ -1725,7 +1728,10 @@ struct GlobalValueLowerer {
     C.lowerExprCallback(d.valueNode);
     auto it = C.val.find(d.valueNode);
     if (it != C.val.end() && it->second != kNoValue) {
-      ValueId val = it->second;
+      // BUCHAR/1-100: a scalar widens as the declaration path widens it - an
+      // integer or a real into a `complex` - before it is scaled and stored.
+      ValueId val = buchar_widen_value_for_typed_store(
+          C, d.valueNode, d.semTy, it->second);
       if (d.sourceUnitScale != 1.0) {
         ValueId factorV = C.B.const_f64(d.sourceUnitScale);
         val = C.B.mul_f64(val, factorV);
