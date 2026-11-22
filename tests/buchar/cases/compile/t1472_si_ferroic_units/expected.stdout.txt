@@ -1,0 +1,38 @@
+0.26 [coulomb_per_square_meter]
+polarization
+1e+06 [volt_per_meter]
+4e-10 [coulomb_per_newton]
+surface_charge_density
+0.4
+piezoelectric_voltage_coefficient
+26.6667
+0.0004 [dimensionless]
+15 [coulomb_per_square_meter]
+2e+09 [volt_per_meter]
+1.2e+11 [pascal]
+8e-12 [square_meter_per_newton]
+0.0001 [dimensionless]
+0.00676 [dimensionless]
+800000 [ampere_per_meter]
+92 [ampere_square_meter_per_kilogram]
+2.04028e-23 [ampere_square_meter]
+450000 [joule_per_cubic_meter]
+1.3e-11 [joule_per_meter]
+5.37484
+413803 [joule_per_cubic_meter]
+413.803
+1.5e-05 [dimensionless]
+1e-06 [dimensionless]
+surface_charge_density
+0.02
+5 [volt]
+3e-05 [coulomb_per_square_meter_kelvin]
+surface_charge_density
+3e-11 [second_per_meter]
+0.00628319 [volt_per_ampere]
+1e-06 [kelvin_meter_per_volt]
+2 [kelvin_per_tesla]
+150000 [kelvin]
+pressure
+-5861.08
+1e-20 [ampere_cubic_meter]

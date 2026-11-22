@@ -58,6 +58,55 @@ unit gauss        = gram^(1/2) / centimeter^(1/2) / second;
 unit oersted      = gram^(1/2) / centimeter^(1/2) / second;    # H field; same dims as gauss
 unit maxwell      = gauss * centimeter^2;                       # magnetic flux (Mx)
 
+# ─── Mechanical units of the derived dimensions (as in cgs_units) ────────────
+
+unit poise                             = gram / centimeter / second;
+unit stokes                            = centimeter^2 / second;
+unit centimeter_per_second             = centimeter / second;
+unit gal                               = centimeter / second^2;
+unit dyne_second                       = dyne * second;
+unit erg_second                        = erg * second;
+unit dyne_centimeter                   = dyne * centimeter;
+unit erg_per_second                    = erg / second;
+unit hertz                             = 1 / second;
+unit gram_per_cubic_centimeter         = gram / cubic_centimeter;
+unit cubic_centimeter_per_gram         = cubic_centimeter / gram;
+unit dyne_per_centimeter               = dyne / centimeter;
+unit cubic_centimeter_per_second       = cubic_centimeter / second;
+unit gram_per_second                   = gram / second;
+unit erg_per_cubic_centimeter          = erg / cubic_centimeter;
+unit erg_per_square_centimeter_second  = erg / square_centimeter / second;
+unit square_centimeter_per_dyne        = square_centimeter / dyne;
+
+# ─── Gaussian fields, densities, moments and ferroic coefficients ────────────
+# Permittivity, permeability, the magnetoelectric coefficients and the
+# second-order Landau coefficient are dimensionless here, so this module names
+# none of them. A power above three is written as a digit.
+
+unit statcoulomb_per_cubic_centimeter      = statcoulomb / cubic_centimeter;
+unit statcoulomb_per_square_centimeter     = statcoulomb / square_centimeter;
+unit statcoulomb_per_centimeter            = statcoulomb / centimeter;
+unit statampere_per_square_centimeter      = statampere / square_centimeter;
+unit statvolt_per_centimeter               = statvolt / centimeter;
+unit statsiemens_per_centimeter            = statsiemens / centimeter;
+unit statohm_centimeter                    = statohm * centimeter;
+unit statcoulomb_centimeter                = statcoulomb * centimeter;
+unit emu                                   = erg / gauss;   # magnetic moment
+unit emu_centimeter                        = emu * centimeter;
+unit emu_per_cubic_centimeter              = emu / cubic_centimeter;
+unit emu_per_gram                          = emu / gram;
+unit statcoulomb_per_dyne                  = statcoulomb / dyne;
+unit statvolt_centimeter_per_dyne          = statvolt * centimeter / dyne;
+unit centimeter_per_statvolt               = centimeter / statvolt;
+unit square_centimeter_per_square_statvolt = square_centimeter / statvolt^2;
+unit centimeter4_per_statcoulomb2          = centimeter^4 / statcoulomb^2;
+unit per_oersted                           = 1 / oersted;
+unit per_square_oersted                    = 1 / oersted^2;
+unit erg_per_centimeter                    = erg / centimeter;
+unit gauss_oersted                         = gauss * oersted;
+unit erg_centimeter5_per_statcoulomb4      = erg * centimeter^5 / statcoulomb^4;
+unit erg_centimeter9_per_statcoulomb6      = erg * centimeter^9 / statcoulomb^6;
+
 # ─── Abstract dimension names — Gaussian CGS base quantities ─────────────────
 
 dim length      = centimeter;
@@ -79,6 +128,64 @@ dim resistance          = statohm;
 dim inductance          = stathenry;
 dim magnetic_flux_density = gauss;
 dim magnetic_flux       = maxwell;
+dim dynamic_viscosity   = poise;
+dim kinematic_viscosity = stokes;
+dim velocity             = centimeter_per_second;
+dim acceleration         = gal;
+dim momentum             = dyne_second;
+dim angular_momentum     = erg_second;
+dim power                = erg_per_second;
+dim frequency            = hertz;
+dim mass_density         = gram_per_cubic_centimeter;
+dim specific_volume      = cubic_centimeter_per_gram;
+dim stiffness            = dyne_per_centimeter;
+dim volumetric_flow_rate = cubic_centimeter_per_second;
+dim mass_flow_rate       = gram_per_second;
+dim irradiance           = erg_per_square_centimeter_second;
+dim elastic_compliance   = square_centimeter_per_dyne;
+dim charge_density       = statcoulomb_per_cubic_centimeter;
+dim current_density      = statampere_per_square_centimeter;
+dim electric_dipole_moment           = statcoulomb_centimeter;
+dim toroidal_moment                  = emu_centimeter;
+dim piezoelectric_charge_coefficient = statcoulomb_per_dyne;
+dim specific_magnetization           = emu_per_gram;
+dim landau_sixth_order_coefficient   = erg_centimeter9_per_statcoulomb6;
+
+# Names that share a vector with one declared above; a computed value reports
+# the first (see si_units). In Gaussian units the electric and magnetic fields,
+# the displacement, the polarization, the magnetization and a surface charge
+# density all share the vector of `magnetic_flux_density`.
+
+dim torque                              = dyne_centimeter;             # energy
+dim exchange_stiffness                  = erg_per_centimeter;          # force
+dim energy_density                      = erg_per_cubic_centimeter;    # pressure
+dim elastic_stiffness                   = barye;                       # pressure
+dim anisotropy_constant                 = erg_per_cubic_centimeter;    # pressure
+dim energy_product                      = gauss_oersted;               # pressure
+dim surface_tension                     = dyne_per_centimeter;         # stiffness
+dim conductance                         = statsiemens;                 # velocity
+dim conductivity                        = statsiemens_per_centimeter;  # frequency
+dim resistivity                         = statohm_centimeter;          # time
+dim linear_charge_density               = statcoulomb_per_centimeter;  # voltage
+dim flexoelectric_coefficient           = statcoulomb_per_centimeter;  # voltage
+dim flexocoupling_coefficient           = statvolt;                    # voltage
+dim surface_charge_density              = statcoulomb_per_square_centimeter;  # magnetic_flux_density
+dim electric_field                      = statvolt_per_centimeter;     # magnetic_flux_density
+dim electric_displacement               = statcoulomb_per_square_centimeter;  # magnetic_flux_density
+dim polarization                        = statcoulomb_per_square_centimeter;  # magnetic_flux_density
+dim piezoelectric_stress_coefficient    = statcoulomb_per_square_centimeter;  # magnetic_flux_density
+dim piezoelectric_stiffness_coefficient = statvolt_per_centimeter;     # magnetic_flux_density
+dim magnetic_field_strength             = oersted;                     # magnetic_flux_density
+dim magnetization                       = emu_per_cubic_centimeter;    # magnetic_flux_density
+dim magnetic_moment                     = emu;                         # electric_dipole_moment
+dim piezoelectric_voltage_coefficient   = statvolt_centimeter_per_dyne;  # piezoelectric_charge_coefficient
+dim piezomagnetic_coefficient           = per_oersted;                 # piezoelectric_charge_coefficient
+dim electro_optic_coefficient           = centimeter_per_statvolt;     # piezoelectric_charge_coefficient
+dim electrostrictive_field_coefficient  = square_centimeter_per_square_statvolt;  # elastic_compliance
+dim electrostrictive_polarization_coefficient = centimeter4_per_statcoulomb2;     # elastic_compliance
+dim magnetostrictive_field_coefficient  = per_square_oersted;          # elastic_compliance
+dim quadratic_electro_optic_coefficient = square_centimeter_per_square_statvolt;  # elastic_compliance
+dim landau_fourth_order_coefficient     = erg_centimeter5_per_statcoulomb4;       # elastic_compliance
 
 # ─── Scaled length and mass aliases ──────────────────────────────────────────
 
@@ -116,3 +223,31 @@ unit joule              = 1e7       * erg;
 unit electronvolt       = 1.602176634e-12 * erg;
 unit kiloelectronvolt   = 1.602176634e-9  * erg;
 unit megaelectronvolt   = 1.602176634e-6  * erg;
+
+# ─── Power and pressure aliases ──────────────────────────────────────────────
+
+unit watt               = 1e7       * erg_per_second;
+unit kilowatt           = 1e10      * erg_per_second;
+unit pascal             = 10.       * barye;
+unit megapascal         = 1e7       * barye;
+unit gigapascal         = 1e10      * barye;
+unit bar                = 1e6       * barye;
+unit atmosphere         = 1013250.  * barye;
+
+# ─── Velocity, acceleration, density, flow and viscosity aliases ─────────────
+
+unit meter_per_second         = 100.              * centimeter_per_second;
+unit kilometer_per_hour       = 27.77777777777778 * centimeter_per_second;   # 1e5/3600
+unit milligal                 = 1e-3              * gal;
+unit kilogram_per_cubic_meter = 1e-3              * gram_per_cubic_centimeter;
+unit liter_per_second         = 1000.             * cubic_centimeter_per_second;
+unit centipoise               = 0.01              * poise;
+unit centistokes              = 0.01              * stokes;
+
+# ─── Magnetic and dipole aliases ─────────────────────────────────────────────
+
+unit kilogauss          = 1e3       * gauss;
+unit kilooersted        = 1e3       * oersted;
+unit mega_gauss_oersted = 1e6       * gauss_oersted;
+unit debye              = 1e-18     * statcoulomb_centimeter;
+unit bohr_magneton      = 9.2740100783e-21 * emu;   # CODATA 2018, erg per gauss

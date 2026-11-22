@@ -1,4 +1,4 @@
 196.2 [kilogram*meter^2*second^-2]
 energy
 0.1962 kJ
-meter second^-1
+velocity

@@ -1,0 +1,8 @@
+2000 [centimeter*second^-1]
+1 [centimeter^-3*gram]
+0.01 [centimeter^-1*gram*second^-1]
+65.6168 [foot*second^-1]
+62.428 [foot^-3*pound]
+0.00630902 [meter^3*second^-1]
+33.8954 [meter^2*kilogram*second^-2]
+0.05 [meter*kilogram*second^-1]

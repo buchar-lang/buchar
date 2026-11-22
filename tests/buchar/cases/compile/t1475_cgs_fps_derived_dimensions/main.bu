@@ -1,0 +1,72 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1475_cgs_fps_derived_dimensions\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# CGS, AbsFPS and GravFPS name the mechanical derived dimensions, each in its
+# own coherent unit, with the everyday units of speed, density, flow and power.
+
+import physics.units.cgs_units;
+import physics.units.abs_fps_units;
+import physics.units.grav_fps_units;
+
+using CGS:
+    let v: velocity = 36. in kilometer_per_hour;
+    print(v);
+    let g: acceleration = 981.;
+    print(g);
+    let m: mass = 2.;
+    let p := m * v;
+    print(p.dim);
+    print(p.mag[dyne_second]);
+    let pw: power = 1. in watt;
+    print(pw);
+    let rho: mass_density = 1000. in kilogram_per_cubic_meter;
+    print(rho);
+    let eta: dynamic_viscosity = 1. in centipoise;
+    let nu := eta / rho;
+    print(nu.dim);
+    print(nu.mag[centistokes]);
+    let gam: surface_tension = 72.;
+    print(gam);
+    let c: elastic_stiffness = 1. in gigapascal;
+    print(c);
+    let fr: frequency = 50.;
+    print(fr);
+::
+
+using AbsFPS:
+    let v: velocity = 60. in mile_per_hour;
+    print(v);
+    let g: acceleration = 1. in standard_gravity;
+    print(g);
+    let hp: power = 1. in horsepower;
+    print(hp);
+    let rho: mass_density = 1000. in kilogram_per_cubic_meter;
+    print(rho);
+    let pr: pressure = 1. in psi;
+    print(pr);
+    let q: volumetric_flow_rate = 1. in cubic_foot_per_minute;
+    print(q);
+::
+
+using GravFPS:
+    let v: velocity = 30. in knot;
+    print(v);
+    let m: mass = 2.;
+    let p := m * v;
+    print(p.dim);
+    let hp: power = 2. in horsepower;
+    print(hp);
+    let rho: mass_density = 62.4 in pound_per_cubic_foot;
+    print(rho);
+    let q: volumetric_flow_rate = 100. in us_gallon_per_minute;
+    print(q);
+    let tq: torque = 25.;
+    print(tq);
+    let k: stiffness = 12.;
+    print(k);
+::

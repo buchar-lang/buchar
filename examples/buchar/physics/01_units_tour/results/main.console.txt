@@ -20,7 +20,7 @@ The six specifiers, on trip
 What the compiler derived  (no unit is named in either expression)
   expression        .dim                  .basemag
   ------------------------------------------------------------
-  trip / duration   meter second^-1       13.8889
+  trip / duration   velocity              13.8889
   fuel / trip       kilogram meter^-1     6.800e-05
   a length over a time is a speed; a mass over a length has no name
 

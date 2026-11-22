@@ -1,0 +1,109 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1472_si_ferroic_units\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# SI names the order parameters of the ferroics and the coefficients that
+# couple them: piezoelectricity, electrostriction, piezomagnetism,
+# magnetostriction, flexoelectricity, the pyroelectric, magnetoelectric and
+# caloric effects, and the Landau expansion. Literature units enter by `in`.
+
+import physics.units.si_units;
+
+using SI:
+    let ps: polarization = 26. in microcoulomb_per_square_centimeter;
+    print(ps);
+    print(ps.dim);
+    let ec: electric_field = 10. in kilovolt_per_centimeter;
+    print(ec);
+
+    let d33: piezoelectric_charge_coefficient = 400. in picocoulomb_per_newton;
+    print(d33);
+    let stress: pressure = 10. in megapascal;
+    let dq := d33 * stress;
+    print(dq.dim);
+    print(dq.mag[microcoulomb_per_square_centimeter]);
+    let eps33: permittivity = 1.5e-8;
+    let g33 := d33 / eps33;
+    print(g33.dim);
+    print(g33.mag[millivolt_meter_per_newton]);
+    let dconv: electro_optic_coefficient = 400. in picometer_per_volt;
+    let strain := dconv * ec;
+    print(strain);
+    let e33: piezoelectric_stress_coefficient = 15.;
+    print(e33);
+    let h33: piezoelectric_stiffness_coefficient = 2e9;
+    print(h33);
+    let c33: elastic_stiffness = 120. in gigapascal;
+    print(c33);
+    let s33: elastic_compliance = 8. in per_terapascal;
+    print(s33);
+
+    let m33: electrostrictive_field_coefficient = 1e-16;
+    let sm := m33 * ec * ec;
+    print(sm);
+    let q11: electrostrictive_polarization_coefficient = 0.1;
+    let sq := q11 * ps * ps;
+    print(sq);
+
+    let ms: magnetization = 800. in emu_per_cubic_centimeter;
+    print(ms);
+    let sig: specific_magnetization = 92. in emu_per_gram;
+    print(sig);
+    let mb: magnetic_moment = 2.2 in bohr_magneton;
+    print(mb);
+    let ku: anisotropy_constant = 450. in kilojoule_per_cubic_meter;
+    print(ku);
+    let aex: exchange_stiffness = 13. in picojoule_per_meter;
+    print(aex);
+    let wall := sqrt(aex / ku);
+    print(wall.mag[nanometer]);
+    let bh: energy_product = 52. in mega_gauss_oersted;
+    print(bh);
+    print(bh.mag[kilojoule_per_cubic_meter]);
+
+    let dm: piezomagnetic_coefficient = 1.5 in nanometer_per_ampere;
+    let hf: magnetic_field_strength = 10. in kiloampere_per_meter;
+    let spm := dm * hf;
+    print(spm);
+    let lam: magnetostrictive_field_coefficient = 1e-14;
+    let sl := lam * hf * hf;
+    print(sl);
+
+    let mu12: flexoelectric_coefficient = 2. in microcoulomb_per_meter;
+    let grad: quantity[1 / meter] = 100.;
+    let pf := mu12 * grad;
+    print(pf.dim);
+    print(pf.mag[microcoulomb_per_square_centimeter]);
+    let fc: flexocoupling_coefficient = 5.;
+    print(fc);
+
+    let pyro: pyroelectric_coefficient = 3. in nanocoulomb_per_square_centimeter_kelvin;
+    print(pyro);
+    let dt: temperature = 2.;
+    let dp := pyro * dt;
+    print(dp.dim);
+    let alpha: magnetoelectric_coefficient = 30. in picosecond_per_meter;
+    print(alpha);
+    let ae: magnetoelectric_voltage_coefficient = 5. in millivolt_per_centimeter_oersted;
+    print(ae);
+    let ece: electrocaloric_coefficient = 0.1 in kelvin_centimeter_per_kilovolt;
+    print(ece);
+    let mce: magnetocaloric_coefficient = 2.;
+    print(mce);
+    let cw: curie_constant = 1.5e5;
+    print(cw);
+
+    let a1: landau_second_order_coefficient = -2e8;
+    let b1: landau_fourth_order_coefficient = 1e9;
+    let g1: landau_sixth_order_coefficient = 1e10;
+    let p2 := ps * ps;
+    let fl := a1 * p2 + b1 * p2 * p2 + g1 * p2 * p2 * p2;
+    print(fl.dim);
+    print(fl.mag[kilojoule_per_cubic_meter]);
+    let tor: toroidal_moment = 1e-20;
+    print(tor);
+::

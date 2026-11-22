@@ -69,9 +69,8 @@ using GravFPS:
 is refused before anything runs:
 
 ```text
-error: argument 1 to 'apply_desaturation': cannot pass
-'quantity[foot*second^-1*slug]' where 'quantity[kilogram*meter*second^-1]' is
-expected
+error: argument 1 to 'apply_desaturation': cannot pass 'pound_force_second'
+where 'newton_second' is expected
 ```
 
 A record field or a declaration of the other type is refused the same way. The

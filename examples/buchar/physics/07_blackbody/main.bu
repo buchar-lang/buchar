@@ -24,11 +24,11 @@
 # K^3, leaves a stray kelvin in the result and the annotation refuses it - a
 # check no amount of squinting at 5.67e-8 would perform.
 #
-# `dim` NAMES A DIMENSION THE LIBRARY DOES NOT. The SI standard library carries
-# names for every coherent derived unit that has one, and W/m^2 has none. A
-# program declares its own with `dim`, and from then on the compiler prints
-# that name instead of the base units it reduces to - the difference between
-# reading `[irradiance]` and reading `[kilogram*second^-3]`.
+# THE LIBRARY NAMES THE DIMENSION. W/m^2 has no named SI unit, but the SI
+# standard library names its dimension, `irradiance`, over the coherent unit
+# `watt_per_square_meter`, and the compiler prints that unit instead of the
+# base units it reduces to - the difference between reading
+# `[watt_per_square_meter]` and reading `[kilogram*second^-3]`.
 #
 # A DIMENSIONED CONSTANT IS PASSED IN, NOT READ FROM THE FILE. Like every
 # quantity, `sigma` is declared inside the `using SI:` block, which is what says
@@ -63,10 +63,6 @@ import io.plot.listplot;
 # tags into each file it writes.
 let figure_copyright: string = "2025-2026 Pavel Mokry";
 let figure_licence: string = "CC-BY-4.0";
-
-# Radiant flux per unit area. The SI has no named unit for it, so this program
-# names the dimension itself.
-dim irradiance = watt / meter^2;
 
 def radiated(constant: quantity[watt/meter^2/kelvin^4],
              surface: quantity[kelvin]) -> quantity[watt/meter^2]:
@@ -410,7 +406,7 @@ if argc() >= 1:
 #     Sirius A           9940.00    0.29153    0.29153  5.5355e+08   1.0000000
 #     sigma T^4 in W/m^2; integral/j = 1 is the Stefan-Boltzmann law
 #
-#   The Sun's surface radiates 6.29386e+07 [irradiance]
+#   The Sun's surface radiates 6.29386e+07 [watt_per_square_meter]
 #     .dim       irradiance
 #     .baseunit  kilogram second^-3
 #     photosphere area  6.0821e+18 [meter^2]

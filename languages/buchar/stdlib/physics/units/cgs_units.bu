@@ -38,6 +38,23 @@ unit barye   = gram / centimeter / second^2;   # CGS pressure unit (Ba)
 unit poise   = gram / centimeter / second;     # dynamic viscosity (P)
 unit stokes  = centimeter^2 / second;          # kinematic viscosity (St)
 
+# Kinematics and mechanics
+unit centimeter_per_second             = centimeter / second;
+unit gal                               = centimeter / second^2;   # acceleration (Gal)
+unit dyne_second                       = dyne * second;
+unit erg_second                        = erg * second;
+unit dyne_centimeter                   = dyne * centimeter;
+unit erg_per_second                    = erg / second;
+unit hertz                             = 1 / second;
+unit gram_per_cubic_centimeter         = gram / cubic_centimeter;
+unit cubic_centimeter_per_gram         = cubic_centimeter / gram;
+unit dyne_per_centimeter               = dyne / centimeter;
+unit cubic_centimeter_per_second       = cubic_centimeter / second;
+unit gram_per_second                   = gram / second;
+unit erg_per_cubic_centimeter          = erg / cubic_centimeter;
+unit erg_per_square_centimeter_second  = erg / square_centimeter / second;
+unit square_centimeter_per_dyne        = square_centimeter / dyne;
+
 # ─── Abstract dimension names — CGS base quantities ──────────────────────────
 # Use these names in type annotations inside `using CGS:` blocks.
 
@@ -54,6 +71,26 @@ dim energy              = erg;
 dim pressure            = barye;
 dim dynamic_viscosity   = poise;
 dim kinematic_viscosity = stokes;
+dim velocity             = centimeter_per_second;
+dim acceleration         = gal;
+dim momentum             = dyne_second;
+dim angular_momentum     = erg_second;
+dim power                = erg_per_second;
+dim frequency            = hertz;
+dim mass_density         = gram_per_cubic_centimeter;
+dim specific_volume      = cubic_centimeter_per_gram;
+dim stiffness            = dyne_per_centimeter;
+dim volumetric_flow_rate = cubic_centimeter_per_second;
+dim mass_flow_rate       = gram_per_second;
+dim irradiance           = erg_per_square_centimeter_second;
+dim elastic_compliance   = square_centimeter_per_dyne;
+
+# Names that share a vector with one declared above; a computed value reports
+# the first (see si_units).
+dim torque               = dyne_centimeter;            # energy
+dim energy_density       = erg_per_cubic_centimeter;   # pressure
+dim elastic_stiffness    = barye;                      # pressure
+dim surface_tension      = dyne_per_centimeter;        # stiffness
 
 # ─── Length ──────────────────────────────────────────────────────────────────
 
@@ -117,3 +154,26 @@ unit calorie            = 4.184e7   * erg;
 unit electronvolt       = 1.602176634e-12 * erg;
 unit kiloelectronvolt   = 1.602176634e-9  * erg;
 unit megaelectronvolt   = 1.602176634e-6  * erg;
+
+# ─── Power ───────────────────────────────────────────────────────────────────
+
+unit watt               = 1e7       * erg_per_second;
+unit kilowatt           = 1e10      * erg_per_second;
+
+# ─── Pressure ────────────────────────────────────────────────────────────────
+
+unit pascal             = 10.       * barye;
+unit megapascal         = 1e7       * barye;
+unit gigapascal         = 1e10      * barye;
+unit bar                = 1e6       * barye;
+unit atmosphere         = 1013250.  * barye;
+
+# ─── Velocity, acceleration, density, flow and viscosity ─────────────────────
+
+unit meter_per_second         = 100.              * centimeter_per_second;
+unit kilometer_per_hour       = 27.77777777777778 * centimeter_per_second;   # 1e5/3600
+unit milligal                 = 1e-3              * gal;
+unit kilogram_per_cubic_meter = 1e-3              * gram_per_cubic_centimeter;
+unit liter_per_second         = 1000.             * cubic_centimeter_per_second;
+unit centipoise               = 0.01              * poise;
+unit centistokes              = 0.01              * stokes;

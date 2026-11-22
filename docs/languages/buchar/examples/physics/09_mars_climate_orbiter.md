@@ -69,9 +69,8 @@ using GravFPS:
 is refused before anything runs:
 
 ```text
-error: argument 1 to 'apply_desaturation': cannot pass
-'quantity[foot*second^-1*slug]' where 'quantity[kilogram*meter*second^-1]' is
-expected
+error: argument 1 to 'apply_desaturation': cannot pass 'pound_force_second'
+where 'newton_second' is expected
 ```
 
 A record field or a declaration of the other type is refused the same way. The
@@ -490,8 +489,7 @@ The program that runs the cruise and passes the AMD file between them:
 # is refused before anything runs, with
 #
 #     error: argument 1 to 'apply_desaturation': cannot pass
-#     'quantity[foot*second^-1*slug]' where
-#     'quantity[kilogram*meter*second^-1]' is expected
+#     'pound_force_second' where 'newton_second' is expected
 #
 # and the compiler's own test suite pins that
 # refusal down, message and all. The 1999 failure is that call, made through a
@@ -812,7 +810,7 @@ if argc() >= 1:
 #     ----------------------------------------------------------------------------
 #     net thrust                      0.100000    0.1 [pound_force]
 #     on-time                         0.230000    0.23 [second]
-#     impulse = thrust * on-time      0.023000    0.023 [foot*second^-1*slug]
+#     impulse = thrust * on-time      0.023000    0.023 [pound_force_second]
 #     the impulse, read in show SI:   0.102309    0.102309 [meter*kilogram*second^-1]
 #     1 foot, read in SI              0.304800    0.3048 [meter]
 #     1 slug, read in SI             14.593903    14.5939 [kilogram]
@@ -894,7 +892,7 @@ Denver - one desaturation, as the ground software holds it
   ----------------------------------------------------------------------------
   net thrust                      0.100000    0.1 [pound_force]
   on-time                         0.230000    0.23 [second]
-  impulse = thrust * on-time      0.023000    0.023 [foot*second^-1*slug]
+  impulse = thrust * on-time      0.023000    0.023 [pound_force_second]
   the impulse, read in show SI:   0.102309    0.102309 [meter*kilogram*second^-1]
   1 foot, read in SI              0.304800    0.3048 [meter]
   1 slug, read in SI             14.593903    14.5939 [kilogram]

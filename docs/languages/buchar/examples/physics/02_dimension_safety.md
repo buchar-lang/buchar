@@ -250,9 +250,9 @@ using SI:
 #     name        value   .dim              .baseunit
 #     --------------------------------------------------------------
 #     thrust       2400   force             kilogram meter second^-2
-#     speed           6   meter second^-1   meter second^-1
+#     speed           6   velocity          meter second^-1
 #     drag          900   force             kilogram meter second^-2
-#     cruise         11   meter second^-1   meter second^-1
+#     cruise         11   velocity          meter second^-1
 #
 #   What the compiler derived  (.baseunit of an unannotated result)
 #     call                        .baseunit                    annotation
@@ -299,9 +299,9 @@ The arguments
   name        value   .dim              .baseunit
   --------------------------------------------------------------
   thrust       2400   force             kilogram meter second^-2
-  speed           6   meter second^-1   meter second^-1
+  speed           6   velocity          meter second^-1
   drag          900   force             kilogram meter second^-2
-  cruise         11   meter second^-1   meter second^-1
+  cruise         11   velocity          meter second^-1
 
 What the compiler derived  (.baseunit of an unannotated result)
   call                        .baseunit                    annotation
