@@ -259,7 +259,7 @@ using SI:
 #     expression        .dim                  .basemag
 #     ------------------------------------------------------------
 #     trip / duration   velocity              13.8889
-#     fuel / trip       kilogram meter^-1     6.800e-05
+#     fuel / trip       kilogram*meter^-1     6.800e-05
 #     a length over a time is a speed; a mass over a length has no name
 #
 #   Leaving the type system  (.basemag is a bare number)
@@ -309,7 +309,7 @@ What the compiler derived  (no unit is named in either expression)
   expression        .dim                  .basemag
   ------------------------------------------------------------
   trip / duration   velocity              13.8889
-  fuel / trip       kilogram meter^-1     6.800e-05
+  fuel / trip       kilogram*meter^-1     6.800e-05
   a length over a time is a speed; a mass over a length has no name
 
 Leaving the type system  (.basemag is a bare number)

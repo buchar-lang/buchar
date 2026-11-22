@@ -378,8 +378,8 @@ using SI:
 #
 #   Run settings
 #     no settings file - using the compiled-in defaults
-#     launch speed v   20.000 [meter second^-1]
-#     gravity g        9.80665 [meter second^-2]   (standard gravity 9.80665)
+#     launch speed v   20.000 [meter*second^-1]
+#     gravity g        9.80665 [meter*second^-2]   (standard gravity 9.80665)
 #
 #   What the compiler derived  (.baseunit, nothing annotated)
 #     muzzle^2 / gravity        meter     a length: the range at 45 degrees
@@ -442,8 +442,8 @@ The model  (level ground, no air)
 
 Run settings
   read from        configs/config_001_baseline.txt
-  launch speed v   20.000 [meter second^-1]
-  gravity g        9.80665 [meter second^-2]   (standard gravity 9.80665)
+  launch speed v   20.000 [meter*second^-1]
+  gravity g        9.80665 [meter*second^-2]   (standard gravity 9.80665)
 
 What the compiler derived  (.baseunit, nothing annotated)
   muzzle^2 / gravity        meter     a length: the range at 45 degrees

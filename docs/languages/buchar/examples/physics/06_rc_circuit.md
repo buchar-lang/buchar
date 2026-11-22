@@ -361,7 +361,7 @@ using SI:
 #     load * store     second         the time constant tau
 #     sample / tau     dimensionless  a time over a time: exp accepts it
 #     supply / load    ampere         the current at t = 0
-#     store * supply   ampere second  the charge when full: a coulomb
+#     store * supply   ampere*second  the charge when full: a coulomb
 #     tau = 1.0000 second
 #
 #   Charging, sampled every half time constant
@@ -433,7 +433,7 @@ What the compiler derived  (.baseunit, nothing annotated)
   load * store     second         the time constant tau
   sample / tau     dimensionless  a time over a time: exp accepts it
   supply / load    ampere         the current at t = 0
-  store * supply   ampere second  the charge when full: a coulomb
+  store * supply   ampere*second  the charge when full: a coulomb
   tau = 1.0000 second
 
 Charging, sampled every half time constant

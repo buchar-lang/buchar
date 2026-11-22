@@ -430,7 +430,7 @@ using SI:
 #
 #   What the compiler derived  (.baseunit, nothing annotated)
 #     breadth * depth^3 / 12             meter^4                     I
-#     steel * upright                    kilogram meter^3 second^-2  E I, N m^2
+#     steel * upright                    kilogram*meter^3*second^-2  E I, N m^2
 #     load * span^3 / (steel * upright)  meter                       a length
 #     load * span^2 / (steel * upright)  dimensionless               refused
 #     with span^2 the metres cancel entirely: no length, a compile error
@@ -519,7 +519,7 @@ Run settings
 
 What the compiler derived  (.baseunit, nothing annotated)
   breadth * depth^3 / 12             meter^4                     I
-  steel * upright                    kilogram meter^3 second^-2  E I, N m^2
+  steel * upright                    kilogram*meter^3*second^-2  E I, N m^2
   load * span^3 / (steel * upright)  meter                       a length
   load * span^2 / (steel * upright)  dimensionless               refused
   with span^2 the metres cancel entirely: no length, a compile error

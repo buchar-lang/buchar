@@ -10,8 +10,8 @@
 # the symbolic call, not only from an explicit result annotation. Neither
 # declaration below carries `: <dim>`, so the label can only come from walking
 # the body with formal->actual substitution.
-#   a = 3 m, b = 2 s   -> a/b   is meter second^-1
-#   m = 5 kg           -> m*a/b is kilogram meter second^-1
+#   a = 3 m, b = 2 s   -> a/b   is meter*second^-1
+#   m = 5 kg           -> m*a/b is kilogram*meter*second^-1
 basedim SI = meter kilogram second;
 
 using SI:

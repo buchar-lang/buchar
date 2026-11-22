@@ -12148,8 +12148,10 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                 if (memberName == "dim") {
                     strVal = dimName;
                 } else { // .unit
-                    const auto* dim = sem.findDimension(dimName, objTy->dimVec);
-                    strVal = dim ? dim->canonicalUnit : typeCanName;
+                    // BUCHAR/2-8: the one label `@text[mode=units]` uses, so an
+                    // unnamed vector reads its base formula here too rather than
+                    // the internal `quantity[...]` type name.
+                    strVal = buchar_quantity_unit_label(*objTy, sem);
                 }
             }
             ::bucle::sem::ConstValue cv;

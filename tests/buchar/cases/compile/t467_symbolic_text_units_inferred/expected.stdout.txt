@@ -1,2 +1,2 @@
-a / b [meter second^-1]
-m * a / b [kilogram meter second^-1]
+a / b [meter*second^-1]
+m * a / b [kilogram*meter*second^-1]

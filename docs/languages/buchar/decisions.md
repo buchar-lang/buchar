@@ -5123,6 +5123,30 @@ SI program would then report `quantity[newton / meter^2]` as an
 Rejected: **(3) leave out or rename each alias that sorts ahead**, because
 it drops or distorts standard names of the ferroic literature.
 
+### DG-2-8-A - an unnamed vector's unit label joins its factors with `*`
+
+**Governs:** `languages/buchar/sem/src/symbolic_dim.cpp` · **Phase:** `BUCHAR/2-8` · **Resolved:** 2026-11-22 · **Status:** in force
+
+A quantity whose vector no `dim` names had three spellings for one unit.
+`print` gave `0.5 [meter*second^-1]`; `.dim`, `.baseunit` and
+`@text[mode=units]` gave `meter second^-1`; and `.unit` gave
+`quantity[meter*second^-1]`, the internal type name. `print` builds its label
+in core lowering, `rebase` builds its own with `*`, and diagnostics spell the
+type `quantity[meter*second^-1]`.
+
+Resolved: **(1) `*` everywhere.** `dimStrDisplay` joins factors with `*`, and
+`.unit` takes the label `@text[mode=units]` uses
+(`buchar_quantity_unit_label` in `json_hooks.cpp`). Five golden lines in four
+cases moved, all from the space form. `.baseunit` changes for every quantity,
+because it always reads the base formula. Core lowering is untouched.
+
+Rejected: **(2) the space form everywhere**, because it moves 83 `print`
+lines in 23 goldens, the example results and the guides, and makes core
+lowering or a new Tier-B name carry a BUCHAR spelling policy (LA1).
+
+Rejected: **(3) a solidus form such as `meter/second`**, because it moves
+every golden of both other options and all four label sites.
+
 ## Unit-system module contents
 
 ### DG-7-25-A - specialist dimensions live in the system modules

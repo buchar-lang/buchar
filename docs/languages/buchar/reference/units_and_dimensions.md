@@ -46,6 +46,9 @@ dimension declared first for its vector: it prints `[pascal]` and its `.dim`
 is `pressure`, never a later alias such as `anisotropy_constant`. A
 quantity with no dimension name prints its base-unit formula, such as
 `[meter^3]`, and so does every quantity printed inside `show` or `rebase`.
+The formula joins its factors with `*`, as in `[meter*second^-1]`, and
+`.unit`, `.baseunit`, `@text[mode=units]` and, when no dimension names the
+vector, `.dim` spell it the same way.
 
 ## Unit-system modules
 
