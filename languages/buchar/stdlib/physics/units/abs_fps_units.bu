@@ -28,6 +28,11 @@ basedim AbsFPS = foot pound second;
 
 # ─── AbsFPS coherent derived units ───────────────────────────────────────────
 
+# Geometry. `area` and `volume` below name these units, not `foot^2` and
+# `foot^3`: a dim declared by an expression displays as its own name.
+unit square_foot    = foot^2;
+unit cubic_foot     = foot^3;
+
 unit poundal        = pound * foot / second^2;       # coherent force
 unit foot_poundal   = poundal * foot;                # coherent energy
 
@@ -42,6 +47,8 @@ dim time    = second;
 
 # ─── Abstract dimension names — AbsFPS derived quantities ────────────────────
 
+dim area    = square_foot;
+dim volume  = cubic_foot;
 dim force   = poundal;
 dim energy  = foot_poundal;
 
@@ -55,6 +62,34 @@ unit chain      = 66.        * foot;
 unit rod        = 16.5       * foot;
 unit fathom     = 6.         * foot;
 unit nautical_mile = 6076.11549 * foot;   # 1852 m expressed in feet
+
+# ─── Area ────────────────────────────────────────────────────────────────────
+
+unit square_inch    = 1.0/144.0  * square_foot;
+unit square_yard    = 9.         * square_foot;
+unit acre           = 43560.     * square_foot;
+unit square_mile    = 27878400.  * square_foot;
+unit square_meter   = 10.763910416709722 * square_foot;   # 1 ft = 0.3048 m
+unit hectare        = 107639.10416709722 * square_foot;
+
+# ─── Volume ──────────────────────────────────────────────────────────────────
+# US liquid and imperial measures differ, so each name says which it is.
+
+unit cubic_inch     = 1.0/1728.0 * cubic_foot;
+unit cubic_yard     = 27.        * cubic_foot;
+unit cubic_meter    = 35.31466672148859    * cubic_foot;
+unit liter          = 0.03531466672148859  * cubic_foot;
+unit milliliter     = 3.531466672148859e-5 * cubic_foot;
+
+unit us_gallon      = 231.0/1728.0 * cubic_foot;   # 231 cubic inches, exact
+unit us_quart       = 1.0/4.0    * us_gallon;
+unit us_pint        = 1.0/8.0    * us_gallon;
+unit us_fluid_ounce = 1.0/128.0  * us_gallon;
+
+unit imperial_gallon      = 0.16054365323589206 * cubic_foot;   # 4.54609 liters, exact
+unit imperial_quart       = 1.0/4.0   * imperial_gallon;
+unit imperial_pint        = 1.0/8.0   * imperial_gallon;
+unit imperial_fluid_ounce = 1.0/160.0 * imperial_gallon;
 
 # ─── Mass ────────────────────────────────────────────────────────────────────
 

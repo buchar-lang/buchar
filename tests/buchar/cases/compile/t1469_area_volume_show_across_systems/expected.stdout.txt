@@ -1,0 +1,7 @@
+2000 [centimeter^3]
+0.0706293 [foot^3]
+107639 [foot^2]
+0.00378541 [meter^3]
+3785.41 [centimeter^3]
+4046.86 [meter^2]
+0.00025 [meter^3]

@@ -5058,3 +5058,30 @@ Rejected: **declaration and assignment only.** It is smaller, but it leaves
 an argument, a returned value, an element and a field refusing what a
 declaration accepts, and BUCHAR semantics has no expected-type channel that
 would make the rest follow later on their own.
+
+## A dimension's display unit
+
+### DG-7-24-A - a `dim` declared by an expression is its own display unit
+
+**Governs:** `languages/buchar/sem/src/json_hooks.cpp` · **Phase:** `BUCHAR/7-24` · **Resolved:** 2026-11-22 · **Status:** in force
+
+Resolved: **(1) keep the rule and document it.** A quantity declared with a
+dimension name prints in that dimension's display unit. A `dim` whose
+right-hand side is one unit name displays as that unit; a `dim` declared by an
+expression, such as `dim newton = kilogram * meter / second^2`, displays as its
+own name. The rule is how a program without a separate `unit` names what it
+prints, and 51 golden lines across about 40 cases pin it, among them
+`[newton]`, `[velocity]`, `[speed]` and `[area]`. The unit-system modules
+therefore declare `area` and `volume` over named coherent units
+(`square_meter` and `cubic_meter` in SI), as SI already declares `force` over
+`newton`, so `3. in liter` declared as a `volume` prints
+`0.003 [cubic_meter]`. The rule is stated in the units reference.
+
+Rejected: **(2) a compound `dim` displays as its base formula**, because it
+rewrites the goldens of about 40 cases across `print`, `.unit` and
+`@text[mode=units]`, and a program's own `dim newton = ...` would lose the name
+it prints unless the program also declared a `unit newton`.
+
+Rejected: **(3) keep the rule, and also state it in the language contract.**
+The maintainer kept the contract's section 8 as it is; the units reference
+states the rule.

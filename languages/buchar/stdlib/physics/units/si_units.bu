@@ -26,6 +26,11 @@ basedim SI = meter kilogram second ampere kelvin mole candela;
 # Declaration order follows dependency: each unit may only reference basedim
 # names or previously declared unit names.
 
+# Geometry. `area` and `volume` below name these units, not `meter^2` and
+# `meter^3`: a dim declared by an expression displays as its own name.
+unit square_meter = meter^2;
+unit cubic_meter  = meter^3;
+
 # Mechanics
 unit newton  = kilogram * meter / second^2;
 unit pascal  = newton / meter^2;
@@ -70,6 +75,8 @@ dim luminosity  = candela;
 # ─── Abstract dimension names — SI derived quantities ─────────────────────────
 # Use these names in type annotations: var f: force = 10. in newton;
 
+dim area                 = square_meter;
+dim volume               = cubic_meter;
 dim force                = newton;
 dim pressure             = pascal;
 dim energy               = joule;
@@ -107,6 +114,32 @@ unit light_year       = 9.4607304725808e15 * meter;
 unit parsec           = 3.085677581491367e16 * meter;
 unit light_second     = 2.99792458e8 * meter;
 unit light_minute     = 1.79875474796e10 * meter;
+
+# ─── Area ────────────────────────────────────────────────────────────────────
+
+unit square_kilometer  = 1e6   * square_meter;
+unit hectare           = 1e4   * square_meter;
+unit are               = 100   * square_meter;
+unit square_decimeter  = 1e-2  * square_meter;
+unit square_centimeter = 1e-4  * square_meter;
+unit square_millimeter = 1e-6  * square_meter;
+unit square_micrometer = 1e-12 * square_meter;
+unit barn              = 1e-28 * square_meter;   # nuclear cross-section
+
+# ─── Volume ──────────────────────────────────────────────────────────────────
+# Scales are written out, not composed from prefixes, so that each one is the
+# nearest double to its exact decimal value.
+
+unit cubic_kilometer   = 1e9   * cubic_meter;
+unit cubic_decimeter   = 1e-3  * cubic_meter;
+unit cubic_centimeter  = 1e-6  * cubic_meter;
+unit cubic_millimeter  = 1e-9  * cubic_meter;
+unit liter             = 1e-3  * cubic_meter;   # 1 liter = 1 cubic_decimeter
+unit hectoliter        = 0.1   * cubic_meter;
+unit deciliter         = 1e-4  * cubic_meter;
+unit centiliter        = 1e-5  * cubic_meter;
+unit milliliter        = 1e-6  * cubic_meter;
+unit microliter        = 1e-9  * cubic_meter;
 
 # ─── Mass ────────────────────────────────────────────────────────────────────
 
