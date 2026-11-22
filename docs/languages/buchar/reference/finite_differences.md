@@ -208,10 +208,22 @@ answered by the general surface:
   join. A discontinuity inside a window is what destroys the order of accuracy,
   because the polynomial the stencil fits cannot follow a kink. A node on the
   interface is not enough on its own at order 4: the node next to it has a
-  five-point centred window that reaches across. Give that node the one-sided
-  window on its own side instead - two lines in the fill loop, and the
-  difference between an error of `1.4e-12` and one of `0.18` in
-  `examples/buchar/pde/04_fdm_internal_interface`.
+  five-point centred window that reaches across. Give that node the near window
+  on its own side instead - `fs_minus_near` left of the interface node,
+  `fs_plus_near` right of it - which ends on, or starts at, the interface node.
+  It is two lines in the fill loop, and the difference between an error of
+  `1.1e-13` and one of `0.18` in `examples/buchar/pde/04_fdm_internal_interface`.
+* **Not the fully one-sided window there.** `fs_minus` at that node is as
+  accurate, but its window leaves the interface node out, so it extrapolates.
+  In a time-dependent wave equation the operator then has complex eigenvalues,
+  and an energy-conserving Newmark run grows without bound: a pulse crossing an
+  interface between two identical media goes from an energy of `12.4` to
+  `5.8e11` by `t = 0.4`. With the near window the same run keeps its energy, and
+  the operator's spectrum, with the interface row eliminated, is real and
+  non-positive in every case measured - grids of 15 to 201 points, the interface
+  anywhere, stiffness and density ratios up to 400 across it. That is a
+  measurement, not a proof: no closure with an energy proof (summation by parts)
+  is offered.
 * **Give the interface its own equation**, written in both one-sided
   expansions. See *Internal interfaces and one-sided conditions* below.
 
@@ -286,6 +298,8 @@ its sensitivities refer to:
 | `fs_slid` | centred, slid inside the grid | the usual choice |
 | `fs_minus` | fully backward, ending at the point | `u'(x-)` |
 | `fs_plus` | fully forward, starting at the point | `u'(x+)` |
+| `fs_minus_near` | backward, ending one point past the point | the bulk node left of an interface node |
+| `fs_plus_near` | forward, starting one point before the point | the bulk node right of an interface node |
 
 `fs_none` is the first enumerator, so a freshly declared `sides` already says
 that every channel is unused.
@@ -314,7 +328,9 @@ let cb: bool = fdm_set_channel(i, fdm_channel_b, fs_plus, bp1, bp2,
 
 The values come from extra derivative passes: call `fdm_derivatives_system` once
 per side the problem uses - `fs_slid` for the bulk, `fs_minus` and `fs_plus` for
-the matching node - and read each result where that side applies.
+the matching node, and at order 4 `fs_minus_near` and `fs_plus_near` for the two
+nodes beside it - and read each result where that side applies. At order 2 no
+bulk window crosses the interface, and both near sides are the centred window.
 
 **At an outer boundary the distinction vanishes.** The slid window at point 0
 *is* the fully forward one, and at point `n-1` *is* the fully backward one, so
@@ -868,8 +884,8 @@ recipes take a group binding at the call site.
 | --- | --- |
 | `fdm_grid(xmin, xmax, n)` | `n` equally spaced coordinates, endpoints included |
 | `fdm_window_start(i, n, width)` | the window's start offset relative to point `i`, slid inside the grid |
-| `fdm_window_start_sided(i, n, width, side)` | the same for a named side; a one-sided window that would run off the grid slides back inside |
-| `fdm_sided_fits(i, n, order, side)` | whether that one-sided window fits without sliding |
+| `fdm_window_start_sided(i, n, width, side)` | the same for a named side; a one-sided or near window that would run off the grid slides back inside |
+| `fdm_sided_fits(i, n, order, side)` | whether that one-sided or near window fits without sliding |
 | `fdm_stencil_d1(order)`, `fdm_stencil_d2(order)` | the weight table, one row per window position, row `v` starting at offset `-v` |
 | `fdm_derivatives(order, grid, u, ref du, ref d2u)` | `u'` and `u''` at every point; `false` if the grid is smaller than the window |
 | `fdm_derivatives_system(order, side, grid, uu, ref du, ref d2u)` | the same for `k` fields and a named side; the destinations are resized to `n` by `k` |
@@ -906,7 +922,7 @@ The five writers return `false` on a shape or range mismatch and write nothing.
 which leaves `fdm_step_converged` on the plain mean-relative step test an
 existing caller already had. `fdm_history` carries
 `dt`, `t`, `step`, `uprev`, `uprev2`, `sold` and `solder`. `fdm_side` is `fs_none`, `fs_slid`, `fs_minus`,
-`fs_plus`; `fdm_method` is `fm_bicgstab`, `fm_gmres`, `fm_tfqmr`, `fm_cg`,
+`fs_plus`, `fs_minus_near`, `fs_plus_near`; `fdm_method` is `fm_bicgstab`, `fm_gmres`, `fm_tfqmr`, `fm_cg`,
 `fm_minres`, `fm_lsqr`, `fm_lsmr`, `fm_steepest`. `fdm_channels` is 2, and the two channels are
 `fdm_channel_a` and `fdm_channel_b`.
 
@@ -939,6 +955,9 @@ than a parameter, because `@d[s:k]` needs a literal derivative order and
   either end of the grid, so that both one-sided windows fit. `fdm_sided_fits`
   reports it; a window that does not fit slides inside and stops being
   one-sided.
+* At order 4, a time-dependent problem across an internal interface is stable
+  with the near windows beside the interface node by measurement, not by an
+  energy proof; no summation-by-parts closure is offered.
 * The value at a node is single-valued, so a condition may read `u(x-)` and
   `u(x+)`, but they are the same number. A genuine jump in the field itself
   needs two fields on complementary subdomains rather than one node.

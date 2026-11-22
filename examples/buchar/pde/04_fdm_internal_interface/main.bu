@@ -14,11 +14,12 @@
 # not live in a region, and a boundary condition written in the one-sided
 # expansion rather than assumed from the point's position.
 #
-# THE MECHANISM IN ONE PARAGRAPH. Every point of the grid has three windows
-# available to it: the centred one it slides inside the grid, the fully backward
-# one that ends at it, and the fully forward one that starts at it. A row says
-# which of them its derivative sensitivities refer to, one side code per
-# channel, and the assembler reads the named window. A bulk row names one
+# THE MECHANISM IN ONE PARAGRAPH. Every point of the grid has windows to choose
+# from: the centred one it slides inside the grid, the fully backward one that
+# ends at it, the fully forward one that starts at it, and the two near ones
+# that end one point past it or start one point before it. A row says which of
+# them its derivative sensitivities refer to, one side code per channel, and
+# the assembler reads the named window. A bulk row names one
 # channel; the interface node names two. Nothing else changes - the stencil
 # weights, the chain rule and the sparse assembly are the same code the
 # one-field examples use.
@@ -26,9 +27,11 @@
 # WHERE THE WINDOW MATTERS AWAY FROM THE INTERFACE, too. A bulk window that
 # straddles the join would fit a polynomial across a kink and lose the order of
 # accuracy the scheme promises. So a bulk node whose centred window would cross
-# takes the one-sided window on its own side instead - two lines in the fill
-# loop below, and the reason this program is as accurate at order 4 as at
-# order 2.
+# takes the near window on its own side instead, the one that ends on (or
+# starts at) the interface node - two lines in the fill loop below, and the
+# reason this program is as accurate at order 4 as at order 2. The fully
+# one-sided window would be as accurate here, but it leaves the interface node
+# out, and a time-dependent wave problem built on it grows without bound.
 #
 # AT AN ENDPOINT THE DISTINCTION VANISHES: the slid window at point 0 IS the
 # fully forward one, and at point n-1 the fully backward one. So the general
@@ -262,20 +265,31 @@ var slope_back: matrix[float];
 var curve_back: matrix[float];
 var slope_fwd: matrix[float];
 var curve_fwd: matrix[float];
+var slope_near_back: matrix[float];
+var curve_near_back: matrix[float];
+var slope_near_fwd: matrix[float];
+var curve_near_fwd: matrix[float];
 var res: matrix[float, count, span];
 var ju: dynarray[float, count, span, span];
 var jdu: dynarray[float, count, fdm_channels, span, span];
 var jd2u: dynarray[float, count, fdm_channels, span, span];
 var sides: matrix[fdm_side, count, fdm_channels];
 
-# Three derivative passes, one per window family the problem uses. The bulk
-# reads the slid pass; the interface node reads the other two.
+# Five derivative passes, one per window family the problem uses. The bulk
+# reads the slid pass, the two nodes beside the join the near passes, and the
+# interface node the fully one-sided two.
 let ok_slid: bool = fdm_derivatives_system(order, fs_slid, grid, state,
                                            ref slope_slid, ref curve_slid);
 let ok_back: bool = fdm_derivatives_system(order, fs_minus, grid, state,
                                            ref slope_back, ref curve_back);
 let ok_fwd: bool = fdm_derivatives_system(order, fs_plus, grid, state,
                                           ref slope_fwd, ref curve_fwd);
+let ok_near_back: bool = fdm_derivatives_system(order, fs_minus_near, grid,
+                                                state, ref slope_near_back,
+                                                ref curve_near_back);
+let ok_near_fwd: bool = fdm_derivatives_system(order, fs_plus_near, grid,
+                                               state, ref slope_near_fwd,
+                                               ref curve_near_fwd);
 let cleared: bool = fdm_clear_system(ref res, ref ju, ref jdu, ref jd2u,
                                      ref sides);
 
@@ -388,27 +402,28 @@ for i in range(count):
     # INSIDE A LAYER. One equation for both layers, but not always the same
     # window: a centred window that would straddle the join fits a polynomial
     # across a kink and loses the order of accuracy the scheme promises, so a
-    # node close to the join takes the one-sided window on its own side.
+    # node close to the join takes the near window on its own side, which ends
+    # on (or starts at) the interface node.
     if (i > 0) and (i < count - 1) and (i != join):
         var side: fdm_side = fs_slid;
         let start: int = fdm_window_start(i, count, stencil_width);
         if (i < join) and (i + start + stencil_width - 1 > join):
-            side = fs_minus;
+            side = fs_minus_near;
         ::
         if (i > join) and (i + start < join):
-            side = fs_plus;
+            side = fs_plus_near;
         ::
         var f0: float = slope_slid[i,0];
         var f1: float = slope_slid[i,1];
         var g0: float = curve_slid[i,0];
         var g1: float = curve_slid[i,1];
-        if side == fs_minus:
-            f0 = slope_back[i,0]; f1 = slope_back[i,1];
-            g0 = curve_back[i,0]; g1 = curve_back[i,1];
+        if side == fs_minus_near:
+            f0 = slope_near_back[i,0]; f1 = slope_near_back[i,1];
+            g0 = curve_near_back[i,0]; g1 = curve_near_back[i,1];
         ::
-        if side == fs_plus:
-            f0 = slope_fwd[i,0]; f1 = slope_fwd[i,1];
-            g0 = curve_fwd[i,0]; g1 = curve_fwd[i,1];
+        if side == fs_plus_near:
+            f0 = slope_near_fwd[i,0]; f1 = slope_near_fwd[i,1];
+            g0 = curve_near_fwd[i,0]; g1 = curve_near_fwd[i,1];
         ::
         var r: vector[float, span] =
             bulk_res(state[i,0], state[i,1], f0, f1, g0, g1);
@@ -694,12 +709,12 @@ if argc() >= 3:
 #   Solution  (one linear solve)
 #            x          u    u exact     error        w  w exact     error
 #     --------------------------------------------------------------------
-#       0.0000  -0.218182  -0.218182  -1.5e-13   0.0000   0.0000   0.0e+00
-#       0.2500   0.281818   0.281818  -2.9e-14   0.6000   0.6000   4.0e-15
-#       0.5000   0.781818   0.781818   1.3e-13   1.2000   1.2000   0.0e+00
-#       0.7500   0.890909   0.890909   5.9e-14   0.0000   0.0000   0.0e+00
+#       0.0000  -0.218182  -0.218182   4.9e-14   0.0000   0.0000   0.0e+00
+#       0.2500   0.281818   0.281818  -3.8e-14   0.6000   0.6000  -1.1e-14
+#       0.5000   0.781818   0.781818  -1.1e-13   1.2000   1.2000   0.0e+00
+#       0.7500   0.890909   0.890909  -7.3e-14   0.0000   0.0000   0.0e+00
 #       1.0000   1.000000   1.000000   0.0e+00   0.0000   0.0000   0.0e+00
-#     largest |error| over the grid:  u 1.473e-13,  w 3.997e-15
+#     largest |error| over the grid:  u 1.114e-13,  w 1.876e-14
 #
 #     at the interface xm = 0.5                       computed         exact
 #     kl u'(xm-)   flux in from the left            2.00000000    2.00000000
@@ -725,8 +740,8 @@ if argc() >= 3:
 #
 # THINGS WORTH TRYING. Set `scheme_order` to 2 in config.bu: the answer is the
 # same, because a piecewise-linear solution is exact for both stencils. Then, at
-# order 4, delete the two lines in the fill loop that choose a one-sided window
-# near the join, so every bulk node uses its centred window. The error jumps to
+# order 4, delete the two lines in the fill loop that choose the near window
+# beside the join, so every bulk node uses its centred window. The error jumps to
 # 0.18 - a five-point window straddling the join fits a polynomial across the
 # kink, and no amount of refinement repairs it. That is the whole argument for
 # making the window a per-point choice.

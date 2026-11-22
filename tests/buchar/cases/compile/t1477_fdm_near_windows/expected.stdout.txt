@@ -1,0 +1,15 @@
+near backward window ends on the next point: true
+near forward window starts at the previous point: true
+at order 2 both near windows are the centred one: true true
+a near window slides inside at a grid end: true true
+near backward fits from point three to n-2: true true true true
+near forward fits from point one to n-4: true true true true
+near backward window is exact for a cubic: true true true
+near forward window is exact for a cubic: true true true
+near backward ignores what lies past the interface node: true
+near backward reads the interface node: true
+near forward ignores what lies before the interface node: true
+near forward reads the interface node: true
+near sides fit beside the interface: true true true true true true
+every step solved: true
+the energy stays within 5 percent: true

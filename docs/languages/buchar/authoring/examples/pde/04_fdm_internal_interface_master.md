@@ -23,9 +23,10 @@ each row says which window its derivatives refer to.
 
 ## The windows
 
-Every grid point has three windows available: the centred one it slides inside
-the grid, the fully backward one that ends at it, and the fully forward one that
-starts at it. A row names the window each of its derivative sensitivities
+Every grid point has windows to choose from: the centred one it slides inside
+the grid, the fully backward one that ends at it, the fully forward one that
+starts at it, and the two near ones that end one point past it or start one
+point before it. A row names the window each of its derivative sensitivities
 refers to, and the assembler reads the named one. A bulk row names one channel;
 the interface node names two. At an outer boundary the distinction vanishes - the
 slid window at the first point is the fully forward one - so the same one-sided
@@ -33,8 +34,11 @@ form serves boundaries and interior interfaces alike.
 
 The window matters away from the interface too. A bulk window that straddles the
 join fits a polynomial across a kink and loses the order of accuracy the scheme
-promises, so a bulk node whose centred window would cross takes the one-sided
-window on its own side instead.
+promises, so a bulk node whose centred window would cross takes the near
+window on its own side instead: the one that ends on, or starts at, the
+interface node. The fully one-sided window there would be as accurate for this
+static problem, but it leaves the interface node out, and a wave equation
+assembled with it grows without bound.
 
 ## The problem
 
@@ -104,11 +108,11 @@ and it is still reproduced to the linear solve's level. With the conductivity
 step removed and the state quantity turned up instead, the whole jump in flux
 comes from `c2 w(xm)` - the term that makes the condition more than a flux
 match, the one a ferroelectric or flexoelectric interface needs. Twice the grid
-does not lower the error; it drifts up to 5.0e-13, because it was never the
+does not lower the error; it drifts up to 8.3e-13, because it was never the
 stencil's error.
 
 To see why the window choice matters, delete the two lines in the fill loop that
-choose a one-sided window near the join, so every bulk node uses its centred
+choose the near window beside the join, so every bulk node uses its centred
 window. At fourth order the error jumps to 0.18: a five-point window straddling
 the join fits a polynomial across the kink, and no refinement repairs it.
 
