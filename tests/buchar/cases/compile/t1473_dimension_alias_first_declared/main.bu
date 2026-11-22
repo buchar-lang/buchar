@@ -52,4 +52,22 @@ using SI:
     let pr := f / a;
     print(pr.dim);
     print(pr.unit);
+
+    # A computed base quantity, and one declared in its base unit, report the
+    # dimension the module declares, not the base unit (BUCHAR/2-9).
+    let side: length = 1.;
+    let perimeter := side + side;
+    print(perimeter.dim);
+    print(perimeter.unit);
+    print(perimeter);
+    let rod: meter = 2.;
+    print(rod.dim);
+    let rod_q: quantity[meter] = 3.;
+    print(rod_q.dim);
+    let load: mass = 4.;
+    let total := load + load;
+    print(total.dim);
+    let tick: time = 1.;
+    let span := tick * 2.;
+    print(span.dim);
 ::

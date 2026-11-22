@@ -9,6 +9,9 @@ kinematic_viscosity
 72 [dyne_per_centimeter]
 1e+10 [barye]
 50 [hertz]
+length
+centimeter
+mass
 88 [foot_per_second]
 32.174 [foot_per_second_squared]
 17695.7 [foot_poundal_per_second]
