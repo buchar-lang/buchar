@@ -3,7 +3,7 @@
 
 # BUCHAR/7-25 - derived dimensions, everyday units, and the units of ferroics
 
-**Commit:** pending (2026-11-22)
+**Commit:** `95c2c6ab` (2026-11-22)
 
 **Kind:** feature-implementation
 
