@@ -92,16 +92,30 @@ import math.sparse;
 #
 #     fs_none    the channel carries nothing and is skipped entirely
 #     fs_slid    the point's own window, slid inside the grid - the usual one
-#     fs_minus   the fully backward window ending at the point, so u'(x-)
-#     fs_plus    the fully forward window starting at the point, so u'(x+)
+#     fs_minus        the fully backward window ending at the point, so u'(x-)
+#     fs_plus         the fully forward window starting at the point, so u'(x+)
+#     fs_minus_near   the backward window ending one point past the point
+#     fs_plus_near    the forward window starting one point before the point
 #
 # fs_none is the first value, so a freshly declared `sides` already says that
 # every channel is unused and a caller only marks the ones it fills.
+#
+# THE TWO NEAR SIDES ARE FOR THE BULK NODE BESIDE AN INTERFACE NODE. At order 4
+# that node's centred window reaches across the join. fs_minus_near on the left
+# of the join and fs_plus_near on its right give it the window that ends on, or
+# starts at, the interface node: it stays within its own subdomain and still
+# reads the join, as the slid window does at a grid end. The fully one-sided
+# fs_minus / fs_plus window there leaves the interface node out and is an
+# extrapolation stencil; with it, the operator of a wave equation has complex
+# eigenvalues, and an energy-conserving time step grows without bound. At
+# order 2 no bulk window crosses, and both near sides are the centred window.
 type fdm_side = enum[
     fs_none,
     fs_slid,
     fs_minus,
-    fs_plus
+    fs_plus,
+    fs_minus_near,
+    fs_plus_near
 ];
 
 # WHICH KRYLOV METHOD SOLVES THE STEP. These are the unpreconditioned solvers
@@ -397,11 +411,12 @@ def fdm_window_start(i: int, n: int, width: int) -> int:
 ::
 
 # The same, for a named side. fs_minus asks for the window that ends at the
-# point and fs_plus for the one that starts at it; anything else is the slid
-# window above. A requested one-sided window that would run off the grid slides
-# back inside exactly as the centred one does, so a derivative is defined at
-# every point - but it is then no longer one-sided, which is what fdm_sided_fits
-# reports before a caller relies on it.
+# point and fs_plus for the one that starts at it; fs_minus_near for the one
+# that ends one point past it and fs_plus_near for the one that starts one point
+# before it; anything else is the slid window above. A requested window that
+# would run off the grid slides back inside exactly as the centred one does, so
+# a derivative is defined at every point - but it is then no longer the window
+# asked for, which is what fdm_sided_fits reports before a caller relies on it.
 def fdm_window_start_sided(i: int, n: int, width: int, side: fdm_side) -> int:
     var s: int = fdm_window_start(i, n, width);
     if side == fs_minus:
@@ -416,14 +431,26 @@ def fdm_window_start_sided(i: int, n: int, width: int, side: fdm_side) -> int:
             s = n - width - i;
         ::
     ::
+    if (side == fs_minus_near) or (side == fs_plus_near):
+        s = -1;
+        if side == fs_minus_near:
+            s = -(width - 2);
+        ::
+        if i + s < 0:
+            s = -i;
+        ::
+        if i + s + width - 1 > n - 1:
+            s = n - width - i;
+        ::
+    ::
     return s;
 ::
 
-# Whether the requested one-sided window fits at this point without sliding.
-# An internal interface needs both sides to fit, so a node carrying one must sit
-# at least `order` points from either end of the grid. Ask before assembling: a
-# slid window in place of a one-sided one is a plausible wrong answer rather
-# than a failure, and nothing downstream would notice.
+# Whether the requested one-sided or near window fits at this point without
+# sliding. An internal interface needs both sides to fit, so a node carrying one
+# must sit at least `order` points from either end of the grid. Ask before
+# assembling: a slid window in place of the one asked for is a plausible wrong
+# answer rather than a failure, and nothing downstream would notice.
 def fdm_sided_fits(i: int, n: int, order: int, side: fdm_side) -> bool:
     let width: int = order + 1;
     if (order != 2) and (order != 4):
@@ -438,6 +465,12 @@ def fdm_sided_fits(i: int, n: int, order: int, side: fdm_side) -> bool:
     if side == fs_plus:
         return i <= n - width;
     ::
+    if side == fs_minus_near:
+        return (i >= width - 2) and (i <= n - 2);
+    ::
+    if side == fs_plus_near:
+        return (i >= 1) and (i <= n - width + 1);
+    ::
     return true;
 ::
 
@@ -451,7 +484,8 @@ def fdm_sided_fits(i: int, n: int, order: int, side: fdm_side) -> bool:
 # makes a Neumann or Robin condition expressible. It is also what makes an
 # internal interface expressible: fs_minus is row W-1 of this same table and
 # fs_plus is row 0, so the one-sided expansions a matching condition needs are
-# already here and need no separate derivation. Every row is derived; the
+# already here and need no separate derivation; fs_minus_near and fs_plus_near
+# are rows W-2 and 1. Every row is derived; the
 # forward and backward rows are where a hand-written table is usually wrong.
 #
 # Orders 2 and 4 are the supported set. @d[s:k] needs a literal derivative
@@ -583,8 +617,10 @@ def fdm_derivatives(order: int, grid: vector[float], u: vector[float],
 # once with fs_slid, exactly as the one-field version above does implicitly. A
 # problem with an interface calls it three times - fs_slid for the bulk,
 # fs_minus and fs_plus for the matching node - and reads each result where that
-# side applies. The extra two cost one pass over the grid each, and they are
-# what let one node's equation mention u'(x-) and u'(x+) together.
+# side applies; at order 4 twice more, fs_minus_near and fs_plus_near, for the
+# two nodes beside it. Each extra side costs one pass over the grid, and
+# fs_minus and fs_plus are what let one node's equation mention u'(x-) and
+# u'(x+) together.
 def fdm_derivatives_system(order: int, side: fdm_side, grid: vector[float],
                            uu: matrix[float],
                            ref du: matrix[float],
@@ -1016,7 +1052,8 @@ def fdm_set_point(i: int, r: vector[float], block: matrix[float],
 
 # One channel of one point: the window it reads, and its two derivative blocks.
 # A bulk point sets channel A to fs_slid and leaves channel B alone; an
-# interface node sets A to fs_minus and B to fs_plus.
+# interface node sets A to fs_minus and B to fs_plus; at order 4 the node beside
+# it sets A to fs_minus_near or fs_plus_near.
 def fdm_set_channel(i: int, channel: int, side: fdm_side,
                     first: matrix[float], second: matrix[float],
                     ref jdu: dynarray[float, .., .., .., ..],

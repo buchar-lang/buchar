@@ -1,0 +1,299 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1477_fdm_near_windows\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-26: at order 4 the bulk node beside an interface node reads the
+# window that ends on (fs_minus_near) or starts at (fs_plus_near) the interface
+# node. The fully one-sided window there leaves the interface node out, and an
+# energy-conserving wave run built on it grows without bound. Pinned: where the
+# two near windows sit, where they fit, that each reads its own side and the
+# interface node and nothing past it, and that a Newmark wave run crossing the
+# interface keeps its energy.
+import pde.fdm;
+import math.sparse;
+
+let count: int = 21;
+let order: int = 4;
+let width: int = order + 1;
+let join: int = 10;
+let grid: vector[float, 1] = fdm_grid(0., 2., count);
+
+# Where each window starts, relative to the point.
+print("near backward window ends on the next point:",
+      join - 1 + fdm_window_start_sided(join - 1, count, width, fs_minus_near)
+          + width - 1 == join);
+print("near forward window starts at the previous point:",
+      join + 1 + fdm_window_start_sided(join + 1, count, width, fs_plus_near)
+          == join);
+print("at order 2 both near windows are the centred one:",
+      fdm_window_start_sided(join - 1, count, 3, fs_minus_near)
+          == fdm_window_start(join - 1, count, 3),
+      fdm_window_start_sided(join + 1, count, 3, fs_plus_near)
+          == fdm_window_start(join + 1, count, 3));
+print("a near window slides inside at a grid end:",
+      fdm_window_start_sided(count - 1, count, width, fs_minus_near)
+          == fdm_window_start(count - 1, count, width),
+      fdm_window_start_sided(0, count, width, fs_plus_near)
+          == fdm_window_start(0, count, width));
+
+# Where a near window fits without sliding.
+print("near backward fits from point three to n-2:",
+      fdm_sided_fits(2, count, order, fs_minus_near) == false,
+      fdm_sided_fits(3, count, order, fs_minus_near) == true,
+      fdm_sided_fits(count - 2, count, order, fs_minus_near) == true,
+      fdm_sided_fits(count - 1, count, order, fs_minus_near) == false);
+print("near forward fits from point one to n-4:",
+      fdm_sided_fits(0, count, order, fs_plus_near) == false,
+      fdm_sided_fits(1, count, order, fs_plus_near) == true,
+      fdm_sided_fits(count - 4, count, order, fs_plus_near) == true,
+      fdm_sided_fits(count - 3, count, order, fs_plus_near) == false);
+
+# A cubic, so any five-point window is exact for it; then a jump, which a
+# window sees exactly when it reaches the lifted points.
+var smooth: matrix[float, count, 1];
+var past: matrix[float, count, 1];
+var from_join: matrix[float, count, 1];
+var before: matrix[float, count, 1];
+var up_to_join: matrix[float, count, 1];
+for i in range(count):
+    let cube: float = grid[i]*grid[i]*grid[i];
+    smooth[i, 0] = cube;
+    past[i, 0] = cube;
+    from_join[i, 0] = cube;
+    before[i, 0] = cube;
+    up_to_join[i, 0] = cube;
+    if i > join:
+        past[i, 0] = cube + 1000.;
+    ::
+    if i >= join:
+        from_join[i, 0] = cube + 1000.;
+    ::
+    if i < join:
+        before[i, 0] = cube + 1000.;
+    ::
+    if i <= join:
+        up_to_join[i, 0] = cube + 1000.;
+    ::
+::
+
+var slope: matrix[float, 1, 1];
+var curve: matrix[float, 1, 1];
+let left: int = join - 1;
+let right: int = join + 1;
+
+let ok_m: bool = fdm_derivatives_system(order, fs_minus_near, grid, smooth,
+                                        ref slope, ref curve);
+print("near backward window is exact for a cubic:", ok_m,
+      abs(slope[left,0] - 3. * grid[left] * grid[left]) < 1.e-10,
+      abs(curve[left,0] - 6. * grid[left]) < 1.e-10);
+let ok_p: bool = fdm_derivatives_system(order, fs_plus_near, grid, smooth,
+                                        ref slope, ref curve);
+print("near forward window is exact for a cubic:", ok_p,
+      abs(slope[right,0] - 3. * grid[right] * grid[right]) < 1.e-10,
+      abs(curve[right,0] - 6. * grid[right]) < 1.e-10);
+
+let ok_m1: bool = fdm_derivatives_system(order, fs_minus_near, grid, past,
+                                         ref slope, ref curve);
+print("near backward ignores what lies past the interface node:",
+      abs(slope[left,0] - 3. * grid[left] * grid[left]) < 1.e-10);
+let ok_m2: bool = fdm_derivatives_system(order, fs_minus_near, grid, from_join,
+                                         ref slope, ref curve);
+print("near backward reads the interface node:",
+      abs(slope[left,0] - 3. * grid[left] * grid[left]) > 1.e3);
+let ok_p1: bool = fdm_derivatives_system(order, fs_plus_near, grid, before,
+                                         ref slope, ref curve);
+print("near forward ignores what lies before the interface node:",
+      abs(slope[right,0] - 3. * grid[right] * grid[right]) < 1.e-10);
+let ok_p2: bool = fdm_derivatives_system(order, fs_plus_near, grid, up_to_join,
+                                         ref slope, ref curve);
+print("near forward reads the interface node:",
+      abs(slope[right,0] - 3. * grid[right] * grid[right]) > 1.e3);
+
+# THE WAVE RUN. u_tt = u_xx on [0, 1], u = 0 at both ends, an interface node at
+# x = 0.5 joining two identical media, so the interface should be invisible.
+# Newmark with beta = 1/4 conserves energy; a Gaussian starts at rest at
+# x = 0.7, and half of it crosses the interface and comes back.
+expr fields(u0) = {u0};
+expr first(q0) = {q0};
+expr second(s0) = {s0};
+expr first_b(m0) = {m0};
+expr second_b(cm0) = {cm0};
+expr first_f(p0) = {p0};
+expr second_f(cp0) = {cp0};
+expr bulk(u0, q0, s0, hu, hc, dtv, bt) = {u0 + hu - dtv*dtv*(bt*s0 + hc)};
+expr iface(u0, m0, cm0, p0, cp0, hv) = {hv*(m0 - p0)};
+
+expr {b_res(u0, q0, s0, hu, hc, dtv, bt), b_ju(u0, q0, s0, hu, hc, dtv, bt),
+      b_jdu(u0, q0, s0, hu, hc, dtv, bt), b_jd2u(u0, q0, s0, hu, hc, dtv, bt)} =
+    fdm_model_system(bulk(u0, q0, s0, hu, hc, dtv, bt), fields(u0), first(q0), second(s0));
+expr {i_res(u0, m0, cm0, p0, cp0, hv), i_ju(u0, m0, cm0, p0, cp0, hv),
+      i_jdm(u0, m0, cm0, p0, cp0, hv), i_jd2m(u0, m0, cm0, p0, cp0, hv),
+      i_jdp(u0, m0, cm0, p0, cp0, hv), i_jd2p(u0, m0, cm0, p0, cp0, hv)} =
+    fdm_model_interface(iface(u0, m0, cm0, p0, cp0, hv), fields(u0),
+                        first_b(m0), second_b(cm0), first_f(p0), second_f(cp0));
+
+let n: int = 41;
+let mid: int = 20;
+let dt: float = 0.005;
+let bt: float = 0.25;
+let steps: int = 400;
+let xs: vector[float] = fdm_grid(0., 1., n);
+let h: float = xs[1] - xs[0];
+let ctl: fdm_control = fdm_control(max_iterations = 1, min_step = 0., damping = 1.0,
+                                   tolerance = 1.e-12, solver_iterations = 2000,
+                                   restart = 0, method = fm_gmres);
+
+# The window of each bulk node: centred, or near when the centred one crosses.
+var side: dynarray[fdm_side, n];
+for i in range(n):
+    side[i] = fs_slid;
+    let start: int = fdm_window_start(i, n, width);
+    if i < mid and i + start + width - 1 > mid:
+        side[i] = fs_minus_near;
+    ::
+    if i > mid and i + start < mid:
+        side[i] = fs_plus_near;
+    ::
+::
+print("near sides fit beside the interface:",
+      fdm_sided_fits(mid - 1, n, order, side[mid - 1]),
+      fdm_sided_fits(mid + 1, n, order, side[mid + 1]),
+      side[mid - 1] == fs_minus_near, side[mid + 1] == fs_plus_near,
+      side[mid - 2] == fs_slid, side[mid + 2] == fs_slid);
+
+var u: matrix[float, n, 1];
+var u1: vector[float, n];
+var u2: vector[float, n];
+var c1: vector[float, n];
+var c2: vector[float, n];
+for i in range(1, n - 1):
+    let s: float = (xs[i] - 0.7) / 0.1;
+    u[i, 0] = exp(-(s * s));
+::
+
+var ds: matrix[float];
+var cs: matrix[float];
+var dm: matrix[float];
+var cm: matrix[float];
+var dp: matrix[float];
+var cp: matrix[float];
+var dmn: matrix[float];
+var cmn: matrix[float];
+var dpn: matrix[float];
+var cpn: matrix[float];
+
+def pick(sd: fdm_side, i: int, a: matrix[float], b: matrix[float], c: matrix[float]) -> float:
+    if sd == fs_minus_near:
+        return b[i, 0];
+    ::
+    if sd == fs_plus_near:
+        return c[i, 0];
+    ::
+    return a[i, 0];
+::
+
+def derivatives(xg: vector[float], uu: matrix[float], ref ds: matrix[float], ref cs: matrix[float],
+                ref dm: matrix[float], ref cm: matrix[float],
+                ref dp: matrix[float], ref cp: matrix[float],
+                ref dmn: matrix[float], ref cmn: matrix[float],
+                ref dpn: matrix[float], ref cpn: matrix[float]) -> bool:
+    let a: bool = fdm_derivatives_system(4, fs_slid, xg, uu, ref ds, ref cs);
+    let b: bool = fdm_derivatives_system(4, fs_minus, xg, uu, ref dm, ref cm);
+    let c: bool = fdm_derivatives_system(4, fs_plus, xg, uu, ref dp, ref cp);
+    let d: bool = fdm_derivatives_system(4, fs_minus_near, xg, uu, ref dmn, ref cmn);
+    let f: bool = fdm_derivatives_system(4, fs_plus_near, xg, uu, ref dpn, ref cpn);
+    return a and b and c and d and f;
+::
+
+# The energy between two levels, its gradient at their mean. First differences
+# make it drift by a couple of percent on this grid; the fully one-sided window
+# grows it sixtyfold by t = 0.25.
+def energy(uu: matrix[float], uold: vector[float], hstep: float, tstep: float) -> float:
+    var total: float = 0.;
+    for i in range(uu.dimensions(0) - 1):
+        let v: float = (uu[i, 0] - uold[i]) / tstep;
+        let g: float = (uu[i + 1, 0] + uold[i + 1] - uu[i, 0] - uold[i]) / (2. * hstep);
+        total += 0.5 * (v * v + g * g) * hstep;
+    ::
+    return total;
+::
+
+let d0: bool = derivatives(xs, u, ref ds, ref cs, ref dm, ref cm, ref dp, ref cp,
+                           ref dmn, ref cmn, ref dpn, ref cpn);
+for i in range(n):
+    u1[i] = u[i, 0];
+    c1[i] = pick(side[i], i, cs, cmn, cpn);
+    u2[i] = u1[i] + 0.5 * dt * dt * c1[i];
+    c2[i] = c1[i];
+::
+
+var res: matrix[float, n, 1];
+var ju: dynarray[float, n, 1, 1];
+var jdu: dynarray[float, n, fdm_channels, 1, 1];
+var jd2u: dynarray[float, n, fdm_channels, 1, 1];
+var sides: matrix[fdm_side, n, fdm_channels];
+var solved: int = 0;
+var lowest: float = 1.e300;
+var highest: float = 0.;
+for step in range(1, steps + 1):
+    let a0: bool = derivatives(xs, u, ref ds, ref cs, ref dm, ref cm, ref dp, ref cp,
+                               ref dmn, ref cmn, ref dpn, ref cpn);
+    let cleared: bool = fdm_clear_system(ref res, ref ju, ref jdu, ref jd2u, ref sides);
+    for i in range(n):
+        let uv: float = u[i, 0];
+        if i == 0 or i == n - 1:
+            var r: vector[float, 1] = [uv];
+            var bv: matrix[float, 1, 1] = {{1.}};
+            let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+        else:
+            if i == mid:
+                var r: vector[float, 1] = i_res(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], h);
+                var bv: matrix[float, 1, 1] = i_ju(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], h);
+                var bm1: matrix[float, 1, 1] = i_jdm(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], h);
+                var bm2: matrix[float, 1, 1] = i_jd2m(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], h);
+                var bp1: matrix[float, 1, 1] = i_jdp(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], h);
+                var bp2: matrix[float, 1, 1] = i_jd2p(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], h);
+                let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+                let ca: bool = fdm_set_channel(i, fdm_channel_a, fs_minus, bm1, bm2, ref jdu, ref jd2u, ref sides);
+                let cb: bool = fdm_set_channel(i, fdm_channel_b, fs_plus, bp1, bp2, ref jdu, ref jd2u, ref sides);
+            else:
+                let q: float = pick(side[i], i, ds, dmn, dpn);
+                let s: float = pick(side[i], i, cs, cmn, cpn);
+                let hu: float = -2. * u1[i] + u2[i];
+                let hc: float = (1. - 2. * bt) * c1[i] + bt * c2[i];
+                var r: vector[float, 1] = b_res(uv, q, s, hu, hc, dt, bt);
+                var bv: matrix[float, 1, 1] = b_ju(uv, q, s, hu, hc, dt, bt);
+                var b1: matrix[float, 1, 1] = b_jdu(uv, q, s, hu, hc, dt, bt);
+                var b2: matrix[float, 1, 1] = b_jd2u(uv, q, s, hu, hc, dt, bt);
+                let sp: bool = fdm_set_point(i, r, bv, ref res, ref ju);
+                let ca: bool = fdm_set_channel(i, fdm_channel_a, side[i], b1, b2, ref jdu, ref jd2u, ref sides);
+            ::
+        ::
+    ::
+    let report: fdm_report = fdm_step_system(order, xs, res, ju, jdu, jd2u, sides, ref u, ctl);
+    if report.status != ns_success:
+        break;
+    ::
+    solved += 1;
+    let b0: bool = derivatives(xs, u, ref ds, ref cs, ref dm, ref cm, ref dp, ref cp,
+                               ref dmn, ref cmn, ref dpn, ref cpn);
+    let level: float = energy(u, u1, h, dt);
+    if level < lowest:
+        lowest = level;
+    ::
+    if level > highest:
+        highest = level;
+    ::
+    for i in range(n):
+        u2[i] = u1[i];
+        u1[i] = u[i, 0];
+        c2[i] = c1[i];
+        c1[i] = pick(side[i], i, cs, cmn, cpn);
+    ::
+::
+print("every step solved:", solved == steps);
+print("the energy stays within 5 percent:", (highest - lowest) < 0.05 * highest);

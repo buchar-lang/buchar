@@ -5172,3 +5172,41 @@ wait for that phase.
 Rejected: **(3) admit `unit` and `dim` inside a `using` block within this
 phase**, because it is a language-contract change (a scoped block against the
 program-wide unit tables) and makes the phase much larger.
+
+## Finite-difference windows at an internal interface
+
+### DG-7-26-A - the node beside an interface node reads a near window
+
+**Governs:** `languages/buchar/stdlib/pde/fdm.bu` · **Phase:** `BUCHAR/7-26` · **Resolved:** 2026-11-22 · **Status:** in force
+
+At order 4 the bulk node beside an interface node has a centred window that
+reaches across the join. The reference advised the fully one-sided window
+there (`fs_minus` / `fs_plus`), and that window leaves the interface node out.
+A downstream wave equation with Newmark (beta = 1/4) blew up across an
+interface between two identical media. Eliminating the interface row gives
+`u_tt = A u`. With the far window, `A` has complex eigenvalues in every
+configuration swept. With the window ending on (or starting at) the interface
+node, `A` was real and non-positive in all of them: equal media on 15 to 201
+points with the interface anywhere, and 300 random interfaces with stiffness
+and density ratios up to 400.
+
+Resolved: **(A) append `fs_minus_near` and `fs_plus_near` to `fdm_side`**,
+the windows ending one point past the point and starting one point before it,
+sliding inside the grid like the others. With orders 2 and 4 the only
+supported ones, that one offset serves every node whose window crosses. They
+come after `fs_plus`, so existing ordinals and the `fs_none`-first default
+stay. The names are the ones the reporting project's patch already uses. The
+reference's advice, its side table and example 04 move to them, and the
+reference states that the stability is measured, not proven.
+
+Rejected: **(B) A plus an `fdm_bulk_side(i, join, n, order)` helper**, one
+more function where the fill loop's two lines already say the rule.
+
+Deferred: **(C) a summation-by-parts closure with a penalty interface term**,
+provably energy-stable but a different operator family. Its weights are
+optimised, not polynomial, so `@d`/`@table` cannot derive them, and it changes
+the assembler. It is recorded as BUCHAR/7-27.
+
+Rejected: **(D) documentation only**, limiting the advice to static or order-2
+problems, because it leaves a time-dependent order-4 interface with no stable
+window.
