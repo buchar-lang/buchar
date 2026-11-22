@@ -36,6 +36,15 @@ using CGS:
     print(c);
     let fr: frequency = 50.;
     print(fr);
+
+    # A computed base quantity reports the dimension, not the base unit
+    # (BUCHAR/2-9).
+    let side: length = 1.;
+    let perimeter := side + side;
+    print(perimeter.dim);
+    print(perimeter.unit);
+    let total := m + m;
+    print(total.dim);
 ::
 
 using AbsFPS:

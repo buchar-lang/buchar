@@ -46,6 +46,9 @@ dimension declared first for its vector: it prints `[pascal]` and its `.dim`
 is `pressure`, never a later alias such as `anisotropy_constant`. A
 quantity with no dimension name prints its base-unit formula, such as
 `[meter^3]`, and so does every quantity printed inside `show` or `rebase`.
+The formula joins its factors with `*`, as in `[meter*second^-1]`, and
+`.unit`, `.baseunit`, `@text[mode=units]` and, when no dimension names the
+vector, `.dim` spell it the same way.
 
 ## Unit-system modules
 
@@ -120,7 +123,10 @@ and `surface_charge_density` all have SI's C/m^2. A quantity declared with
 one of them keeps its name in `.dim` and prints in its unit. A quantity
 computed from others reports the dimension declared first for its vector, the
 general one: a polarization computed as `d33 * stress` reports
-`surface_charge_density`. In Gaussian CGS every field, the displacement, the
+`surface_charge_density`. A base vector follows the same rule: under SI a
+sum of two lengths, and a quantity declared as `meter`, report `length`, and
+a base unit names its own vector only in a program that declares no
+dimension over it. In Gaussian CGS every field, the displacement, the
 polarization and the magnetization share one vector, so a computed one
 reports `magnetic_flux_density`. There the electric dipole and magnetic
 moments share another, so a computed moment reports

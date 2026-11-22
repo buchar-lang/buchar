@@ -41,9 +41,11 @@ std::string dimStr(const DimVector& v) {
 
 std::string dimStrDisplay(const DimVector& v) {
     if (v.empty()) return "dimensionless";
+    // BUCHAR/2-8 (DG-2-8-A): `*`, the separator `print`, `rebase` and the
+    // diagnostics already used, so one quantity carries one unit spelling.
     std::string s;
     for (const auto& [k, e] : v) {
-        if (!s.empty()) s += ' ';
+        if (!s.empty()) s += '*';
         appendFactor(s, k, e);
     }
     return s;

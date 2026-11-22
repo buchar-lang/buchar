@@ -20,4 +20,14 @@ using SI:
     var ev: energy = 1.0 in electronvolt;
     print(ev.dim);
     print(ev.unit);
+
+    # BUCHAR/2-8: no `dim` names meter/second, so print, .dim, .unit and
+    # .baseunit all read the one base-unit formula.
+    var side: meter = 1.0;
+    var t: second = 2.0;
+    let v := side / t;
+    print(v);
+    print(v.dim);
+    print(v.unit);
+    print(v.baseunit);
 ::

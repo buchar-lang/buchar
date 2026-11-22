@@ -81,8 +81,8 @@ inline bool dimIsZero(const DimVector& a) { return a.empty(); }
 // materialization diagnostics.
 std::string dimStr(const DimVector& v);
 
-// `kilogram meter^2 second^-2` — space-separated base-unit formula with no
-// wrapper, used by the `.baseunit` dot-specifier.
+// `kilogram*meter^2*second^-2` — the base-unit formula with no wrapper: the
+// unit label of a quantity whose vector no `dim` names, and `.baseunit`.
 std::string dimStrDisplay(const DimVector& v);
 
 // `dim(U) / dim(x)^2` — the FORMAL-basis spelling. Written in terms of `dim(n)`

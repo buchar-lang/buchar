@@ -390,8 +390,8 @@ if argc() >= 1:
 #
 #   What the compiler derived  (.baseunit, nothing annotated)
 #     h * c / (lam * k_b * sun)            dimensionless
-#     exitance(h, c, k_b, lam, sun)        kilogram meter^-1 second^-3
-#     2 * pi^5 * k_b^4 / (15 * h^3 * c^2)  kelvin^-4 kilogram second^-3
+#     exitance(h, c, k_b, lam, sun)        kilogram*meter^-1*second^-3
+#     2 * pi^5 * k_b^4 / (15 * h^3 * c^2)  kelvin^-4*kilogram*second^-3
 #     the exponent has no dimension, so exp accepts it; the spectrum is a W/m^3;
 #     and that combination of h, c and k is sigma's W/(m^2 K^4)
 #     sigma from h, c, k:  5.670374419e-08   tabulated  5.670374419e-08
@@ -408,7 +408,7 @@ if argc() >= 1:
 #
 #   The Sun's surface radiates 6.29386e+07 [watt_per_square_meter]
 #     .dim       irradiance
-#     .baseunit  kilogram second^-3
+#     .baseunit  kilogram*second^-3
 #     photosphere area  6.0821e+18 [meter^2]
 #     luminosity        3.8280e+26 watt = 3.8280e+14 terawatt
 #

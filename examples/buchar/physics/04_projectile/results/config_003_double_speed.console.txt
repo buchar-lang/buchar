@@ -8,8 +8,8 @@ The model  (level ground, no air)
 
 Run settings
   read from        configs/config_003_double_speed.txt
-  launch speed v   40.000 [meter second^-1]
-  gravity g        9.80665 [meter second^-2]   (standard gravity 9.80665)
+  launch speed v   40.000 [meter*second^-1]
+  gravity g        9.80665 [meter*second^-2]   (standard gravity 9.80665)
 
 What the compiler derived  (.baseunit, nothing annotated)
   muzzle^2 / gravity        meter     a length: the range at 45 degrees

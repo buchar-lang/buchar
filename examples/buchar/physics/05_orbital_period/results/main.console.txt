@@ -8,7 +8,7 @@ The law
 What the compiler derived  (.baseunit, nothing annotated)
   a^3 / GM                    second^2            a time squared
   2 * pi * (a^3 / GM)^(1 / 2) second              so the period is a time
-  T^2 / a^3                   meter^-3 second^2   Kepler's constant
+  T^2 / a^3                   meter^-3*second^2   Kepler's constant
 
 The exponents it derived  (@d, then @simplify)
   (a / T) dT/da               3 / 2               1% in a is 1.5% in T
@@ -28,7 +28,7 @@ The planets  (period from a alone, against the published one)
   Mercury to Jupiter agree to 0.002% once the planet's own mass is added;
   the outer three are off by 0.03-0.06%: the other planets' pull
 
-Kepler's constant T^2 / a^3  [meter^-3 second^2]
+Kepler's constant T^2 / a^3  [meter^-3*second^2]
   Earth       2.974733763e-19
   Jupiter     2.974733763e-19
   4 pi^2 / GM 2.974733763e-19   the same, from theory

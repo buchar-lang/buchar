@@ -249,16 +249,16 @@ using SI:
 #   The arguments
 #     name        value   .dim              .baseunit
 #     --------------------------------------------------------------
-#     thrust       2400   force             kilogram meter second^-2
-#     speed           6   velocity          meter second^-1
-#     drag          900   force             kilogram meter second^-2
-#     cruise         11   velocity          meter second^-1
+#     thrust       2400   force             kilogram*meter*second^-2
+#     speed           6   velocity          meter*second^-1
+#     drag          900   force             kilogram*meter*second^-2
+#     cruise         11   velocity          meter*second^-1
 #
 #   What the compiler derived  (.baseunit of an unannotated result)
 #     call                        .baseunit                    annotation
 #     --------------------------------------------------------------------
-#     mechanical(thrust, speed)   kilogram meter^2 second^-3   power
-#     output * run                kilogram meter^2 second^-2   energy
+#     mechanical(thrust, speed)   kilogram*meter^2*second^-3   power
+#     output * run                kilogram*meter^2*second^-2   energy
 #     one power of second apart: `energy` on the first is refused
 #
 #   The results
@@ -298,16 +298,16 @@ The expression
 The arguments
   name        value   .dim              .baseunit
   --------------------------------------------------------------
-  thrust       2400   force             kilogram meter second^-2
-  speed           6   velocity          meter second^-1
-  drag          900   force             kilogram meter second^-2
-  cruise         11   velocity          meter second^-1
+  thrust       2400   force             kilogram*meter*second^-2
+  speed           6   velocity          meter*second^-1
+  drag          900   force             kilogram*meter*second^-2
+  cruise         11   velocity          meter*second^-1
 
 What the compiler derived  (.baseunit of an unannotated result)
   call                        .baseunit                    annotation
   --------------------------------------------------------------------
-  mechanical(thrust, speed)   kilogram meter^2 second^-3   power
-  output * run                kilogram meter^2 second^-2   energy
+  mechanical(thrust, speed)   kilogram*meter^2*second^-3   power
+  output * run                kilogram*meter^2*second^-2   energy
   one power of second apart: `energy` on the first is refused
 
 The results

@@ -1757,7 +1757,8 @@ void hook_buchar_declare_basedim(::bucle::sem::SemOpState& s) {
             // canonical unit.
             DimVector bv = {{dimName, ::bucle::sem::Rational(1)}};
             ns.names[dimName] = {bv, 1.0, dimName};
-            // Register dim-vec → name mapping (first-declared wins).
+            // Register dim-vec → name mapping (first-declared wins). The first
+            // `dim` over this base replaces it (hook_buchar_declare_dim).
             std::string bk = dimStr(bv);
             if (!s.sem.dimVecKeyToDimName.count(bk))
                 s.sem.dimVecKeyToDimName[bk] = dimName;
@@ -1798,10 +1799,19 @@ void hook_buchar_declare_dim(::bucle::sem::SemOpState& s) {
         }
         return;
     }
-    // Register dim-vec → name mapping (first-declared wins).
+    // Register dim-vec → name mapping (first-declared wins). A base's own
+    // registration from `basedim` is only a placeholder for a program that
+    // names no dimension over it: the first `dim` over the base vector takes
+    // its place, so a computed length reads `length`, not `meter` (BUCHAR/2-9).
     std::string vecKey = dimStr(dr.vec);
-    if (!s.sem.dimVecKeyToDimName.count(vecKey))
+    auto vecIt = s.sem.dimVecKeyToDimName.find(vecKey);
+    const bool heldByBase = vecIt != s.sem.dimVecKeyToDimName.end()
+        && dr.vec.size() == 1 && dr.vec.begin()->first == vecIt->second
+        && dr.vec.begin()->second == ::bucle::sem::Rational(1);
+    if (vecIt == s.sem.dimVecKeyToDimName.end())
         s.sem.dimVecKeyToDimName[vecKey] = dimName;
+    else if (heldByBase && dimName != vecIt->second)
+        vecIt->second = dimName;
     // Canonical unit: simple-name RHS → use that name; compound → self. A
     // right-hand side that names a dimension, written so or matched by its
     // vector, displays as that dimension's unit, never as the dimension's name
@@ -12131,9 +12141,14 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
         // type's vector, use it directly.  For unit-declared types
         // (e.g. electronvolt), look up the first dim declared for the same vec.
         auto computeDimName = [&]() -> std::string {
-            if (sem.findDimension(typeCanName, objTy->dimVec))
-                return typeCanName;
             std::string vk = dimStr(objTy->dimVec);
+            // BUCHAR/2-9: a base unit names its own vector only until a `dim`
+            // over it is declared, so `x: meter` reads `length` like `a + b`.
+            const bool baseSelf = objTy->dimVec.size() == 1
+                && objTy->dimVec.begin()->first == typeCanName
+                && objTy->dimVec.begin()->second == ::bucle::sem::Rational(1);
+            if (sem.findDimension(typeCanName, objTy->dimVec) && !baseSelf)
+                return typeCanName;
             auto it = sem.dimVecKeyToDimName.find(vk);
             if (it != sem.dimVecKeyToDimName.end()) return it->second;
             return dimStrDisplay(objTy->dimVec); // fallback
@@ -12148,8 +12163,10 @@ void hook_buchar_resolve_member_expr_type(::bucle::sem::SemOpState& s) {
                 if (memberName == "dim") {
                     strVal = dimName;
                 } else { // .unit
-                    const auto* dim = sem.findDimension(dimName, objTy->dimVec);
-                    strVal = dim ? dim->canonicalUnit : typeCanName;
+                    // BUCHAR/2-8: the one label `@text[mode=units]` uses, so an
+                    // unnamed vector reads its base formula here too rather than
+                    // the internal `quantity[...]` type name.
+                    strVal = buchar_quantity_unit_label(*objTy, sem);
                 }
             }
             ::bucle::sem::ConstValue cv;
