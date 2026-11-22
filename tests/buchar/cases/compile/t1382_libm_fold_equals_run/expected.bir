@@ -306,33 +306,33 @@ module bucle-module {
       %6 = load.f64(%3)
       %7 = load.f64(%5)
       %8 = fcmp.i1(%6, %7)
-      %9 = load.f64(%3)
-      %10 = load.f64(%3)
-      %11 = fcmp.i1(%9, %10)
-      %12 = load.f64(%5)
-      %13 = load.f64(%5)
-      %14 = fcmp.i1(%12, %13)
-      %15 = alloca.ptr()
-      %16 = const.i64 0
-      store.i1(%15, %16)
-      condbr %11, and.rhs0, and.merge1
-    and.rhs0:
-      store.i1(%15, %14)
-      br and.merge1
-    and.merge1:
-      %17 = load.i1(%15)
-      %18 = alloca.ptr()
-      %19 = const.i64 1
-      store.i1(%18, %19)
-      condbr %8, or.merge3, or.rhs2
-    or.rhs2:
-      store.i1(%18, %17)
-      br or.merge3
-    or.merge3:
-      %20 = load.i1(%18)
+      %9 = alloca.ptr()
+      %10 = const.i64 1
+      store.i1(%9, %10)
+      condbr %8, or.merge1, or.rhs0
+    or.rhs0:
+      %11 = load.f64(%3)
+      %12 = load.f64(%3)
+      %13 = fcmp.i1(%11, %12)
+      %14 = alloca.ptr()
+      %15 = const.i64 0
+      store.i1(%14, %15)
+      condbr %13, and.rhs2, and.merge3
+    or.merge1:
+      %20 = load.i1(%9)
       store.i1(%1, %20)
       %21 = load.i1(%1)
       ret.i1 %21
+    and.rhs2:
+      %16 = load.f64(%5)
+      %17 = load.f64(%5)
+      %18 = fcmp.i1(%16, %17)
+      store.i1(%14, %18)
+      br and.merge3
+    and.merge3:
+      %19 = load.i1(%14)
+      store.i1(%9, %19)
+      br or.merge1
   }
   func __bucle.src.5.check(): void {
     entry:
