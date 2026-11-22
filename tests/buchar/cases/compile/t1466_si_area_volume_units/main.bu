@@ -1,0 +1,61 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1466_si_area_volume_units\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# SI declares `area` and `volume`, each named by a coherent unit, and the
+# metric area and volume units.
+
+import physics.units.si_units;
+
+using SI:
+    # A dimension name annotates a quantity; it displays its coherent unit.
+    let tank: volume = 3. in liter;
+    print(tank);
+    print(tank.dim);
+    print(tank.unit);
+
+    let field: area = 2.5 in hectare;
+    print(field);
+    print(field.dim);
+    print(field.unit);
+
+    # A product of lengths has the dimension `area` or `volume`.
+    let side: quantity[meter] = 2.;
+    let face := side * side;
+    let cube := side * side * side;
+    print(face.dim);
+    print(cube.dim);
+
+    # Volume units.
+    let drop: volume = 50. in microliter;
+    print(tank.mag[cubic_decimeter]);
+    print(tank.mag[deciliter]);
+    print(tank.mag[centiliter]);
+    print(tank.mag[milliliter]);
+    print(tank.mag[cubic_centimeter]);
+    print(drop.mag[cubic_millimeter]);
+    let lake: volume = 2. in cubic_kilometer;
+    print(lake.mag[hectoliter]);
+
+    # Area units.
+    print(field.mag[are]);
+    print(field.mag[square_kilometer]);
+    let sheet: area = 6. in square_decimeter;
+    print(sheet.mag[square_centimeter]);
+    print(sheet.mag[square_millimeter]);
+    let pore: area = 4. in square_micrometer;
+    print(pore.mag[square_millimeter]);
+    let cross_section: area = 3. in barn;
+    print(cross_section.basemag);
+
+    # Volume is area times length, in any units.
+    let depth: quantity[meter] = 0.5;
+    let pool := field * depth;
+    print(pool.mag[liter]);
+    let sum: volume = tank + drop;
+    print(sum.mag[milliliter]);
+::

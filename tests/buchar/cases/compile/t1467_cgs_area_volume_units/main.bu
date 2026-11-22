@@ -1,0 +1,63 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1467_cgs_area_volume_units\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# CGS and Gaussian CGS declare `area` and `volume`, each named by a coherent
+# unit, and their area and volume units.
+
+import physics.units.cgs_units;
+import physics.units.gaussian_cgs_units;
+
+using CGS:
+    let bottle: volume = 0.75 in liter;
+    print(bottle);
+    print(bottle.dim);
+    print(bottle.unit);
+    print(bottle.mag[milliliter]);
+    print(bottle.mag[cubic_millimeter]);
+    print(bottle.mag[cubic_inch]);
+
+    let crate: volume = 2. in cubic_foot;
+    print(crate.mag[liter]);
+    let room: volume = 30. in cubic_meter;
+    print(room.mag[cubic_foot]);
+
+    let page: area = 1. in square_foot;
+    print(page);
+    print(page.dim);
+    print(page.mag[square_inch]);
+    print(page.mag[square_millimeter]);
+    let plot: area = 3. in hectare;
+    print(plot.mag[square_meter]);
+    print(plot.mag[square_kilometer]);
+    let nucleus: area = 2. in barn;
+    print(nucleus.basemag);
+
+    let edge: quantity[centimeter] = 4.;
+    let cube := edge * edge * edge;
+    print(cube.dim);
+    print(cube.mag[milliliter]);
+::
+
+using GaussCGS:
+    let flask: volume = 250. in milliliter;
+    print(flask);
+    print(flask.dim);
+    print(flask.unit);
+    print(flask.mag[liter]);
+    print(flask.mag[cubic_meter]);
+    print(flask.mag[cubic_millimeter]);
+
+    let plate: area = 4. in square_meter;
+    print(plate);
+    print(plate.dim);
+    print(plate.mag[hectare]);
+    print(plate.mag[square_kilometer]);
+    print(plate.mag[square_millimeter]);
+    let target: area = 5. in barn;
+    print(target.basemag);
+::

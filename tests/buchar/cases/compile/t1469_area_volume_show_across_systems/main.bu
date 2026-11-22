@@ -1,0 +1,53 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1469_area_volume_show_across_systems\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Area and volume cross between unit systems through the conversion bridges,
+# whose rules name base units only.
+
+import physics.units.conv.cgs_si_conv;
+import physics.units.conv.abs_fps_si_conv;
+import physics.units.conv.grav_fps_si_conv;
+import physics.units.conv.cgs_abs_fps_conv;
+
+using SI:
+    let water: volume = 2. in liter;
+    show CGS:
+        print(water);
+    ::
+    show AbsFPS:
+        print(water);
+    ::
+    let lawn: area = 1. in hectare;
+    show GravFPS:
+        print(lawn);
+    ::
+::
+
+using AbsFPS:
+    let milk: volume = 1. in us_gallon;
+    show SI:
+        print(milk);
+    ::
+    show CGS:
+        print(milk);
+    ::
+::
+
+using GravFPS:
+    let lot: area = 1. in acre;
+    show SI:
+        print(lot);
+    ::
+::
+
+using CGS:
+    let cup: volume = 250. in milliliter;
+    rebase SI:
+        print(cup);
+    ::
+::

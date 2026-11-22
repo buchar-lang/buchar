@@ -29,7 +29,11 @@ basedim GaussCGS = centimeter gram second;
 
 # ─── Mechanical coherent derived units ───────────────────────────────────────
 # Same as mechanical CGS; repeated here so this module is self-contained.
+# `area` and `volume` below name the two geometric units, not `centimeter^2`
+# and `centimeter^3`: a dim declared by an expression displays as its own name.
 
+unit square_centimeter = centimeter^2;
+unit cubic_centimeter  = centimeter^3;
 unit dyne    = gram * centimeter / second^2;
 unit erg     = dyne * centimeter;
 unit barye   = gram / centimeter / second^2;
@@ -62,6 +66,8 @@ dim time        = second;
 
 # ─── Abstract dimension names — Gaussian CGS derived quantities ──────────────
 
+dim area                = square_centimeter;
+dim volume              = cubic_centimeter;
 dim force               = dyne;
 dim energy              = erg;
 dim pressure            = barye;
@@ -83,6 +89,18 @@ unit angstrom     = 1e-8      * centimeter;
 unit micron       = 1e-4      * centimeter;
 unit milligram    = 0.001     * gram;
 unit kilogram     = 1000.     * gram;
+
+# ─── Area and volume aliases ─────────────────────────────────────────────────
+
+unit square_millimeter = 0.01  * square_centimeter;
+unit square_meter      = 1e4   * square_centimeter;
+unit hectare           = 1e8   * square_centimeter;
+unit square_kilometer  = 1e10  * square_centimeter;
+unit barn              = 1e-24 * square_centimeter;
+unit cubic_millimeter  = 1e-3  * cubic_centimeter;
+unit milliliter        = 1.    * cubic_centimeter;
+unit liter             = 1000. * cubic_centimeter;
+unit cubic_meter       = 1e6   * cubic_centimeter;
 
 # ─── Time aliases ────────────────────────────────────────────────────────────
 

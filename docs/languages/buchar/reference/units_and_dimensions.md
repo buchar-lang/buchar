@@ -33,6 +33,14 @@ their ratio must cancel.
 Quantity metadata exposes `.dim`, `.unit`, `.baseunit`, `.basemag`,
 `.mag[unit]`, and `.view[unit]`. The language guide demonstrates each result.
 
+A quantity declared with a dimension name prints in that dimension's display
+unit. A `dim` whose right-hand side is a single unit name displays as that
+unit: SI's `dim volume = cubic_meter;` prints `0.003 [cubic_meter]` for
+`3. in liter`. A `dim` declared by an expression is its own display unit:
+after `dim velocity = meter / second;`, a `velocity` prints `[velocity]`. A
+quantity with no dimension name prints its base-unit formula, such as
+`[meter^3]`, and so does every quantity printed inside `show` or `rebase`.
+
 ## Unit-system modules
 
 Import the module that owns the system you want to use.
@@ -45,69 +53,90 @@ Import the module that owns the system you want to use.
 | `AbsFPS` | `physics.units.abs_fps_units` | foot, pound, second |
 | `GravFPS` | `physics.units.grav_fps_units` | foot, slug, second |
 
+Every module names the dimensions `length`, `mass`, `time`, `area`, `volume`,
+`force` and `energy`, and the derived dimensions its system defines.
+
 ### `physics.units.si_units`
 
 Derived and named units:
 
-`newton`, `pascal`, `joule`, `watt`, `coulomb`, `volt`, `farad`, `ohm`,
-`henry`, `tesla`, `weber`, `hertz`, `lumen`, `lux`, `becquerel`, `gray`,
-`sievert`, `katal`, `kilometer`, `hectometer`, `decameter`, `decimeter`,
-`centimeter`, `millimeter`, `micrometer`, `nanometer`, `picometer`,
-`femtometer`, `angstrom`, `astronomical_unit`, `light_year`, `parsec`,
-`light_second`, `light_minute`, `gram`, `milligram`, `microgram`, `nanogram`,
-`picogram`, `tonne`, `kilotonne`, `megatonne`, `gigatonne`,
-`atomic_mass_unit`, `millisecond`, `microsecond`, `nanosecond`, `picosecond`,
-`femtosecond`, `attosecond`, `minute`, `hour`, `day`, `week`, `year`,
-`nanonewton`, `micronewton`, `millinewton`, `kilonewton`, `meganewton`,
-`giganewton`, `dyne`, `millipascal`, `hectopascal`, `kilopascal`,
-`megapascal`, `gigapascal`, `bar`, `millibar`, `decibar`, `kilobar`,
-`atmosphere`, `torr`, `millijoule`, `kilojoule`, `megajoule`, `gigajoule`,
-`terajoule`, `petajoule`, `erg`, `calorie`, `kilocalorie`, `kilowatt_hour`,
-`megawatt_hour`, `gigawatt_hour`, `electronvolt`, `kiloelectronvolt`,
-`megaelectronvolt`, `gigaelectronvolt`, `teraelectronvolt`,
-`petaelectronvolt`, `nanowatt`, `microwatt`, `milliwatt`, `kilowatt`,
-`megawatt`, `gigawatt`, `terawatt`, `petawatt`, `horsepower`, `kilohertz`,
-`megahertz`, `gigahertz`, `terahertz`, `picocoulomb`, `nanocoulomb`,
-`microcoulomb`, `millicoulomb`, `elementary_charge`, `ampere_hour`,
-`milliampere_hour`, `microvolt`, `millivolt`, `kilovolt`, `megavolt`,
-`picofarad`, `nanofarad`, `microfarad`, `millifarad`, `milliohm`, `kilohm`,
-`megaohm`, `gigaohm`, `picohenry`, `nanohenry`, `microhenry`, `millihenry`,
-`nanotesla`, `microtesla`, `millitesla`, `gauss`, `microweber`,
+`square_meter`, `cubic_meter`, `newton`, `pascal`, `joule`, `watt`, `coulomb`,
+`volt`, `farad`, `ohm`, `henry`, `tesla`, `weber`, `hertz`, `lumen`, `lux`,
+`becquerel`, `gray`, `sievert`, `katal`, `kilometer`, `hectometer`,
+`decameter`, `decimeter`, `centimeter`, `millimeter`, `micrometer`,
+`nanometer`, `picometer`, `femtometer`, `angstrom`, `astronomical_unit`,
+`light_year`, `parsec`, `light_second`, `light_minute`, `square_kilometer`,
+`hectare`, `are`, `square_decimeter`, `square_centimeter`,
+`square_millimeter`, `square_micrometer`, `barn`, `cubic_kilometer`,
+`cubic_decimeter`, `cubic_centimeter`, `cubic_millimeter`, `liter`,
+`hectoliter`, `deciliter`, `centiliter`, `milliliter`, `microliter`, `gram`,
+`milligram`, `microgram`, `nanogram`, `picogram`, `tonne`, `kilotonne`,
+`megatonne`, `gigatonne`, `atomic_mass_unit`, `millisecond`, `microsecond`,
+`nanosecond`, `picosecond`, `femtosecond`, `attosecond`, `minute`, `hour`,
+`day`, `week`, `year`, `nanonewton`, `micronewton`, `millinewton`,
+`kilonewton`, `meganewton`, `giganewton`, `dyne`, `millipascal`,
+`hectopascal`, `kilopascal`, `megapascal`, `gigapascal`, `bar`, `millibar`,
+`decibar`, `kilobar`, `atmosphere`, `torr`, `millijoule`, `kilojoule`,
+`megajoule`, `gigajoule`, `terajoule`, `petajoule`, `erg`, `calorie`,
+`kilocalorie`, `kilowatt_hour`, `megawatt_hour`, `gigawatt_hour`,
+`electronvolt`, `kiloelectronvolt`, `megaelectronvolt`, `gigaelectronvolt`,
+`teraelectronvolt`, `petaelectronvolt`, `nanowatt`, `microwatt`, `milliwatt`,
+`kilowatt`, `megawatt`, `gigawatt`, `terawatt`, `petawatt`, `horsepower`,
+`kilohertz`, `megahertz`, `gigahertz`, `terahertz`, `picocoulomb`,
+`nanocoulomb`, `microcoulomb`, `millicoulomb`, `elementary_charge`,
+`ampere_hour`, `milliampere_hour`, `microvolt`, `millivolt`, `kilovolt`,
+`megavolt`, `picofarad`, `nanofarad`, `microfarad`, `millifarad`, `milliohm`,
+`kilohm`, `megaohm`, `gigaohm`, `picohenry`, `nanohenry`, `microhenry`,
+`millihenry`, `nanotesla`, `microtesla`, `millitesla`, `gauss`, `microweber`,
 `milliweber`, `millisievert`, `microsievert`, `milligray`, `microgray`.
 
 ### `physics.units.cgs_units`
 
-`dyne`, `erg`, `barye`, `poise`, `stokes`, `millimeter`, `meter`,
-`kilometer`, `inch`, `foot`, `yard`, `mile`, `angstrom`, `micron`,
-`milligram`, `kilogram`, `tonne`, `ounce`, `pound`, `millisecond`,
-`microsecond`, `nanosecond`, `minute`, `hour`, `day`, `kilodyne`, `newton`,
-`microerg`, `millierg`, `joule`, `calorie`, `electronvolt`,
-`kiloelectronvolt`, `megaelectronvolt`.
+`square_centimeter`, `cubic_centimeter`, `dyne`, `erg`, `barye`, `poise`,
+`stokes`, `millimeter`, `meter`, `kilometer`, `inch`, `foot`, `yard`, `mile`,
+`angstrom`, `micron`, `square_millimeter`, `square_meter`, `hectare`,
+`square_kilometer`, `square_inch`, `square_foot`, `barn`, `cubic_millimeter`,
+`milliliter`, `liter`, `cubic_meter`, `cubic_inch`, `cubic_foot`, `milligram`,
+`kilogram`, `tonne`, `ounce`, `pound`, `millisecond`, `microsecond`,
+`nanosecond`, `minute`, `hour`, `day`, `kilodyne`, `newton`, `microerg`,
+`millierg`, `joule`, `calorie`, `electronvolt`, `kiloelectronvolt`,
+`megaelectronvolt`.
 
 ### `physics.units.gaussian_cgs_units`
 
-`dyne`, `erg`, `barye`, `statcoulomb`, `statampere`, `statvolt`, `statfarad`,
-`statohm`, `stathenry`, `statsiemens`, `gauss`, `oersted`, `maxwell`,
-`millimeter`, `meter`, `kilometer`, `angstrom`, `micron`, `milligram`,
-`kilogram`, `millisecond`, `microsecond`, `nanosecond`, `minute`, `hour`,
-`joule`, `electronvolt`, `kiloelectronvolt`, `megaelectronvolt`.
+`square_centimeter`, `cubic_centimeter`, `dyne`, `erg`, `barye`,
+`statcoulomb`, `statampere`, `statvolt`, `statfarad`, `statohm`, `stathenry`,
+`statsiemens`, `gauss`, `oersted`, `maxwell`, `millimeter`, `meter`,
+`kilometer`, `angstrom`, `micron`, `milligram`, `kilogram`,
+`square_millimeter`, `square_meter`, `hectare`, `square_kilometer`, `barn`,
+`cubic_millimeter`, `milliliter`, `liter`, `cubic_meter`, `millisecond`,
+`microsecond`, `nanosecond`, `minute`, `hour`, `joule`, `electronvolt`,
+`kiloelectronvolt`, `megaelectronvolt`.
 
 ### `physics.units.abs_fps_units`
 
-`poundal`, `foot_poundal`, `poundal_per_sq_ft`, `inch`, `yard`, `mile`,
-`furlong`, `chain`, `rod`, `fathom`, `nautical_mile`, `ounce`, `stone`,
+`square_foot`, `cubic_foot`, `poundal`, `foot_poundal`, `poundal_per_sq_ft`,
+`inch`, `yard`, `mile`, `furlong`, `chain`, `rod`, `fathom`, `nautical_mile`,
+`square_inch`, `square_yard`, `acre`, `square_mile`, `square_meter`,
+`hectare`, `cubic_inch`, `cubic_yard`, `cubic_meter`, `liter`, `milliliter`,
+`us_gallon`, `us_quart`, `us_pint`, `us_fluid_ounce`, `imperial_gallon`,
+`imperial_quart`, `imperial_pint`, `imperial_fluid_ounce`, `ounce`, `stone`,
 `short_ton`, `long_ton`, `grain`, `dram`, `gram`, `kilogram`, `millisecond`,
 `microsecond`, `minute`, `hour`, `day`, `week`, `pound_force`,
 `foot_pound_force`, `btu`, `therm`.
 
 ### `physics.units.grav_fps_units`
 
-`pound_force`, `foot_pound`, `psf`, `inch`, `yard`, `mile`, `furlong`,
-`chain`, `rod`, `fathom`, `nautical_mile`, `pound_mass`, `ounce_mass`,
-`stone`, `short_ton`, `long_ton`, `grain`, `kilogram`, `gram`, `millisecond`,
-`microsecond`, `minute`, `hour`, `day`, `week`, `kilopound_force`,
-`ton_force`, `poundal`, `btu`, `therm`, `psi`, `atmosphere`, `torr`, `bar`,
-`kilopascal`.
+`square_foot`, `cubic_foot`, `pound_force`, `foot_pound`, `psf`, `inch`,
+`yard`, `mile`, `furlong`, `chain`, `rod`, `fathom`, `nautical_mile`,
+`square_inch`, `square_yard`, `acre`, `square_mile`, `square_meter`,
+`hectare`, `cubic_inch`, `cubic_yard`, `cubic_meter`, `liter`, `milliliter`,
+`us_gallon`, `us_quart`, `us_pint`, `us_fluid_ounce`, `imperial_gallon`,
+`imperial_quart`, `imperial_pint`, `imperial_fluid_ounce`, `pound_mass`,
+`ounce_mass`, `stone`, `short_ton`, `long_ton`, `grain`, `kilogram`, `gram`,
+`millisecond`, `microsecond`, `minute`, `hour`, `day`, `week`,
+`kilopound_force`, `ton_force`, `poundal`, `btu`, `therm`, `psi`,
+`atmosphere`, `torr`, `bar`, `kilopascal`.
 
 ## SI prefixes
 

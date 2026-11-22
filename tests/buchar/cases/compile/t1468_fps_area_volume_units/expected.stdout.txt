@@ -1,0 +1,33 @@
+0.133681 [cubic_foot]
+volume
+cubic_foot
+231
+4
+8
+128
+3.78541
+1.20095
+4
+8
+160
+4546.09
+54
+1.52911
+43560 [square_foot]
+area
+4840
+4046.86
+0.404686
+640
+144
+5.61458 [cubic_foot]
+volume
+cubic_foot
+158.987
+0.158987
+1.20095
+107.639 [square_foot]
+area
+107.639
+volume
+1

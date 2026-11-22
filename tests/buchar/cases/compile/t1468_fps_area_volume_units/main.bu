@@ -1,0 +1,68 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1468_fps_area_volume_units\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Absolute and gravitational FPS declare `area` and `volume`, each named by a
+# coherent unit, and their area and volume units. US liquid and imperial
+# measures are distinct units.
+
+import physics.units.abs_fps_units;
+import physics.units.grav_fps_units;
+
+using AbsFPS:
+    let jug: volume = 1. in us_gallon;
+    print(jug);
+    print(jug.dim);
+    print(jug.unit);
+    print(jug.mag[cubic_inch]);
+    print(jug.mag[us_quart]);
+    print(jug.mag[us_pint]);
+    print(jug.mag[us_fluid_ounce]);
+    print(jug.mag[liter]);
+
+    let can: volume = 1. in imperial_gallon;
+    print(can.mag[us_gallon]);
+    print(can.mag[imperial_quart]);
+    print(can.mag[imperial_pint]);
+    print(can.mag[imperial_fluid_ounce]);
+    print(can.mag[milliliter]);
+
+    let heap: volume = 2. in cubic_yard;
+    print(heap.mag[cubic_foot]);
+    print(heap.mag[cubic_meter]);
+
+    let farm: area = 1. in acre;
+    print(farm);
+    print(farm.dim);
+    print(farm.mag[square_yard]);
+    print(farm.mag[square_meter]);
+    print(farm.mag[hectare]);
+    let county: area = 1. in square_mile;
+    print(county.mag[acre]);
+    let tile: area = 1. in square_foot;
+    print(tile.mag[square_inch]);
+::
+
+using GravFPS:
+    let barrel: volume = 42. in us_gallon;
+    print(barrel);
+    print(barrel.dim);
+    print(barrel.unit);
+    print(barrel.mag[liter]);
+    print(barrel.mag[cubic_meter]);
+    let pint: volume = 1. in imperial_pint;
+    print(pint.mag[us_pint]);
+
+    let floor: area = 10. in square_meter;
+    print(floor);
+    print(floor.dim);
+    print(floor.mag[square_foot]);
+    let span: quantity[foot] = 3.;
+    let box := span * span * span;
+    print(box.dim);
+    print(box.mag[cubic_yard]);
+::
