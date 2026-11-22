@@ -3,7 +3,7 @@
 
 # BUCHAR/1-100 - a module's top-level initialiser skipped implicit widening
 
-**Commit:** pending (2026-11-22)
+**Commit:** `b6cfbc47` (2026-11-22)
 
 **Kind:** fix
 
