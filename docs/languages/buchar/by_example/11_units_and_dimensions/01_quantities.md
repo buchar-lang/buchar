@@ -37,7 +37,7 @@ It prints:
 ```text
 12500 [meter]
 900 [second]
-13.8889 [meter*second^-1]
+13.8889 [meter_per_second]
 50 km/h
 ```
 

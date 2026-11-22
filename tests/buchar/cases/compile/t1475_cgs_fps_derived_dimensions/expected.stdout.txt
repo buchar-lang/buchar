@@ -1,0 +1,24 @@
+1000 [centimeter_per_second]
+981 [gal]
+momentum
+2000
+1e+07 [erg_per_second]
+1 [gram_per_cubic_centimeter]
+kinematic_viscosity
+1
+72 [dyne_per_centimeter]
+1e+10 [barye]
+50 [hertz]
+88 [foot_per_second]
+32.174 [foot_per_second_squared]
+17695.7 [foot_poundal_per_second]
+62.428 [pound_per_cubic_foot]
+4633.06 [poundal_per_sq_ft]
+0.0166667 [cubic_foot_per_second]
+50.6343 [foot_per_second]
+momentum
+1100 [foot_pound_per_second]
+1.93945 [slug_per_cubic_foot]
+0.222801 [cubic_foot_per_second]
+25 [pound_force_foot]
+12 [pound_force_per_foot]

@@ -5085,3 +5085,66 @@ it prints unless the program also declared a `unit newton`.
 Rejected: **(3) keep the rule, and also state it in the language contract.**
 The maintainer kept the contract's section 8 as it is; the units reference
 states the rule.
+
+### DG-7-25-B - a unit expression takes the first-declared name of its vector
+
+**Governs:** `languages/buchar/sem/src/json_hooks.cpp` · **Phase:** `BUCHAR/7-25` · **Resolved:** 2026-11-22 · **Status:** in force
+
+A type written as a unit expression, such as `quantity[newton / meter^2]`,
+took the alphabetically first name that one system declares with its vector
+and scale (`dimAliasFor`). The same lookup gives a `dim` declared by an
+expression its display unit. Before the phase, `quantity[1 / second]` printed
+`[becquerel]` and, under `si_units`, `dim work = newton * meter;` printed
+`[energy]`, a dimension's name where a unit belongs. The phase declares
+aliases on shared vectors (`anisotropy_constant` beside `pressure`,
+`exchange_stiffness` beside `force`, `flexocoupling_coefficient` beside
+`voltage`), and each sorts ahead of its general name.
+
+Resolved: **(1) the first-declared name wins.** The lookup first tries the
+dimension that a computed value of the vector reports, the first declared,
+and falls back to the alphabetical rule only when the tier does not declare
+that one with the same scale. The type is named by that dimension's display
+unit, not by the dimension: `quantity[newton * second]` is a `newton_second`,
+and its `.dim` is `momentum`. Two systems share the dimension's name but not
+its unit, and the full suite showed the difference. Named by the dimension,
+GravFPS's `pound_force * second` refused where SI's `newton * second` is
+declared read `cannot pass 'momentum' where 'momentum' is expected`, and the
+Mars Climate Orbiter example quotes that diagnostic. A `dim` whose right-hand
+side names a dimension, written so or matched by its vector, displays as that
+dimension's unit: `dim work = newton * meter;` prints `[joule]`. This refines
+DG-7-24-A without overturning it: a `dim` declared by an expression that
+matches no declared name still displays as its own name. The change is in the
+language's semantic hooks, which both compilation modes run.
+
+Rejected: **(2) keep the alphabetical rule and document it**, because every
+SI program would then report `quantity[newton / meter^2]` as an
+`anisotropy_constant`, and a later alias would rename an earlier annotation.
+
+Rejected: **(3) leave out or rename each alias that sorts ahead**, because
+it drops or distorts standard names of the ferroic literature.
+
+## Unit-system module contents
+
+### DG-7-25-A - specialist dimensions live in the system modules
+
+**Governs:** `languages/buchar/stdlib/physics/units/si_units.bu` · **Phase:** `BUCHAR/7-25` · **Resolved:** 2026-11-22 · **Status:** in force
+
+The ferroic dimensions and their units (about 40 names) were first planned
+for an opt-in module per system. A probe showed that such a module cannot be
+written today. Outside its system's own file, and outside a `using` block,
+`meter` resolves in every imported system, so `unit
+coulomb_per_square_meter = coulomb / meter^2;` fails with B0028 once a program
+also imports `gaussian_cgs_units`. The grammar admits no `unit` inside a
+`using` block.
+
+Resolved: **(1) declare them in the five system modules.** No grammar or
+semantic change is needed, and every system names what its base dimensions
+allow (rule 4 of the phase).
+
+Rejected: **(2) defer the ferroics to a language phase that lets a module
+declare units for a system it does not own**, because the ferroic units would
+wait for that phase.
+
+Rejected: **(3) admit `unit` and `dim` inside a `using` block within this
+phase**, because it is a language-contract change (a scoped block against the
+program-wide unit tables) and makes the phase much larger.

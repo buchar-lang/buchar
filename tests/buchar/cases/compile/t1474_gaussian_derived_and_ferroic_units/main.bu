@@ -1,0 +1,66 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1474_gaussian_derived_and_ferroic_units\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# Gaussian CGS names the mechanical, electromagnetic and ferroic dimensions
+# that are not dimensionless there. The fields, the polarization and the
+# magnetization share one vector, so a computed one reports
+# `magnetic_flux_density`; a declared one keeps its own name.
+
+import physics.units.gaussian_cgs_units;
+
+using GaussCGS:
+    let v: velocity = 36. in kilometer_per_hour;
+    print(v);
+    let rho: mass_density = 7.8;
+    print(rho);
+    let c11: elastic_stiffness = 200. in gigapascal;
+    print(c11);
+
+    let ps: polarization = 7.8e4;
+    print(ps);
+    print(ps.dim);
+    let ef: electric_field = 100.;
+    let wd := ps * ef;
+    print(wd.dim);
+    let ms: magnetization = 1707.;
+    print(ms);
+    let bf := 12.566370614359172 * ms;
+    print(bf.dim);
+    let hf: magnetic_field_strength = 2. in kilooersted;
+    print(hf);
+    let chi := ms / hf;
+    print(chi);
+
+    let mu: magnetic_moment = 2.2 in bohr_magneton;
+    print(mu);
+    let dip: electric_dipole_moment = 1.85 in debye;
+    print(dip);
+    let ku: anisotropy_constant = 4.5e6;
+    print(ku);
+    let aex: exchange_stiffness = 1.3e-6;
+    print(aex);
+    let wall := sqrt(aex / ku);
+    print(wall.mag[centimeter]);
+    let bh: energy_product = 52. in mega_gauss_oersted;
+    print(bh);
+
+    let d33: piezoelectric_charge_coefficient = 1.2e-5;
+    print(d33);
+    let q11: electrostrictive_polarization_coefficient = 1e-12;
+    print(q11.dim);
+    let sq := q11 * ps * ps;
+    print(sq);
+    let m11: electrostrictive_field_coefficient = 1e-10;
+    let sm := m11 * ef * ef;
+    print(sm);
+    let jd: current_density = 3.;
+    print(jd);
+    let gc: conductance = 1.;
+    print(gc);
+    print(gc.dim);
+::

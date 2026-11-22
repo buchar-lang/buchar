@@ -1479,12 +1479,31 @@ static void registerDimName(::bucle::sem::Context& sem,
 }
 
 // The registered name with this vector and scale that names a dimension
-// expression, by the tiers a name at `node` is looked up in: the first tier
-// with one answers with its alphabetically first.
+// expression, by the tiers a name at `node` is looked up in. The first tier
+// with one answers with the display unit of the dimension a computed value of
+// this vector reports, the first declared, if the tier declares it with this
+// scale, and otherwise with its alphabetically first name (DG-7-25-B): an alias
+// declared later, such as `anisotropy_constant` beside `pressure`, never
+// renames `newton / meter^2`. The unit, not the dimension's name, names the
+// type, because two systems share a dimension's name but not its unit: SI's
+// `newton * second` and GravFPS's `pound_force * second` must not both read
+// `momentum` in a diagnostic.
 static std::string dimAliasFor(const ::bucle::sem::Context& sem,
                                const ::bucle::ast::BaseASTNode* node,
                                const DimVector& vec, double scale) {
+    const auto firstDeclared = sem.dimVecKeyToDimName.find(dimStr(vec));
     for (const auto& tier : dimLookupTiers(sem, node)) {
+        if (firstDeclared != sem.dimVecKeyToDimName.end()) {
+            for (const auto& system : tier) {
+                auto nsIt = sem.dimNamespaces.find(system);
+                if (nsIt == sem.dimNamespaces.end()) continue;
+                auto it = nsIt->second.names.find(firstDeclared->second);
+                if (it != nsIt->second.names.end() && it->second.vec == vec &&
+                    std::abs(it->second.scale - scale) < 1e-12)
+                    return it->second.canonicalUnit.empty()
+                        ? firstDeclared->second : it->second.canonicalUnit;
+            }
+        }
         std::string best;
         for (const auto& system : tier) {
             auto nsIt = sem.dimNamespaces.find(system);
@@ -1783,9 +1802,19 @@ void hook_buchar_declare_dim(::bucle::sem::SemOpState& s) {
     std::string vecKey = dimStr(dr.vec);
     if (!s.sem.dimVecKeyToDimName.count(vecKey))
         s.sem.dimVecKeyToDimName[vecKey] = dimName;
-    // Canonical unit: simple-name RHS → use that name; compound → self.
+    // Canonical unit: simple-name RHS → use that name; compound → self. A
+    // right-hand side that names a dimension, written so or matched by its
+    // vector, displays as that dimension's unit, never as the dimension's name
+    // (DG-7-25-B): `dim work = newton * meter;` prints `[joule]`.
+    std::string displayUnit = canonRhsName.empty() ? dimName : canonRhsName;
+    if (!canonRhsName.empty()) {
+        const BucharDimNameLookup rhs =
+            buchar_lookup_dim_name(s.sem, s.currentNode, canonRhsName);
+        if (rhs.entry && !rhs.entry->canonicalUnit.empty())
+            displayUnit = rhs.entry->canonicalUnit;
+    }
     registerDimName(s.sem, s.currentNode, dimName,
-        {dr.vec, dr.scale, canonRhsName.empty() ? dimName : canonRhsName});
+        {dr.vec, dr.scale, displayUnit});
 }
 
 void hook_buchar_declare_unit(::bucle::sem::SemOpState& s) {

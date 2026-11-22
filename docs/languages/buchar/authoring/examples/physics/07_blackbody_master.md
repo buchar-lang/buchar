@@ -13,9 +13,9 @@ that sum.
 
 ## What it demonstrates
 
-- `dim irradiance = watt / meter^2;`, a dimension the program names itself. The
-  SI has no named unit for W/m^2, and from the declaration on the compiler
-  prints `[irradiance]` rather than `[kilogram*second^-3]`.
+- `irradiance`, a dimension the SI library names although the SI has no named
+  unit for W/m^2: the library declares it over `watt_per_square_meter`, so the
+  compiler prints `[watt_per_square_meter]` rather than `[kilogram*second^-3]`.
 - A fourth power carried through the dimension algebra.
 - Prefixed units at both ends of the scale, from nanometres to terawatts.
 - A dimensioned quantity accumulated in a loop: the integral's running total is

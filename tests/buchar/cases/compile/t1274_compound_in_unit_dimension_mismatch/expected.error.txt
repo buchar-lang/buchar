@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t1274_compound_in_unit_dimension_mismatch\main.bu:16:41: error[B0025]: source unit 'energy' has a different dimension than declared type 'quantity[kilogram*meter*second^-1]'
+<repo>\tests\buchar\cases\compile\t1274_compound_in_unit_dimension_mismatch\main.bu:16:41: error[B0025]: source unit 'joule' has a different dimension than declared type 'newton_second'
     let k: force * time = 10. in newton * meter;     # error: different dimension
 ----------------------------------------^

@@ -7,7 +7,7 @@ Denver - one desaturation, as the ground software holds it
   ----------------------------------------------------------------------------
   net thrust                      0.100000    0.1 [pound_force]
   on-time                         0.230000    0.23 [second]
-  impulse = thrust * on-time      0.023000    0.023 [foot*second^-1*slug]
+  impulse = thrust * on-time      0.023000    0.023 [pound_force_second]
   the impulse, read in show SI:   0.102309    0.102309 [meter*kilogram*second^-1]
   1 foot, read in SI              0.304800    0.3048 [meter]
   1 slug, read in SI             14.593903    14.5939 [kilogram]

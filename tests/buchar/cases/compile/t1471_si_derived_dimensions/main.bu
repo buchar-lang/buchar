@@ -1,0 +1,82 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1471_si_derived_dimensions\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# SI names the derived dimensions of kinematics, mechanics, fluids, heat,
+# chemistry and electromagnetism. A declared quantity prints in its
+# dimension's coherent unit; a computed one reports the dimension by `.dim`.
+
+import physics.units.si_units;
+
+using SI:
+    let v: velocity = 72. in kilometer_per_hour;
+    print(v);
+    let vk: velocity = 10. in knot;
+    print(vk);
+    let acc: acceleration = 2. in standard_gravity;
+    print(acc);
+    let m: mass = 3.;
+    let p := m * v;
+    print(p.dim);
+    print(p.mag[newton_second]);
+    let r: length = 2.;
+    let am := r * p;
+    print(am.dim);
+    let tq: torque = 4.;
+    print(tq);
+    print(tq.dim);
+    let f: force = 2.;
+    let work := f * r;
+    print(work.dim);
+
+    let rho: mass_density = 1. in gram_per_cubic_centimeter;
+    print(rho);
+    let vol: volume = 2. in liter;
+    let mw := rho * vol;
+    print(mw.mag[gram]);
+    let flow: volumetric_flow_rate = 6. in liter_per_minute;
+    print(flow);
+    let eta: dynamic_viscosity = 1. in centipoise;
+    print(eta);
+    let nu := eta / rho;
+    print(nu.dim);
+    print(nu.mag[centistokes]);
+    let spring: stiffness = 50.;
+    print(spring);
+    let gam: surface_tension = 72. in millinewton_per_meter;
+    print(gam);
+
+    let cp: specific_heat_capacity = 4.184 in kilojoule_per_kilogram_kelvin;
+    print(cp);
+    let heat := cp * m;
+    print(heat.dim);
+    let molar: molar_mass = 18. in gram_per_mole;
+    let n := mw / molar;
+    print(n.mag[mole]);
+    let conc: concentration = 0.5 in mole_per_liter;
+    print(conc);
+
+    let field: electric_field = 3. in kilovolt_per_centimeter;
+    print(field);
+    let eps0: permittivity = 8.8541878128e-12;
+    let disp := eps0 * field;
+    print(disp.dim);
+    let jd: current_density = 2. in ampere_per_square_millimeter;
+    print(jd);
+    let sigma: conductivity = 5.96e7;
+    let ef := jd / sigma;
+    print(ef.dim);
+    let hf: magnetic_field_strength = 1. in kilooersted;
+    print(hf);
+    let mu0: permeability = 1.25663706212e-6;
+    let bf := mu0 * hf;
+    print(bf.dim);
+    let gc: conductance = 2. in millisiemens;
+    print(gc);
+    let dip: electric_dipole_moment = 1.85 in debye;
+    print(dip);
+::

@@ -24,7 +24,7 @@ What the three rules imply  (one SI unit, read inside show CGS:)
   length           meter     1.000e+02   100 [centimeter]
   mass             kilogram  1.000e+03   1000 [gram]
   time             second    1.000e+00   1 [second]
-  meter second^-1  m/s       1.000e+02   100 [centimeter*second^-1]
+  velocity         m/s       1.000e+02   100 [centimeter*second^-1]
   force            newton    1.000e+05   100000 [centimeter*gram*second^-2]
   energy           joule     1.000e+07   1e+07 [centimeter^2*gram*second^-2]
   power            watt      1.000e+07   1e+07 [centimeter^2*gram*second^-3]

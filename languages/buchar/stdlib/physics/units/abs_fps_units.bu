@@ -39,6 +39,25 @@ unit foot_poundal   = poundal * foot;                # coherent energy
 # Derived pressure: poundal per square foot
 unit poundal_per_sq_ft = poundal / foot^2;
 
+# Kinematics and mechanics
+unit foot_per_second                     = foot / second;
+unit foot_per_second_squared             = foot / second^2;
+unit poundal_second                      = poundal * second;
+unit foot_poundal_second                 = foot_poundal * second;
+unit poundal_foot                        = poundal * foot;
+unit foot_poundal_per_second             = foot_poundal / second;
+unit hertz                               = 1 / second;
+unit pound_per_cubic_foot                = pound / cubic_foot;
+unit cubic_foot_per_pound                = cubic_foot / pound;
+unit poundal_per_foot                    = poundal / foot;
+unit poundal_second_per_square_foot      = poundal * second / square_foot;
+unit square_foot_per_second              = square_foot / second;
+unit cubic_foot_per_second               = cubic_foot / second;
+unit pound_per_second                    = pound / second;
+unit foot_poundal_per_cubic_foot         = foot_poundal / cubic_foot;
+unit foot_poundal_per_square_foot_second = foot_poundal / square_foot / second;
+unit square_foot_per_poundal             = square_foot / poundal;
+
 # ─── Abstract dimension names — AbsFPS base quantities ───────────────────────
 
 dim length  = foot;
@@ -51,6 +70,29 @@ dim area    = square_foot;
 dim volume  = cubic_foot;
 dim force   = poundal;
 dim energy  = foot_poundal;
+dim pressure             = poundal_per_sq_ft;
+dim power                = foot_poundal_per_second;
+dim frequency            = hertz;
+dim velocity             = foot_per_second;
+dim acceleration         = foot_per_second_squared;
+dim momentum             = poundal_second;
+dim angular_momentum     = foot_poundal_second;
+dim mass_density         = pound_per_cubic_foot;
+dim specific_volume      = cubic_foot_per_pound;
+dim stiffness            = poundal_per_foot;
+dim dynamic_viscosity    = poundal_second_per_square_foot;
+dim kinematic_viscosity  = square_foot_per_second;
+dim volumetric_flow_rate = cubic_foot_per_second;
+dim mass_flow_rate       = pound_per_second;
+dim irradiance           = foot_poundal_per_square_foot_second;
+dim elastic_compliance   = square_foot_per_poundal;
+
+# Names that share a vector with one declared above; a computed value reports
+# the first (see si_units).
+dim torque               = poundal_foot;                  # energy
+dim energy_density       = foot_poundal_per_cubic_foot;   # pressure
+dim elastic_stiffness    = poundal_per_sq_ft;             # pressure
+dim surface_tension      = poundal_per_foot;              # stiffness
 
 # ─── Length ──────────────────────────────────────────────────────────────────
 
@@ -124,3 +166,21 @@ unit pound_force    = 32.17404855643 * poundal;   # 1 lbf = g_n * 1 lb = 32.174 
 unit foot_pound_force = 32.17404855643 * foot_poundal;   # ft·lbf = 1 lbf * 1 ft
 unit btu                = 25036.6       * foot_poundal;   # International Table BTU
 unit therm              = 2503660000.   * foot_poundal;   # 100 000 BTU
+
+# ─── Power and pressure ──────────────────────────────────────────────────────
+
+unit horsepower         = 550. * foot_pound_force / second;
+unit psi                = pound_force / inch^2;            # lbf/in²
+
+# ─── Velocity, acceleration, density and flow ────────────────────────────────
+# 1 ft = 0.3048 m exactly; a repeating decimal is the nearest double.
+
+unit mile_per_hour            = 1.4666666666666666 * foot_per_second;   # 22/15
+unit knot                     = 1.6878098571011957 * foot_per_second;
+unit kilometer_per_hour       = 0.9113444152814231 * foot_per_second;
+unit meter_per_second         = 3.280839895013123  * foot_per_second;
+unit standard_gravity         = 32.17404855643044  * foot_per_second_squared;   # 9.80665 m/s²
+unit pound_per_cubic_inch     = 1728.              * pound_per_cubic_foot;
+unit kilogram_per_cubic_meter = kilogram / cubic_meter;
+unit cubic_foot_per_minute    = 1.0/60.0           * cubic_foot_per_second;
+unit us_gallon_per_minute     = us_gallon / minute;

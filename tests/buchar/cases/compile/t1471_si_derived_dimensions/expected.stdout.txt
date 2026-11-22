@@ -1,0 +1,29 @@
+20 [meter_per_second]
+5.14444 [meter_per_second]
+19.6133 [meter_per_second_squared]
+momentum
+60
+angular_momentum
+4 [newton_meter]
+torque
+energy
+1000 [kilogram_per_cubic_meter]
+2000
+0.0001 [cubic_meter_per_second]
+0.001 [pascal_second]
+kinematic_viscosity
+1
+50 [newton_per_meter]
+0.072 [newton_per_meter]
+4184 [joule_per_kilogram_kelvin]
+heat_capacity
+111.111
+500 [mole_per_cubic_meter]
+300000 [volt_per_meter]
+surface_charge_density
+2e+06 [ampere_per_square_meter]
+electric_field
+79577.5 [ampere_per_meter]
+magnetic_flux_density
+0.002 [siemens]
+6.17094e-30 [coulomb_meter]

@@ -1,0 +1,55 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1473_dimension_alias_first_declared\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# A type written as a unit expression takes the dimension that a computed
+# value of its vector reports, the first declared, not a later alias such as
+# `anisotropy_constant` beside `pressure`. A `dim` declared by an expression
+# that matches a named dimension displays as that dimension's unit.
+
+import physics.units.si_units;
+
+dim work = newton * meter;
+dim speed = meter / second;
+dim spring = kilogram / second^2;
+
+using SI:
+    let p: quantity[newton / meter^2] = 3.;
+    print(p);
+    print(p.dim);
+    let fr: quantity[1 / second] = 5.;
+    print(fr);
+    print(fr.dim);
+    let fx: quantity[joule / meter] = 2.;
+    print(fx);
+    print(fx.dim);
+    let res: quantity[volt / ampere] = 7.;
+    print(res);
+    print(res.dim);
+    let lum: quantity[candela / meter^2] = 9.;
+    print(lum);
+    let mom: quantity[newton * second] = 4.;
+    print(mom);
+    print(mom.dim);
+
+    let w: work = 3.;
+    print(w);
+    print(w.dim);
+    let s: speed = 2.;
+    print(s);
+    let k: spring = 6.;
+    print(k);
+
+    let kc: anisotropy_constant = 1.;
+    print(kc);
+    print(kc.dim);
+    let a: area = 2.;
+    let f: force = 8.;
+    let pr := f / a;
+    print(pr.dim);
+    print(pr.unit);
+::

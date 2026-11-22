@@ -1,0 +1,23 @@
+1000 [centimeter_per_second]
+7.8 [gram_per_cubic_centimeter]
+2e+12 [barye]
+78000 [statcoulomb_per_square_centimeter]
+polarization
+pressure
+1707 [emu_per_cubic_centimeter]
+magnetic_flux_density
+2000 [oersted]
+0.8535 [dimensionless]
+2.04028e-20 [emu]
+1.85e-18 [statcoulomb_centimeter]
+4.5e+06 [erg_per_cubic_centimeter]
+1.3e-06 [erg_per_centimeter]
+5.37484e-07
+5.2e+07 [gauss_oersted]
+1.2e-05 [statcoulomb_per_dyne]
+electrostrictive_polarization_coefficient
+0.006084 [dimensionless]
+1e-06 [dimensionless]
+3 [statampere_per_square_centimeter]
+1 [statsiemens]
+conductance
