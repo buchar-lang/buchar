@@ -304,6 +304,10 @@ let fdm_channels: int = 2;
 let fdm_channel_a: int = 0;
 let fdm_channel_b: int = 1;
 
+# The widest window any scheme here reads: a centred order-4 window is five
+# points, and an order-4 summation-by-parts closure row is up to six.
+let fdm_window_span: int = 6;
+
 # ---------------------------------------------------------------------------
 # Compile-time: stencil weights
 #
@@ -1224,91 +1228,30 @@ def _fdm_solve(method: fdm_method, a: sparsematrix[float],
     return linsolve_bicgstab(a, b, ref solution, options);
 ::
 
-# One Newton step for k coupled fields: assemble, solve, and apply the damped
-# update in place.
+# THE ASSEMBLY AND THE SOLVE, shared by every scheme this module offers. The
+# caller has already resolved each channel of each row to the window it reads:
 #
-# THE ROW IS THE CHAIN RULE, and it is the same chain rule as the one-field case
-# with two indices added and the window made explicit. Equation a at point i
-# contributes dR_a/du_b at its own column b, and at each column its channels
-# reach,
+#     first[i, c]    the column the window starts at
+#     count[i, c]    how many points it reads; 0 is an unused channel
+#     w1[i, c, j]    the first-derivative weight of its j-th point, times h
+#     w2[i, c, j]    the second-derivative weight, times h^2
 #
-#     dR_a/du'_b w1_j/h  +  dR_a/du''_b w2_j/h^2
-#
-# summed over the channels, each channel reading the window its side names. So
-# the same assembly serves a linear equation, a nonlinear one, a boundary
-# condition and an internal interface, and the only differences between them are
-# which blocks a caller filled and which windows it named.
-#
-# EVERY ROW IS BUILT THE SAME WAY. A boundary condition is not a different
-# mechanism, it is a different equation at one point:
-#
-#     Dirichlet   R = u - g            dR/du = 1        fdm_dirichlet_at
-#     Neumann     R = u' - g           dR/du' = 1       one fs_slid channel
-#     Robin       R = a u + b u' - g   dR/du = a        one fs_slid channel
-#     Interface   F(u'(x-), u'(x+), u) = 0              fs_minus and fs_plus
-#     Absent      R = u_f              dR/du_f = 1      fdm_absent
-#
-# The Dirichlet row then comes out as the identity row a hand-written solver
-# would special-case, and the Neumann row as the one-sided derivative stencil -
-# both from the same chain rule, neither written here. What IS written here is
-# the one consequence of that shape: a row that came out as its own diagonal
-# alone is solved exactly rather than iteratively, below.
-#
-# The unknown enters the system at row i*k + a, node-major, so a field's
-# neighbours stay contiguous in a window. The report carries the mean relative
-# step size over all n*k unknowns, which is what a caller tests for convergence.
-#
-# Damping scales the whole update, boundary rows included, as the demo notebooks
-# this module is ported from do. With a damping below 1 an endpoint therefore
-# approaches its prescribed value geometrically rather than landing on it in one
-# step - visible only when that value is not zero, and gone by convergence.
-def fdm_step_system(order: int, grid: vector[float],
-                    res: matrix[float],
-                    ju: dynarray[float, .., .., ..],
-                    jdu: dynarray[float, .., .., .., ..],
-                    jd2u: dynarray[float, .., .., .., ..],
-                    sides: matrix[fdm_side],
-                    ref u: matrix[float],
-                    ctl: fdm_control) -> fdm_report:
-    let n: int = grid.dimensions(0);
+# so `fdm_step_system` and `fdm_step_sbp` differ only in where those weights
+# come from, and neither can drift from the other. The table is as wide as the
+# widest window either produces, `fdm_window_span`.
+def _fdm_assemble_step(h: float, res: matrix[float],
+                       ju: dynarray[float, .., .., ..],
+                       jdu: dynarray[float, .., .., .., ..],
+                       jd2u: dynarray[float, .., .., .., ..],
+                       first: matrix[int], count: matrix[int],
+                       w1: dynarray[float, .., .., ..],
+                       w2: dynarray[float, .., .., ..],
+                       ref u: matrix[float],
+                       ctl: fdm_control) -> fdm_report:
+    let n: int = res.dimensions(0);
     let k: int = res.dimensions(1);
-    let width: int = order + 1;
     var report: fdm_report = fdm_report(status=ns_success, iterations=1,
                                         step_norm=0.);
-    if (order != 2) and (order != 4):
-        report.status = ns_invalid_input;
-        return report;
-    ::
-    if (n < width) or (n < 3) or (k < 1) or (res.dimensions(0) != n):
-        report.status = ns_invalid_input;
-        return report;
-    ::
-    if (ju.dimensions(0) != n) or (ju.dimensions(1) != k)
-       or (ju.dimensions(2) != k):
-        report.status = ns_invalid_input;
-        return report;
-    ::
-    if (jdu.dimensions(0) != n) or (jdu.dimensions(1) != fdm_channels)
-       or (jdu.dimensions(2) != k) or (jdu.dimensions(3) != k):
-        report.status = ns_invalid_input;
-        return report;
-    ::
-    if (jd2u.dimensions(0) != n) or (jd2u.dimensions(1) != fdm_channels)
-       or (jd2u.dimensions(2) != k) or (jd2u.dimensions(3) != k):
-        report.status = ns_invalid_input;
-        return report;
-    ::
-    if (sides.dimensions(0) != n) or (sides.dimensions(1) != fdm_channels):
-        report.status = ns_invalid_input;
-        return report;
-    ::
-    if (u.dimensions(0) != n) or (u.dimensions(1) != k):
-        report.status = ns_invalid_input;
-        return report;
-    ::
-    let h: float = grid[1] - grid[0];
-    let w1: matrix[float] = fdm_stencil_d1(order);
-    let w2: matrix[float] = fdm_stencil_d2(order);
     let m: int = n * k;
 
     var build: sparsearray[float, m, m];
@@ -1349,7 +1292,7 @@ def fdm_step_system(order: int, grid: vector[float],
                     alone = false;
                 ::
                 for c in range(fdm_channels):
-                    if (sides[i, c] != fs_none)
+                    if (count[i, c] > 0)
                        and ((jdu[i, c, a, b] != 0.)
                             or (jd2u[i, c, a, b] != 0.)):
                         alone = false;
@@ -1373,17 +1316,14 @@ def fdm_step_system(order: int, grid: vector[float],
         # its own below.
         var value_done: bool = false;
         for c in range(fdm_channels):
-            let side: fdm_side = sides[i, c];
-            if side != fs_none:
-                let s: int = fdm_window_start_sided(i, n, width, side);
-                let v: int = -s;
-                for j in range(width):
-                    let col: int = i + s + j;
+            if count[i, c] > 0:
+                for j in range(count[i, c]):
+                    let col: int = first[i, c] + j;
                     for a in range(k):
                         for b in range(k):
                             var entry: float =
-                                  jdu[i, c, a, b] * w1[v, j] / h
-                                + jd2u[i, c, a, b] * w2[v, j] / (h * h);
+                                  jdu[i, c, a, b] * w1[i, c, j] / h
+                                + jd2u[i, c, a, b] * w2[i, c, j] / (h * h);
                             if (col == i) and (not value_done):
                                 entry = entry + ju[i, a, b];
                             ::
@@ -1515,6 +1455,118 @@ def fdm_step_system(order: int, grid: vector[float],
         report.status = ns_breakdown;
     ::
     return report;
+::
+
+# One Newton step for k coupled fields: assemble, solve, and apply the damped
+# update in place.
+#
+# THE ROW IS THE CHAIN RULE, and it is the same chain rule as the one-field case
+# with two indices added and the window made explicit. Equation a at point i
+# contributes dR_a/du_b at its own column b, and at each column its channels
+# reach,
+#
+#     dR_a/du'_b w1_j/h  +  dR_a/du''_b w2_j/h^2
+#
+# summed over the channels, each channel reading the window its side names. So
+# the same assembly serves a linear equation, a nonlinear one, a boundary
+# condition and an internal interface, and the only differences between them are
+# which blocks a caller filled and which windows it named.
+#
+# EVERY ROW IS BUILT THE SAME WAY. A boundary condition is not a different
+# mechanism, it is a different equation at one point:
+#
+#     Dirichlet   R = u - g            dR/du = 1        fdm_dirichlet_at
+#     Neumann     R = u' - g           dR/du' = 1       one fs_slid channel
+#     Robin       R = a u + b u' - g   dR/du = a        one fs_slid channel
+#     Interface   F(u'(x-), u'(x+), u) = 0              fs_minus and fs_plus
+#     Absent      R = u_f              dR/du_f = 1      fdm_absent
+#
+# The Dirichlet row then comes out as the identity row a hand-written solver
+# would special-case, and the Neumann row as the one-sided derivative stencil -
+# both from the same chain rule, neither written here. What IS written here is
+# the one consequence of that shape: a row that came out as its own diagonal
+# alone is solved exactly rather than iteratively, below.
+#
+# The unknown enters the system at row i*k + a, node-major, so a field's
+# neighbours stay contiguous in a window. The report carries the mean relative
+# step size over all n*k unknowns, which is what a caller tests for convergence.
+#
+# Damping scales the whole update, boundary rows included, as the demo notebooks
+# this module is ported from do. With a damping below 1 an endpoint therefore
+# approaches its prescribed value geometrically rather than landing on it in one
+# step - visible only when that value is not zero, and gone by convergence.
+def fdm_step_system(order: int, grid: vector[float],
+                    res: matrix[float],
+                    ju: dynarray[float, .., .., ..],
+                    jdu: dynarray[float, .., .., .., ..],
+                    jd2u: dynarray[float, .., .., .., ..],
+                    sides: matrix[fdm_side],
+                    ref u: matrix[float],
+                    ctl: fdm_control) -> fdm_report:
+    let n: int = grid.dimensions(0);
+    let k: int = res.dimensions(1);
+    let width: int = order + 1;
+    var report: fdm_report = fdm_report(status=ns_success, iterations=1,
+                                        step_norm=0.);
+    if (order != 2) and (order != 4):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (n < width) or (n < 3) or (k < 1) or (res.dimensions(0) != n):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (ju.dimensions(0) != n) or (ju.dimensions(1) != k)
+       or (ju.dimensions(2) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (jdu.dimensions(0) != n) or (jdu.dimensions(1) != fdm_channels)
+       or (jdu.dimensions(2) != k) or (jdu.dimensions(3) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (jd2u.dimensions(0) != n) or (jd2u.dimensions(1) != fdm_channels)
+       or (jd2u.dimensions(2) != k) or (jd2u.dimensions(3) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (sides.dimensions(0) != n) or (sides.dimensions(1) != fdm_channels):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (u.dimensions(0) != n) or (u.dimensions(1) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    let h: float = grid[1] - grid[0];
+    let w1t: matrix[float] = fdm_stencil_d1(order);
+    let w2t: matrix[float] = fdm_stencil_d2(order);
+
+    # Each channel's window, resolved to columns and weights for the shared
+    # assembler. The weights are the table's own, copied, so the arithmetic is
+    # the arithmetic this function has always done.
+    var first: matrix[int, n, fdm_channels];
+    var count: matrix[int, n, fdm_channels];
+    var w1: dynarray[float, n, fdm_channels, fdm_window_span];
+    var w2: dynarray[float, n, fdm_channels, fdm_window_span];
+    for i in range(n):
+        for c in range(fdm_channels):
+            let side: fdm_side = sides[i, c];
+            if side != fs_none:
+                let s: int = fdm_window_start_sided(i, n, width, side);
+                let v: int = -s;
+                first[i, c] = i + s;
+                count[i, c] = width;
+                for j in range(width):
+                    w1[i, c, j] = w1t[v, j];
+                    w2[i, c, j] = w2t[v, j];
+                ::
+            ::
+        ::
+    ::
+    return _fdm_assemble_step(h, res, ju, jdu, jd2u, first, count, w1, w2,
+                              ref u, ctl);
 ::
 
 # Whether this step converged, by whichever tests the control asks for.
@@ -1673,4 +1725,599 @@ def fdm_step(order: int, grid: vector[float], terms: matrix[float],
         u[i] = state[i, 0];
     ::
     return report;
+::
+
+# ---------------------------------------------------------------------------
+# A provably stable closure: summation by parts
+#
+# WHAT THE WINDOWS ABOVE CANNOT PROMISE. Every stencil above is a derivative of
+# a Lagrange polynomial, so it is accurate, and nothing more. Whether the
+# operator a wave equation assembles from them keeps its energy is a separate
+# question, which their accuracy does not answer and which was answered by
+# measurement for the near windows (BUCHAR/7-26).
+#
+# SUMMATION BY PARTS answers it by construction. A diagonal norm H - a
+# quadrature weight per point - and difference operators D1, D2 are chosen so
+# that integration by parts holds exactly on the grid:
+#
+#     H D1 + D1' H = B                  B = diag(-1, 0, ..., 0, 1)
+#     H D2 = -M + B S                   M symmetric, positive semidefinite
+#
+# where S's end rows are a one-sided derivative at each end. Then the energy
+# argument that shows the continuous wave equation keeps its energy goes
+# through line for line on the grid, and the discrete energy is conserved for
+# every grid, every interface position and every material ratio. That is the
+# difference between this closure and the near windows: a proof, not a sweep.
+#
+# THE WEIGHTS ARE WRITTEN, NOT DERIVED. At order 4 they are the diagonal-norm
+# operators of Strand (1994, D1) and Mattsson and Nordstrom (2004, D2), with
+# the norm 17/48, 59/48, 43/48, 49/48 at the four points nearest an end, and
+# order 2 is the classical one with the norm 1/2. They are unique rationals at
+# these orders, but they come from the identities above, not from a Lagrange
+# basis, so `@d` cannot produce them. The tables below are those fractions,
+# and test t1478 checks them against the identities.
+#
+# The closure rows are less accurate than the interior: at order 4, D2 is exact
+# for cubics at the four points nearest an end and the boundary derivative S
+# for cubics, so the solution still converges at order 4.
+#
+# REGIONS, AND A JOIN SHARED BETWEEN TWO OF THEM. A layout splits the grid at
+# its join nodes into regions, each of at least `fdm_sbp_least(order)` points.
+# Each region carries its own SBP operator, and two neighbours share their join
+# node, so `u` is continuous there exactly. The flux condition at the join is
+# imposed weakly: the join node carries the equation itself, written with both
+# regions' boundary rows and a penalty on the flux mismatch (`fdm_sbp_join`).
+# That row is what makes the glued operator a symmetric stiffness over a
+# positive mass, so its spectrum is real and an energy-conserving time step
+# keeps the energy. The penalty's coefficient is the inverse of the boundary
+# weight and there is nothing to tune.
+#
+# WHAT EACH SIDE READS UNDER A LAYOUT:
+#
+#     fs_slid    the point's own row in its region; not defined at a join
+#     fs_minus   at the right end of a region (a join, or point n-1): the
+#                region's one-sided derivative S and its end row of D2
+#     fs_plus    at the left end of a region (a join, or point 0): the same,
+#                for the region starting there
+#
+# Anything else, or a side where the layout defines none, is refused by
+# `fdm_step_sbp`; `fdm_derivatives_sbp` writes zero there.
+#
+# WHAT THE PROOF COVERS. A wave or diffusion equation `m u_tt = (c u')'` with
+# m and c constant inside each region, the join row of `fdm_sbp_join`, and at
+# each grid end a Dirichlet row, a weak flux row (`fdm_sbp_join` with the outer
+# weight zero) or an outgoing row (an impedance through the damping slot). A
+# coefficient that varies inside a region, a first-order term or a nonlinear
+# flux still assembles and still runs, but is outside the proof.
+# ---------------------------------------------------------------------------
+
+# Three side slots per point under a layout: slid, minus, plus.
+let fdm_sbp_slots: int = 3;
+
+# Every function below copies this and `fdm_window_span` into locals before
+# its loops. A module-level `let` read in a loop that branches and read again
+# after it currently loses its value (BUCHAR/1-101).
+
+# A summation-by-parts layout: the operator rows of every point, resolved once.
+# Build it with `fdm_sbp_layout`, never with a constructor: a zero `order` is
+# how every function below recognises a layout that was refused or never
+# built, and refuses it in turn.
+#
+#     ends    the region ends in order: 0, every join, n-1
+#     norm    H/h per point and slot; 0 where the slot does not exist
+#     first   the column each slot's window starts at
+#     count   how many points it reads; 0 where the slot does not exist
+#     w1, w2  its D1 (or S) weights times h, and its D2 weights times h^2,
+#             fdm_window_span per slot
+type fdm_sbp = record:
+    order: int = 0;
+    n: int = 0;
+    ends: vector[int];
+    norm: vector[float];
+    first: vector[int];
+    count: vector[int];
+    w1: vector[float];
+    w2: vector[float];
+::
+
+# How many closure rows an end carries, and so how short a region may be: two
+# closures must not overlap, and order 2's three-point boundary rows need three
+# points.
+def fdm_sbp_least(order: int) -> int:
+    if order == 2:
+        return 3;
+    ::
+    return 8;
+::
+
+def _fdm_sbp_rows(order: int) -> int:
+    if order == 2:
+        return 1;
+    ::
+    return 4;
+::
+
+def _fdm_sbp_slot(side: fdm_side) -> int:
+    if side == fs_slid:
+        return 0;
+    ::
+    if side == fs_minus:
+        return 1;
+    ::
+    if side == fs_plus:
+        return 2;
+    ::
+    return -1;
+::
+
+# The norm at the closure rows, H/h.
+def _fdm_sbp_norm(order: int) -> vector[float]:
+    if order == 2:
+        var h2: vector[float, 1] = [1. / 2.];
+        return h2;
+    ::
+    var h4: vector[float, 4] = [17. / 48., 59. / 48., 43. / 48., 49. / 48.];
+    return h4;
+::
+
+# How many points each closure row reads.
+def _fdm_sbp_widths(order: int) -> vector[int]:
+    if order == 2:
+        var c2: vector[int, 1] = [3];
+        return c2;
+    ::
+    var c4: vector[int, 4] = [4, 3, 5, 6];
+    return c4;
+::
+
+# The closure rows of D1, times h, from the left end; one row per closure
+# point, fdm_window_span wide.
+def _fdm_sbp_d1(order: int) -> matrix[float]:
+    if order == 2:
+        var d2o: matrix[float, 1, 6] = [-1., 1., 0., 0., 0., 0.];
+        return d2o;
+    ::
+    var d4o: matrix[float, 4, 6] = [
+        -24. / 17., 59. / 34., -4. / 17., -3. / 34., 0., 0.,
+        -1. / 2., 0., 1. / 2., 0., 0., 0.,
+        4. / 43., -59. / 86., 0., 59. / 86., -4. / 43., 0.,
+        3. / 98., 0., -59. / 98., 0., 32. / 49., -4. / 49.];
+    return d4o;
+::
+
+# The closure rows of D2, times h^2, from the left end.
+def _fdm_sbp_d2(order: int) -> matrix[float]:
+    if order == 2:
+        var d2o: matrix[float, 1, 6] = [1., -2., 1., 0., 0., 0.];
+        return d2o;
+    ::
+    var d4o: matrix[float, 4, 6] = [
+        2., -5., 4., -1., 0., 0.,
+        1., -2., 1., 0., 0., 0.,
+        -4. / 43., 59. / 43., -110. / 43., 59. / 43., -4. / 43., 0.,
+        -1. / 49., 0., 59. / 49., -118. / 49., 64. / 49., -4. / 49.];
+    return d4o;
+::
+
+# The one-sided derivative S at the left end, times h. It is as wide as the
+# end row of D2, so one window serves both.
+def _fdm_sbp_boundary(order: int) -> vector[float]:
+    if order == 2:
+        var s2: vector[float, 6] = [-3. / 2., 2., -1. / 2., 0., 0., 0.];
+        return s2;
+    ::
+    var s4: vector[float, 6] = [-11. / 6., 3., -3. / 2., 1. / 3., 0., 0.];
+    return s4;
+::
+
+# The interior rows, centred.
+def _fdm_sbp_inner_d1(order: int) -> vector[float]:
+    if order == 2:
+        var i2: vector[float, 3] = [-1. / 2., 0., 1. / 2.];
+        return i2;
+    ::
+    var i4: vector[float, 5] = [1. / 12., -2. / 3., 0., 2. / 3., -1. / 12.];
+    return i4;
+::
+
+def _fdm_sbp_inner_d2(order: int) -> vector[float]:
+    if order == 2:
+        var i2: vector[float, 3] = [1., -2., 1.];
+        return i2;
+    ::
+    var i4: vector[float, 5] = [-1. / 12., 4. / 3., -5. / 2., 4. / 3.,
+                                -1. / 12.];
+    return i4;
+::
+
+# Build the layout of an n-point grid split at `joins`, at order 2 or 4.
+#
+# `joins` lists the interior join nodes in increasing order and may be empty.
+# Every region between two consecutive ends - 0, the joins, n-1 - must hold at
+# least `fdm_sbp_least(order)` points, which also refuses a join out of order
+# or out of range. On a refusal `op` comes back with order 0, which every
+# function taking a layout refuses in turn, and the result is false.
+def fdm_sbp_layout(n: int, order: int, joins: vector[int],
+                   ref op: fdm_sbp) -> bool:
+    let slots: int = fdm_sbp_slots;
+    let span: int = fdm_window_span;
+    op.order = 0;
+    op.n = 0;
+    if (order != 2) and (order != 4):
+        return false;
+    ::
+    let joined: int = joins.dimensions(0);
+    let regions: int = joined + 1;
+    let least: int = fdm_sbp_least(order);
+    op.ends.resize(regions + 1);
+    op.ends[0] = 0;
+    for r in range(joined):
+        op.ends[r + 1] = joins[r];
+    ::
+    op.ends[regions] = n - 1;
+    for r in range(regions):
+        if op.ends[r + 1] - op.ends[r] + 1 < least:
+            return false;
+        ::
+    ::
+
+    let total_cells: int = n * slots;
+    op.norm.resize(total_cells);
+    op.first.resize(total_cells);
+    op.count.resize(total_cells);
+    op.w1.resize(total_cells * span);
+    op.w2.resize(total_cells * span);
+    for cell in range(total_cells):
+        op.norm[cell] = 0.;
+        op.first[cell] = 0;
+        op.count[cell] = 0;
+        for j in range(span):
+            op.w1[cell * span + j] = 0.;
+            op.w2[cell * span + j] = 0.;
+        ::
+    ::
+
+    let rows: int = _fdm_sbp_rows(order);
+    let half: int = order // 2;
+    let hb: vector[float] = _fdm_sbp_norm(order);
+    let widths: vector[int] = _fdm_sbp_widths(order);
+    let d1: matrix[float] = _fdm_sbp_d1(order);
+    let d2: matrix[float] = _fdm_sbp_d2(order);
+    let sb: vector[float] = _fdm_sbp_boundary(order);
+    let c1: vector[float] = _fdm_sbp_inner_d1(order);
+    let c2: vector[float] = _fdm_sbp_inner_d2(order);
+    let edge: int = widths[0];
+
+    for r in range(regions):
+        let a: int = op.ends[r];
+        let b: int = op.ends[r + 1];
+        for i in range(a, b + 1):
+            let l: int = i - a;
+            let far: int = b - i;
+            # fs_slid: every point but a join.
+            if ((i != a) or (a == 0)) and ((i != b) or (b == n - 1)):
+                let cell: int = i * slots;
+                let base: int = cell * span;
+                if l < rows:
+                    op.norm[cell] = hb[l];
+                    op.first[cell] = a;
+                    op.count[cell] = widths[l];
+                    for p in range(widths[l]):
+                        op.w1[base + p] = d1[l, p];
+                        op.w2[base + p] = d2[l, p];
+                    ::
+                else:
+                    if far < rows:
+                        # The far end's rows are the near end's, mirrored; a
+                        # first derivative changes sign under the mirror.
+                        let wide: int = widths[far];
+                        op.norm[cell] = hb[far];
+                        op.first[cell] = b - (wide - 1);
+                        op.count[cell] = wide;
+                        for p in range(wide):
+                            op.w1[base + p] = -d1[far, wide - 1 - p];
+                            op.w2[base + p] = d2[far, wide - 1 - p];
+                        ::
+                    else:
+                        op.norm[cell] = 1.;
+                        op.first[cell] = i - half;
+                        op.count[cell] = 2 * half + 1;
+                        for p in range(2 * half + 1):
+                            op.w1[base + p] = c1[p];
+                            op.w2[base + p] = c2[p];
+                        ::
+                    ::
+                ::
+            ::
+            # fs_plus: the region starts here.
+            if i == a:
+                let cell: int = i * slots + 2;
+                let base: int = cell * span;
+                op.norm[cell] = hb[0];
+                op.first[cell] = a;
+                op.count[cell] = edge;
+                for p in range(edge):
+                    op.w1[base + p] = sb[p];
+                    op.w2[base + p] = d2[0, p];
+                ::
+            ::
+            # fs_minus: the region ends here.
+            if i == b:
+                let cell: int = i * slots + 1;
+                let base: int = cell * span;
+                op.norm[cell] = hb[0];
+                op.first[cell] = b - (edge - 1);
+                op.count[cell] = edge;
+                for p in range(edge):
+                    op.w1[base + p] = -sb[edge - 1 - p];
+                    op.w2[base + p] = d2[0, edge - 1 - p];
+                ::
+            ::
+        ::
+    ::
+    op.order = order;
+    op.n = n;
+    return true;
+::
+
+# The norm weight of point i on one side, H_ii, in units of x: the quadrature
+# weight the join row and the energy need. 0 where the layout defines no such
+# side at the point, which is also how a caller asks whether it does.
+def fdm_sbp_weight(op: fdm_sbp, grid: vector[float], i: int,
+                   side: fdm_side) -> float:
+    let slots: int = fdm_sbp_slots;
+    let slot: int = _fdm_sbp_slot(side);
+    if (op.order == 0) or (slot < 0) or (i < 0) or (i >= op.n):
+        return 0.;
+    ::
+    if grid.dimensions(0) != op.n:
+        return 0.;
+    ::
+    return op.norm[i * slots + slot] * (grid[1] - grid[0]);
+::
+
+# The first and second derivatives of k fields on one side, under a layout:
+# the counterpart of `fdm_derivatives_system`, and called the same way, once
+# per side a problem uses. A point where the layout defines no such side gets
+# zero, so read each result only where its side applies.
+def fdm_derivatives_sbp(op: fdm_sbp, side: fdm_side, grid: vector[float],
+                        uu: matrix[float],
+                        ref du: matrix[float],
+                        ref d2u: matrix[float]) -> bool:
+    let slots: int = fdm_sbp_slots;
+    let span: int = fdm_window_span;
+    let n: int = grid.dimensions(0);
+    let k: int = uu.dimensions(1);
+    let slot: int = _fdm_sbp_slot(side);
+    if (op.order == 0) or (op.n != n) or (slot < 0):
+        return false;
+    ::
+    if (k < 1) or (uu.dimensions(0) != n):
+        return false;
+    ::
+    let h: float = grid[1] - grid[0];
+    du.resize(n, k);
+    d2u.resize(n, k);
+    for i in range(n):
+        let cell: int = i * slots + slot;
+        let base: int = cell * span;
+        let start: int = op.first[cell];
+        for f in range(k):
+            var first: float = 0.;
+            var second: float = 0.;
+            for j in range(op.count[cell]):
+                first = first + op.w1[base + j] * uu[start + j, f];
+                second = second + op.w2[base + j] * uu[start + j, f];
+            ::
+            du[i, f] = first / h;
+            d2u[i, f] = second / (h * h);
+        ::
+    ::
+    return true;
+::
+
+# One Newton step for k coupled fields under a layout: `fdm_step_system` with
+# the layout's rows in place of the Lagrange windows, through the same
+# assembler. The collections are filled exactly as for that function, and each
+# channel names fs_slid, fs_minus or fs_plus where the layout defines it. A
+# channel naming any other side, or a side the layout does not define at that
+# point, is refused with ns_invalid_input rather than read as a zero row.
+def fdm_step_sbp(op: fdm_sbp, grid: vector[float],
+                 res: matrix[float],
+                 ju: dynarray[float, .., .., ..],
+                 jdu: dynarray[float, .., .., .., ..],
+                 jd2u: dynarray[float, .., .., .., ..],
+                 sides: matrix[fdm_side],
+                 ref u: matrix[float],
+                 ctl: fdm_control) -> fdm_report:
+    let slots: int = fdm_sbp_slots;
+    let span: int = fdm_window_span;
+    let n: int = grid.dimensions(0);
+    let k: int = res.dimensions(1);
+    var report: fdm_report = fdm_report(status=ns_success, iterations=1,
+                                        step_norm=0.);
+    if (op.order == 0) or (op.n != n) or (k < 1) or (res.dimensions(0) != n):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (ju.dimensions(0) != n) or (ju.dimensions(1) != k)
+       or (ju.dimensions(2) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (jdu.dimensions(0) != n) or (jdu.dimensions(1) != fdm_channels)
+       or (jdu.dimensions(2) != k) or (jdu.dimensions(3) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (jd2u.dimensions(0) != n) or (jd2u.dimensions(1) != fdm_channels)
+       or (jd2u.dimensions(2) != k) or (jd2u.dimensions(3) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (sides.dimensions(0) != n) or (sides.dimensions(1) != fdm_channels):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    if (u.dimensions(0) != n) or (u.dimensions(1) != k):
+        report.status = ns_invalid_input;
+        return report;
+    ::
+    var first: matrix[int, n, fdm_channels];
+    var count: matrix[int, n, fdm_channels];
+    var w1: dynarray[float, n, fdm_channels, fdm_window_span];
+    var w2: dynarray[float, n, fdm_channels, fdm_window_span];
+    for i in range(n):
+        for c in range(fdm_channels):
+            let side: fdm_side = sides[i, c];
+            if side != fs_none:
+                let slot: int = _fdm_sbp_slot(side);
+                if slot < 0:
+                    report.status = ns_invalid_input;
+                    return report;
+                ::
+                let cell: int = i * slots + slot;
+                if op.count[cell] == 0:
+                    report.status = ns_invalid_input;
+                    return report;
+                ::
+                first[i, c] = op.first[cell];
+                count[i, c] = op.count[cell];
+                for j in range(op.count[cell]):
+                    w1[i, c, j] = op.w1[cell * span + j];
+                    w2[i, c, j] = op.w2[cell * span + j];
+                ::
+            ::
+        ::
+    ::
+    return _fdm_assemble_step(grid[1] - grid[0], res, ju, jdu, jd2u, first,
+                              count, w1, w2, ref u, ctl);
+::
+
+# THE JOIN ROW, as the space side S of the equation the join node carries.
+# With WM and WP the two regions' boundary weights there (`fdm_sbp_weight` on
+# fs_minus and fs_plus), DIVM and DIVP the divergence of the flux on each side,
+# `c u''` read through each side's D2 row, and FLUXM and FLUXP the flux itself,
+# `c u'` read through each side's S,
+#
+#     S = (WM DIVM + WP DIVP - (FLUXM - FLUXP)) / (WM + WP)
+#
+# It is the two regions' own equations at their shared end, weighted by their
+# norms, plus the flux mismatch as a penalty, so the flux matches weakly and the
+# energy is conserved. The node's mass is the same weighted mean of the two
+# sides' masses, `fdm_sbp_join_mass`.
+#
+# AT A GRID END the outer side has no region: pass its weight and divergence as
+# zero and its flux as the flux prescribed there. FLUXM = 0 at point 0, or
+# FLUXP = 0 at point n-1, is a free end (zero traction, zero heat flux).
+derive fdm_sbp_join(WM, DIVM, FLUXM, WP, DIVP, FLUXP) -> (s):
+    expr s = (WM*DIVM + WP*DIVP - (FLUXM - FLUXP)) / (WM + WP);
+::
+
+# The mass the join node carries: the two sides' masses weighted by their
+# norms, the same mean `fdm_sbp_join` takes of their equations.
+def fdm_sbp_join_mass(wm: float, mm: float, wp: float, mp: float) -> float:
+    return (wm * mm + wp * mp) / (wm + wp);
+::
+
+# A layout's row applied to a vector at one slot, unscaled: the D1 (or S) sum
+# and the D2 sum. The caller divides by h and h^2.
+def _fdm_sbp_first_at(op: fdm_sbp, cell: int, x: vector[float]) -> float:
+    let span: int = fdm_window_span;
+    var acc: float = 0.;
+    let base: int = cell * span;
+    for j in range(op.count[cell]):
+        acc = acc + op.w1[base + j] * x[op.first[cell] + j];
+    ::
+    return acc;
+::
+
+def _fdm_sbp_second_at(op: fdm_sbp, cell: int, x: vector[float]) -> float:
+    let span: int = fdm_window_span;
+    var acc: float = 0.;
+    let base: int = cell * span;
+    for j in range(op.count[cell]):
+        acc = acc + op.w2[base + j] * x[op.first[cell] + j];
+    ::
+    return acc;
+::
+
+# The discrete energy the summation-by-parts operator conserves, for the wave
+# equation m u_tt = (c u')' with m and c constant in each region:
+#
+#     E = 1/2 v' Hm v + 1/2 u_mid' K u_mid + (beta - 1/4) dt^2 1/2 v' K v
+#
+# with v = (u - uold)/dt, u_mid the mid-step position, Hm the norm weighted by
+# each region's m, and K the stiffness: in region r, c_r M_r, where
+# M_r = -H D2 + B S is the region's own SBP form. Newmark with these rows holds
+# it CONSTANT, not merely bounded and not merely to the accuracy of the grid:
+# the run's energy is flat to the linear solve's tolerance, which is what makes
+# it a test of the closure rather than a measurement of it. With a dissipative
+# end, such as an outgoing one, it does not rise.
+#
+# `c2` and `m2` hold one value per region, in the order of the layout's ends:
+# a layout with j joins has j + 1 regions. Returns 0 on a shape mismatch.
+def fdm_sbp_wave_energy(op: fdm_sbp, grid: vector[float],
+                        c2: vector[float], m2: vector[float],
+                        unew: vector[float], uold: vector[float],
+                        dt: float, beta: float) -> float:
+    let slots: int = fdm_sbp_slots;
+    let n: int = grid.dimensions(0);
+    if (op.order == 0) or (op.n != n) or (dt == 0.):
+        return 0.;
+    ::
+    let regions: int = op.ends.dimensions(0) - 1;
+    if (c2.dimensions(0) != regions) or (m2.dimensions(0) != regions):
+        return 0.;
+    ::
+    if (unew.dimensions(0) != n) or (uold.dimensions(0) != n):
+        return 0.;
+    ::
+    let h: float = grid[1] - grid[0];
+    var mid: vector[float, n];
+    var vel: vector[float, n];
+    for i in range(n):
+        mid[i] = 0.5 * (unew[i] + uold[i]);
+        vel[i] = (unew[i] - uold[i]) / dt;
+    ::
+    let extra: float = (beta - 0.25) * dt * dt;
+    var total: float = 0.;
+    for r in range(regions):
+        let a: int = op.ends[r];
+        let b: int = op.ends[r + 1];
+        var kinetic: float = 0.;
+        var bulk_mid: float = 0.;
+        var bulk_vel: float = 0.;
+        for i in range(a, b + 1):
+            # The region's own row: at its ends the slot that belongs to it.
+            var slot: int = 0;
+            if i == a:
+                slot = 2;
+            ::
+            if i == b:
+                slot = 1;
+            ::
+            let cell: int = i * slots + slot;
+            let weight: float = op.norm[cell] * h;
+            kinetic = kinetic + weight * vel[i] * vel[i];
+            bulk_mid = bulk_mid
+                     + weight * mid[i] * _fdm_sbp_second_at(op, cell, mid)
+                       / (h * h);
+            bulk_vel = bulk_vel
+                     + weight * vel[i] * _fdm_sbp_second_at(op, cell, vel)
+                       / (h * h);
+        ::
+        # u' M u = -u' H D2 u + u_b (S u)_b - u_a (S u)_a
+        let low_end: int = a * slots + 2;
+        let high_end: int = b * slots + 1;
+        let form_mid: float = -bulk_mid
+            + mid[b] * _fdm_sbp_first_at(op, high_end, mid) / h
+            - mid[a] * _fdm_sbp_first_at(op, low_end, mid) / h;
+        let form_vel: float = -bulk_vel
+            + vel[b] * _fdm_sbp_first_at(op, high_end, vel) / h
+            - vel[a] * _fdm_sbp_first_at(op, low_end, vel) / h;
+        total = total + 0.5 * m2[r] * kinetic + 0.5 * c2[r] * form_mid
+              + extra * 0.5 * c2[r] * form_vel;
+    ::
+    return total;
 ::

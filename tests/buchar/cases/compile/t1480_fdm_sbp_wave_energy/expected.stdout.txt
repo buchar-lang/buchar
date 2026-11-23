@@ -1,0 +1,3 @@
+layout built: true join mass is the weighted mean: true
+free and fixed ends: the energy is flat to 1e-10 over 500 steps: true and positive: true
+outgoing end: the energy never rose: true and less than a tenth of it is left: true

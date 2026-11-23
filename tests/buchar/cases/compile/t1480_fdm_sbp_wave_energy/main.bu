@@ -1,0 +1,251 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1480_fdm_sbp_wave_energy\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-27: the wave equation m u_tt = (c u')' on 61 points, with a join
+# where c jumps from 1 to 4 and m from 1 to 2, a free left end (a weak flux row)
+# and Newmark with beta = 1/4. A Gaussian crosses the join and reflects off
+# both ends. Under the summation-by-parts layout the energy
+# fdm_sbp_wave_energy measures is conserved exactly, so it stays flat to the
+# linear solve's tolerance for 500 steps: a proof's consequence, not a
+# measurement within a margin. With an outgoing right end, an impedance through
+# the damping slot, it never rises and most of it leaves.
+import pde.fdm;
+import math.sparse;
+
+expr fields(u0) = {u0};
+expr first(q0) = {q0};
+expr second(s0) = {s0};
+expr first_b(m0) = {m0};
+expr second_b(cm0) = {cm0};
+expr first_f(p0) = {p0};
+expr second_f(cp0) = {cp0};
+
+# Newmark, beta = 1/4. The bulk carries c u''; the join and the free end carry
+# fdm_sbp_join; the outgoing end adds its impedance as damping.
+expr bulk(u0, q0, s0, up, upp, so, soo, mm, cc, dtv) =
+    {fdm_newmark_residual(mm, 0., u0, up, upp, dtv, cc*s0, so, soo, 0.25)};
+expr join(u0, m0, cm0, p0, cp0, up, upp, so, soo, mm, wl, cl, wr, cr, dtv) =
+    {fdm_newmark_residual(mm, 0., u0, up, upp, dtv,
+                          fdm_sbp_join(wl, cl*cm0, cl*m0, wr, cr*cp0, cr*p0),
+                          so, soo, 0.25)};
+expr free_left(u0, p0, cp0, up, upp, so, soo, mm, w, cc, dtv) =
+    {fdm_newmark_residual(mm, 0., u0, up, upp, dtv,
+                          fdm_sbp_join(0., 0., 0., w, cc*cp0, cc*p0),
+                          so, soo, 0.25)};
+expr out_right(u0, m0, cm0, up, upp, so, soo, mm, damp, w, cc, dtv) =
+    {fdm_newmark_residual(mm, damp, u0, up, upp, dtv,
+                          fdm_sbp_join(w, cc*cm0, cc*m0, 0., 0., 0.),
+                          so, soo, 0.25)};
+expr fixed(u0) = {u0};
+
+expr {b_res(u0, q0, s0, up, upp, so, soo, mm, cc, dtv), b_ju(u0, q0, s0, up, upp, so, soo, mm, cc, dtv),
+      b_jdu(u0, q0, s0, up, upp, so, soo, mm, cc, dtv), b_jd2u(u0, q0, s0, up, upp, so, soo, mm, cc, dtv)} =
+    fdm_model_system(bulk(u0, q0, s0, up, upp, so, soo, mm, cc, dtv), fields(u0), first(q0), second(s0));
+expr {j_res(u0, m0, cm0, p0, cp0, up, upp, so, soo, mm, wl, cl, wr, cr, dtv),
+      j_ju(u0, m0, cm0, p0, cp0, up, upp, so, soo, mm, wl, cl, wr, cr, dtv),
+      j_jdm(u0, m0, cm0, p0, cp0, up, upp, so, soo, mm, wl, cl, wr, cr, dtv),
+      j_jd2m(u0, m0, cm0, p0, cp0, up, upp, so, soo, mm, wl, cl, wr, cr, dtv),
+      j_jdp(u0, m0, cm0, p0, cp0, up, upp, so, soo, mm, wl, cl, wr, cr, dtv),
+      j_jd2p(u0, m0, cm0, p0, cp0, up, upp, so, soo, mm, wl, cl, wr, cr, dtv)} =
+    fdm_model_interface(join(u0, m0, cm0, p0, cp0, up, upp, so, soo, mm, wl, cl, wr, cr, dtv), fields(u0),
+                        first_b(m0), second_b(cm0), first_f(p0), second_f(cp0));
+expr {f_res(u0, p0, cp0, up, upp, so, soo, mm, w, cc, dtv), f_ju(u0, p0, cp0, up, upp, so, soo, mm, w, cc, dtv),
+      f_jdu(u0, p0, cp0, up, upp, so, soo, mm, w, cc, dtv), f_jd2u(u0, p0, cp0, up, upp, so, soo, mm, w, cc, dtv)} =
+    fdm_model_system(free_left(u0, p0, cp0, up, upp, so, soo, mm, w, cc, dtv), fields(u0), first_f(p0), second_f(cp0));
+expr {o_res(u0, m0, cm0, up, upp, so, soo, mm, damp, w, cc, dtv),
+      o_ju(u0, m0, cm0, up, upp, so, soo, mm, damp, w, cc, dtv),
+      o_jdu(u0, m0, cm0, up, upp, so, soo, mm, damp, w, cc, dtv),
+      o_jd2u(u0, m0, cm0, up, upp, so, soo, mm, damp, w, cc, dtv)} =
+    fdm_model_system(out_right(u0, m0, cm0, up, upp, so, soo, mm, damp, w, cc, dtv), fields(u0),
+                     first_b(m0), second_b(cm0));
+expr {e_res(u0), e_ju(u0), e_jdu(u0), e_jd2u(u0)} =
+    fdm_model_system(fixed(u0), fields(u0), first(u0), second(u0));
+
+let n: int = 61;
+let join_at: int = 24;
+let grid: vector[float, 1] = fdm_grid(0., 1., n);
+var joins: vector[int, 1] = [join_at];
+var op: fdm_sbp;
+let laid: bool = fdm_sbp_layout(n, 4, joins, ref op);
+var cs: vector[float, 2] = [1., 4.];
+var ms: vector[float, 2] = [1., 2.];
+let wl: float = fdm_sbp_weight(op, grid, join_at, fs_minus);
+let wr: float = fdm_sbp_weight(op, grid, join_at, fs_plus);
+let w0: float = fdm_sbp_weight(op, grid, 0, fs_plus);
+let wn: float = fdm_sbp_weight(op, grid, n - 1, fs_minus);
+let mjoin: float = fdm_sbp_join_mass(wl, ms[0], wr, ms[1]);
+let ctl: fdm_control = fdm_control(max_iterations = 1, min_step = 0., tolerance = 1.e-10,
+                                   solver_iterations = 2000, restart = 0, method = fm_gmres);
+
+def region(i: int, at_join: int) -> int:
+    if i < at_join:
+        return 0;
+    ::
+    return 1;
+::
+
+# The space side at the current iterate, per point, as the history stores it.
+def space(u: matrix[float], outgoing: bool, ref s: vector[float]) -> bool:
+    var ds: matrix[float];
+    var cs2: matrix[float];
+    var dm: matrix[float];
+    var cm: matrix[float];
+    var dp: matrix[float];
+    var cp: matrix[float];
+    let a0 := fdm_derivatives_sbp(op, fs_slid, grid, u, ref ds, ref cs2);
+    let a1 := fdm_derivatives_sbp(op, fs_minus, grid, u, ref dm, ref cm);
+    let a2 := fdm_derivatives_sbp(op, fs_plus, grid, u, ref dp, ref cp);
+    for i in range(n):
+        let r: int = region(i, join_at);
+        s[i] = cs[r] * cs2[i, 0];
+        if i == join_at:
+            s[i] = (wl * cs[0] * cm[i, 0] + wr * cs[1] * cp[i, 0]
+                    - (cs[0] * dm[i, 0] - cs[1] * dp[i, 0])) / (wl + wr);
+        ::
+        if i == 0:
+            s[i] = (w0 * cs[0] * cp[i, 0] + cs[0] * dp[i, 0]) / w0;
+        ::
+        if i == n - 1:
+            s[i] = 0.;
+            if outgoing:
+                s[i] = (wn * cs[1] * cm[i, 0] - cs[1] * dm[i, 0]) / wn;
+            ::
+        ::
+    ::
+    return true;
+::
+
+def simulate(outgoing: bool, dt: float, steps: int) -> bool:
+    var u: matrix[float, n, 1];
+    var u1: vector[float, n];
+    var u2: vector[float, n];
+    var s1: vector[float, n];
+    var s2: vector[float, n];
+    for i in range(1, n - 1):
+        let z: float = (grid[i] - 0.3) / 0.06;
+        u[i, 0] = exp(-(z * z));
+    ::
+    # The level before the first, from rest: u(-dt) = u0 + dt^2/2 u_tt(0).
+    let sp := space(u, outgoing, ref s1);
+    for i in range(n):
+        var mass: float = ms[region(i, join_at)];
+        if i == join_at:
+            mass = mjoin;
+        ::
+        u1[i] = u[i, 0];
+        u2[i] = u1[i] + 0.5 * dt * dt * s1[i] / mass;
+    ::
+    var u2m: matrix[float, n, 1];
+    for i in range(n):
+        u2m[i, 0] = u2[i];
+    ::
+    let sp2 := space(u2m, outgoing, ref s2);
+    let e0: float = fdm_sbp_wave_energy(op, grid, cs, ms, u1, u2, dt, 0.25);
+    var res: matrix[float, n, 1];
+    var ju: dynarray[float, n, 1, 1];
+    var jdu: dynarray[float, n, fdm_channels, 1, 1];
+    var jd2u: dynarray[float, n, fdm_channels, 1, 1];
+    var sides: matrix[fdm_side, n, fdm_channels];
+    var ds: matrix[float];
+    var cs2: matrix[float];
+    var dm: matrix[float];
+    var cm: matrix[float];
+    var dp: matrix[float];
+    var cp: matrix[float];
+    var worst: float = 0.;
+    var rose: bool = false;
+    var last: float = e0;
+    let z: float = sqrt(ms[1] * cs[1]);
+    for step in range(1, steps + 1):
+        let a0 := fdm_derivatives_sbp(op, fs_slid, grid, u, ref ds, ref cs2);
+        let a1 := fdm_derivatives_sbp(op, fs_minus, grid, u, ref dm, ref cm);
+        let a2 := fdm_derivatives_sbp(op, fs_plus, grid, u, ref dp, ref cp);
+        let cl := fdm_clear_system(ref res, ref ju, ref jdu, ref jd2u, ref sides);
+        for i in range(n):
+            let uv: float = u[i, 0];
+            if (i == n - 1) and (not outgoing):
+                var r: vector[float, 1] = e_res(uv);
+                var bv: matrix[float, 1, 1] = e_ju(uv);
+                let sp3 := fdm_set_point(i, r, bv, ref res, ref ju);
+            else:
+                if i == n - 1:
+                    var r: vector[float, 1] = o_res(uv, dm[i, 0], cm[i, 0], u1[i], u2[i], s1[i], s2[i], ms[1], z / wn, wn, cs[1], dt);
+                    var bv: matrix[float, 1, 1] = o_ju(uv, dm[i, 0], cm[i, 0], u1[i], u2[i], s1[i], s2[i], ms[1], z / wn, wn, cs[1], dt);
+                    var b1: matrix[float, 1, 1] = o_jdu(uv, dm[i, 0], cm[i, 0], u1[i], u2[i], s1[i], s2[i], ms[1], z / wn, wn, cs[1], dt);
+                    var b2: matrix[float, 1, 1] = o_jd2u(uv, dm[i, 0], cm[i, 0], u1[i], u2[i], s1[i], s2[i], ms[1], z / wn, wn, cs[1], dt);
+                    let sp4 := fdm_set_point(i, r, bv, ref res, ref ju);
+                    let ca := fdm_set_channel(i, fdm_channel_a, fs_minus, b1, b2, ref jdu, ref jd2u, ref sides);
+                else:
+                    if i == 0:
+                        var r: vector[float, 1] = f_res(uv, dp[i, 0], cp[i, 0], u1[i], u2[i], s1[i], s2[i], ms[0], w0, cs[0], dt);
+                        var bv: matrix[float, 1, 1] = f_ju(uv, dp[i, 0], cp[i, 0], u1[i], u2[i], s1[i], s2[i], ms[0], w0, cs[0], dt);
+                        var b1: matrix[float, 1, 1] = f_jdu(uv, dp[i, 0], cp[i, 0], u1[i], u2[i], s1[i], s2[i], ms[0], w0, cs[0], dt);
+                        var b2: matrix[float, 1, 1] = f_jd2u(uv, dp[i, 0], cp[i, 0], u1[i], u2[i], s1[i], s2[i], ms[0], w0, cs[0], dt);
+                        let sp4 := fdm_set_point(i, r, bv, ref res, ref ju);
+                        let ca := fdm_set_channel(i, fdm_channel_a, fs_plus, b1, b2, ref jdu, ref jd2u, ref sides);
+                    else:
+                        if i == join_at:
+                            var r: vector[float, 1] = j_res(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], u1[i], u2[i], s1[i], s2[i], mjoin, wl, cs[0], wr, cs[1], dt);
+                            var bv: matrix[float, 1, 1] = j_ju(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], u1[i], u2[i], s1[i], s2[i], mjoin, wl, cs[0], wr, cs[1], dt);
+                            var bm1: matrix[float, 1, 1] = j_jdm(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], u1[i], u2[i], s1[i], s2[i], mjoin, wl, cs[0], wr, cs[1], dt);
+                            var bm2: matrix[float, 1, 1] = j_jd2m(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], u1[i], u2[i], s1[i], s2[i], mjoin, wl, cs[0], wr, cs[1], dt);
+                            var bp1: matrix[float, 1, 1] = j_jdp(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], u1[i], u2[i], s1[i], s2[i], mjoin, wl, cs[0], wr, cs[1], dt);
+                            var bp2: matrix[float, 1, 1] = j_jd2p(uv, dm[i, 0], cm[i, 0], dp[i, 0], cp[i, 0], u1[i], u2[i], s1[i], s2[i], mjoin, wl, cs[0], wr, cs[1], dt);
+                            let sp4 := fdm_set_point(i, r, bv, ref res, ref ju);
+                            let ca := fdm_set_channel(i, fdm_channel_a, fs_minus, bm1, bm2, ref jdu, ref jd2u, ref sides);
+                            let cb := fdm_set_channel(i, fdm_channel_b, fs_plus, bp1, bp2, ref jdu, ref jd2u, ref sides);
+                        else:
+                            let rg: int = region(i, join_at);
+                            var r: vector[float, 1] = b_res(uv, ds[i, 0], cs2[i, 0], u1[i], u2[i], s1[i], s2[i], ms[rg], cs[rg], dt);
+                            var bv: matrix[float, 1, 1] = b_ju(uv, ds[i, 0], cs2[i, 0], u1[i], u2[i], s1[i], s2[i], ms[rg], cs[rg], dt);
+                            var b1: matrix[float, 1, 1] = b_jdu(uv, ds[i, 0], cs2[i, 0], u1[i], u2[i], s1[i], s2[i], ms[rg], cs[rg], dt);
+                            var b2: matrix[float, 1, 1] = b_jd2u(uv, ds[i, 0], cs2[i, 0], u1[i], u2[i], s1[i], s2[i], ms[rg], cs[rg], dt);
+                            let sp4 := fdm_set_point(i, r, bv, ref res, ref ju);
+                            let ca := fdm_set_channel(i, fdm_channel_a, fs_slid, b1, b2, ref jdu, ref jd2u, ref sides);
+                        ::
+                    ::
+                ::
+            ::
+        ::
+        let report := fdm_step_sbp(op, grid, res, ju, jdu, jd2u, sides, ref u, ctl);
+        if report.status != ns_success:
+            print("step", step, "did not solve");
+            return false;
+        ::
+        var unew: vector[float, n];
+        for i in range(n):
+            unew[i] = u[i, 0];
+        ::
+        let en: float = fdm_sbp_wave_energy(op, grid, cs, ms, unew, u1, dt, 0.25);
+        worst = max(worst, abs(en - e0) / e0);
+        if en > last * (1. + 1.e-12):
+            rose = true;
+        ::
+        last = en;
+        var snew: vector[float, n];
+        let sp5 := space(u, outgoing, ref snew);
+        for i in range(n):
+            u2[i] = u1[i];
+            u1[i] = unew[i];
+            s2[i] = s1[i];
+            s1[i] = snew[i];
+        ::
+    ::
+    if outgoing:
+        print("outgoing end: the energy never rose:", not rose,
+              "and less than a tenth of it is left:", last < 0.1 * e0);
+    else:
+        print("free and fixed ends: the energy is flat to 1e-10 over",
+              steps, "steps:", worst < 1.e-10, "and positive:", e0 > 0.);
+    ::
+    return true;
+::
+
+print("layout built:", laid, "join mass is the weighted mean:", abs(mjoin - 1.5) < 1.e-15);
+let closed := simulate(false, 0.004, 500);
+let open := simulate(true, 0.004, 500);

@@ -5210,3 +5210,61 @@ the assembler. It is recorded as BUCHAR/7-27.
 Rejected: **(D) documentation only**, limiting the advice to static or order-2
 problems, because it leaves a time-dependent order-4 interface with no stable
 window.
+
+### DG-7-27-A - the provable closure is diagonal-norm SBP on a shared interface node, with the flux imposed weakly
+
+**Governs:** `languages/buchar/stdlib/pde/fdm.bu` · **Phase:** `BUCHAR/7-27` · **Resolved:** 2026-11-23 · **Status:** in force
+
+Resolved: **(A) diagonal-norm summation-by-parts operators at orders 2 and 4,
+with two regions sharing the interface node and the flux condition imposed
+weakly.** The order-4 closure is the compatible second-derivative operator of
+Mattsson and Nordstrom (2004), with the norm `17/48, 59/48, 43/48, 49/48`, and
+the diagonal-norm first-derivative operator with the same norm. Its weights are
+unique rationals at this order, not optimised, so they are a hand-written table
+that a test checks against the SBP identities. The shared node keeps `u`
+continuous exactly. The flux mismatch enters that node's own equation as a
+penalty whose coefficient is the inverse of the boundary norm weight, so there
+is no parameter to tune. A NumPy check before the gate measured:
+
+- the identity `H D2 = -M + B S`, with `M` symmetric positive semidefinite, to
+  rounding;
+- the glued interface row equal to a symmetric positive definite stiffness over
+  a positive diagonal mass, to about 1e-12, which proves the spectrum real;
+- no imaginary eigenvalue part over 300 random interfaces, with 9 to 80 points
+  a side and stiffness and density ratios up to e^6;
+- a static problem across a 4:1 stiffness jump converging at rate 4.00.
+
+The grid ends take the same weak form, so the proof covers the whole operator.
+The proof needs coefficients constant within a region; a pointwise `k(x)` still
+assembles and is unproven.
+
+Rejected: **(B) duplicated interface nodes with a full penalty term**, the
+textbook form, because two unknowns at one position break the uniform grid and
+the one-row-per-point layout of the history, the energy and the plotting, and
+its continuity penalty has a lower bound to respect, for no stability gain over
+(A).
+
+Rejected: **(C) a variable-coefficient SBP operator**, which proves
+`(k(x) u')'` but whose rows depend on `k` at neighbouring nodes, so the
+module's pointwise residual model cannot express it. It is a follow-up phase if
+a caller needs it.
+
+### DG-7-27-B - the SBP operator is reached through a layout record and parallel functions over one assembler loop
+
+**Governs:** `languages/buchar/stdlib/pde/fdm.bu` · **Phase:** `BUCHAR/7-27` · **Resolved:** 2026-11-23 · **Status:** in force
+
+Resolved: **(A) a layout record built from the point count, the order and the
+join nodes, with SBP derivative and step functions beside the existing ones.**
+The assembler's loop moves into one private function that reads each row's
+window from a table, because an SBP closure row is up to six points wide and
+the existing table is fixed at the scheme width. The existing functions fill
+that table from their own weights and keep their arithmetic, so neither
+surface can drift and no recorded result moves.
+
+Rejected: **(B) a scheme-neutral operator record that the existing order-based
+functions also wrap**, more general but rerouting every existing path, so every
+recorded example result would have to be proven again.
+
+Rejected: **(C) new `fdm_side` values plus a join list on the existing
+signatures**, because it breaks the current signatures and leaves the
+assembler to infer where each region ends.
