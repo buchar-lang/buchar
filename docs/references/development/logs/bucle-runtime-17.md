@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-17 - a program carries only the runtime it reaches
 
-**Commit:** pending (2026-11-23)
+**Commit:** `2ea96882` (2026-11-23)
 
 **Kind:** fix
 

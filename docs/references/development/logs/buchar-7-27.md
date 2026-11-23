@@ -3,7 +3,7 @@
 
 # BUCHAR/7-27 - a provably stable order-4 interface closure in `pde.fdm`
 
-**Commit:** pending (2026-11-23)
+**Commit:** `8c6d1a12` (2026-11-23)
 
 **Kind:** feature-implementation
 
