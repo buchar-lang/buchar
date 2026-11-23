@@ -1,14 +1,14 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      %258 = alloca.ptr()
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
       %3 = op.ptr()
       %4 = op.ptr()
       %5 = op.ptr()
       %6 = op.ptr()
+      %258 = alloca.ptr()
+      call void @pascal_strings_init()
       %7 = new.struct record()
       %8 = ptr.null.ptr()
       %9 = icmp.eq.i1 %7, %8

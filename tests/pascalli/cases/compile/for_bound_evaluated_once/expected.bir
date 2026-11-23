@@ -1,14 +1,14 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      %1 = op.ptr()
+      %2 = op.ptr()
+      %3 = op.ptr()
       %14 = alloca.ptr()
       %32 = alloca.ptr()
       %50 = alloca.ptr()
       %67 = alloca.ptr()
       call void @pascal_strings_init()
-      %1 = op.ptr()
-      %2 = op.ptr()
-      %3 = op.ptr()
       %11 = const.i64 10
       store.i64(%2, %11)
       %12 = const.i64 1
@@ -149,8 +149,8 @@ module bucle-module {
   }
   func __bucle.src.5.bound(): i64 {
     entry:
-      %4 = alloca.ptr()
       %5 = op.ptr()
+      %4 = alloca.ptr()
       %6 = load.i64(%5)
       %7 = const.i64 1
       %8 = add.i64 %6, %7

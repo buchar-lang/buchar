@@ -1,9 +1,9 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      %1 = op.ptr()
       call void @pascal_strings_init()
       call void @weather_init()
-      %1 = op.ptr()
       %2 = load.i64(%1)
       call void @write_i64(%2)
       call void @write_newline()

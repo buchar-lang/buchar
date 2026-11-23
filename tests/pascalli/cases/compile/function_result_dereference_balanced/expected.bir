@@ -1,7 +1,6 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
       %3 = op.ptr()
@@ -9,6 +8,7 @@ module bucle-module {
       %5 = op.ptr()
       %6 = op.ptr()
       %7 = op.ptr()
+      call void @pascal_strings_init()
       %68 = const.i64 1
       store.i64(%1, %68)
       %69 = const.cstr "abc"
@@ -150,8 +150,8 @@ module bucle-module {
   }
   func __bucle.src.4.getp(): ptr {
     entry:
-      %8 = alloca.ptr()
       %9 = op.ptr()
+      %8 = alloca.ptr()
       %10 = load.i64(%9)
       store.ptr(%8, %9)
       %11 = load.ptr(%8)
@@ -165,10 +165,10 @@ module bucle-module {
   }
   func __bucle.src.5.getpp(): ptr {
     entry:
-      %17 = alloca.ptr()
       %18 = op.ptr()
-      %19 = load.i64(%18)
       %20 = op.ptr()
+      %17 = alloca.ptr()
+      %19 = load.i64(%18)
       store.ptr(%20, %18)
       %21 = load.ptr(%20)
       store.ptr(%17, %20)
@@ -177,8 +177,8 @@ module bucle-module {
   }
   func __bucle.src.4.gets(): ptr {
     entry:
-      %23 = alloca.ptr()
       %24 = op.ptr()
+      %23 = alloca.ptr()
       %25 = load.ptr(%24)
       store.ptr(%23, %24)
       %26 = load.ptr(%23)
@@ -186,8 +186,8 @@ module bucle-module {
   }
   func __bucle.src.4.getn(): ptr {
     entry:
-      %27 = alloca.ptr()
       %28 = op.ptr()
+      %27 = alloca.ptr()
       %29 = load.struct record(%28)
       store.ptr(%27, %28)
       %30 = load.ptr(%27)
@@ -195,11 +195,11 @@ module bucle-module {
   }
   func __bucle.src.4.cell(): ptr {
     entry:
+      %34 = op.ptr()
       %31 = arg 0
       %32 = alloca.ptr()
       store.i64(%32, %31)
       %33 = alloca.ptr()
-      %34 = op.ptr()
       %35 = load.i64(%34)
       store.ptr(%33, %34)
       %36 = load.ptr(%33)

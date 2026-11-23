@@ -1,13 +1,13 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
       %3 = op.ptr()
       %4 = op.ptr()
       %5 = op.ptr()
       %6 = op.ptr()
+      call void @pascal_strings_init()
       %7 = const.i64 10
       store.i64(%1, %7)
       %8 = const.i64 3

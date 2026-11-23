@@ -1,6 +1,7 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      %6 = op.ptr()
       call void @pascal_strings_init()
       call void @counters_init()
       %1 = const.i64 10
@@ -14,7 +15,6 @@ module bucle-module {
       %5 = call i64 @__bucle.src.4.bump(%4)
       call void @write_i64(%5)
       call void @write_newline()
-      %6 = op.ptr()
       %7 = load.i64(%6)
       call void @write_i64(%7)
       call void @write_newline()

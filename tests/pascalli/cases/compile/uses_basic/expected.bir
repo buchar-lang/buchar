@@ -1,6 +1,7 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      %4 = op.ptr()
       call void @pascal_strings_init()
       call void @mylib_init()
       call void @__bucle.src.5.greet()
@@ -10,7 +11,6 @@ module bucle-module {
       call void @write_cstr(%3)
       call void @write_newline()
       arc.release(%3)
-      %4 = op.ptr()
       %5 = load.i64(%4)
       call void @write_i64(%5)
       call void @write_newline()

@@ -1,11 +1,11 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      %4 = op.ptr()
       call void @pascal_strings_init()
       %1 = const.cstr "unit"
       %2 = const.i64 4
       %3 = call ptr @pascal_string_from_literal(%1, %2)
-      %4 = op.ptr()
       %5 = const.i64 12
       %6 = const.cstr "unit"
       %7 = const.i64 4

@@ -1,7 +1,6 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
       %3 = op.ptr()
@@ -9,6 +8,7 @@ module bucle-module {
       %5 = op.ptr()
       %6 = op.ptr()
       %7 = op.ptr()
+      call void @pascal_strings_init()
       %78 = const.i64 0
       store.i64(%1, %78)
       %79 = call ptr @__bucle.src.7.pickvar()
@@ -228,8 +228,8 @@ module bucle-module {
   }
   func __bucle.src.7.pickvar(): ptr {
     entry:
-      %24 = alloca.ptr()
       %25 = op.ptr()
+      %24 = alloca.ptr()
       %26 = load.i64(%25)
       %27 = const.i64 1
       %28 = add.i64 %26, %27
@@ -241,8 +241,8 @@ module bucle-module {
   }
   func __bucle.src.9.picknoarg(): ptr {
     entry:
-      %31 = alloca.ptr()
       %32 = op.ptr()
+      %31 = alloca.ptr()
       %33 = load.i64(%32)
       %34 = const.i64 1
       %35 = add.i64 %33, %34
@@ -254,8 +254,8 @@ module bucle-module {
   }
   func __bucle.src.7.getproc(): ptr {
     entry:
-      %38 = alloca.ptr()
       %39 = op.ptr()
+      %38 = alloca.ptr()
       %40 = load.i64(%39)
       %41 = const.i64 1
       %42 = add.i64 %40, %41

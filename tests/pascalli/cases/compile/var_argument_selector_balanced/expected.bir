@@ -1,7 +1,6 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
       %3 = op.ptr()
@@ -10,6 +9,7 @@ module bucle-module {
       %6 = op.ptr()
       %7 = op.ptr()
       %8 = op.ptr()
+      call void @pascal_strings_init()
       %113 = const.i64 1
       %114 = const.i64 1
       %115 = const.i64 1
@@ -747,6 +747,7 @@ module bucle-module {
   func __bucle.src.5.inner(): void {
     entry:
       %97 = op.ptr()
+      %104 = op.ptr()
       %98 = const.i64 3
       %99 = const.i64 3
       %100 = const.i64 1
@@ -754,7 +755,6 @@ module bucle-module {
       %102 = gep.ptr(%97, %101)
       %103 = load.i64(%102)
       call void @__bucle.src.4.inci(%102)
-      %104 = op.ptr()
       %105 = const.i64 2
       %106 = const.i64 2
       %107 = const.i64 1

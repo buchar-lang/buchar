@@ -1,8 +1,8 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
+      call void @pascal_strings_init()
       %10 = call ptr @__bucle.src.10.getmessage()
       %11 = arc.retain.ptr(%10)
       %12 = load.ptr(%1)

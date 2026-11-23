@@ -1,7 +1,6 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
       %3 = op.ptr()
@@ -9,6 +8,7 @@ module bucle-module {
       %5 = op.ptr()
       %6 = op.ptr()
       %7 = op.ptr()
+      call void @pascal_strings_init()
       %34 = op.ptr()
       %35 = gep.struct.struct record(%1)
       store.ptr(%35, %34)

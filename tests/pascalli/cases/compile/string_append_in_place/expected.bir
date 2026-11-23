@@ -1,8 +1,6 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      %103 = alloca.ptr()
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
       %3 = op.ptr()
@@ -10,6 +8,8 @@ module bucle-module {
       %5 = op.ptr()
       %6 = op.ptr()
       %7 = op.ptr()
+      %103 = alloca.ptr()
+      call void @pascal_strings_init()
       %46 = const.cstr "start"
       %47 = const.i64 5
       %48 = call ptr @pascal_string_from_literal(%46, %47)
@@ -257,11 +257,11 @@ module bucle-module {
   }
   func __bucle.src.4.show(): void {
     entry:
+      %32 = op.ptr()
       %29 = arg 0
       %30 = arc.retain.ptr(%29)
       %31 = alloca.ptr()
       store.ptr(%31, %30)
-      %32 = op.ptr()
       %33 = const.cstr "!"
       %34 = const.i64 1
       %35 = call ptr @pascal_string_from_literal(%33, %34)

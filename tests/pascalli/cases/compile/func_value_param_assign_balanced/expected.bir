@@ -1,9 +1,9 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
+      call void @pascal_strings_init()
       %36 = op.ptr()
       store.ptr(%1, %36)
       %37 = load.ptr(%1)
