@@ -100,10 +100,11 @@ std::vector<std::string> runtimeModuleRequiredLibraries(const llvm::Module& modu
 // linkage *while fragments are being linked*, because internal linkage does not
 // participate in linking and the two fragments can arrive in either order. Once
 // every fragment that is going to be linked has been, that reason is spent: an
-// inter-fragment symbol nothing in the module references, and that the module
-// did not itself declare, is exactly the unused cluster member internalization
-// is meant to catch, and leaving it external would put the five ARC adapters
-// into every program whether or not it has a string.
+// inter-fragment symbol that no externally visible definition in the module
+// reaches, and that the module did not itself declare, is exactly the unused
+// cluster member internalization is meant to catch, and leaving it external
+// would put the five ARC adapters into every program whether or not it has a
+// string. A caller that is itself unreachable does not count (BUCLE/RUNTIME-17).
 //
 // `preDeclared` is the module's own declaration set from before any
 // materialization - what the program actually asked the runtime for.

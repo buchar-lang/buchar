@@ -270,7 +270,7 @@ bucle_arc_release.exit53:                         ; preds = %bucle_arc_release.e
 
 write_cstr.exit:                                  ; preds = %bucle_arc_release.exit53, %53
   %56 = phi ptr [ %55, %53 ], [ @kPascalEmptyStringData, %bucle_arc_release.exit53 ]
-  %57 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %56) #29
+  %57 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %56) #28
   %putchar.i = tail call i32 @putchar(i32 10)
   %58 = load ptr, ptr @__bucle.src.1.s, align 8
   %59 = tail call fastcc ptr @pascal_string_alloc(i64 noundef 1)
@@ -346,7 +346,7 @@ pascal_string_concat.exit54:                      ; preds = %88, %96
   store i8 0, ptr %102, align 1, !tbaa !23
   store i64 %90, ptr %91, align 8, !tbaa !24
   %103 = load ptr, ptr %92, align 8, !tbaa !18
-  %104 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %103) #29
+  %104 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %103) #28
   %putchar.i55 = tail call i32 @putchar(i32 10)
   %hdr.i57 = getelementptr i8, ptr %91, i64 -16
   %rc.i58 = load i64, ptr %hdr.i57, align 8
@@ -458,12 +458,12 @@ skip_dtor.i97:                                    ; preds = %call_dtor.i105, %re
 bucle_arc_release.exit106:                        ; preds = %bucle_arc_release.exit89, %skip_dtor.i97
   store i64 120, ptr @__bucle.src.1.c, align 8
   store i64 121, ptr @__bucle.src.1.d, align 8
-  %120 = tail call dereferenceable_or_null(3) ptr @bucle_pool_malloc(i64 noundef 3) #30
+  %120 = tail call dereferenceable_or_null(3) ptr @bucle_pool_malloc(i64 noundef 3) #29
   %121 = icmp eq ptr %120, null
   br i1 %121, label %122, label %bucle_string_view_concat.exit
 
 122:                                              ; preds = %bucle_arc_release.exit106
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit:                    ; preds = %bucle_arc_release.exit106
@@ -574,7 +574,7 @@ bucle_arc_release.exit142:                        ; preds = %bucle_arc_release.e
 
 write_cstr.exit143:                               ; preds = %bucle_arc_release.exit142, %146
   %149 = phi ptr [ %148, %146 ], [ @kPascalEmptyStringData, %bucle_arc_release.exit142 ]
-  %150 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %149) #29
+  %150 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %149) #28
   %151 = tail call fastcc ptr @pascal_string_alloc(i64 noundef 1)
   %152 = getelementptr inbounds nuw i8, ptr %151, i64 16
   %153 = load ptr, ptr %152, align 8, !tbaa !18
@@ -584,7 +584,7 @@ write_cstr.exit143:                               ; preds = %bucle_arc_release.e
   store i8 0, ptr %155, align 1, !tbaa !23
   store i64 1, ptr %151, align 8, !tbaa !24
   %156 = load ptr, ptr %152, align 8, !tbaa !18
-  %157 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %156) #29
+  %157 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %156) #28
   %158 = load ptr, ptr @__bucle.src.1.t, align 8
   %159 = icmp eq ptr %158, null
   br i1 %159, label %pascal_string_length.exit, label %160
@@ -649,7 +649,7 @@ bucle_string_arc_length.exit:                     ; preds = %bucle_arc_release.e
   br i1 %178, label %179, label %bucle_string_arc_length.exit.thread
 
 179:                                              ; preds = %bucle_string_arc_length.exit
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %177) #29
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %177) #28
   unreachable
 
 bucle_string_arc_length.exit.thread:              ; preds = %bucle_arc_release.exit161, %bucle_string_arc_length.exit
@@ -658,12 +658,12 @@ bucle_string_arc_length.exit.thread:              ; preds = %bucle_arc_release.e
   %182 = phi i64 [ %175, %bucle_string_arc_length.exit ], [ 0, %bucle_arc_release.exit161 ]
   %183 = phi ptr [ %174, %bucle_string_arc_length.exit ], [ @kPascalEmptyStringData, %bucle_arc_release.exit161 ]
   %184 = tail call i64 @llvm.umax.i64(i64 %180, i64 1)
-  %185 = tail call ptr @bucle_pool_malloc(i64 noundef %184) #30
+  %185 = tail call ptr @bucle_pool_malloc(i64 noundef %184) #29
   %186 = icmp eq ptr %185, null
   br i1 %186, label %187, label %bucle_string_view_concat.exit162
 
 187:                                              ; preds = %bucle_string_arc_length.exit.thread
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit162:                 ; preds = %bucle_string_arc_length.exit.thread
@@ -682,7 +682,7 @@ bucle_string_view_concat.exit162:                 ; preds = %bucle_string_arc_le
   store i64 %181, ptr %190, align 8, !tbaa !24
   tail call void @bucle_pool_free(ptr noundef nonnull %185)
   %195 = load ptr, ptr %191, align 8, !tbaa !18
-  %196 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %195) #29
+  %196 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %195) #28
   %197 = tail call fastcc ptr @pascal_string_alloc(i64 noundef 1)
   %198 = getelementptr inbounds nuw i8, ptr %197, i64 16
   %199 = load ptr, ptr %198, align 8, !tbaa !18
@@ -692,7 +692,7 @@ bucle_string_view_concat.exit162:                 ; preds = %bucle_string_arc_le
   store i8 0, ptr %201, align 1, !tbaa !23
   store i64 1, ptr %197, align 8, !tbaa !24
   %202 = load ptr, ptr %198, align 8, !tbaa !18
-  %203 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %202) #29
+  %203 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %202) #28
   %204 = load i64, ptr @__bucle.src.1.d, align 8
   %205 = load ptr, ptr @__bucle.src.1.s, align 8
   %206 = trunc i64 %204 to i8
@@ -709,7 +709,7 @@ bucle_string_arc_length.exit164:                  ; preds = %bucle_string_view_c
   br i1 %213, label %214, label %bucle_string_arc_length.exit164.thread
 
 214:                                              ; preds = %bucle_string_arc_length.exit164
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %212) #29
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %212) #28
   unreachable
 
 bucle_string_arc_length.exit164.thread:           ; preds = %bucle_string_view_concat.exit162, %bucle_string_arc_length.exit164
@@ -718,12 +718,12 @@ bucle_string_arc_length.exit164.thread:           ; preds = %bucle_string_view_c
   %217 = phi i64 [ %210, %bucle_string_arc_length.exit164 ], [ 0, %bucle_string_view_concat.exit162 ]
   %218 = phi ptr [ %209, %bucle_string_arc_length.exit164 ], [ @kPascalEmptyStringData, %bucle_string_view_concat.exit162 ]
   %219 = tail call i64 @llvm.umax.i64(i64 %215, i64 1)
-  %220 = tail call ptr @bucle_pool_malloc(i64 noundef %219) #30
+  %220 = tail call ptr @bucle_pool_malloc(i64 noundef %219) #29
   %221 = icmp eq ptr %220, null
   br i1 %221, label %222, label %223
 
 222:                                              ; preds = %bucle_string_arc_length.exit164.thread
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 223:                                              ; preds = %bucle_string_arc_length.exit164.thread
@@ -742,7 +742,7 @@ bucle_string_arc_length.exit164.thread:           ; preds = %bucle_string_view_c
   store i64 %216, ptr %226, align 8, !tbaa !24
   tail call void @bucle_pool_free(ptr noundef nonnull %220)
   %231 = load ptr, ptr %227, align 8, !tbaa !18
-  %232 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %231) #29
+  %232 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %231) #28
   %233 = tail call fastcc ptr @pascal_string_alloc(i64 noundef 1)
   %234 = getelementptr inbounds nuw i8, ptr %233, i64 16
   %235 = load ptr, ptr %234, align 8, !tbaa !18
@@ -752,7 +752,7 @@ bucle_string_arc_length.exit164.thread:           ; preds = %bucle_string_view_c
   store i8 0, ptr %237, align 1, !tbaa !23
   store i64 1, ptr %233, align 8, !tbaa !24
   %238 = load ptr, ptr %234, align 8, !tbaa !18
-  %239 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %238) #29
+  %239 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %238) #28
   %240 = load i64, ptr @__bucle.src.1.c, align 8
   %241 = tail call fastcc ptr @pascal_string_alloc(i64 noundef 1)
   %242 = getelementptr inbounds nuw i8, ptr %241, i64 16
@@ -763,12 +763,12 @@ bucle_string_arc_length.exit164.thread:           ; preds = %bucle_string_view_c
   store i8 0, ptr %245, align 1, !tbaa !23
   store i64 1, ptr %241, align 8, !tbaa !24
   %246 = load ptr, ptr %242, align 8, !tbaa !18
-  %247 = tail call dereferenceable_or_null(3) ptr @bucle_pool_malloc(i64 noundef 3) #30
+  %247 = tail call dereferenceable_or_null(3) ptr @bucle_pool_malloc(i64 noundef 3) #29
   %248 = icmp eq ptr %247, null
   br i1 %248, label %249, label %bucle_string_view_concat.exit166
 
 249:                                              ; preds = %223
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit166:                 ; preds = %223
@@ -799,17 +799,17 @@ bucle_string_view_concat.exit166:                 ; preds = %223
   br i1 %266, label %267, label %268
 
 267:                                              ; preds = %bucle_string_view_concat.exit166
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %265) #29
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %265) #28
   unreachable
 
 268:                                              ; preds = %bucle_string_view_concat.exit166
   %269 = tail call i64 @llvm.umax.i64(i64 %265, i64 1)
-  %270 = tail call ptr @bucle_pool_malloc(i64 noundef %269) #30
+  %270 = tail call ptr @bucle_pool_malloc(i64 noundef %269) #29
   %271 = icmp eq ptr %270, null
   br i1 %271, label %272, label %bucle_string_view_concat.exit167
 
 272:                                              ; preds = %268
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit167:                 ; preds = %268
@@ -828,7 +828,7 @@ bucle_string_view_concat.exit167:                 ; preds = %268
   store i64 %264, ptr %275, align 8, !tbaa !24
   tail call void @bucle_pool_free(ptr noundef nonnull %270)
   %280 = load ptr, ptr %276, align 8, !tbaa !18
-  %281 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %280) #29
+  %281 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %280) #28
   %putchar.i168 = tail call i32 @putchar(i32 10)
   %hdr.i170 = getelementptr i8, ptr %275, i64 -16
   %rc.i171 = load i64, ptr %hdr.i170, align 8
@@ -1180,12 +1180,12 @@ bucle_arc_release.exit321:                        ; preds = %bucle_arc_release.e
   %340 = zext i32 %339 to i64
   %341 = add nuw nsw i64 %340, %338
   %342 = add nuw nsw i64 %341, 1
-  %343 = tail call ptr @bucle_pool_malloc(i64 noundef %342) #30
+  %343 = tail call ptr @bucle_pool_malloc(i64 noundef %342) #29
   %344 = icmp eq ptr %343, null
   br i1 %344, label %345, label %bucle_string_view_concat.exit322
 
 345:                                              ; preds = %bucle_arc_release.exit321
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit322:                 ; preds = %bucle_arc_release.exit321
@@ -1204,7 +1204,7 @@ bucle_string_view_concat.exit322:                 ; preds = %bucle_arc_release.e
   store i64 %341, ptr %348, align 8, !tbaa !24
   tail call void @bucle_pool_free(ptr noundef nonnull %343)
   %353 = load ptr, ptr %349, align 8, !tbaa !18
-  %354 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %353) #29
+  %354 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %353) #28
   %355 = tail call fastcc ptr @pascal_string_alloc(i64 noundef 1)
   %356 = getelementptr inbounds nuw i8, ptr %355, i64 16
   %357 = load ptr, ptr %356, align 8, !tbaa !18
@@ -1214,7 +1214,7 @@ bucle_string_view_concat.exit322:                 ; preds = %bucle_arc_release.e
   store i8 0, ptr %359, align 1, !tbaa !23
   store i64 1, ptr %355, align 8, !tbaa !24
   %360 = load ptr, ptr %356, align 8, !tbaa !18
-  %361 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %360) #29
+  %361 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %360) #28
   %362 = load ptr, ptr @__bucle.src.1.s, align 8
   %363 = load i32, ptr @__bucle.src.1.f, align 8, !tbaa !9
   %364 = zext i32 %363 to i64
@@ -1236,17 +1236,17 @@ bucle_string_arc_length.exit324:                  ; preds = %bucle_string_view_c
   br i1 %374, label %375, label %376
 
 375:                                              ; preds = %bucle_string_arc_length.exit324
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %373) #29
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %373) #28
   unreachable
 
 376:                                              ; preds = %bucle_string_arc_length.exit324
   %377 = tail call i64 @llvm.umax.i64(i64 %373, i64 1)
-  %378 = tail call ptr @bucle_pool_malloc(i64 noundef %377) #30
+  %378 = tail call ptr @bucle_pool_malloc(i64 noundef %377) #29
   %379 = icmp eq ptr %378, null
   br i1 %379, label %380, label %bucle_string_view_concat.exit325
 
 380:                                              ; preds = %376
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit325:                 ; preds = %376
@@ -1265,7 +1265,7 @@ bucle_string_view_concat.exit325:                 ; preds = %376
   store i64 %372, ptr %383, align 8, !tbaa !24
   tail call void @bucle_pool_free(ptr noundef nonnull %378)
   %388 = load ptr, ptr %384, align 8, !tbaa !18
-  %389 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %388) #29
+  %389 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %388) #28
   %390 = tail call fastcc ptr @pascal_string_alloc(i64 noundef 1)
   %391 = getelementptr inbounds nuw i8, ptr %390, i64 16
   %392 = load ptr, ptr %391, align 8, !tbaa !18
@@ -1275,7 +1275,7 @@ bucle_string_view_concat.exit325:                 ; preds = %376
   store i8 0, ptr %394, align 1, !tbaa !23
   store i64 1, ptr %390, align 8, !tbaa !24
   %395 = load ptr, ptr %391, align 8, !tbaa !18
-  %396 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %395) #29
+  %396 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %395) #28
   %397 = load ptr, ptr @__bucle.src.1.s, align 8
   %398 = icmp eq ptr %397, null
   br i1 %398, label %bucle_string_arc_length.exit327, label %399
@@ -1297,17 +1297,17 @@ bucle_string_arc_length.exit327:                  ; preds = %bucle_string_view_c
   br i1 %409, label %410, label %411
 
 410:                                              ; preds = %bucle_string_arc_length.exit327
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %408) #29
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %408) #28
   unreachable
 
 411:                                              ; preds = %bucle_string_arc_length.exit327
   %412 = tail call i64 @llvm.umax.i64(i64 %408, i64 1)
-  %413 = tail call ptr @bucle_pool_malloc(i64 noundef %412) #30
+  %413 = tail call ptr @bucle_pool_malloc(i64 noundef %412) #29
   %414 = icmp eq ptr %413, null
   br i1 %414, label %415, label %bucle_string_view_concat.exit328
 
 415:                                              ; preds = %411
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit328:                 ; preds = %411
@@ -1326,7 +1326,7 @@ bucle_string_view_concat.exit328:                 ; preds = %411
   store i64 %407, ptr %418, align 8, !tbaa !24
   tail call void @bucle_pool_free(ptr noundef nonnull %413)
   %423 = load ptr, ptr %419, align 8, !tbaa !18
-  %424 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %423) #29
+  %424 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %423) #28
   %425 = tail call fastcc ptr @pascal_string_alloc(i64 noundef 1)
   %426 = getelementptr inbounds nuw i8, ptr %425, i64 16
   %427 = load ptr, ptr %426, align 8, !tbaa !18
@@ -1336,17 +1336,17 @@ bucle_string_view_concat.exit328:                 ; preds = %411
   store i8 0, ptr %429, align 1, !tbaa !23
   store i64 1, ptr %425, align 8, !tbaa !24
   %430 = load ptr, ptr %426, align 8, !tbaa !18
-  %431 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %430) #29
+  %431 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %430) #28
   %432 = load i64, ptr @__bucle.src.1.c, align 8
   %433 = load i32, ptr @__bucle.src.1.g, align 8, !tbaa !9
   %434 = zext i32 %433 to i64
   %435 = add nuw nsw i64 %434, 2
-  %436 = tail call ptr @bucle_pool_malloc(i64 noundef %435) #30
+  %436 = tail call ptr @bucle_pool_malloc(i64 noundef %435) #29
   %437 = icmp eq ptr %436, null
   br i1 %437, label %438, label %bucle_string_view_concat.exit329
 
 438:                                              ; preds = %bucle_string_view_concat.exit328
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit329:                 ; preds = %bucle_string_view_concat.exit328
@@ -1367,7 +1367,7 @@ bucle_string_view_concat.exit329:                 ; preds = %bucle_string_view_c
   store i64 %440, ptr %443, align 8, !tbaa !24
   tail call void @bucle_pool_free(ptr noundef nonnull %436)
   %448 = load ptr, ptr %444, align 8, !tbaa !18
-  %449 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %448) #29
+  %449 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %448) #28
   %putchar.i330 = tail call i32 @putchar(i32 10)
   %hdr.i332 = getelementptr i8, ptr %443, i64 -16
   %rc.i333 = load i64, ptr %hdr.i332, align 8
@@ -1625,12 +1625,12 @@ bucle_arc_release.exit449:                        ; preds = %bucle_arc_release.e
   %486 = load i32, ptr @__bucle.src.1.g, align 8, !tbaa !9
   %487 = zext i32 %486 to i64
   %488 = add nuw nsw i64 %487, 2
-  %489 = tail call ptr @bucle_pool_malloc(i64 noundef %488) #30
+  %489 = tail call ptr @bucle_pool_malloc(i64 noundef %488) #29
   %490 = icmp eq ptr %489, null
   br i1 %490, label %491, label %bucle_string_view_concat.exit450
 
 491:                                              ; preds = %bucle_arc_release.exit449
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit450:                 ; preds = %bucle_arc_release.exit449
@@ -1700,7 +1700,7 @@ skip_dtor.i458:                                   ; preds = %call_dtor.i466, %re
   br label %bucle_arc_release.exit467
 
 bucle_arc_release.exit467:                        ; preds = %bucle_fixed_string_from_arc.exit, %skip_dtor.i458
-  %512 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull getelementptr inbounds nuw (i8, ptr @__bucle.src.1.f, i64 4)) #29
+  %512 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull getelementptr inbounds nuw (i8, ptr @__bucle.src.1.f, i64 4)) #28
   %513 = tail call fastcc ptr @pascal_string_alloc(i64 noundef 1)
   %514 = getelementptr inbounds nuw i8, ptr %513, i64 16
   %515 = load ptr, ptr %514, align 8, !tbaa !18
@@ -1710,7 +1710,7 @@ bucle_arc_release.exit467:                        ; preds = %bucle_fixed_string_
   store i8 0, ptr %517, align 1, !tbaa !23
   store i64 1, ptr %513, align 8, !tbaa !24
   %518 = load ptr, ptr %514, align 8, !tbaa !18
-  %519 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %518) #29
+  %519 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %518) #28
   %520 = load i32, ptr @__bucle.src.1.f, align 8, !tbaa !9
   %521 = zext i32 %520 to i64
   %522 = tail call i32 (ptr, ...) @printf(ptr nonnull dereferenceable(1) @.fmt.i64, i64 %521)
@@ -1772,17 +1772,17 @@ bucle_string_arc_length.exit487:                  ; preds = %bucle_arc_release.e
   br i1 %540, label %541, label %542
 
 541:                                              ; preds = %bucle_string_arc_length.exit487
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %539) #29
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %539) #28
   unreachable
 
 542:                                              ; preds = %bucle_string_arc_length.exit487
   %543 = tail call i64 @llvm.umax.i64(i64 %539, i64 1)
-  %544 = tail call ptr @bucle_pool_malloc(i64 noundef %543) #30
+  %544 = tail call ptr @bucle_pool_malloc(i64 noundef %543) #29
   %545 = icmp eq ptr %544, null
   br i1 %545, label %546, label %bucle_string_view_concat.exit488
 
 546:                                              ; preds = %542
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit488:                 ; preds = %542
@@ -1803,7 +1803,7 @@ bucle_string_view_concat.exit488:                 ; preds = %542
   %554 = tail call fastcc ptr @__bucle.src.4.wrap(ptr nonnull %549)
   %555 = getelementptr inbounds nuw i8, ptr %554, i64 16
   %556 = load ptr, ptr %555, align 8, !tbaa !18
-  %557 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %556) #29
+  %557 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %556) #28
   %putchar.i489 = tail call i32 @putchar(i32 10)
   %hdr.i491 = getelementptr i8, ptr %554, i64 -16
   %rc.i492 = load i64, ptr %hdr.i491, align 8
@@ -2047,7 +2047,7 @@ pascal_string_concat.exit544:                     ; preds = %631, %640
   store i8 0, ptr %657, align 1, !tbaa !23
   store i64 %648, ptr %649, align 8, !tbaa !24
   %658 = load ptr, ptr %650, align 8, !tbaa !18
-  %659 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %658) #29
+  %659 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %658) #28
   %putchar.i545 = tail call i32 @putchar(i32 10)
   %hdr.i547 = getelementptr i8, ptr %649, i64 -16
   %rc.i548 = load i64, ptr %hdr.i547, align 8
@@ -2365,7 +2365,7 @@ __bucle.src.4.tail.exit648:                       ; preds = %pascal_string_conca
   store i8 0, ptr %736, align 1, !tbaa !23
   store i64 %727, ptr %728, align 8, !tbaa !24
   %737 = load ptr, ptr %729, align 8, !tbaa !18
-  %738 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %737) #29
+  %738 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %737) #28
   %putchar.i649 = tail call i32 @putchar(i32 10)
   %hdr.i651 = getelementptr i8, ptr %728, i64 -16
   %rc.i652 = load i64, ptr %hdr.i651, align 8
@@ -2691,7 +2691,7 @@ if.then0:                                         ; preds = %bucle_arc_release.e
   store i8 0, ptr %816, align 1, !tbaa !23
   store i64 5, ptr %812, align 8, !tbaa !24
   %817 = load ptr, ptr %813, align 8, !tbaa !18
-  %818 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %817) #29
+  %818 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %817) #28
   %putchar.i770 = tail call i32 @putchar(i32 10)
   %hdr.i772 = getelementptr i8, ptr %812, i64 -16
   %rc.i773 = load i64, ptr %hdr.i772, align 8
@@ -2731,12 +2731,12 @@ skip_dtor.i778:                                   ; preds = %call_dtor.i786, %re
 if.merge1:                                        ; preds = %skip_dtor.i778, %if.then0, %bucle_arc_release.exit769
   %824 = load i64, ptr @__bucle.src.1.c, align 8
   %825 = load i64, ptr @__bucle.src.1.d, align 8
-  %826 = tail call dereferenceable_or_null(3) ptr @bucle_pool_malloc(i64 noundef 3) #30
+  %826 = tail call dereferenceable_or_null(3) ptr @bucle_pool_malloc(i64 noundef 3) #29
   %827 = icmp eq ptr %826, null
   br i1 %827, label %828, label %bucle_string_view_concat.exit788
 
 828:                                              ; preds = %if.merge1
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit788:                 ; preds = %if.merge1
@@ -2862,7 +2862,7 @@ if.then2:                                         ; preds = %bucle_arc_release.e
   store i8 0, ptr %866, align 1, !tbaa !23
   store i64 5, ptr %862, align 8, !tbaa !24
   %867 = load ptr, ptr %863, align 8, !tbaa !18
-  %868 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %867) #29
+  %868 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %867) #28
   %putchar.i824 = tail call i32 @putchar(i32 10)
   %hdr.i826 = getelementptr i8, ptr %862, i64 -16
   %rc.i827 = load i64, ptr %hdr.i826, align 8
@@ -3000,7 +3000,7 @@ if.else4:                                         ; preds = %bucle_arc_release.e
   store i8 0, ptr %894, align 1, !tbaa !23
   store i64 4, ptr %890, align 8, !tbaa !24
   %895 = load ptr, ptr %891, align 8, !tbaa !18
-  %896 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %895) #29
+  %896 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %895) #28
   %putchar.i878 = tail call i32 @putchar(i32 10)
   %hdr.i880 = getelementptr i8, ptr %890, i64 -16
   %rc.i881 = load i64, ptr %hdr.i880, align 8
@@ -3047,17 +3047,17 @@ for.body6:                                        ; preds = %bucle_arc_release.e
   br i1 %911, label %913, label %912
 
 912:                                              ; preds = %for.body6
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %910) #29
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %910) #28
   unreachable
 
 913:                                              ; preds = %for.body6
   %914 = tail call i64 @llvm.umax.i64(i64 %910, i64 1)
-  %915 = tail call ptr @bucle_pool_malloc(i64 noundef %914) #30
+  %915 = tail call ptr @bucle_pool_malloc(i64 noundef %914) #29
   %.not998.not.not = icmp eq ptr %915, null
   br i1 %.not998.not.not, label %916, label %bucle_string_view_concat.exit896
 
 916:                                              ; preds = %913
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 bucle_string_view_concat.exit896:                 ; preds = %913
@@ -3210,7 +3210,7 @@ for.exit8:                                        ; preds = %bucle_arc_release.e
 
 write_cstr.exit950:                               ; preds = %for.exit8, %947
   %950 = phi ptr [ %949, %947 ], [ @kPascalEmptyStringData, %for.exit8 ]
-  %951 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %950) #29
+  %951 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %950) #28
   %putchar.i951 = tail call i32 @putchar(i32 10)
   %952 = load ptr, ptr @__bucle.src.1.s, align 8
   %953 = icmp eq ptr %952, null
@@ -3735,7 +3735,7 @@ bucle_arc_register_type.exit:                     ; preds = %4
   br i1 %10, label %11, label %12
 
 11:                                               ; preds = %8
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str, i64 noundef %0) #29
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str, i64 noundef %0) #28
   unreachable
 
 12:                                               ; preds = %8
@@ -3770,7 +3770,7 @@ bucle_arc_alloc_sized.exit:                       ; preds = %alloc.i
   br i1 %22, label %bucle_arc_alloc_sized.exit.thread, label %23
 
 bucle_arc_alloc_sized.exit.thread:                ; preds = %12, %lookup.i, %alloc.i, %bucle_arc_alloc_sized.exit
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str) #28
   unreachable
 
 23:                                               ; preds = %bucle_arc_alloc_sized.exit
@@ -3937,26 +3937,6 @@ define dso_local i64 @bucle_string_arc_length(ptr noundef readonly captures(addr
   ret i64 %6
 }
 
-; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none) uwtable
-define dso_local noundef ptr @bucle_string_arc_length_address(ptr noundef readnone returned captures(ret: address, provenance) %0) local_unnamed_addr #12 {
-  ret ptr %0
-}
-
-; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable
-define dso_local i64 @bucle_string_arc_capacity(ptr noundef readonly captures(address_is_null) %0) local_unnamed_addr #9 {
-  %2 = icmp eq ptr %0, null
-  br i1 %2, label %6, label %3
-
-3:                                                ; preds = %1
-  %4 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %5 = load i64, ptr %4, align 8, !tbaa !25
-  br label %6
-
-6:                                                ; preds = %1, %3
-  %7 = phi i64 [ %5, %3 ], [ 0, %1 ]
-  ret i64 %7
-}
-
 ; Function Attrs: nofree nounwind uwtable
 define dso_local noundef nonnull ptr @bucle_string_arc_from_bytes(ptr noundef readonly captures(none) %0, i64 noundef %1) local_unnamed_addr #7 {
   %3 = tail call fastcc ptr @pascal_string_alloc(i64 noundef %1)
@@ -3970,74 +3950,14 @@ define dso_local noundef nonnull ptr @bucle_string_arc_from_bytes(ptr noundef re
   ret ptr %3
 }
 
-; Function Attrs: nounwind uwtable
-define dso_local void @bucle_string_arc_reserve(ptr noundef captures(address) %0, i64 noundef %1) local_unnamed_addr #13 {
-  %3 = getelementptr inbounds nuw i8, ptr %0, i64 8
-  %4 = load i64, ptr %3, align 8, !tbaa !25
-  %5 = icmp ugt i64 %1, %4
-  br i1 %5, label %6, label %31
-
-6:                                                ; preds = %2
-  %7 = icmp ugt i64 %1, 9223372036854775791
-  br i1 %7, label %8, label %9
-
-8:                                                ; preds = %6
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str, i64 noundef %1) #29
-  unreachable
-
-9:                                                ; preds = %6
-  %10 = and i64 %1, 9223372036854775792
-  %11 = add nuw nsw i64 %10, 16
-  %12 = getelementptr inbounds nuw i8, ptr %0, i64 16
-  %13 = load ptr, ptr %12, align 8, !tbaa !18
-  %14 = getelementptr inbounds nuw i8, ptr %0, i64 24
-  %15 = icmp eq ptr %13, %14
-  br i1 %15, label %16, label %24
-
-16:                                               ; preds = %9
-  %17 = tail call ptr @bucle_pool_malloc(i64 noundef range(i64 0, -15) %11) #30
-  %18 = icmp eq ptr %17, null
-  br i1 %18, label %19, label %20
-
-19:                                               ; preds = %16
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str) #29
-  unreachable
-
-20:                                               ; preds = %16
-  %21 = load ptr, ptr %12, align 8, !tbaa !18
-  %22 = load i64, ptr %0, align 8, !tbaa !24
-  %23 = add i64 %22, 1
-  tail call void @llvm.memcpy.p0.p0.i64(ptr nonnull align 1 %17, ptr align 1 %21, i64 %23, i1 false)
-  br label %28
-
-24:                                               ; preds = %9
-  %25 = tail call ptr @bucle_pool_realloc(ptr noundef %13, i64 noundef range(i64 0, -15) %11) #31
-  %26 = icmp eq ptr %25, null
-  br i1 %26, label %27, label %28
-
-27:                                               ; preds = %24
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str) #29
-  unreachable
-
-28:                                               ; preds = %24, %20
-  %29 = phi ptr [ %17, %20 ], [ %25, %24 ]
-  store ptr %29, ptr %12, align 8, !tbaa !18
-  %30 = or i64 %1, 15
-  store i64 %30, ptr %3, align 8, !tbaa !25
-  br label %31
-
-31:                                               ; preds = %2, %28
-  ret void
-}
-
 ; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
-declare i64 @llvm.umax.i64(i64, i64) #14
+declare i64 @llvm.umax.i64(i64, i64) #12
 
 ; Function Attrs: mustprogress nofree nounwind willreturn allockind("alloc,uninitialized") allocsize(0) memory(inaccessiblemem: readwrite)
-declare dso_local noalias noundef ptr @malloc(i64 noundef) local_unnamed_addr #15
+declare dso_local noalias noundef ptr @malloc(i64 noundef) local_unnamed_addr #13
 
 ; Function Attrs: mustprogress nounwind willreturn allockind("realloc") allocsize(1) memory(argmem: readwrite, inaccessiblemem: readwrite)
-declare dso_local noalias noundef ptr @realloc(ptr allocptr noundef captures(none), i64 noundef) local_unnamed_addr #16
+declare dso_local noalias noundef ptr @realloc(ptr allocptr noundef captures(none), i64 noundef) local_unnamed_addr #14
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local nonnull ptr @pascal_string_concat(ptr noundef readonly captures(address_is_null) %0, ptr noundef readonly captures(address_is_null) %1) local_unnamed_addr #7 {
@@ -4104,15 +4024,15 @@ define dso_local void @write_cstr(ptr noundef readonly captures(address_is_null)
 
 6:                                                ; preds = %1, %3
   %7 = phi ptr [ %5, %3 ], [ @kPascalEmptyStringData, %1 ]
-  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %7) #29
+  %8 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %7) #28
   ret void
 }
 
 ; Function Attrs: nofree nounwind
-declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) local_unnamed_addr #17
+declare dso_local noundef i32 @printf(ptr noundef readonly captures(none), ...) local_unnamed_addr #15
 
 ; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(none) uwtable
-define dso_local nonnull ptr @bucle_fixed_string_data(ptr noundef readnone captures(ret: address, provenance) %0) local_unnamed_addr #12 {
+define dso_local nonnull ptr @bucle_fixed_string_data(ptr noundef readnone captures(ret: address, provenance) %0) local_unnamed_addr #16 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 4
   ret ptr %2
 }
@@ -4143,18 +4063,18 @@ define dso_local void @bucle_fixed_string_init_literal(ptr noundef writeonly cap
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
-define internal fastcc void @bucle_fixed_string_capacity_error(i64 noundef %0, i64 noundef %1) unnamed_addr #18 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.3) #29
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.fmt.i64, i64 noundef %0) #29
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.4) #29
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.fmt.i64, i64 noundef %1) #29
+define internal fastcc void @bucle_fixed_string_capacity_error(i64 noundef %0, i64 noundef %1) unnamed_addr #17 {
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.3) #28
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.fmt.i64, i64 noundef %0) #28
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.4) #28
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.fmt.i64, i64 noundef %1) #28
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str)
-  tail call void @exit(i32 noundef 1) #32
+  tail call void @exit(i32 noundef 1) #30
   unreachable
 }
 
 ; Function Attrs: nofree noreturn
-declare dso_local void @exit(i32 noundef) local_unnamed_addr #19
+declare dso_local void @exit(i32 noundef) local_unnamed_addr #18
 
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @bucle_fixed_string_from_arc(ptr noundef writeonly captures(none) %0, i64 noundef %1, ptr noundef readonly captures(address_is_null) %2) local_unnamed_addr #7 {
@@ -4192,24 +4112,24 @@ bucle_string_arc_data.exit:                       ; preds = %bucle_string_arc_le
 }
 
 ; Function Attrs: nounwind uwtable
-define dso_local noundef nonnull ptr @bucle_string_view_concat(ptr noundef readonly captures(none) %0, i64 noundef %1, ptr noundef readonly captures(none) %2, i64 noundef %3) local_unnamed_addr #13 {
+define dso_local noundef nonnull ptr @bucle_string_view_concat(ptr noundef readonly captures(none) %0, i64 noundef %1, ptr noundef readonly captures(none) %2, i64 noundef %3) local_unnamed_addr #19 {
   %5 = add i64 %3, %1
   %6 = add i64 %5, 1
   %7 = icmp slt i64 %6, 0
   br i1 %7, label %8, label %9
 
 8:                                                ; preds = %4
-  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %6) #29
+  tail call void @bucle_rt_extent_error(ptr noundef nonnull @.str.17, i64 noundef %6) #28
   unreachable
 
 9:                                                ; preds = %4
   %10 = tail call i64 @llvm.umax.i64(i64 %6, i64 1)
-  %11 = tail call ptr @bucle_pool_malloc(i64 noundef %10) #30
+  %11 = tail call ptr @bucle_pool_malloc(i64 noundef %10) #29
   %12 = icmp eq ptr %11, null
   br i1 %12, label %13, label %14
 
 13:                                               ; preds = %9
-  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #29
+  tail call void @bucle_rt_out_of_memory(ptr noundef nonnull @.str.17) #28
   unreachable
 
 14:                                               ; preds = %9
@@ -4230,51 +4150,35 @@ define dso_local noundef nonnull ptr @bucle_string_view_concat(ptr noundef reado
   ret ptr %17
 }
 
-; Function Attrs: mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable
-define dso_local i64 @bucle_arc_refcount(ptr noundef readonly captures(address_is_null) %0) local_unnamed_addr #20 {
-entry:
-  %1 = icmp eq ptr %0, null
-  br i1 %1, label %common.ret, label %read
-
-common.ret:                                       ; preds = %entry, %read
-  %common.ret.op = phi i64 [ %2, %read ], [ 0, %entry ]
-  ret i64 %common.ret.op
-
-read:                                             ; preds = %entry
-  %hdr = getelementptr i8, ptr %0, i64 -16
-  %2 = load i64, ptr %hdr, align 4
-  br label %common.ret
-}
-
 ; Function Attrs: nofree nounwind uwtable
 define dso_local void @bucle_fixed_string_print(ptr noundef %0) local_unnamed_addr #7 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 4
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull %2) #29
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull %2) #28
   ret void
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
-define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr #18 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.32) #29
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %0) #29
+define dso_local void @bucle_rt_out_of_memory(ptr noundef %0) local_unnamed_addr #17 {
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.32) #28
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %0) #28
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.56)
-  tail call void @exit(i32 noundef 1) #32
+  tail call void @exit(i32 noundef 1) #30
   unreachable
 }
 
 ; Function Attrs: cold nofree noreturn nounwind uwtable
-define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) local_unnamed_addr #18 {
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.2.45) #29
-  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %0) #29
-  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.3.35) #29
-  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.fmt.i64, i64 noundef %1) #29
+define dso_local void @bucle_rt_extent_error(ptr noundef %0, i64 noundef %1) local_unnamed_addr #17 {
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.2.45) #28
+  %4 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %0) #28
+  %5 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.3.35) #28
+  %6 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.fmt.i64, i64 noundef %1) #28
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.57)
-  tail call void @exit(i32 noundef 1) #32
+  tail call void @exit(i32 noundef 1) #30
   unreachable
 }
 
 ; Function Attrs: mustprogress nofree nounwind willreturn allockind("alloc,uninitialized") allocsize(0) memory(readwrite, target_mem0: none, target_mem1: none) uwtable
-define dso_local noalias ptr @bucle_pool_malloc(i64 noundef %0) local_unnamed_addr #21 {
+define dso_local noalias ptr @bucle_pool_malloc(i64 noundef %0) local_unnamed_addr #20 {
   %2 = icmp ult i64 %0, 257
   br i1 %2, label %3, label %87
 
@@ -4354,7 +4258,7 @@ define dso_local noalias ptr @bucle_pool_malloc(i64 noundef %0) local_unnamed_ad
   br label %57
 
 51:                                               ; preds = %44
-  %52 = tail call dereferenceable_or_null(65536) ptr @malloc(i64 noundef 65536) #30
+  %52 = tail call dereferenceable_or_null(65536) ptr @malloc(i64 noundef 65536) #29
   %53 = icmp eq ptr %52, null
   br i1 %53, label %98, label %54
 
@@ -4429,7 +4333,7 @@ define dso_local noalias ptr @bucle_pool_malloc(i64 noundef %0) local_unnamed_ad
 
 89:                                               ; preds = %87
   %90 = add nuw i64 %0, 16
-  %91 = tail call ptr @malloc(i64 noundef range(i64 273, 0) %90) #30
+  %91 = tail call ptr @malloc(i64 noundef range(i64 273, 0) %90) #29
   %92 = icmp eq ptr %91, null
   br i1 %92, label %98, label %93
 
@@ -4450,10 +4354,10 @@ define dso_local noalias ptr @bucle_pool_malloc(i64 noundef %0) local_unnamed_ad
 }
 
 ; Function Attrs: mustprogress nocallback nofree nounwind willreturn memory(argmem: write)
-declare void @llvm.memset.p0.i64(ptr writeonly captures(none), i8, i64, i1 immarg) #22
+declare void @llvm.memset.p0.i64(ptr writeonly captures(none), i8, i64, i1 immarg) #21
 
 ; Function Attrs: nounwind allockind("free") uwtable
-define dso_local void @bucle_pool_free(ptr allocptr noundef %0) local_unnamed_addr #23 {
+define dso_local void @bucle_pool_free(ptr allocptr noundef %0) local_unnamed_addr #22 {
   %2 = icmp eq ptr %0, null
   br i1 %2, label %64, label %3
 
@@ -4464,7 +4368,7 @@ define dso_local void @bucle_pool_free(ptr allocptr noundef %0) local_unnamed_ad
   br i1 %6, label %8, label %7, !prof !43
 
 7:                                                ; preds = %3
-  tail call fastcc void @pool_foreign_block(ptr noundef nonnull @.str.43) #33
+  tail call fastcc void @pool_foreign_block(ptr noundef nonnull @.str.43) #31
   unreachable
 
 8:                                                ; preds = %3
@@ -4589,16 +4493,16 @@ define dso_local void @bucle_pool_free(ptr allocptr noundef %0) local_unnamed_ad
 }
 
 ; Function Attrs: cold nofree noinline noreturn nounwind optsize uwtable
-define internal fastcc void @pool_foreign_block(ptr noundef %0) unnamed_addr #24 {
-  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.2.45) #29
-  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %0) #29
+define internal fastcc void @pool_foreign_block(ptr noundef %0) unnamed_addr #23 {
+  %2 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef nonnull @.str.2.45) #28
+  %3 = tail call i32 (ptr, ...) @printf(ptr noundef nonnull dereferenceable(1) @.str.4.47, ptr noundef %0) #28
   %puts = tail call i32 @puts(ptr nonnull dereferenceable(1) @str.58)
-  tail call void @exit(i32 noundef 1) #32
+  tail call void @exit(i32 noundef 1) #30
   unreachable
 }
 
 ; Function Attrs: mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(readwrite, target_mem0: none, target_mem1: none) uwtable
-define dso_local noalias ptr @bucle_pool_calloc(i64 noundef %0, i64 noundef %1) local_unnamed_addr #25 {
+define dso_local noalias ptr @bucle_pool_calloc(i64 noundef %0, i64 noundef %1) local_unnamed_addr #24 {
   %3 = icmp eq i64 %1, 0
   br i1 %3, label %7, label %4
 
@@ -4627,7 +4531,7 @@ define dso_local noalias ptr @bucle_pool_calloc(i64 noundef %0, i64 noundef %1) 
 
 16:                                               ; preds = %14
   %17 = add nuw i64 %8, 16
-  %18 = tail call ptr @calloc(i64 noundef 1, i64 noundef range(i64 273, 0) %17) #34
+  %18 = tail call ptr @calloc(i64 noundef 1, i64 noundef range(i64 273, 0) %17) #32
   %19 = icmp eq ptr %18, null
   br i1 %19, label %23, label %20
 
@@ -4643,13 +4547,13 @@ define dso_local noalias ptr @bucle_pool_calloc(i64 noundef %0, i64 noundef %1) 
 }
 
 ; Function Attrs: mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none)
-declare { i64, i1 } @llvm.umul.with.overflow.i64(i64, i64) #14
+declare { i64, i1 } @llvm.umul.with.overflow.i64(i64, i64) #12
 
 ; Function Attrs: mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(inaccessiblemem: readwrite)
-declare dso_local noalias noundef ptr @calloc(i64 noundef, i64 noundef) local_unnamed_addr #26
+declare dso_local noalias noundef ptr @calloc(i64 noundef, i64 noundef) local_unnamed_addr #25
 
 ; Function Attrs: nounwind allockind("realloc") allocsize(1) uwtable
-define dso_local noalias ptr @bucle_pool_realloc(ptr allocptr noundef %0, i64 noundef %1) local_unnamed_addr #27 {
+define dso_local noalias ptr @bucle_pool_realloc(ptr allocptr noundef %0, i64 noundef %1) local_unnamed_addr #26 {
   %3 = icmp eq ptr %0, null
   br i1 %3, label %4, label %6
 
@@ -4664,7 +4568,7 @@ define dso_local noalias ptr @bucle_pool_realloc(ptr allocptr noundef %0, i64 no
   br i1 %9, label %11, label %10, !prof !43
 
 10:                                               ; preds = %6
-  tail call fastcc void @pool_foreign_block(ptr noundef nonnull @.str.1.44) #33
+  tail call fastcc void @pool_foreign_block(ptr noundef nonnull @.str.1.44) #31
   unreachable
 
 11:                                               ; preds = %6
@@ -4687,7 +4591,7 @@ define dso_local noalias ptr @bucle_pool_realloc(ptr allocptr noundef %0, i64 no
 
 20:                                               ; preds = %18
   %21 = add nuw i64 %1, 16
-  %22 = tail call ptr @realloc(ptr noundef nonnull %12, i64 noundef range(i64 17, 0) %21) #31
+  %22 = tail call ptr @realloc(ptr noundef nonnull %12, i64 noundef range(i64 17, 0) %21) #33
   %23 = icmp eq ptr %22, null
   %24 = getelementptr inbounds nuw i8, ptr %22, i64 16
   %25 = select i1 %23, ptr null, ptr %24
@@ -4717,10 +4621,10 @@ define dso_local noalias ptr @bucle_pool_realloc(ptr allocptr noundef %0, i64 no
 }
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #28
+declare noundef i32 @putchar(i32 noundef) local_unnamed_addr #27
 
 ; Function Attrs: nofree nounwind
-declare noundef i32 @puts(ptr noundef readonly captures(none)) local_unnamed_addr #28
+declare noundef i32 @puts(ptr noundef readonly captures(none)) local_unnamed_addr #27
 
 attributes #0 = { uwtable }
 attributes #1 = { nofree nounwind uwtable }
@@ -4734,29 +4638,28 @@ attributes #8 = { mustprogress nocallback nofree nounwind willreturn memory(argm
 attributes #9 = { mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #10 = { mustprogress nofree norecurse nounwind willreturn memory(read, inaccessiblemem: none, target_mem0: none, target_mem1: none) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
 attributes #11 = { mustprogress nocallback nofree nounwind willreturn memory(argmem: read) "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #12 = { mustprogress nofree norecurse nosync nounwind willreturn memory(none) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #13 = { nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #14 = { mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none) }
-attributes #15 = { mustprogress nofree nounwind willreturn allockind("alloc,uninitialized") allocsize(0) memory(inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #16 = { mustprogress nounwind willreturn allockind("realloc") allocsize(1) memory(argmem: readwrite, inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #17 = { nofree nounwind "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #18 = { cold nofree noreturn nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #19 = { nofree noreturn "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #20 = { mustprogress nofree norecurse nosync nounwind willreturn memory(argmem: read) uwtable "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #21 = { mustprogress nofree nounwind willreturn allockind("alloc,uninitialized") allocsize(0) memory(readwrite, target_mem0: none, target_mem1: none) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #22 = { mustprogress nocallback nofree nounwind willreturn memory(argmem: write) }
-attributes #23 = { nounwind allockind("free") uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #24 = { cold nofree noinline noreturn nounwind optsize uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #25 = { mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(readwrite, target_mem0: none, target_mem1: none) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #26 = { mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #27 = { nounwind allockind("realloc") allocsize(1) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
-attributes #28 = { nofree nounwind }
-attributes #29 = { nounwind }
-attributes #30 = { allocsize(0) }
-attributes #31 = { allocsize(1) }
-attributes #32 = { cold noreturn nounwind }
-attributes #33 = { cold noreturn }
-attributes #34 = { allocsize(0,1) }
+attributes #12 = { mustprogress nocallback nocreateundeforpoison nofree nosync nounwind speculatable willreturn memory(none) }
+attributes #13 = { mustprogress nofree nounwind willreturn allockind("alloc,uninitialized") allocsize(0) memory(inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #14 = { mustprogress nounwind willreturn allockind("realloc") allocsize(1) memory(argmem: readwrite, inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #15 = { nofree nounwind "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #16 = { mustprogress nofree norecurse nosync nounwind willreturn memory(none) uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #17 = { cold nofree noreturn nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #18 = { nofree noreturn "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #19 = { nounwind uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #20 = { mustprogress nofree nounwind willreturn allockind("alloc,uninitialized") allocsize(0) memory(readwrite, target_mem0: none, target_mem1: none) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #21 = { mustprogress nocallback nofree nounwind willreturn memory(argmem: write) }
+attributes #22 = { nounwind allockind("free") uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #23 = { cold nofree noinline noreturn nounwind optsize uwtable "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #24 = { mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(readwrite, target_mem0: none, target_mem1: none) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #25 = { mustprogress nofree nounwind willreturn allockind("alloc,zeroed") allocsize(0,1) memory(inaccessiblemem: readwrite) "alloc-family"="malloc" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #26 = { nounwind allockind("realloc") allocsize(1) uwtable "alloc-family"="bucle_pool" "min-legal-vector-width"="0" "no-trapping-math"="true" "stack-protector-buffer-size"="8" }
+attributes #27 = { nofree nounwind }
+attributes #28 = { nounwind }
+attributes #29 = { allocsize(0) }
+attributes #30 = { cold noreturn nounwind }
+attributes #31 = { cold noreturn }
+attributes #32 = { allocsize(0,1) }
+attributes #33 = { allocsize(1) }
 
 !llvm.dbg.cu = !{!0, !2, !4, !6}
 !llvm.ident = !{!8}
