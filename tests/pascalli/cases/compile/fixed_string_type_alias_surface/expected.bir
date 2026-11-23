@@ -1,9 +1,9 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
+      call void @pascal_strings_init()
       %6 = const.i64 3
       call void @bucle_fixed_string_copy(%1, %6, %2)
       call void @__bucle.src.7.inspect(%2)

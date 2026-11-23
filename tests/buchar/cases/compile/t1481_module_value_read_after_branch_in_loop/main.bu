@@ -1,0 +1,71 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1481_module_value_read_after_branch_in_loop\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-101: a `def` whose first read of a top-level value sits in a branch
+# inside a loop - an `if` arm, the right operand of `and`/`or` - and which reads
+# it again after the loop. The second read named an address computed only in
+# the branch: compile printed "missing SSA value" yet exited 0, and the program
+# printed an address-sized integer, or failed IR verification for a `bool`.
+import mvr as m;
+
+let slots: int = 3;
+let tol: float = 1.e-12;
+let tag: string = "seen";
+var hits: int = 0;
+
+def in_if_arm(b: int) -> void:
+    for i in range(b):
+        if i == 0:
+            print(slots);
+        ::
+    ::
+    print(slots);
+::
+
+def in_and_operand() -> void:
+    var flag: bool = true;
+    for c in range(3):
+        flag = flag and float(c) > tol;
+    ::
+    print(flag, 1. < tol);
+::
+
+def in_or_operand() -> void:
+    var flag: bool = false;
+    for c in range(3):
+        flag = flag or float(c) > tol;
+    ::
+    print(flag, 1. < tol);
+::
+
+def written_in_branch(b: int) -> void:
+    for i in range(b):
+        if i > 1:
+            hits = hits + i;
+        ::
+    ::
+    print(hits);
+::
+
+def string_in_branch(b: int) -> void:
+    var i: int = 0;
+    while i < b:
+        if i == 1:
+            print(tag);
+        ::
+        i = i + 1;
+    ::
+    print(tag);
+::
+
+in_if_arm(4);
+in_and_operand();
+in_or_operand();
+written_in_branch(4);
+string_in_branch(3);
+m.probe(4);

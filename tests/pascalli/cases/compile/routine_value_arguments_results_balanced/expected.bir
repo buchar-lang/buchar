@@ -1,7 +1,6 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
       %3 = op.ptr()
@@ -13,6 +12,7 @@ module bucle-module {
       %9 = op.ptr()
       %10 = op.ptr()
       %11 = op.ptr()
+      call void @pascal_strings_init()
       %117 = op.ptr()
       %118 = gep.struct.struct record(%1)
       store.ptr(%118, %117)
@@ -362,11 +362,11 @@ module bucle-module {
   }
   func __bucle.src.7.pickvar(): ptr {
     entry:
+      %63 = op.ptr()
       %60 = arg 0
       %61 = alloca.ptr()
       store.i64(%61, %60)
       %62 = alloca.ptr()
-      %63 = op.ptr()
       %64 = load.ptr(%63)
       store.ptr(%62, %64)
       %65 = load.ptr(%62)
@@ -385,11 +385,11 @@ module bucle-module {
   }
   func __bucle.src.9.pickfield(): ptr {
     entry:
+      %74 = op.ptr()
       %71 = arg 0
       %72 = alloca.ptr()
       store.i64(%72, %71)
       %73 = alloca.ptr()
-      %74 = op.ptr()
       %75 = gep.struct.struct record(%74)
       %76 = load.ptr(%75)
       store.ptr(%73, %76)
@@ -398,11 +398,11 @@ module bucle-module {
   }
   func __bucle.src.8.pickelem(): ptr {
     entry:
+      %81 = op.ptr()
       %78 = arg 0
       %79 = alloca.ptr()
       store.i64(%79, %78)
       %80 = alloca.ptr()
-      %81 = op.ptr()
       %82 = const.i64 2
       %83 = const.i64 2
       %84 = const.i64 1
@@ -450,11 +450,11 @@ module bucle-module {
   }
   func __bucle.src.9.picknoarg(): ptr {
     entry:
+      %109 = op.ptr()
       %106 = arg 0
       %107 = alloca.ptr()
       store.i64(%107, %106)
       %108 = alloca.ptr()
-      %109 = op.ptr()
       %110 = load.ptr(%109)
       store.ptr(%108, %110)
       %111 = load.ptr(%108)

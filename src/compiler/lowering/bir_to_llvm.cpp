@@ -415,8 +415,17 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
   }
 
   // (3) Lower instructions
+  // BUCHAR/1-101: an operand with no value is a producer defect, never a value
+  // to guess. Every site below reads operands through valueOrNull, which counts
+  // each miss; the module then fails rather than ship the `undef` the sites
+  // substitute to keep building. Before this, a module global's address cached
+  // in a branch and read after its merge compiled, exited 0, and printed an
+  // address-sized integer.
+  std::size_t missingOperands = 0;
+  std::string firstMissingAt;
   for (auto& F : BM.funcs) {
     llvm::Function* LF = FMap[&F];
+    const bucle::bir::BasicBlock* currentBB = nullptr;
 
     // Build a name → llvm::BasicBlock* map for branch-target resolution
     std::unordered_map<std::string, llvm::BasicBlock*> nameToLLVMBB;
@@ -431,7 +440,12 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
     };
     auto valueOrNull = [&](bucle::bir::ValueId id) -> llvm::Value* {
       auto it = VMap.find(id);
-      return it == VMap.end() ? nullptr : it->second;
+      if (it != VMap.end()) return it->second;
+      if (missingOperands++ == 0)
+        firstMissingAt = "function '" + F.name + "', block '"
+                         + (currentBB ? currentBB->name : std::string())
+                         + "': operand %" + std::to_string(id);
+      return nullptr;
     };
 
     // BUCLE/LOWER-4 (DG-LOWER-4-A): a BIR alloca is a slot in the function's
@@ -447,6 +461,7 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
     for (auto& BB : F.blocks) {
       llvm::IRBuilder<> B(BBMap[&BB]);
       const bool inEntryBlock = BBMap[&BB] == entryLBB;
+      currentBB = &BB;
 
       for (auto& I : BB.insts) {
         using Op = bucle::bir::Op;
@@ -1058,6 +1073,13 @@ std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& BM,
       }   // for I
     }     // for BB
   }       // for F
+
+  if (missingOperands != 0) {
+    llvm::errs() << "BIR->LLVM: " << missingOperands
+                 << " operand(s) have no value; the first is in "
+                 << firstMissingAt << "\n";
+    return nullptr;
+  }
 
   // (4) verify
   llvm::verifyModule(M, &llvm::errs());

@@ -1,12 +1,12 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      %615 = alloca.ptr()
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
       %3 = op.ptr()
       %4 = op.ptr()
+      %615 = alloca.ptr()
+      call void @pascal_strings_init()
       %504 = const.cstr "ab"
       %505 = const.i64 2
       %506 = call ptr @pascal_string_from_literal(%504, %505)
@@ -639,6 +639,7 @@ module bucle-module {
   }
   func __bucle.src.10.writewhole(): void {
     entry:
+      %246 = op.ptr()
       %227 = arg 0
       %228 = alloca.ptr()
       store.struct record(%228, %227)
@@ -659,7 +660,6 @@ module bucle-module {
       %243 = load.ptr(%242)
       %244 = arc.retain.ptr(%243)
       %245 = gep.struct.struct record(%228)
-      %246 = op.ptr()
       %247 = load.struct record(%246)
       %248 = gep.struct.struct record(%228)
       %249 = load.ptr(%248)
@@ -872,6 +872,7 @@ module bucle-module {
   }
   func __bucle.src.14.constrewritten(): void {
     entry:
+      %423 = op.ptr()
       %404 = arg 0
       %405 = alloca.ptr()
       store.struct record(%405, %404)
@@ -892,7 +893,6 @@ module bucle-module {
       %420 = load.ptr(%419)
       %421 = arc.retain.ptr(%420)
       %422 = gep.struct.struct record(%405)
-      %423 = op.ptr()
       %424 = gep.struct.struct record(%423)
       %425 = load.ptr(%424)
       %426 = const.cstr "~"

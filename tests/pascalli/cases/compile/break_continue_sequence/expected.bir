@@ -1,8 +1,8 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
+      call void @pascal_strings_init()
       %2 = const.i64 0
       store.i64(%1, %2)
       br while.header0

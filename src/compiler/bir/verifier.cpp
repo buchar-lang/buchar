@@ -236,6 +236,19 @@ VerifyResult verify(const Module& module) {
                         "a pointer's alignment must be a power of two");
         }
 
+        // BUCHAR/1-101: every operand names a value defined earlier in this
+        // function, in block order - the order LLVM emission maps values in.
+        // One defined only in a later block, or nowhere, reached the emitter
+        // as a missing value; it substituted `undef` and the compile exited 0.
+        // A lowering that caches a value for the whole frame and first emits
+        // it inside a branch produces exactly this.
+        for (const ValueId operand : instruction.ops) {
+          if (values.count(operand) == 0)
+            return fail(function, block, index,
+                        "operand %" + std::to_string(operand)
+                          + " is not defined before this use");
+        }
+
         if (instruction.hasResult && instruction.id != kNoValue) {
           values[instruction.id] = {instruction.ty, producesPointer(instruction)};
         }

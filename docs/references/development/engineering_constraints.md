@@ -356,6 +356,22 @@ slot that every iteration reuses. A lowering that needs fresh memory each
 iteration, or a slot that outlives the next iteration's write, cannot get it
 from `alloca`. An `alloca` counted by a run-time value stays in place.
 
+**A value cached for the whole frame is defined in the entry block**
+(`BUCHAR/1-101`). `C.slots` maps a symbol to one value that every later use in
+the frame reuses, so that value must dominate all of them, and only the entry
+block does. `impl_materialize_global_slot` therefore places a global's
+`Op::GlobalAddr` at `C.allocaInsertIdx` whenever a frame exists. Emitted at the
+insertion point, a first read inside an `if` arm or a short-circuit operand
+left a read after the merge naming a value its block never defined; the backend
+printed `missing SSA value`, substituted `undef`, and the compile still exited
+0. A new per-frame cache - in `C.slots` or beside it - hoists the same way.
+`C.allocaInsertIdx` indexes the CURRENT frame's entry block, so every site
+that opens a frame saves it, sets it to 0 and restores it, as it does
+`C.slots`; one that does not hoists into a stale position, past the end of a
+short entry block. Both failures are now refused rather than compiled: the BIR
+verifier rejects an operand not defined earlier in block order, and
+`lowerBIRtoLLVM` returns null when any operand has no value.
+
 **A typed BIR access is tagged by clang's names, and the names are a soundness
 contract** (DG-6-5-A). `bir_to_llvm`'s `cTypeAliasName` gives a typed load or
 store the alias tag clang gives the matching C type, under clang's root, so

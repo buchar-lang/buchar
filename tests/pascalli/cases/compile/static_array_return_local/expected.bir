@@ -1,8 +1,8 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %14 = op.ptr()
+      call void @pascal_strings_init()
       %15 = alloca.ptr()
       call void @__bucle.src.4.pick(%15)
       %16 = sizeof.array()

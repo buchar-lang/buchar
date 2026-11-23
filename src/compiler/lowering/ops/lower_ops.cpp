@@ -1547,6 +1547,10 @@ static void lower_subroutine_body(
   auto  savedResult  = C.resultSlot;
   const auto* savedRetTy = C.resultType;
   const unsigned savedCounter = C.blockCounter;
+  // BUCHAR/1-101: the hoist index points into the CALLER's entry block. A slot
+  // hoisted here with it inserted past the end of this frame's still-short entry
+  // block; BUCHAR's own frames reset it the same way.
+  const std::size_t savedAllocaIdx = C.allocaInsertIdx;
   // L1b-4: isolate this function's slots so scope-exit releases only touch locals.
   auto  savedSlots   = std::move(C.slots);
   auto  savedOwnedValueParams = std::move(C.ownedValueParams);
@@ -1558,6 +1562,7 @@ static void lower_subroutine_body(
   C.resultSlot  = kNoValue;
   C.resultType  = retType;
   C.blockCounter = 0;
+  C.allocaInsertIdx = 0;
 
   BasicBlock& entry = C.B.createBlock(fn, "entry");
   C.B.positionAtEnd(&entry);
@@ -1701,6 +1706,7 @@ static void lower_subroutine_body(
   C.resultSlot   = savedResult;
   C.resultType   = savedRetTy;
   C.blockCounter = savedCounter;
+  C.allocaInsertIdx = savedAllocaIdx;
   C.slots        = std::move(savedSlots);
   C.ownedValueParams = std::move(savedOwnedValueParams);
 }
@@ -1887,16 +1893,20 @@ bool impl_materialize_global_slot(LoweringContext& C,
 
   ::bucle::bir::Global* g = git->second;
   Type* ptrTy = C.B.typePtr(g->type);
-  if (hoistToEntry) {
-    // The hoisted form is for a caller priming the slot where the global is
-    // DECLARED, which may precede uses already emitted in this frame; placing
-    // the address at the insertion point would leave those uses reading an
-    // instruction defined after them.
-    if (!C.currentFn || C.currentFn->blocks.empty()) return false;
+  // BUCHAR/1-101: the cached address is reused by every later use in the frame,
+  // so it must dominate all of them, and only the entry block does. Placed at
+  // the insertion point, a first read inside a branch (an `if` arm, the right
+  // operand of `and`) left a read after the merge naming a value its block
+  // never saw - the backend's "missing SSA value". The entry block also covers
+  // a caller priming the slot where the global is DECLARED, which may follow
+  // uses already emitted in this frame.
+  const bool haveFrame = C.currentFn && !C.currentFn->blocks.empty();
+  if (haveFrame) {
     C.slots[sym] = C.B.global_addr_hoisted(
         g->name, ptrTy, &C.currentFn->blocks.front(), C.allocaInsertIdx);
     return true;
   }
+  if (hoistToEntry) return false;
   C.slots[sym] = C.B.global_addr(g->name, ptrTy);
   return true;
 }
@@ -9702,6 +9712,7 @@ void impl_lower_program(LoweringContext& C,
     BasicBlock& entry = C.B.createBlock(*mainFn, "entry");
     C.B.positionAtEnd(&entry);
     C.currentFn = mainFn;
+    C.allocaInsertIdx = 0;  // BUCHAR/1-101: a fresh entry block
   }
   // Call each language runtime init function before any declarations or user code.
   for (const auto& fnName : runtimeInitFns) {
@@ -9901,10 +9912,11 @@ void impl_lower_unit(LoweringContext& C,
     auto  sv_labels = std::move(C.labelBlocks);
     auto  sv_res    = C.resultSlot;  const auto* sv_rty = C.resultType;
     const unsigned sv_cnt = C.blockCounter;
+    const std::size_t sv_alloca = C.allocaInsertIdx;  // BUCHAR/1-101
     auto  sv_slots  = std::move(C.slots);
     C.loopStack.clear();  C.labelBlocks.clear();
     C.resultSlot = kNoValue;  C.resultType = nullptr;
-    C.blockCounter = 0;  C.slots.clear();
+    C.blockCounter = 0;  C.slots.clear();  C.allocaInsertIdx = 0;
 
     BasicBlock& entry = C.B.createBlock(fn, "entry");
     C.B.positionAtEnd(&entry);
@@ -9925,6 +9937,7 @@ void impl_lower_unit(LoweringContext& C,
     C.loopStack = std::move(sv_loops);  C.labelBlocks = std::move(sv_labels);
     C.resultSlot = sv_res;  C.resultType = sv_rty;
     C.blockCounter = sv_cnt;  C.slots = std::move(sv_slots);
+    C.allocaInsertIdx = sv_alloca;
   };
 
   // Release each ARC-owning unit-var global once — the finalization epilogue.

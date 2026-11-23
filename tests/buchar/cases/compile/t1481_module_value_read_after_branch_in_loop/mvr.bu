@@ -1,0 +1,22 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1481_module_value_read_after_branch_in_loop\mvr.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module mvr;
+
+# A unit lowers each `def` as its own frame, so its own top-level value takes
+# the per-frame path rather than the program's primed one.
+let width: int = 7;
+
+def probe(b: int) -> void:
+    for i in range(b):
+        if i == 2:
+            print(width);
+        ::
+    ::
+    print(width);
+::

@@ -1,9 +1,16 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
       %2 = op.ptr()
+      %3 = op.ptr()
+      %4 = op.ptr()
+      %5 = op.ptr()
+      %6 = op.ptr()
+      %7 = op.ptr()
+      %8 = op.ptr()
+      %9 = op.ptr()
+      %10 = op.ptr()
       %97 = alloca.ptr()
       %114 = alloca.ptr()
       %132 = alloca.ptr()
@@ -19,14 +26,7 @@ module bucle-module {
       %341 = alloca.ptr()
       %366 = alloca.ptr()
       %382 = alloca.ptr()
-      %3 = op.ptr()
-      %4 = op.ptr()
-      %5 = op.ptr()
-      %6 = op.ptr()
-      %7 = op.ptr()
-      %8 = op.ptr()
-      %9 = op.ptr()
-      %10 = op.ptr()
+      call void @pascal_strings_init()
       %86 = const.cstr "abcde"
       %87 = const.i64 5
       %88 = call ptr @pascal_string_from_literal(%86, %87)
@@ -529,8 +529,8 @@ module bucle-module {
   }
   func __bucle.src.4.pick(): i64 {
     entry:
-      %30 = alloca.ptr()
       %31 = op.ptr()
+      %30 = alloca.ptr()
       %32 = load.i64(%31)
       %33 = const.i64 1
       %34 = add.i64 %32, %33
@@ -564,8 +564,8 @@ module bucle-module {
   }
   func __bucle.src.6.oncopy(): void {
     entry:
-      %51 = arg 0
       %60 = alloca.ptr()
+      %51 = arg 0
       %52 = arc.retain.ptr(%51)
       %53 = alloca.ptr()
       store.ptr(%53, %52)
@@ -621,8 +621,8 @@ module bucle-module {
   func __bucle.src.5.inner(): void {
     entry:
       %72 = op.ptr()
-      %73 = const.i64 3
       %79 = alloca.ptr()
+      %73 = const.i64 3
       %74 = load.ptr(%72)
       %75 = call ptr @bucle_string_arc_data(%74)
       %76 = call i64 @bucle_string_arc_length(%74)

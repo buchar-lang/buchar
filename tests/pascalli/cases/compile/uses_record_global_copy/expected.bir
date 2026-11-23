@@ -1,10 +1,10 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
-      call void @shapes_init()
       %1 = op.ptr()
       %2 = op.ptr()
+      call void @pascal_strings_init()
+      call void @shapes_init()
       %3 = load.struct Point(%2)
       %4 = sizeof.struct Point()
       memcpy %1, %2, %4

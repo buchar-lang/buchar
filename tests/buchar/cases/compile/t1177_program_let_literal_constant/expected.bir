@@ -47,12 +47,12 @@ module bucle-module {
   }
   func __bucle.src.5.split(): i64 {
     entry:
+      %17 = op.ptr()
       %13 = alloca.ptr()
       %14 = arg 0
       %15 = alloca.ptr()
       store.i64(%15, %14)
       %16 = load.i64(%15)
-      %17 = op.ptr()
       %18 = load.i64(%17)
       %19 = srem.i64 %16, %18
       %20 = load.i64(%15)
@@ -65,12 +65,12 @@ module bucle-module {
   }
   func __bucle.src.6.scaled(): f64 {
     entry:
+      %29 = op.ptr()
       %25 = alloca.ptr()
       %26 = arg 0
       %27 = alloca.ptr()
       store.f64(%27, %26)
       %28 = load.f64(%27)
-      %29 = op.ptr()
       %30 = load.f64(%29)
       %31 = mul.f64 %28, %30
       store.f64(%25, %31)
@@ -79,10 +79,10 @@ module bucle-module {
   }
   func __bucle.src.4.span(): i64 {
     entry:
-      %33 = alloca.ptr()
       %34 = op.ptr()
-      %35 = load.i64(%34)
       %36 = op.ptr()
+      %33 = alloca.ptr()
+      %35 = load.i64(%34)
       %37 = load.i64(%36)
       %38 = sub.i64 %35, %37
       store.i64(%33, %38)

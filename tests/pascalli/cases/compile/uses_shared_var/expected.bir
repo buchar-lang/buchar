@@ -1,16 +1,19 @@
 module bucle-module {
   func main(): i32 {
     entry:
+      %2 = op.ptr()
+      %7 = op.ptr()
+      %20 = op.ptr()
+      %22 = op.ptr()
+      %48 = op.ptr()
       call void @pascal_strings_init()
       %1 = const.i64 3
-      %2 = op.ptr()
       %3 = gep.struct.struct TPoint(%2)
       store.i64(%3, %1)
       %4 = const.i64 4
       %5 = gep.struct.struct TPoint(%2)
       store.i64(%5, %4)
       %6 = const.i64 10
-      %7 = op.ptr()
       %8 = const.i64 1
       %9 = const.i64 1
       %10 = const.i64 1
@@ -25,10 +28,8 @@ module bucle-module {
       %18 = gep.ptr(%7, %17)
       store.i64(%18, %13)
       %19 = const.i64 7
-      %20 = op.ptr()
       store.i64(%20, %19)
       %21 = const.i64 2
-      %22 = op.ptr()
       store.i64(%22, %21)
       %23 = const.i64 0
       %24 = const.i64 2
@@ -58,7 +59,6 @@ module bucle-module {
       %46 = load.i64(%45)
       %47 = or.i64 %46, %44
       store.i64(%45, %47)
-      %48 = op.ptr()
       %49 = const.i64 0
       %50 = gep.ptr(%26, %49)
       %51 = const.i64 0

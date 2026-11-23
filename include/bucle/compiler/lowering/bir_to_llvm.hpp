@@ -31,7 +31,8 @@ struct LLVMOut {
   std::unique_ptr<llvm::Module>      mod;
 };
 
-/// Returns nullptr on failure in your impl; skeleton returns nullptr until implemented.
+/// Returns nullptr on failure: an instruction operand that names no value
+/// lowered before it, which is reported on llvm::errs (BUCHAR/1-101).
 std::unique_ptr<LLVMOut> lowerBIRtoLLVM(const bucle::bir::Module& in,
                                         const BIRToLLVMOptions& opt);
 

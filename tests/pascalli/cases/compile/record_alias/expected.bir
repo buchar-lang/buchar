@@ -1,8 +1,8 @@
 module bucle-module {
   func main(): i32 {
     entry:
-      call void @pascal_strings_init()
       %1 = op.ptr()
+      call void @pascal_strings_init()
       %11 = const.i64 5
       %12 = gep.struct.struct record(%1)
       store.i64(%12, %11)

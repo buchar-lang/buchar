@@ -82,11 +82,13 @@ std::string impl_source_link_name(const std::string& sourceName);
 // returns true without emitting anything: the address is a constant valid for
 // the whole frame, so materializing it twice would be redundant, not wrong.
 //
-// `hoistToEntry` places the address in the current function's entry block at
-// `C.allocaInsertIdx` instead of at the insertion point, for a caller priming a
-// slot at a declaration site that precedes some of its uses. It requires
-// `C.currentFn` with at least one block and declines — returning false — when
-// there is no frame to hoist into.
+// Within a frame — `C.currentFn` with at least one block — the address always
+// goes into the entry block at `C.allocaInsertIdx`, never at the insertion
+// point: the cached slot is reused by every later use in the frame, so it must
+// dominate all of them, wherever the first use happened to sit (BUCHAR/1-101).
+// `hoistToEntry` is for a caller priming a slot at a declaration site: it
+// declines — returning false — when there is no frame, where the default
+// emits at the insertion point instead.
 //
 // Language-neutral by construction (LA1): it names no language and reads
 // nothing but the generic context.
