@@ -1,0 +1,18 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1485_alias_qualified_expr_call\waves.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+module waves;
+
+derive value_and_slope(F, x) -> (value, slope):
+    expr value = F;
+    expr slope = @d[wrt = x](F);
+::
+
+expr cube(x) = x^3.;
+expr wave(t, w) = sin(w*t) + sqrt(t);
+expr {sq(x), sq_slope(x)} = value_and_slope(x^2., x);

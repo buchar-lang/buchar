@@ -801,7 +801,49 @@
           "op": "buchar_lower_member_expr",
           "args": {
             "objectField": "OBJECT",
-            "memberField": "member_name"
+            "memberField": "member_name",
+            "builtinFns": {
+              "Sqrt": "bucle_math_sqrt",
+              "Sin": "bucle_math_sin",
+              "Cos": "bucle_math_cos",
+              "Tan": "bucle_math_tan",
+              "Asin": "bucle_math_asin",
+              "Acos": "bucle_math_acos",
+              "Atan": "bucle_math_atan",
+              "Atan2": "bucle_math_atan2",
+              "Exp": "bucle_math_exp",
+              "Ln": "bucle_math_log",
+              "Log2": "bucle_math_log2",
+              "Log10": "bucle_math_log10",
+              "Expm1": "bucle_math_expm1",
+              "Log1p": "bucle_math_log1p",
+              "AbsReal": "bucle_math_abs_f64",
+              "Min": "bucle_math_fmin",
+              "Max": "bucle_math_fmax",
+              "Floor": "bucle_math_floor",
+              "Ceil": "bucle_math_ceil"
+            },
+            "pureFns": [
+              "bucle_math_sin",
+              "bucle_math_cos",
+              "bucle_math_tan",
+              "bucle_math_asin",
+              "bucle_math_acos",
+              "bucle_math_atan",
+              "bucle_math_atan2",
+              "bucle_math_exp",
+              "bucle_math_log",
+              "bucle_math_log2",
+              "bucle_math_log10",
+              "bucle_math_expm1",
+              "bucle_math_log1p",
+              "bucle_math_sqrt",
+              "bucle_math_abs_f64",
+              "bucle_math_fmin",
+              "bucle_math_fmax",
+              "bucle_math_floor",
+              "bucle_math_ceil"
+            ]
           }
         }
       ]

@@ -152,7 +152,7 @@ Run every row that matches the phase. Start narrow, with `--case` or
 | The cut-CLI tool layer (`src/gen/templates/tools/*.tpl`, `emit_tools.cpp`, a manifest's `tools` block) | `bucle gen --language <lang>`, `bucle submit --language <lang> --what tools`, then build **both** presets *(not Python)* and exercise the command with each tree's cut CLI. Both presets compile the cut CLI from the submitted `languages/<lang>/tools/`, so a Dev build alone runs the old one | [M] |
 | The phase submitted to `languages/<lang>/` | build `build-llvm-mingw-release-stable` *(not Python)*, then the touched suites with `--build stable` | [R] |
 | `tests/harness/**` | `python -m unittest discover -s tests/harness/selftest -p "test_*.py"` | [R] |
-| Any BUCHAR change | `python tests/runtime/check_vocabulary_agreement.py` | [R]; [M] for a new runtime symbol, `provides` entry, mode, delimiter or variant alternative |
+| Any BUCHAR change | `python tests/runtime/check_vocabulary_agreement.py` | [R]; [M] for a new runtime symbol, `provides` entry, mode, delimiter, variant alternative, or math builtin an `expr` body may call |
 | A runtime fragment, its flags or target, a private or provider header, the CRT or platform allowlist, the JIT symbol policy | `python tests/runtime/check_runtime_fragments.py` | [M] |
 | A new runtime symbol or a changed signature | `python tests/runtime/harvest_runtime_abi.py --write-baseline` (diff it, keep only your rows), then `check_runtime_abi.py` and `check_vocabulary_agreement.py` | [M] |
 | How a fragment is compiled | `python tests/runtime/check_reproducible_paths.py --build dev` | [M] |

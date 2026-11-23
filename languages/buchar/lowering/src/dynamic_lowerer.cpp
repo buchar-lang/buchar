@@ -229,9 +229,25 @@ bool buchar_stmt_dispatcher(
   }
 
   if (opName == "buchar_lower_member_expr") {
+    // BUCHAR/3-28: the same builtin tables the call op reads, for a qualified
+    // call of an imported `expr`.
+    const auto& builtinFns_json = args.contains("builtinFns") ? args["builtinFns"] : nlohmann::json{};
+    std::vector<std::pair<std::string, std::string>> builtinFns;
+    if (builtinFns_json.is_object()) {
+      for (auto& [k, v] : builtinFns_json.items())
+        if (v.is_string()) builtinFns.emplace_back(k, v.get<std::string>());
+    }
+    const auto& pureFns_json = args.contains("pureFns") ? args["pureFns"] : nlohmann::json{};
+    std::vector<std::string> pureFns;
+    if (pureFns_json.is_array()) {
+      for (const auto& fn : pureFns_json)
+        if (fn.is_string()) pureFns.push_back(fn.get<std::string>());
+    }
     ops::impl_buchar_lower_member_expr(C, node,
         args.value("objectField", "OBJECT"),
-        args.value("memberField", "member_name"));
+        args.value("memberField", "member_name"),
+        builtinFns,
+        pureFns);
     return true;
   }
 

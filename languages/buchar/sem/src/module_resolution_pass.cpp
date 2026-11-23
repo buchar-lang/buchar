@@ -788,6 +788,9 @@ bool is_module_level_declaration(const ::bucle::ast::BaseASTNode& n) {
          // bare-statement fallback and a module exporting a recipe was rejected
          // with "statements are not allowed at the top level of a module".
          node_is(n, "DeriveDeclASTNode")      ||
+         // BUCHAR/3-28: a group binding is N `expr` declarations once the
+         // symbolic stage expands it, so it stands where one `expr` may.
+         node_is(n, "ExpressionGroupDeclASTNode") ||
          node_is(n, "GroupedValueDeclASTNode") ||
          node_is(n, "TypeDeclASTNode");   // 5-11b Stage 2: record / alias type decls
 }
@@ -909,6 +912,7 @@ bool validate_module_structure(const std::string&               moduleName,
       if (node_is(*item, "LetValueDeclASTNode")    ||
           node_is(*item, "VarValueDeclASTNode")    ||
           node_is(*item, "ExpressionDeclASTNode") ||
+          node_is(*item, "ExpressionGroupDeclASTNode") ||
           node_is(*item, "GroupedValueDeclASTNode")) {
         sem.unitInitSet.insert(moduleName);
         sem.unitFinalSet.insert(moduleName);
@@ -1051,13 +1055,14 @@ void extract_decls_from_seq(const ::bucle::ast::BaseASTNode* declHead,
 // consumers already look, with no merge step and no second `Type*` for one
 // meaning — cross-module `Type*` equivalence depends on that.
 //
-// Order mirrors the language pass plan. `symbolic-eliminate` runs first and in
-// its no-sweep form: an exported `expr` whose body carries an `@` operator must
-// be folded exactly as the in-module spelling is, or one declaration would mean
-// two different things either side of a module boundary — but the ordinary pass
-// finishes by deleting every `derive` declaration, which a module must keep.
-// Recipe bodies are left alone either way (`rewrite` declines under a
-// `DeriveDeclASTNode`), so recipes stand for the VM to replay on demand.
+// Order mirrors the language pass plan. `symbolic-eliminate` has already run, in
+// its no-sweep form, before `extract_decls_from_seq` (see `resolve_module`): an
+// exported `expr` whose body carries an `@` operator must be folded exactly as
+// the in-module spelling is, or one declaration would mean two different things
+// either side of a module boundary — but the ordinary pass finishes by deleting
+// every `derive` declaration, which a module must keep. Recipe bodies are left
+// alone either way (`rewrite` declines under a `DeriveDeclASTNode`), so recipes
+// stand for the VM to replay on demand.
 //
 // `resolve-uses` is absent because this IS that pass, and the module's own
 // imports were already resolved by the DFS recursion above. The validation-only
@@ -1078,8 +1083,6 @@ void analyse_retained_module(::bucle::ast::BaseASTNode& moduleRoot,
       "BucharResolveBuiltinsAST",
       "BucharResolveTypesAST",
   };
-  ::bucle::langs::buchar::symbolic::SymbolicEliminatePass::runOnRetainedModule(
-      moduleRoot, sem);
 
   // This run POPULATES FACTS; it does not judge the module. Diagnostics raised
   // here are discarded, and the count is the only safe way to do that because
@@ -1296,6 +1299,15 @@ void resolve_module(const std::string&               name,
   for (const auto* sub : subImports)
     resolve_module(module_path_text(*sub), sem, inProgress, resolved,
                    moduleByFileName, sub);
+
+  // BUCHAR/3-28: the module's symbolic stage runs before its exports are read.
+  // A top-level group binding `expr {a(x), b(x)} = recipe(...)` exists as N
+  // ordinary `expr` declarations only once this stage has expanded it, and those
+  // are what `extract_decls_from_seq` exports. Its own imports are already
+  // retained (the DFS above), which is all it reads beyond this module's text.
+  ::bucle::langs::buchar::symbolic::SymbolicEliminatePass::runOnRetainedModule(
+      *moduleRoot, sem);
+  declHead = get_child(*moduleRoot, "DECLS");
 
   ::bucle::sem::Scope* us = sem.createScope(::bucle::sem::ScopeKind::Unit, nullptr);
   extract_decls_from_seq(declHead, us, sem, name);

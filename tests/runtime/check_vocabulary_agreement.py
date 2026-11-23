@@ -4,8 +4,8 @@
 
 """Audit the runtime facts that two authorities agree by hand.
 
-BUCLE/RUNTIME-13, extended by BUCHAR/1-36 and BUCLE/NETWORKING. Seven
-agreements, none of them derived
+BUCLE/RUNTIME-13, extended by BUCHAR/1-36, BUCLE/NETWORKING and BUCHAR/3-28.
+Eight agreements, none of them derived
 and none of them checked before this file existed. A disagreement in any of them
 is silent: the wrong ordinal opens a file in the wrong mode, or writes a column
 with the wrong separator, or scans an element at the wrong width, or projects a
@@ -80,6 +80,16 @@ only when a program calls it.
    phase that forgot to stage as broken, which is the real failure - the
    compiler would emit `-lws2_32` and lld would name the missing library rather
    than the fragment that asked for it.
+
+8. Symbolic math-builtin names.  BUCHAR/3-28, DG-3-28-A. Two steps of
+   `buchar_lower.json` carry the runtime names of the math builtins an `expr`
+   body may call: `buchar_lower_call`, for the flat `f(x)`, and
+   `buchar_lower_member_expr`, for `m.f(x)` through a module alias. The keys
+   are the ones `buchar_symbolic_builtin_call` in `lower_ops.cpp` asks for.
+   The member step's table must hold exactly those keys, each naming the
+   function the call step names, and the same purity. A key missing there
+   compiles and fails only at a qualified call; a different name makes the two
+   spellings of one call reach two functions.
 
 Everything is read from canonical source - never from `out/generated/`, never
 from a build product - because the point is to compare the two authorities, not
@@ -882,6 +892,97 @@ def check_required_libraries():
     return failures
 
 
+BUCHAR_LOWER_JSON = "languages/buchar/lowering/buchar_lower.json"
+BUCHAR_LOWER_OPS = "languages/buchar/lowering/src/lower_ops.cpp"
+
+
+def lowering_step_args(package, op):
+    """The `args` of every step in `package` whose op is `op`."""
+    found = []
+    for hook in package.get("nodeHooks", {}).values():
+        for step in hook.get("steps", []):
+            if step.get("op") == op:
+                found.append(step.get("args", {}))
+    return found
+
+
+def symbolic_builtin_keys():
+    """The table keys `buchar_symbolic_builtin_call` reads, or None.
+
+    They are the quoted names of its `const char* key = ... : nullptr;`
+    selection, which is the whole of the function's vocabulary.
+    """
+    text = without_comments(read(BUCHAR_LOWER_OPS))
+    start = text.find("static ValueId buchar_symbolic_builtin_call(")
+    if start < 0:
+        return None
+    key = text.find("const char* key =", start)
+    end = text.find(": nullptr;", key)
+    if key < 0 or end < 0:
+        return None
+    return set(re.findall(r'"([A-Za-z0-9_]+)"', text[key:end]))
+
+
+def check_symbolic_builtin_names():
+    """Agreement 8: both steps that expand an `expr` name the same builtins.
+
+    BUCHAR/3-28, DG-3-28-A. The flat call and the qualified call of one `expr`
+    expand its body through the same code, each with the names its own step
+    carries, so the two tables must agree with each other and with the keys
+    that code asks for.
+    """
+    package = json.loads(read(BUCHAR_LOWER_JSON))
+    failures = []
+    calls = lowering_step_args(package, "buchar_lower_call")
+    members = lowering_step_args(package, "buchar_lower_member_expr")
+    if len(calls) != 1 or len(members) != 1:
+        return [f"symbolic builtins: expected one `buchar_lower_call` and one "
+                f"`buchar_lower_member_expr` step in {BUCHAR_LOWER_JSON}, found "
+                f"{len(calls)} and {len(members)}"]
+    keys = symbolic_builtin_keys()
+    if not keys:
+        return [f"symbolic builtins: could not read the key selection of "
+                f"`buchar_symbolic_builtin_call` in {BUCHAR_LOWER_OPS}"]
+
+    call_fns = calls[0].get("builtinFns", {})
+    call_pure = set(calls[0].get("pureFns", []))
+    member_fns = members[0].get("builtinFns", {})
+    member_pure = set(members[0].get("pureFns", []))
+
+    for k in sorted(keys - set(member_fns)):
+        failures.append(
+            f"symbolic builtins: the member step has no `{k}`, which "
+            f"`buchar_symbolic_builtin_call` reads - a qualified `expr` call "
+            f"whose body calls it would not expand")
+    for k in sorted(set(member_fns) - keys):
+        failures.append(
+            f"symbolic builtins: the member step carries `{k}`, which "
+            f"`buchar_symbolic_builtin_call` never reads")
+    for k in sorted(keys - set(call_fns)):
+        failures.append(
+            f"symbolic builtins: the call step has no `{k}`, which "
+            f"`buchar_symbolic_builtin_call` reads")
+    for k in sorted(keys & set(member_fns) & set(call_fns)):
+        if member_fns[k] != call_fns[k]:
+            failures.append(
+                f"symbolic builtins: `{k}` is `{call_fns[k]}` in the call step "
+                f"and `{member_fns[k]}` in the member step - the flat and the "
+                f"qualified spelling of one call would reach two functions")
+        elif (member_fns[k] in member_pure) != (call_fns[k] in call_pure):
+            failures.append(
+                f"symbolic builtins: `{member_fns[k]}` is pure in one step's "
+                f"`pureFns` and not in the other's")
+    stray = member_pure - set(member_fns.values())
+    for fn in sorted(stray):
+        failures.append(
+            f"symbolic builtins: the member step's `pureFns` names `{fn}`, "
+            f"which none of its builtins maps to")
+    if not failures:
+        print(f"[ok] symbolic builtins: {len(keys)} names agree between the "
+              f"call and member steps of {BUCHAR_LOWER_JSON}")
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Audit the runtime facts two authorities agree by hand.")
@@ -898,6 +999,7 @@ def main():
     failures += check_variant_alternatives()
     failures += check_provided_symbols()
     failures += check_required_libraries()
+    failures += check_symbolic_builtin_names()
 
     if failures:
         print()

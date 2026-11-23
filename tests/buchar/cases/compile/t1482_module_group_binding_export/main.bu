@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1482_module_group_binding_export\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-28: a group binding at the top level of a module, and its outputs
+# called by an importer.
+#
+# The module's binding was refused with B0082 ("statements are not allowed at
+# the top level of a module"), so the importer lost the whole module, while the
+# same two declarations in a program printed `8 12`. Admitting the binding was
+# half the fix: it exists as one `expr` per target only after the symbolic stage
+# expands it, so that stage must run before the module's exports are read.
+import pair;
+
+print(cube(2.), cube_slope(2.));

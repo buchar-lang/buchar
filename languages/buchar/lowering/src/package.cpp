@@ -384,7 +384,7 @@ namespace {
     {
       ::bucle::lower::LoweringInstruction step;
       step.op = "buchar_lower_member_expr";
-      step.args = ::nlohmann::json::parse("{\"memberField\":\"member_name\",\"objectField\":\"OBJECT\"}");
+      step.args = ::nlohmann::json::parse("{\"builtinFns\":{\"AbsReal\":\"bucle_math_abs_f64\",\"Acos\":\"bucle_math_acos\",\"Asin\":\"bucle_math_asin\",\"Atan\":\"bucle_math_atan\",\"Atan2\":\"bucle_math_atan2\",\"Ceil\":\"bucle_math_ceil\",\"Cos\":\"bucle_math_cos\",\"Exp\":\"bucle_math_exp\",\"Expm1\":\"bucle_math_expm1\",\"Floor\":\"bucle_math_floor\",\"Ln\":\"bucle_math_log\",\"Log10\":\"bucle_math_log10\",\"Log1p\":\"bucle_math_log1p\",\"Log2\":\"bucle_math_log2\",\"Max\":\"bucle_math_fmax\",\"Min\":\"bucle_math_fmin\",\"Sin\":\"bucle_math_sin\",\"Sqrt\":\"bucle_math_sqrt\",\"Tan\":\"bucle_math_tan\"},\"memberField\":\"member_name\",\"objectField\":\"OBJECT\",\"pureFns\":[\"bucle_math_sin\",\"bucle_math_cos\",\"bucle_math_tan\",\"bucle_math_asin\",\"bucle_math_acos\",\"bucle_math_atan\",\"bucle_math_atan2\",\"bucle_math_exp\",\"bucle_math_log\",\"bucle_math_log2\",\"bucle_math_log10\",\"bucle_math_expm1\",\"bucle_math_log1p\",\"bucle_math_sqrt\",\"bucle_math_abs_f64\",\"bucle_math_fmin\",\"bucle_math_fmax\",\"bucle_math_floor\",\"bucle_math_ceil\"]}");
       hook.steps.push_back(std::move(step));
     }
     package.nodeHooks["MemberExprASTNode"] = std::move(hook);

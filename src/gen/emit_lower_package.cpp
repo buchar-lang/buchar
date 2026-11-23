@@ -651,9 +651,23 @@ static bool emit_lower_step_body_buchar(std::ostringstream& os,
   }
 
   if (op == "buchar_lower_member_expr") {
+    // BUCHAR/3-28: the builtin tables, emitted as buchar_lower_call's are.
+    const Json& builtinFns = A.contains("builtinFns") ? A["builtinFns"] : Json::object();
+    const Json& pureFns = A.contains("pureFns") ? A["pureFns"] : Json::array();
     os << I << BNS << "impl_buchar_lower_member_expr(C_, node, "
        << ::bucle::gen::cxx_string_literal(A.value("objectField", "OBJECT")) << ", "
-       << ::bucle::gen::cxx_string_literal(A.value("memberField", "member_name")) << ");\n";
+       << ::bucle::gen::cxx_string_literal(A.value("memberField", "member_name")) << ",\n";
+    os << I << "    {";
+    bool firstBF = true;
+    for (const auto& [k, v] : builtinFns.items()) {
+      if (!firstBF) os << ", ";
+      os << "{" << ::bucle::gen::cxx_string_literal(k) << ", "
+         << ::bucle::gen::cxx_string_literal(v.get<std::string>()) << "}";
+      firstBF = false;
+    }
+    os << "}";
+    emit_pure_fns_argument(os, I, pureFns);
+    os << ");\n";
     return true;
   }
 
