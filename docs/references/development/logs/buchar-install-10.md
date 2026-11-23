@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-10 - a re-cut of one commit packages its installer again
 
-**Commit:** pending (2026-11-23)
+**Commit:** `001b6da9` (2026-11-23)
 
 **Kind:** fix
 
