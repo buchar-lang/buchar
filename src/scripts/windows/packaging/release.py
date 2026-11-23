@@ -280,6 +280,14 @@ def cut(product: str, args: argparse.Namespace, config: dict[str, str],
             sys.executable, str(ROOT / "tests/packaging/check_install_image.py"),
             "--image", str(image), "--product", product]):
         return 1
+    archive = package_dir / f"{name}.zip"
+    installer = package_dir / f"{name}-setup.exe"
+    # CPack copies a finished package into place only when it differs, and
+    # ISCC's output is byte-identical across cuts of one commit, so a previous
+    # cut's installer would keep its old mtime. Removing both first makes the
+    # check below read what this run wrote.
+    for artefact in (archive, installer):
+        artefact.unlink(missing_ok=True)
     # DG-BUCLE-LAB-2-A as amended: one CPackConfig.cmake, the product chosen
     # here; cpack_project_config.cmake applies it to both generators.
     if not run(report, "package", [cpack, "--config",
@@ -288,8 +296,6 @@ def cut(product: str, args: argparse.Namespace, config: dict[str, str],
                cwd=build):
         return 1
 
-    archive = package_dir / f"{name}.zip"
-    installer = package_dir / f"{name}-setup.exe"
     for artefact in (archive, installer):
         if not artefact.is_file() or artefact.stat().st_mtime < started:
             report.fail(f"package: {shown(artefact)} was not produced by "
