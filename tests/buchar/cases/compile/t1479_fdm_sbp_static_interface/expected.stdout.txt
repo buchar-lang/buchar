@@ -1,0 +1,8 @@
+order 4 converges at rate 4 across the join: true
+order 2 converges at rate 2 across the join: true
+a well-formed system solves: true
+slid at a join is refused: true
+a near side is refused: true
+a side the layout does not define there is refused: true
+a refused layout is refused: true true
+a layout for another grid is refused: true

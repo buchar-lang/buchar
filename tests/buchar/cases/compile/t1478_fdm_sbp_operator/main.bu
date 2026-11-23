@@ -1,0 +1,200 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1478_fdm_sbp_operator\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-27: the summation-by-parts layout of pde.fdm. Pinned: which layouts
+# are refused, where each side exists and what weight it carries, that every
+# row is exact to its stated degree, and the two identities that make the
+# energy proof work - H D1 + D1' H = B and the symmetry of M = -H D2 + B S -
+# measured through the public functions at orders 2 and 4.
+import pde.fdm;
+
+let count: int = 21;
+let grid: vector[float, 1] = fdm_grid(0., 2., count);
+let h: float = grid[1] - grid[0];
+var joins: vector[int, 1] = [10];
+var none: vector[int, 0];
+
+# Refusals: an order other than 2 or 4, a region shorter than the closures
+# need, a join out of order, a join at the grid end.
+var op: fdm_sbp;
+var refused: fdm_sbp;
+var short: vector[int, 1] = [6];
+var unsorted: vector[int, 2] = [14, 10];
+var at_end: vector[int, 1] = [20];
+print("orders 2 and 4 only:", fdm_sbp_layout(count, 3, joins, ref refused) == false,
+      refused.order == 0);
+print("a region needs 8 points at order 4 and 3 at order 2:",
+      fdm_sbp_least(4) == 8, fdm_sbp_least(2) == 3,
+      fdm_sbp_layout(count, 4, short, ref refused) == false,
+      fdm_sbp_layout(count, 2, short, ref refused) == true);
+print("joins out of order or at an end are refused:",
+      fdm_sbp_layout(count, 4, unsorted, ref refused) == false,
+      fdm_sbp_layout(count, 4, at_end, ref refused) == false);
+print("a refused layout is refused in turn:",
+      fdm_sbp_layout(count, 4, at_end, ref refused) == false,
+      fdm_sbp_weight(refused, grid, 5, fs_slid) == 0.);
+
+# Where each side exists, and its weight in units of x.
+let laid: bool = fdm_sbp_layout(count, 4, joins, ref op);
+print("layout built:", laid, op.order == 4, op.n == count);
+print("a join has minus and plus, not slid:",
+      fdm_sbp_weight(op, grid, 10, fs_slid) == 0.,
+      abs(fdm_sbp_weight(op, grid, 10, fs_minus) - 17. / 48. * h) < 1.e-15,
+      abs(fdm_sbp_weight(op, grid, 10, fs_plus) - 17. / 48. * h) < 1.e-15);
+print("a grid end has slid and its inward side only:",
+      fdm_sbp_weight(op, grid, 0, fs_minus) == 0.,
+      fdm_sbp_weight(op, grid, 0, fs_plus) > 0.,
+      fdm_sbp_weight(op, grid, count - 1, fs_plus) == 0.,
+      fdm_sbp_weight(op, grid, count - 1, fs_minus) > 0.);
+print("the norm beside a join is the closure's:",
+      abs(fdm_sbp_weight(op, grid, 9, fs_slid) - 59. / 48. * h) < 1.e-15,
+      abs(fdm_sbp_weight(op, grid, 11, fs_slid) - 59. / 48. * h) < 1.e-15,
+      abs(fdm_sbp_weight(op, grid, 5, fs_slid) - h) < 1.e-15);
+print("near sides are not sides of a layout:",
+      fdm_sbp_weight(op, grid, 9, fs_minus_near) == 0.);
+
+# Exactness: D2 and the boundary derivative S are exact for a cubic at every
+# row, D1 for a quadratic at the closure rows.
+var cubic: matrix[float, count, 1];
+var quad: matrix[float, count, 1];
+for i in range(count):
+    let x: float = grid[i] - 0.3;
+    cubic[i, 0] = x * x * x;
+    quad[i, 0] = x * x;
+::
+var d1: matrix[float];
+var d2: matrix[float];
+var q1: matrix[float];
+var q2: matrix[float];
+var m1: matrix[float];
+var m2: matrix[float];
+var p1: matrix[float];
+var p2: matrix[float];
+let a0 := fdm_derivatives_sbp(op, fs_slid, grid, cubic, ref d1, ref d2);
+let a1 := fdm_derivatives_sbp(op, fs_slid, grid, quad, ref q1, ref q2);
+let a2 := fdm_derivatives_sbp(op, fs_minus, grid, cubic, ref m1, ref m2);
+let a3 := fdm_derivatives_sbp(op, fs_plus, grid, cubic, ref p1, ref p2);
+var second_exact: bool = true;
+var first_exact: bool = true;
+for i in range(count):
+    let x: float = grid[i] - 0.3;
+    if i != 10:
+        second_exact = second_exact and (abs(d2[i, 0] - 6. * x) < 1.e-10);
+        first_exact = first_exact and (abs(q1[i, 0] - 2. * x) < 1.e-12);
+    ::
+::
+let xj: float = grid[10] - 0.3;
+print("D2 exact for a cubic, D1 for a quadratic:", second_exact, first_exact);
+print("S and D2 exact for a cubic on both sides of the join:",
+      abs(m1[10, 0] - 3. * xj * xj) < 1.e-12,
+      abs(p1[10, 0] - 3. * xj * xj) < 1.e-12,
+      abs(m2[10, 0] - 6. * xj) < 1.e-10,
+      abs(p2[10, 0] - 6. * xj) < 1.e-10);
+print("a side the layout does not define reads zero:",
+      m1[5, 0] == 0., p2[5, 0] == 0., d1[10, 0] == 0.);
+print("an unknown side is refused:",
+      fdm_derivatives_sbp(op, fs_plus_near, grid, cubic, ref d1, ref d2) == false);
+
+# The identities, on two unrelated vectors. D1 is read on a layout without a
+# join, where every point has a slid row. M's symmetry is read per region:
+#     v' H D2 u - u' H D2 v = [v S u - u S v] at the far end minus the near.
+def smooth_pair(n: int, g: vector[float], ref u: matrix[float],
+                ref v: matrix[float]) -> bool:
+    for i in range(n):
+        u[i, 0] = sin(3. * g[i]) + 0.25 * g[i];
+        v[i, 0] = exp(-g[i]) * cos(2. * g[i]);
+    ::
+    return true;
+::
+
+def d1_identity(order: int, n: int, g: vector[float]) -> float:
+    var plain: fdm_sbp;
+    var empty: vector[int, 0];
+    let ok: bool = fdm_sbp_layout(n, order, empty, ref plain);
+    var u: matrix[float, n, 1];
+    var v: matrix[float, n, 1];
+    let made: bool = smooth_pair(n, g, ref u, ref v);
+    var du: matrix[float];
+    var dv: matrix[float];
+    var skip: matrix[float];
+    let b1 := fdm_derivatives_sbp(plain, fs_slid, g, u, ref du, ref skip);
+    let b2 := fdm_derivatives_sbp(plain, fs_slid, g, v, ref dv, ref skip);
+    var lhs: float = 0.;
+    for i in range(n):
+        let w: float = fdm_sbp_weight(plain, g, i, fs_slid);
+        lhs = lhs + w * (u[i, 0] * dv[i, 0] + v[i, 0] * du[i, 0]);
+    ::
+    let rhs: float = u[n - 1, 0] * v[n - 1, 0] - u[0, 0] * v[0, 0];
+    return abs(lhs - rhs);
+::
+
+def m_symmetry(order: int, n: int, g: vector[float], j: vector[int]) -> float:
+    var lay: fdm_sbp;
+    let ok: bool = fdm_sbp_layout(n, order, j, ref lay);
+    var u: matrix[float, n, 1];
+    var v: matrix[float, n, 1];
+    let made: bool = smooth_pair(n, g, ref u, ref v);
+    var su: matrix[float];
+    var cu: matrix[float];
+    var sv: matrix[float];
+    var cv: matrix[float];
+    var mu1: matrix[float];
+    var mu2: matrix[float];
+    var mv1: matrix[float];
+    var mv2: matrix[float];
+    var pu1: matrix[float];
+    var pu2: matrix[float];
+    var pv1: matrix[float];
+    var pv2: matrix[float];
+    let b1 := fdm_derivatives_sbp(lay, fs_slid, g, u, ref su, ref cu);
+    let b2 := fdm_derivatives_sbp(lay, fs_slid, g, v, ref sv, ref cv);
+    let b3 := fdm_derivatives_sbp(lay, fs_minus, g, u, ref mu1, ref mu2);
+    let b4 := fdm_derivatives_sbp(lay, fs_minus, g, v, ref mv1, ref mv2);
+    let b5 := fdm_derivatives_sbp(lay, fs_plus, g, u, ref pu1, ref pu2);
+    let b6 := fdm_derivatives_sbp(lay, fs_plus, g, v, ref pv1, ref pv2);
+    var worst: float = 0.;
+    let ends: int = j.dimensions(0) + 2;
+    for r in range(ends - 1):
+        var a: int = 0;
+        if r > 0:
+            a = j[r - 1];
+        ::
+        var b: int = n - 1;
+        if r < ends - 2:
+            b = j[r];
+        ::
+        var form: float = 0.;
+        for i in range(a, b + 1):
+            if i == a:
+                let w: float = fdm_sbp_weight(lay, g, i, fs_plus);
+                form = form + w * (v[i, 0] * pu2[i, 0] - u[i, 0] * pv2[i, 0]);
+            else:
+                if i == b:
+                    let w: float = fdm_sbp_weight(lay, g, i, fs_minus);
+                    form = form + w * (v[i, 0] * mu2[i, 0] - u[i, 0] * mv2[i, 0]);
+                else:
+                    let w: float = fdm_sbp_weight(lay, g, i, fs_slid);
+                    form = form + w * (v[i, 0] * cu[i, 0] - u[i, 0] * cv[i, 0]);
+                ::
+            ::
+        ::
+        let boundary: float = (v[b, 0] * mu1[b, 0] - u[b, 0] * mv1[b, 0])
+                            - (v[a, 0] * pu1[a, 0] - u[a, 0] * pv1[a, 0]);
+        worst = max(worst, abs(form - boundary));
+    ::
+    return worst;
+::
+
+var two: vector[int, 2] = [7, 13];
+print("H D1 + D1' H = B at orders 2 and 4:",
+      d1_identity(2, count, grid) < 1.e-12, d1_identity(4, count, grid) < 1.e-12);
+print("M = -H D2 + B S is symmetric in every region:",
+      m_symmetry(4, count, grid, joins) < 1.e-11,
+      m_symmetry(2, count, grid, joins) < 1.e-11,
+      m_symmetry(2, count, grid, two) < 1.e-11,
+      m_symmetry(4, count, grid, none) < 1.e-11);

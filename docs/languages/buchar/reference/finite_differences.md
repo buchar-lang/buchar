@@ -222,8 +222,8 @@ answered by the general surface:
   the operator's spectrum, with the interface row eliminated, is real and
   non-positive in every case measured - grids of 15 to 201 points, the interface
   anywhere, stiffness and density ratios up to 400 across it. That is a
-  measurement, not a proof: no closure with an energy proof (summation by parts)
-  is offered.
+  measurement, not a proof. The operator with a proof is the
+  summation-by-parts layout, in *A provable closure: summation by parts* below.
 * **Give the interface its own equation**, written in both one-sided
   expansions. See *Internal interfaces and one-sided conditions* below.
 
@@ -354,6 +354,97 @@ which is the complete set in one space dimension anyway.
 **Two channels are the limit, and it is not arbitrary.** A node in 1-D has two
 sides. A third channel would be a third window at the same point, which no
 one-dimensional condition asks for.
+
+## A provable closure: summation by parts
+
+The windows above are derivatives of Lagrange polynomials: accurate, and nothing
+more. Whether a wave equation assembled from them keeps its energy is a separate
+question, and for the near windows the answer is a measurement. A
+**summation-by-parts** (SBP) operator answers it by construction. A diagonal
+norm `H` - one quadrature weight per point - and difference operators `D1`, `D2`
+are chosen so that integration by parts holds exactly on the grid:
+
+    H D1 + D1' H = B                  B = diag(-1, 0, ..., 0, 1)
+    H D2 = -M + B S                   M symmetric, positive semidefinite
+
+with `S` a one-sided derivative at each end. The energy argument for the
+continuous equation then goes through line for line, so the discrete energy is
+conserved for every grid, every interface position and every material ratio.
+
+The module offers the diagonal-norm operators at orders 2 and 4. At order 4 the
+norm near an end is `17/48, 59/48, 43/48, 49/48`; `D2` there is exact for
+cubics, `S` for cubics and `D1` for quadratics, and the solution still converges
+at order 4. These weights come from the identities, not from a Lagrange basis,
+so they are a written table rather than a `@d` derivation.
+
+**A layout splits the grid into regions at its joins.** Each region carries its
+own operator, and two neighbours share their join node, so `u` is continuous
+there exactly:
+
+```buchar
+var joins: vector[int, 1] = [m];
+var op: fdm_sbp;
+let laid: bool = fdm_sbp_layout(n, 4, joins, ref op);
+let wl: float = fdm_sbp_weight(op, grid, m, fs_minus);
+let wr: float = fdm_sbp_weight(op, grid, m, fs_plus);
+```
+
+`fdm_sbp_layout` refuses an order other than 2 or 4 and any region shorter than
+`fdm_sbp_least(order)` points, which also catches a join out of order or at an
+end. A refused layout comes back with `op.order` 0, and every function taking it
+refuses it in turn. Under a layout the sides mean:
+
+| Side | Where it exists | What it reads |
+| --- | --- | --- |
+| `fs_slid` | every point but a join | the point's row in its region, closure rows near the region's ends |
+| `fs_minus` | the right end of a region: a join, or point `n-1` | the region's one-sided derivative `S` and its end row of `D2` |
+| `fs_plus` | the left end of a region: a join, or point 0 | the same, for the region starting there |
+
+`fdm_derivatives_sbp` is called once per side, like `fdm_derivatives_system`,
+and writes zero where its side is not defined. `fdm_step_sbp` takes the same
+five collections as `fdm_step_system` and runs the same assembler, but refuses
+a channel naming a side the layout does not define at that point - `fs_slid` at
+a join, or either near side anywhere - with `ns_invalid_input`.
+
+**The join node carries the equation, not a matching row.** With `WM`, `WP` the
+two boundary weights, `DIVM`, `DIVP` the flux divergence `c u''` read through
+each side's `D2`, and `FLUXM`, `FLUXP` the flux `c u'` read through each side's
+`S`, `fdm_sbp_join` is the space side
+
+    S = (WM DIVM + WP DIVP - (FLUXM - FLUXP)) / (WM + WP)
+
+the two regions' own equations weighted by their norms, plus the flux mismatch
+as a penalty. The flux therefore matches weakly, to the scheme's order, and the
+penalty's coefficient is fixed by the norm, with nothing to tune. The node's
+mass is the same weighted mean, `fdm_sbp_join_mass(wl, m_left, wr, m_right)`:
+
+```buchar
+expr join_space(m0, cm0, p0, cp0, wl, kl, wr, kr) =
+    fdm_sbp_join(wl, kl*cm0, kl*m0, wr, kr*cp0, kr*p0);
+```
+
+The node's two channels name `fs_minus` and `fs_plus`, and its residual - a
+steady one, or `fdm_newmark_residual` or `fdm_theta_residual` with this as `S`
+- goes through `fdm_model_interface` as before.
+
+**A grid end is the same row with nothing outside it.** Pass the outer weight
+and divergence as zero and the outer flux as the flux prescribed there:
+`fdm_sbp_join(0., 0., q, w, c*cp0, c*p0)` at point 0, with `q = 0` a free end.
+A Dirichlet end keeps `fdm_dirichlet_at`. An **outgoing** end is a damping term:
+with impedance `z = sqrt(m c)` and `w` the end's weight, pass `z / w` as
+Newmark's `M1` and the end's `S` with zero outer flux. Centred damping only
+removes energy, so the end stays inside the proof.
+
+**What is proven, and what was measured.** For `m u_tt = (c u')'` with `m` and
+`c` constant in each region, Newmark with `beta = 1/4` conserves
+`fdm_sbp_wave_energy` exactly, which takes `c2` and `m2` one value per region.
+`t1480_fdm_sbp_wave_energy` crosses a join where `c` jumps from 1 to 4 and `m`
+from 1 to 2. Its energy stays flat to `1e-10` over 500 steps, against the run's
+own solve tolerance, and with an outgoing end it never rises. In
+`t1479_fdm_sbp_static_interface` a steady problem across the same jump converges
+at rate 4 at order 4, and 2 at order 2. A coefficient varying inside a region, a
+first-order term or a nonlinear flux still assembles and runs, without the
+proof. A first-order term in a bulk row reads `D1`, which has the identity.
 
 ## A quantity that exists only on part of the domain
 
@@ -874,6 +965,7 @@ a rebuild. Only the numbers move at run time.
 | `fdm_newmark_terms(...)` | the same, through `fdm_model`: the four-column table |
 | `fdm_outgoing_residual(SPEED, UU, UP, UPP, DT, DUU)` | `u_t + SPEED u' = 0`, an outgoing boundary |
 | `fdm_outgoing_terms(...)` | the same, through `fdm_model` |
+| `fdm_sbp_join(WM, DIVM, FLUXM, WP, DIVP, FLUXP)` | the space side of a summation-by-parts join or end row: both sides' equations weighted by their norms, with the flux mismatch as a penalty |
 
 The offsets `o` must be a literal listing at the replay site. The two multi-result
 recipes take a group binding at the call site.
@@ -909,6 +1001,13 @@ recipes take a group binding at the call site.
 | `fdm_history_prime(ref h, u0, s0, older, s_older)` | load both levels before the first step |
 | `fdm_advance(ref h, u, snew)` | rotate the levels and move the clock |
 | `fdm_wave_energy(order, grid, c2, m2, unew, uold, dt, beta)` | the discrete energy of `m2 u_tt = (c2 u')'` |
+| `fdm_sbp_layout(n, order, joins, ref op)` | a summation-by-parts layout of `n` points split at `joins`; `false`, and `op.order` 0, when refused |
+| `fdm_sbp_least(order)` | the fewest points a region of a layout may hold: 8 at order 4, 3 at order 2 |
+| `fdm_sbp_weight(op, grid, i, side)` | the norm weight `H_ii` of point `i` on a side, in units of `x`; 0 where the layout defines no such side |
+| `fdm_derivatives_sbp(op, side, grid, uu, ref du, ref d2u)` | `fdm_derivatives_system` under a layout; zero where the side is not defined |
+| `fdm_step_sbp(op, grid, res, ju, jdu, jd2u, sides, ref u, ctl)` | `fdm_step_system` under a layout, through the same assembler |
+| `fdm_sbp_join_mass(wm, mm, wp, mp)` | the mass a join row carries: the two sides' masses weighted by their norms |
+| `fdm_sbp_wave_energy(op, grid, c2, m2, unew, uold, dt, beta)` | the energy the layout conserves, with `c2` and `m2` one value per region |
 
 The five writers return `false` on a shape or range mismatch and write nothing.
 
@@ -924,7 +1023,9 @@ existing caller already had. `fdm_history` carries
 `dt`, `t`, `step`, `uprev`, `uprev2`, `sold` and `solder`. `fdm_side` is `fs_none`, `fs_slid`, `fs_minus`,
 `fs_plus`, `fs_minus_near`, `fs_plus_near`; `fdm_method` is `fm_bicgstab`, `fm_gmres`, `fm_tfqmr`, `fm_cg`,
 `fm_minres`, `fm_lsqr`, `fm_lsmr`, `fm_steepest`. `fdm_channels` is 2, and the two channels are
-`fdm_channel_a` and `fdm_channel_b`.
+`fdm_channel_a` and `fdm_channel_b`. `fdm_sbp` carries `order`, `n`, `ends`
+and the resolved rows, and is built with `fdm_sbp_layout`; a layout with
+`order` 0 is refused by every function that takes one.
 
 **Orders 2 and 4 are the supported set, and any other order is refused** -
 `fdm_derivatives` and `fdm_derivatives_system` return `false`, `fdm_step` and
@@ -957,7 +1058,14 @@ than a parameter, because `@d[s:k]` needs a literal derivative order and
   one-sided.
 * At order 4, a time-dependent problem across an internal interface is stable
   with the near windows beside the interface node by measurement, not by an
-  energy proof; no summation-by-parts closure is offered.
+  energy proof. The summation-by-parts layout has the proof, for coefficients
+  constant inside each region. A coefficient varying inside a region, a
+  first-order term or a nonlinear flux still assembles under it, unproven; a
+  variable-coefficient SBP operator, `(k(x) u')'` with `k` read at the
+  neighbours, is not offered.
+* The summation-by-parts layout has a `k`-field surface only, and no one-field
+  `fdm_step` counterpart. Each of its regions needs at least
+  `fdm_sbp_least(order)` points: 8 at order 4, 3 at order 2.
 * The value at a node is single-valued, so a condition may read `u(x-)` and
   `u(x+)`, but they are the same number. A genuine jump in the field itself
   needs two fields on complementary subdomains rather than one node.

@@ -1,0 +1,15 @@
+orders 2 and 4 only: true true
+a region needs 8 points at order 4 and 3 at order 2: true true true true
+joins out of order or at an end are refused: true true
+a refused layout is refused in turn: true true
+layout built: true true true
+a join has minus and plus, not slid: true true true
+a grid end has slid and its inward side only: true true true true
+the norm beside a join is the closure's: true true true
+near sides are not sides of a layout: true
+D2 exact for a cubic, D1 for a quadratic: true true
+S and D2 exact for a cubic on both sides of the join: true true true true
+a side the layout does not define reads zero: true true true
+an unknown side is refused: true
+H D1 + D1' H = B at orders 2 and 4: true true
+M = -H D2 + B S is symmetric in every region: true true true true

@@ -55,7 +55,8 @@ languages/buchar/stdlib/
                               #   k coupled fields, per-point window choice,
                               #   internal interface conditions, evolution in
                               #   time, and the paired step/residual
-                              #   convergence test
+                              #   convergence test; a summation-by-parts
+                              #   layout with weak joins (7-27)
     grid.bu                   # FDM/Grid
     scheme.bu                 # FDM/Schemes, BDF
   optics/
