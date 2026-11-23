@@ -3,7 +3,7 @@
 
 # BUCHAR/2-9 - a base quantity's `.dim` is the dimension its module declares
 
-**Commit:** pending (2026-11-22)
+**Commit:** `27b42050` (2026-11-22)
 
 **Kind:** fix
 

@@ -138,6 +138,14 @@ tree. Add an empty `exe_only` marker to cases that require this executable
 filesystem contract; `--execution jit` reports those cases as skipped because
 the compiler and program share one repository-root process in that mode.
 
+Add an empty `run_serial` marker to a BUCHAR case whose execution the parallel
+batch itself can stall. The case runs in the scheduler's serial lane, after
+every parallel case, as cases sharing `local/tmp/buchar_save_sink` already do.
+`t1429_fs_rename_listdir` carries it: its final directory rename blocked in
+`MoveFileExW` for about a minute under `--jobs auto`, while the suite kept the
+file system busy with fresh executables, and finishes in milliseconds alone.
+Keep the marker for that cause; a slow program needs a fix, not a lane.
+
 The two execution modes carry different budgets because they time different
 work. Under `--emit exe` the compile is a separate process with no bound at all
 and the budget applies to `main.exe` alone; under `--execution jit` one

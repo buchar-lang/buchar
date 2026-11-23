@@ -185,7 +185,7 @@ leading `_` exclude a case. `expect_error`, `expect_runtime_error` and
 `compile_only` set the expected outcome. `stdin.txt` and `args.json` feed the
 program. `expect_heap_balance` adds a `--heaptrc` leak lane, and
 `expect_alloc_fault` adds an allocation-failure sweep. BUCHAR also reads
-`exe_only`, `compile_cwd`, `fixtures/` and `expected.saved/`.
+`exe_only`, `compile_cwd`, `run_serial`, `fixtures/` and `expected.saved/`.
 
 #### `test.py update`
 

@@ -39,6 +39,12 @@ EXE_TIMEOUT = 5
 JIT_TIMEOUT = 30
 FIXTURES_DIR = "fixtures"
 EXE_ONLY_MARKER = "exe_only"
+# OTHER/HARN-14: a case whose execution the parallel batch itself can stall.
+# t1429's final directory rename blocked in MoveFileExW for ~56s under
+# `--jobs auto` - the file system busy with the suite's fresh executables - and
+# passes alone in 0.04s. The marker puts the case in the scheduler's serial
+# lane, after the parallel batch, rather than raising a budget for every case.
+RUN_SERIAL_MARKER = "run_serial"
 # BUCLE/HARN-13: the compile-time analogue of 1-18A's run-time write container.
 #
 # `@snapshot`, `@save` and `@load` resolve a relative `file=` against the
@@ -459,7 +465,8 @@ def discover_cases(exact_cases: list[str], filters: list[str]) -> list[CaseSpec]
             continue
         source_text = source.read_text(encoding="utf-8")
         exclusive = ("local/tmp/buchar_save_sink" in source_text
-                     or (case_dir / EXPECTED_SAVED_DIR).is_dir())
+                     or (case_dir / EXPECTED_SAVED_DIR).is_dir()
+                     or (case_dir / RUN_SERIAL_MARKER).exists())
         discovered.append(CaseSpec(
             LANGUAGE, SUITE, case_dir.name, case_dir,
             exclusive=exclusive,

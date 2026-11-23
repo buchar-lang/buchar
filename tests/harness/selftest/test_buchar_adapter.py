@@ -37,6 +37,20 @@ class BucharAdapterTests(unittest.TestCase):
             self.assertEqual(1, len(cases))
             self.assertTrue(cases[0].exe_only)
 
+    def test_discovery_reads_run_serial_marker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            cases_root = pathlib.Path(directory)
+            for name in ("ordinary", "serial"):
+                (cases_root / name).mkdir()
+                (cases_root / name / "main.bu").touch()
+            (cases_root / "serial" / buchar.RUN_SERIAL_MARKER).touch()
+
+            with mock.patch.object(buchar, "CASES_ROOT", cases_root):
+                cases = buchar.discover_cases([], [])
+
+            self.assertEqual({"ordinary": False, "serial": True},
+                             {case.name: case.exclusive for case in cases})
+
     def test_executable_uses_output_directory_with_staged_fixtures(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
