@@ -35,6 +35,7 @@
 #include <llvm/Analysis/LoopInfo.h>
 #include <llvm/Bitcode/BitcodeReader.h>
 #include <llvm/IR/Attributes.h>
+#include <llvm/IR/BasicBlock.h>
 #include <llvm/IR/Comdat.h>
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/DerivedTypes.h>
@@ -44,9 +45,13 @@
 #include <llvm/IR/GlobalValue.h>
 #include <llvm/IR/GlobalVariable.h>
 #include <llvm/IR/InstrTypes.h>
+#include <llvm/IR/Instruction.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Metadata.h>
 #include <llvm/IR/Module.h>
+#include <llvm/IR/Use.h>
+#include <llvm/IR/User.h>
+#include <llvm/IR/Value.h>
 #include <llvm/Linker/Linker.h>
 #include <llvm/Support/Error.h>
 #include <llvm/Support/MemoryBuffer.h>
@@ -439,8 +444,8 @@ void registerCoreRuntimeFragments() {
     // one and is answered by the second pass of materializeBuiltinRuntime, which
     // always runs. The entry points are inter-fragment symbols, so they keep
     // external linkage until releaseRuntimeFragmentLinkageExemption, and the
-    // ones nothing calls are then internalized and dropped like any other
-    // unused cluster member.
+    // ones no live code reaches are then internalized and dropped like any
+    // other unused cluster member (BUCLE/RUNTIME-17).
     registerRuntimeFragment(RuntimeFragment{
         "bucle_libm_rt",
         fragments::kBucleLibmRuntimeBitcode,
@@ -942,17 +947,94 @@ std::vector<std::string> runtimeModuleRequiredLibraries(const llvm::Module& modu
   return std::vector<std::string>(libraries.begin(), libraries.end());
 }
 
+namespace {
+
+// Every global value `user` names among its operands, directly or through the
+// constants that wrap it. A function's own operands are its personality and
+// prefix data; its instructions are walked by the caller.
+void collectReferencedGlobals(const llvm::User& user,
+                              std::set<const llvm::Constant*>& walked,
+                              std::vector<const llvm::GlobalValue*>& out) {
+  std::vector<const llvm::Value*> pending;
+  for (const llvm::Use& operand : user.operands())
+    pending.push_back(operand.get());
+  while (!pending.empty()) {
+    const llvm::Value* value = pending.back();
+    pending.pop_back();
+    if (const auto* global = llvm::dyn_cast_or_null<llvm::GlobalValue>(value)) {
+      out.push_back(global);
+      continue;
+    }
+    const auto* constant = llvm::dyn_cast_or_null<llvm::Constant>(value);
+    if (!constant || !walked.insert(constant).second) continue;
+    for (const llvm::Use& operand : constant->operands())
+      pending.push_back(operand.get());
+  }
+}
+
+} // namespace
+
+// BUCLE/RUNTIME-17. The exemption is released by reachability, not by use.
+//
+// Asking `use_empty()` released only an inter-fragment symbol with no caller
+// at all, and a caller that is itself dead still counts as one. bucle_math_sin
+// is the case that showed it: a program that needs one bucle_math_rt symbol
+// links the whole fragment, internalizes the members it did not ask for, and
+// each of those still calls its bucle_libm_* entry point. The entry point kept
+// its exemption because the call existed, so global DCE removed the wrapper and
+// left the entry point, and every program carried nine libm bodies it never
+// reached. The ARC adapter and BUBAS's string type descriptor survived the same
+// way, behind the clocks fragment's dropped callers.
+//
+// The release therefore marks what the module's externally visible
+// definitions reach, the way global DCE does, and releases every exempt symbol
+// the mark does not find. An exempt symbol is not a root, so a chain of dead
+// fragment code no longer holds itself alive.
+//
+// A reached one keeps its exemption although internalizing it would also be
+// correct: the program runtime module is copied into each program module as
+// available_externally bodies, and an internal body would be duplicated into
+// every module that inlines its caller instead of resolving to the one
+// definition (BUCLE/RUNTIME-14).
 void releaseRuntimeFragmentLinkageExemption(
     llvm::Module& module, const std::set<std::string>& preDeclared) {
-  std::vector<llvm::GlobalValue*> chosen;
+  std::set<const llvm::GlobalValue*> exempt;
   for (const std::string& name : interFragmentSymbols()) {
     if (preDeclared.count(name)) continue;      // the program asked for it
-    llvm::Function* fn = module.getFunction(name);
+    const llvm::Function* fn = module.getFunction(name);
     if (!fn || fn->isDeclaration()) continue;
     if (fn->hasLocalLinkage()) continue;
-    if (!fn->use_empty()) continue;             // another body still calls it
-    chosen.push_back(fn);
+    exempt.insert(fn);
   }
+  if (exempt.empty()) return;
+
+  std::set<const llvm::GlobalValue*> reached;
+  std::vector<const llvm::GlobalValue*> pending;
+  for (const llvm::GlobalValue& value : module.global_values()) {
+    if (value.hasLocalLinkage() || exempt.count(&value)) continue;
+    reached.insert(&value);
+    pending.push_back(&value);
+  }
+
+  std::set<const llvm::Constant*> walked;
+  std::vector<const llvm::GlobalValue*> referenced;
+  while (!pending.empty()) {
+    const llvm::GlobalValue* value = pending.back();
+    pending.pop_back();
+    referenced.clear();
+    collectReferencedGlobals(*value, walked, referenced);
+    if (const auto* fn = llvm::dyn_cast<llvm::Function>(value))
+      for (const llvm::BasicBlock& block : *fn)
+        for (const llvm::Instruction& instruction : block)
+          collectReferencedGlobals(instruction, walked, referenced);
+    for (const llvm::GlobalValue* target : referenced)
+      if (reached.insert(target).second) pending.push_back(target);
+  }
+
+  std::vector<llvm::GlobalValue*> chosen;
+  for (const llvm::GlobalValue* value : exempt)
+    if (!reached.count(value))
+      chosen.push_back(const_cast<llvm::GlobalValue*>(value));
   internalizeDefinitions(module, chosen);
 }
 
