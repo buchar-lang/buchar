@@ -3,7 +3,7 @@
 
 # BUCHAR/3-28 - a module's group bindings and its `expr` exports reach an importer, flat or qualified
 
-**Commit:** pending (2026-11-23)
+**Commit:** `c5c737fa` (2026-11-23)
 
 **Kind:** fix
 

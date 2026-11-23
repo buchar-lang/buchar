@@ -3,7 +3,7 @@
 
 # BUCHAR/1-101 - a module-level value read after a loop that branches reads garbage
 
-**Commit:** pending (2026-11-23)
+**Commit:** `95bee223` (2026-11-23)
 
 **Kind:** fix
 
