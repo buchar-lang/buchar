@@ -4919,11 +4919,31 @@ static void buchar_bud_read_destination(Context& C, const BucharBudBlock& block,
     reshape = block.reshape;
 }
 
+// BUCHAR/3-28: defined below with the symbolic-expression lowering; declared
+// here because a qualified call of an imported `expr` expands through them.
+struct SymbolicBuiltinNames;
+static void lower_symbolic_call(
+    Context& C,
+    const ::bucle::ast::BaseASTNode& node,
+    const std::string& calleeField,
+    const std::string& argumentsField,
+    const ::bucle::sem::Symbol* calleeSym,
+    const SymbolicBuiltinNames& names);
+static const ::bucle::sem::Symbol* buchar_symbolic_call_target(
+    Context& C, const ::bucle::ast::BaseASTNode& node);
+static void buchar_lower_qualified_symbolic_call(
+    Context& C, const ::bucle::ast::BaseASTNode& node,
+    const ::bucle::sem::Symbol* calleeSym,
+    const std::vector<std::pair<std::string, std::string>>& builtinFns,
+    const std::vector<std::string>& pureFns);
+
 void impl_buchar_lower_member_expr(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
     const std::string& objectField,
-    const std::string& memberField) {
+    const std::string& memberField,
+    const std::vector<std::pair<std::string, std::string>>& builtinFns,
+    const std::vector<std::string>& pureFns) {
 
   if (!C.S || !C.currentFn) return;
 
@@ -4943,6 +4963,12 @@ void impl_buchar_lower_member_expr(
   if (qualifiedSymbol && qualifiedSymbol->isExternal) {
     std::string bracketKind;
     node.getFieldStr("bracket_kind", bracketKind);
+    // BUCHAR/3-28: `m.f(x)` naming an imported `expr` has no routine to call;
+    // its body is expanded on the arguments, as the flat `f(x)` is.
+    if (const ::bucle::sem::Symbol* exprSym = buchar_symbolic_call_target(C, node)) {
+      buchar_lower_qualified_symbolic_call(C, node, exprSym, builtinFns, pureFns);
+      return;
+    }
     if (bracketKind == "()") {
       buchar_box_variant_arguments_of(C, qualifiedSymbol->declaredType,
                                       child_field(node, "ARGS"));
@@ -7149,6 +7175,30 @@ struct SymbolicBuiltinNames {
   const std::vector<std::string>& pure;
 };
 
+// BUCHAR/3-28: the `expr` a call names, in either spelling, or null. The flat
+// `f(x)` is a CallASTNode whose CALLEE resolves to it; `m.f(x)` through a module
+// alias is a MemberExprASTNode carrying the export's symbol itself (BUCHAR/3-10).
+static const ::bucle::sem::Symbol* buchar_symbolic_call_target(
+    Context& C, const ::bucle::ast::BaseASTNode& node) {
+  if (!C.S) return nullptr;
+  const ::bucle::ast::BaseASTNode* carrier = nullptr;
+  if (node_type_is(node, "CallASTNode")) {
+    carrier = child_field(node, "CALLEE");
+  } else if (node_type_is(node, "MemberExprASTNode")) {
+    std::string bracketKind;
+    node.getFieldStr("bracket_kind", bracketKind);
+    if (bracketKind == "()") carrier = &node;
+  }
+  if (!carrier) return nullptr;
+  auto sit = C.S->resolvedSymbol.find(carrier);
+  if (sit == C.S->resolvedSymbol.end() || !sit->second) return nullptr;
+  const ::bucle::sem::Symbol* sym = sit->second;
+  if (!sym->declaredType
+      || sym->declaredType->kind != ::bucle::sem::TypeKind::Expression)
+    return nullptr;
+  return sym;
+}
+
 // One f64 builtin call on already-expanded f64 arguments (BUCHAR/3-16,
 // DG-3-16-C). The domain is f64 by construction: the expansion computes in
 // f64, and body inference answers `float` for every dimensionless call, so
@@ -7382,15 +7432,10 @@ static SymbolicValue lower_symbolic_body_with_subst(
   // BUCHAR/3-19: a call to another `expr`, expanded on its substituted
   // arguments as body inference typed it. The generic call lowering would
   // reach a formal as if it were storage. An actual keeps the domain it
-  // carries, as at a call outside a body.
-  if (node_type_is(node, "CallASTNode") && C.S) {
-    const auto* callee = child_field(node, "CALLEE");
-    auto sit = callee ? C.S->resolvedSymbol.find(callee)
-                      : C.S->resolvedSymbol.end();
-    const ::bucle::sem::Symbol* calleeSym =
-        sit != C.S->resolvedSymbol.end() ? sit->second : nullptr;
-    if (calleeSym && calleeSym->declaredType
-        && calleeSym->declaredType->kind == ::bucle::sem::TypeKind::Expression) {
+  // carries, as at a call outside a body. BUCHAR/3-28: either spelling.
+  if (C.S) {
+    const ::bucle::sem::Symbol* calleeSym = buchar_symbolic_call_target(C, node);
+    if (calleeSym) {
       std::vector<SymbolicValue> actuals;
       for (const auto* arg : collect_sequence_items(child_field(node, "ARGS"))) {
         if (!arg) return {};
@@ -7516,6 +7561,17 @@ static void lower_symbolic_call(
   const SymbolicValue result =
       expand_symbolic_expression(C, node, calleeSym, actuals, names);
   if (result.v != kNoValue) C.val[&node] = result.v;
+}
+
+// BUCHAR/3-28 (DG-3-28-A): the member-expression op's half of a qualified
+// `expr` call. The builtin names arrive as the op's own arguments, exactly as
+// the call op receives them, because the body may call a math builtin.
+static void buchar_lower_qualified_symbolic_call(
+    Context& C, const ::bucle::ast::BaseASTNode& node,
+    const ::bucle::sem::Symbol* calleeSym,
+    const std::vector<std::pair<std::string, std::string>>& builtinFns,
+    const std::vector<std::string>& pureFns) {
+  lower_symbolic_call(C, node, "", "ARGS", calleeSym, {builtinFns, pureFns});
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -5268,3 +5268,36 @@ recorded example result would have to be proven again.
 Rejected: **(C) new `fdm_side` values plus a join list on the existing
 signatures**, because it breaks the current signatures and leaves the
 assembler to infer where each region ends.
+
+## Qualified calls of an imported `expr`
+
+### DG-3-28-A - the member-expression op receives the math-builtin names as its own arguments
+
+**Governs:** `languages/buchar/lowering/buchar_lower.json` · **Phase:** `BUCHAR/3-28` · **Resolved:** 2026-11-23 · **Status:** in force
+
+A call of an imported `expr` through a module alias, `m.f(x)`, is a
+`MemberExprASTNode` carrying the export's symbol, which is also how the
+Symbolic VM writes a qualified call back out. Expanding the body there needs the
+runtime names of the math builtins it may call, and those reached lowering only
+as the `CallASTNode` step's arguments, so the member-expression op could not
+expand it.
+
+Resolved: **(A) the `MemberExprASTNode` step carries `builtinFns` and
+`pureFns`**, limited to the nineteen math builtins an `expr` body may call,
+passed through the op-argument contract every Tier-C op uses: the lowering
+JSON, the dynamic dispatcher, and the generator's BUCHAR supplement. The cost is
+a second copy of those names in `buchar_lower.json`; each must equal the call
+step's entry of the same key, which agreement 8 of
+`tests/runtime/check_vocabulary_agreement.py` audits against the keys
+`buchar_symbolic_builtin_call` reads.
+
+Rejected: **(B) one shared table that both steps read**, which removes the copy
+but makes the generator and the dynamic package loader learn a new section of
+the lowering JSON for one table. It becomes the better answer if a third op
+needs the same names.
+
+Rejected: **(C) rewriting `m.f(x)` in the symbolic stage into a `CallASTNode`
+whose callee is `m.f`**, which needs no lowering change but introduces a node
+shape the parser never produces, against the shape the Symbolic VM itself
+writes, and every `CallASTNode` consumer that reads its callee's name would have
+to tolerate it.

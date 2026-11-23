@@ -1,0 +1,19 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1483_module_group_binding_uses\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-28: the outputs of a module's group bindings, read inside the module
+# and from the importer.
+#
+# `poly` binds its groups to a recipe it imports from `recipes`, so the module's
+# symbolic stage must see its own imports when it expands them. Its `let` and
+# its `def` read the outputs, including the private `_sq_slope`, which only the
+# module itself may name. The second group's targets carry two formals.
+import poly;
+
+print(sq(4.), quad(2., 3.), quad_slope(2., 3.));
+print(at_three, tangent_at(5.));

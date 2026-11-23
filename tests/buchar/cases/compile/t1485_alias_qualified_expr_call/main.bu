@@ -1,0 +1,27 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1485_alias_qualified_expr_call\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-28: an imported `expr` called through a module alias, `w.cube(3.)`.
+#
+# An exported `expr` is a Variable of Expression type, and the alias member arm
+# admitted calls of functions and procedures only, so every qualified call was
+# refused with "exported name 'waves.cube' is not callable" while the flat
+# `cube(3.)` of a bare import compiled. Each line below is the flat program's
+# output: in ordinary code, in a `let` initializer, inside another `expr`'s
+# body, with math builtins in the body (`sin`, `sqrt`), for the outputs of a
+# module's group binding, and as an operand of `@text` and `@d`.
+import waves as w;
+
+expr g(x) = w.cube(x) + 1.;
+expr k(t) = 2.*w.wave(t, 3.);
+
+let v: float = w.cube(1.5);
+print(w.cube(3.), g(2.), v);
+print(w.wave(1., 2.), k(1.));
+print(w.sq(3.), w.sq_slope(3.));
+print(@text(w.cube(y)), @text(@d[wrt = y](w.cube(y))));

@@ -252,11 +252,17 @@ void impl_buchar_lower_resolved_subscript(
     const std::string& indexField);
 
 // MemberExprASTNode: StaticArray rank/dimensions; Record field GEP+load.
+// `builtinFns`/`pureFns` are the math-builtin runtime names a qualified call of
+// an imported `expr` needs to expand its body (BUCHAR/3-28, DG-3-28-A). Both
+// default to empty so an engine generated before the step carried them still
+// builds the generator that regenerates it.
 void impl_buchar_lower_member_expr(
     Context& C,
     const ::bucle::ast::BaseASTNode& node,
     const std::string& objectField,
-    const std::string& memberField);
+    const std::string& memberField,
+    const std::vector<std::pair<std::string, std::string>>& builtinFns = {},
+    const std::vector<std::string>& pureFns = {});
 
 void impl_buchar_lower_match(
     Context& C,

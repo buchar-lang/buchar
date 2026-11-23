@@ -1,0 +1,6 @@
+<repo>\tests\buchar\cases\compile\t1486_alias_qualified_expr_call_errors\main.bu:14:9: error[B0056]: symbolic expression 's.cube' expects 1 argument(s), got 2
+print(s.cube(1., 2.));
+--------^
+<repo>\tests\buchar\cases\compile\t1486_alias_qualified_expr_call_errors\main.bu:15:9: error[B0109]: cannot determine the type of symbolic expression 's.cube' from these arguments; its body uses an operation with no compile-time type rule
+print(s.cube("x"));
+--------^
