@@ -296,6 +296,7 @@
               "PrintTaggedUnionNoEol": "buchar_variant_print_noeol",
               "PrintSep": "buchar_print_sep",
               "PrintNewline": "write_newline",
+              "FlushOutput": "bucle_stdout_flush",
               "Input": "buchar_input",
               "CastInt": "buchar_cast_to_i64",
               "CastFloat": "buchar_cast_to_f64",

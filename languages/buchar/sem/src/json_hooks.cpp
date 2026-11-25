@@ -14584,6 +14584,10 @@ void hook_buchar_validate_clock_builtin(::bucle::sem::SemOpState& s) {
         case Bk::MonotonicSeconds: name = "now";     break;
         case Bk::CycleCount:       name = "cycles";  break;
         case Bk::UnixMilliseconds: name = "unix_ms"; break;
+        // BUCHAR/1-102: `flush()` is nullary on the same contract, and an
+        // argument a reader might take for a handle to flush is refused rather
+        // than evaluated and dropped. A handle flushes through `f.flush()`.
+        case Bk::FlushOutput:      name = "flush";   break;
         default: return;
     }
 
@@ -14702,7 +14706,13 @@ void hook_buchar_validate_print_builtin(::bucle::sem::SemOpState& s) {
     if (!s.currentNode) return;
     const auto callIt = s.sem.resolvedCall.find(s.currentNode);
     if (callIt == s.sem.resolvedCall.end()) return;
-    if (callIt->second.builtin != ::bucle::sem::BuiltinKind::Print) return;
+    // BUCHAR/1-102: `write` is print without the line end, so it takes exactly
+    // what print takes and is refused in its own name.
+    const auto builtin = callIt->second.builtin;
+    if (builtin != ::bucle::sem::BuiltinKind::Print
+        && builtin != ::bucle::sem::BuiltinKind::Write) return;
+    const char* verb =
+        builtin == ::bucle::sem::BuiltinKind::Print ? "print" : "write";
 
     using Tk = ::bucle::sem::TypeKind;
     for (const auto* value : buchar_call_args(fwd_child(*s.currentNode, "ARGS"))) {
@@ -14732,8 +14742,8 @@ void hook_buchar_validate_print_builtin(::bucle::sem::SemOpState& s) {
         ::bucle::sem::helpers::addDiagnostic(
             s.sem, value,
             "B0057",
-            "'print' cannot print a value of type '"
-                + buchar_type_spelling(type) + "'");
+            std::string("'") + verb + "' cannot " + verb
+                + " a value of type '" + buchar_type_spelling(type) + "'");
     }
 }
 

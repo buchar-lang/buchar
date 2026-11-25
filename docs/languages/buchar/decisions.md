@@ -3166,6 +3166,44 @@ builtin is 1-based, counted and clamping, shared with PASCALLI through
 other BUCHAR index. They answer different questions and neither was changed, but
 a reader meets both.
 
+### DG-1-102-A - `write` is `print` without the newline, and `flush()` flushes standard output
+
+**Governs:** `languages/buchar/sem/buchar_sem.json` · **Phase:** `BUCHAR/1-102` · **Resolved:** 2026-11-25 · **Status:** in force
+
+A long computation could not keep one progress line on the console. `print`
+always ends the line, and nothing flushed standard output: to a console each
+write appears at once, but through a pipe it is fully buffered and arrives at
+exit. The only workaround was opening the Windows console device as a file.
+
+Resolved: **(A) two builtins, `write(...)` and `flush()`.** `write` takes what
+`print` takes, separates it the same way and refuses the same types, and
+leaves the newline out. `flush()` flushes standard output and answers nothing.
+It flushes nothing else: open `file` handles flush through their own
+`f.flush()`. It is the file API's rule, one explicit operation per action, and
+its lowering is the print arm with the trailing newline omitted, which both
+modes already share. `flush()` answers no `io_status`: an unused status is a
+compile error, and a failed flush of standard output, a closed pipe, has no one
+to tell. Standard error stays out. BUCHAR writes nothing to it today, and its
+runtime errors go to standard output, where the harness compares them, so a
+second stream raises a question this gate does not answer.
+
+Rejected: **(B) a `write` that always flushes**, which needs one builtin
+instead of two but puts a system call into every call. A loop that builds a
+redirected file one cell at a time would pay that cost without asking for it.
+
+Rejected: **(C) `stdout` and `stderr` as `file` handles**, the only option that
+also gives standard error. It takes two global names. The handle would need to
+be marked as not owning its stream, so that `close` and the destructor never
+close the real stdout. The C runtime's text-mode newline translation breaks the
+file API's "binary always", and `size`, `seek` and `position` mean nothing on a
+stream. It still moves bytes only, so a string needs a conversion loop or
+another new method.
+
+Rejected: **(D) keyword arguments on `print`** (`end=""`, `flush=true`), the
+familiar spelling. It would answer DG-5-D, whether BUCHAR gains keyword
+arguments at all, from inside a small phase. It would also sit beside a call
+site that silently drops argument names today, which `BUCHAR/1-103` fixes.
+
 ## The finite-difference module
 
 `pde/fdm.bu` ports two Wolfram packages, `FDM/LinearParametric.wl` and

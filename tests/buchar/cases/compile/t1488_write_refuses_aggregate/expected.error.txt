@@ -1,0 +1,6 @@
+<repo>\tests\buchar\cases\compile\t1488_write_refuses_aggregate\main.bu:12:7: error[B0057]: 'write' cannot write a value of type 'tuple[int, int]'
+write(pair);          # error: 'write' cannot write a value of type 'tuple[int, int]'
+------^
+<repo>\tests\buchar\cases\compile\t1488_write_refuses_aggregate\main.bu:13:14: error[B0057]: 'write' cannot write a value of type 'list[int]'
+write("xs:", xs);     # error: 'write' cannot write a value of type 'list[int]'
+-------------^

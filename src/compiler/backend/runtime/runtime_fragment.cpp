@@ -792,7 +792,7 @@ void registerCoreRuntimeFragments() {
         "bucle_console_rt",
         fragments::kBucleConsoleRuntimeBitcode,
         fragments::kBucleConsoleRuntimeBitcode_size,
-        {"bucle_read_char", "bucle_read_skip_line"}});
+        {"bucle_read_char", "bucle_read_skip_line", "bucle_stdout_flush"}});
 
     // BUCLE/ARC-UPGRADE-1 (DG-ARC-UPGRADE-1-B). The program allocator, BUCLE's
     // for the reason bucle_oom_rt is: every language allocates through it and

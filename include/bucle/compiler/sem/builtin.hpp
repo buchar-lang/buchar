@@ -359,7 +359,19 @@ enum class BuiltinKind {
   Sha256,            // (string) -> string; 64 lowercase hex digits
   Sha256File,        // (path, ref string) -> io_status
   LocalTime,         // () -> string; ISO 8601 with milliseconds and the UTC offset
-  EnvironmentGet     // (name) -> string; "" when unset
+  EnvironmentGet,    // (name) -> string; "" when unset
+  // BUCHAR/1-102 (DG-1-102-A). Push what standard output holds to the device
+  // now. Standard output reaches a console at every write but a pipe or a file
+  // only when the buffer fills or the program exits, so a progress line written
+  // without a newline needs this to be seen while the program runs. Named for
+  // what it does, as the clocks are, so a language maps its own word onto it
+  // (LA1). It flushes standard output only: an open file flushes through its
+  // own handle.
+  //
+  // It must never be marked pure. A nullary call has equal arguments to every
+  // other nullary call, so a middle end allowed to merge them would drop every
+  // flush after the first. The lowering arm calls ensure_fn, as the clocks do.
+  FlushOutput        // () -> nothing; flushes standard output
 };
 
 // True for a member of the 7-K elementwise map family. The enumerators above are

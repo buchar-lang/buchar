@@ -832,6 +832,11 @@ void impl_sem_set_type_from_builtin_call_table(SemOpState& s,
     case BuiltinKind::Delete: kindName = "Delete"; break;
     // BUCHAR builtins (and any future language builtins using this table).
     case BuiltinKind::Print:     kindName = "Print";     break;
+    // BUCHAR/1-102: `write` is print without the line end, and `flush` takes
+    // nothing and answers nothing. A language whose table names neither, as
+    // PASCALLI's does not, finds no entry and keeps its own typing.
+    case BuiltinKind::Write:       kindName = "Write";       break;
+    case BuiltinKind::FlushOutput: kindName = "FlushOutput"; break;
     case BuiltinKind::Input:     kindName = "Input";     break;
     case BuiltinKind::CastInt:   kindName = "CastInt";   break;
     case BuiltinKind::CastFloat: kindName = "CastFloat"; break;

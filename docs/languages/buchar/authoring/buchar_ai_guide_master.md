@@ -860,6 +860,11 @@ value has no printed form; print its parts.
 <!-- snippet {"source":"tests/buchar/cases/compile/ai272_printing_aggregates/main.bu","outcome":"compile-pass"} -->
 <!-- snippet {"source":"tests/buchar/cases/compile/ai273_printing_aggregates/main.bu","outcome":"compile-error","region":"rejected_1"} -->
 
+`write` takes what `print` takes and leaves the line open. Output reaches a pipe
+or a file only when its buffer fills or the program ends; `flush()` sends it now.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/t1487_write_and_flush/main.bu","outcome":"compile-pass","region":"writing"} -->
+
 ### Conversions
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai101_conversions/main.bu","outcome":"frontend-pass"} -->

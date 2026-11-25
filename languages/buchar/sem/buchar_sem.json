@@ -68,6 +68,8 @@
   "tables": {
     "builtins": {
       "print": "Print",
+      "write": "Write",
+      "flush": "FlushOutput",
       "input": "Input",
       "int": "CastInt",
       "int8": "CastInt",
@@ -211,6 +213,8 @@
     },
     "builtinReturnTypes": {
       "Print": "void",
+      "Write": "void",
+      "FlushOutput": "void",
       "Input": "string",
       "CastInt": "int",
       "CastFloat": "float",

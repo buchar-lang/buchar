@@ -1002,6 +1002,8 @@ BuiltinKind builtinKindFromPackage(const SemanticPackage& package,
   if (value == "Sha256File")        return BuiltinKind::Sha256File;
   if (value == "LocalTime")         return BuiltinKind::LocalTime;
   if (value == "EnvironmentGet")    return BuiltinKind::EnvironmentGet;
+  // BUCHAR/1-102, on the clocks' rule: the language's spelling is the key.
+  if (value == "FlushOutput")       return BuiltinKind::FlushOutput;
   return BuiltinKind::None;
 }
 
