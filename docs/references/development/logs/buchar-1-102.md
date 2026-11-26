@@ -3,7 +3,7 @@
 
 # BUCHAR/1-102 - `write` and `flush()`: a progress line on standard output
 
-**Commit:** pending (2026-11-25)
+**Commit:** `694ad75e` (2026-11-25)
 
 **Kind:** feature-implementation
 
