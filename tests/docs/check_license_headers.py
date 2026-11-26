@@ -133,6 +133,7 @@ GOLDEN_EXTENSIONS = (
 GOLDEN_MARKERS = (
     "expect_error", "expect_heap_balance", "expect_runtime_error",
     "expect_alloc_fault", "compile_only", "exe_only", "compile_cwd",
+    "run_serial",
 )
 
 # Extensions with no comment syntax at all, or none a reader would ever see.
