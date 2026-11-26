@@ -771,13 +771,13 @@ def first_paragraph(source: str) -> str:
 def fill(template: str, **values: str) -> str:
     # The product's name, in the offline header and the footer of every page.
     values.setdefault("PRODUCT", html.escape(PRODUCTS[PRODUCT]["brand"]))
-    out = template
-    for name, value in values.items():
-        out = out.replace("{{" + name + "}}", value)
-    left = re.findall(r"\{\{([A-Z_]+)\}\}", out)
+    # One pass over the template, so only its own placeholders are tokens. A
+    # value is page text and is never searched again: a page may show {{C}}.
+    token = re.compile(r"\{\{([A-Z_]+)\}\}")
+    left = set(token.findall(template)) - values.keys()
     if left:
-        raise RenderError(f"template placeholder(s) never filled: {set(left)}")
-    return out
+        raise RenderError(f"template placeholder(s) never filled: {left}")
+    return token.sub(lambda match: values[match.group(1)], template)
 
 
 # --- Driver -----------------------------------------------------------------
@@ -1446,6 +1446,17 @@ def self_test() -> int:
         unranged_refused = False
     except RenderError:
         unranged_refused = True
+    # OTHER/HARN-16: a value that shows a placeholder, and one left unfilled.
+    try:
+        shown = fill("<p>{{CONTENT}}</p><b>{{PRODUCT}}</b>",
+                     CONTENT="{{C}} {{PRODUCT}}")
+    except RenderError:
+        shown = ""
+    try:
+        fill("<p>{{CONTENT}}</p>")
+        unfilled_refused = False
+    except RenderError:
+        unfilled_refused = True
     BASE = FIXTURES
     split = bundle_pages([
         EXAMPLES_PREFIX + "basic/01_hello.md",
@@ -1550,6 +1561,11 @@ def self_test() -> int:
              for name, text in files.items() if name.endswith(".html"))),
         ("every template placeholder filled",
          "{{" not in page),
+        ("a page may show a {{NAME}} token, verbatim",
+         shown.startswith("<p>{{C}} {{PRODUCT}}</p><b>")
+         and "{{" not in shown.split("</p>", 1)[1]),
+        ("a template placeholder with no value fails the render",
+         unfilled_refused),
         ("all.html carries every page", "constructs.html" in files["all.html"]
          and "second.html" in files["all.html"]),
         ("all.html namespaces ids per page so none collides",
