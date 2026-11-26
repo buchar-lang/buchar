@@ -28,7 +28,7 @@ set(BUCHAR_ONEMKL_ROOT "" CACHE PATH
 
 if(NOT BUCHAR_ONEMKL_ROOT)
   message(STATUS
-          "BUCHAR oneMKL PARDISO provider: not built (BUCHAR_ONEMKL_ROOT is unset)")
+          "BUCHAR direct solver adapter oneMKL PARDISO: not built (BUCHAR_ONEMKL_ROOT is unset)")
   return()
 endif()
 
@@ -41,12 +41,12 @@ set(_ONEMKL_IMPLIB "${BUCHAR_ONEMKL_ROOT}/lib/mkl_rt.lib")
 
 if(NOT EXISTS "${_ONEMKL_HEADER}")
   message(FATAL_ERROR
-          "BUCHAR_ONEMKL_ROOT=${BUCHAR_ONEMKL_ROOT} does not look like an oneMKL "
-          "installation: ${_ONEMKL_HEADER} is missing.")
+          "BUCHAR_ONEMKL_ROOT=${BUCHAR_ONEMKL_ROOT} has no include/mkl_pardiso.h. "
+          "It must be the oneMKL root holding include/ and lib/.")
 endif()
 if(NOT EXISTS "${_ONEMKL_IMPLIB}")
   message(FATAL_ERROR
-          "BUCHAR_ONEMKL_ROOT=${BUCHAR_ONEMKL_ROOT} has no ${_ONEMKL_IMPLIB}. The "
+          "BUCHAR_ONEMKL_ROOT=${BUCHAR_ONEMKL_ROOT} has no lib/mkl_rt.lib. The "
           "adapter links the single dynamic library mkl_rt; a layered or "
           "static-only layout is not supported.")
 endif()
@@ -59,7 +59,8 @@ endif()
 file(READ "${_ONEMKL_HEADER}" _onemkl_header_text)
 if(NOT _onemkl_header_text MATCHES "pardiso_64")
   message(FATAL_ERROR
-          "${_ONEMKL_HEADER} declares no pardiso_64. The adapter requires the "
+          "BUCHAR_ONEMKL_ROOT=${BUCHAR_ONEMKL_ROOT}: include/mkl_pardiso.h "
+          "declares no pardiso_64. The adapter requires the "
           "64-bit PARDISO interface, which is unavailable on IA-32.")
 endif()
 unset(_onemkl_header_text)
@@ -96,7 +97,7 @@ add_custom_command(
           "${_ONEMKL_IMPLIB}"
           -o "${_ONEMKL_DLL}"
   DEPENDS "${_ONEMKL_SRC}" "${_ONEMKL_ABI}"
-  COMMENT "Building oneMKL PARDISO provider -> buchar_direct_onemkl_v1.dll"
+  COMMENT "Building direct solver adapter oneMKL PARDISO -> buchar_direct_onemkl_v1.dll"
   VERBATIM
 )
 
@@ -104,4 +105,4 @@ add_custom_target(buchar_direct_onemkl ALL DEPENDS "${_ONEMKL_DLL}")
 set_target_properties(buchar_direct_onemkl PROPERTIES FOLDER "providers")
 
 message(STATUS
-        "BUCHAR oneMKL PARDISO provider: building from ${BUCHAR_ONEMKL_ROOT}")
+        "BUCHAR direct solver adapter oneMKL PARDISO: building from ${BUCHAR_ONEMKL_ROOT}")

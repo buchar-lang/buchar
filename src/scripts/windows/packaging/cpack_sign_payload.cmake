@@ -27,7 +27,7 @@
 
 if(NOT CPACK_TEMPORARY_DIRECTORY OR NOT IS_DIRECTORY "${CPACK_TEMPORARY_DIRECTORY}")
   message(FATAL_ERROR
-    "BUCHAR/INSTALL-4: CPack gave no staging directory to sign "
+    "CPack gave no staging directory to sign "
     "(CPACK_TEMPORARY_DIRECTORY='${CPACK_TEMPORARY_DIRECTORY}'). Refusing to "
     "package a payload that was meant to be signed and was not.")
 endif()
@@ -45,6 +45,6 @@ execute_process(
   RESULT_VARIABLE _BUCHAR_SIGN_RC)
 if(NOT _BUCHAR_SIGN_RC EQUAL 0)
   message(FATAL_ERROR
-    "BUCHAR/INSTALL-4: signing the ${CPACK_GENERATOR} payload failed "
+    "Signing the ${CPACK_GENERATOR} payload failed "
     "(exit ${_BUCHAR_SIGN_RC}); no package was produced from it.")
 endif()

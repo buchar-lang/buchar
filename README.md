@@ -210,8 +210,14 @@ macOS build. You need CMake 3.20 or newer, Ninja, Python 3, and a
 compiler links. Building that SDK is a one-time job per machine, described step
 by step in
 [`docs/howto/build_the_llvm_mingw_sdk.md`](docs/howto/build_the_llvm_mingw_sdk.md).
-The presets in `CMakePresets.json` expect it at `E:/Code/llvm-mingw-built-full`;
-override the paths in a local `CMakeUserPresets.json` if yours differ.
+The presets in `CMakePresets.json` find it, and the MSYS2 that supplies Ninja
+and Python, through two environment variables you set once per machine:
+`BUCLE_LLVM_MINGW_ROOT` and `BUCLE_MSYS2_ROOT`.
+
+```powershell
+setx BUCLE_LLVM_MINGW_ROOT C:/path/to/llvm-mingw-built-full
+setx BUCLE_MSYS2_ROOT C:/path/to/msys64
+```
 
 ```powershell
 cmake --preset llvm-mingw-release-stable

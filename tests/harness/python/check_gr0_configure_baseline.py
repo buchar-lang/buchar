@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -57,13 +58,28 @@ def load_preset() -> dict:
     sys.exit(f"configure preset {TOOLCHAIN_PRESET} not found in {PRESETS_FILE}")
 
 
+PRESET_MACRO = re.compile(r"\$p?env\{([^}]*)\}")
+
+
+def expand(value: str) -> str:
+    """CMake's `$env{NAME}` and `$penv{NAME}` macros, from this environment.
+
+    The presets name the toolchain through BUCLE_LLVM_MINGW_ROOT and
+    BUCLE_MSYS2_ROOT; an unset one expands to nothing, as in CMake, and the
+    path it leaves is reported by require_toolchain.
+    """
+    return PRESET_MACRO.sub(lambda match: os.environ.get(match.group(1), ""),
+                            value)
+
+
 def toolchain_cache(preset: dict) -> dict[str, str]:
     """The preset's toolchain cache entries, with CMake's two value spellings."""
     cache = {}
     for key, value in preset.get("cacheVariables", {}).items():
         if key not in TOOLCHAIN_KEYS:
             continue
-        cache[key] = value["value"] if isinstance(value, dict) else str(value)
+        cache[key] = expand(value["value"] if isinstance(value, dict)
+                            else str(value))
     return cache
 
 
@@ -76,7 +92,7 @@ def preset_env(preset: dict) -> dict[str, str]:
     environment = os.environ.copy()
     path = preset.get("environment", {}).get("PATH")
     if path:
-        environment["PATH"] = path.replace("$penv{PATH}", os.environ.get("PATH", ""))
+        environment["PATH"] = expand(path)
     return environment
 
 
@@ -140,6 +156,8 @@ def require_toolchain() -> bool:
     print(f"Missing toolchain paths named by preset {TOOLCHAIN_PRESET}:")
     for entry in missing:
         print(f"  {entry}")
+    print("The preset builds them from BUCLE_LLVM_MINGW_ROOT and "
+          "BUCLE_MSYS2_ROOT; see docs/howto/build_buchar.md.")
     return False
 
 

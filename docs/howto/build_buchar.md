@@ -10,10 +10,26 @@ constructing a build directory or compiler command line by hand.
 ## Prerequisites
 
 - CMake 3.20 or newer.
-- The self-built LLVM-MinGW SDK and the MSYS2 Ninja and Python that
-  `CMakePresets.json` references, or equivalent paths supplied through a local
-  `CMakeUserPresets.json`. Building the SDK is a one-time step per machine:
+- The self-built LLVM-MinGW SDK, and MSYS2 for its Ninja and Python. Building
+  the SDK is a one-time step per machine:
   [Building the LLVM-MinGW SDK the presets use](build_the_llvm_mingw_sdk.md).
+- Two user environment variables naming them, which `CMakePresets.json` and
+  `.vscode/launch.json` read:
+
+  | Variable | Names | The presets take from it |
+  | --- | --- | --- |
+  | `BUCLE_LLVM_MINGW_ROOT` | the SDK root | the compilers, `LLVM_DIR`, `LLD_DIR`, the program sysroot |
+  | `BUCLE_MSYS2_ROOT` | the MSYS2 root | `mingw64/bin/ninja.exe`, `mingw64/bin/python3.exe` |
+
+  ```powershell
+  setx BUCLE_LLVM_MINGW_ROOT C:/path/to/llvm-mingw-built-full
+  setx BUCLE_MSYS2_ROOT C:/path/to/msys64
+  ```
+
+  Spell the paths with forward slashes. `setx` reaches only processes started
+  afterwards, so restart the terminal and VS Code before configuring.
+  Configuring with a variable unset stops with a message that names it; set it
+  and configure again.
 - Optional: Visual Studio Code with the CMake Tools extension.
 
 The build targets the MinGW ABI. Do not place artifacts produced by MSVC,
@@ -109,7 +125,9 @@ checkers that support it.
 - If a first Dev build behaves as though a language change is missing,
   regenerate before diagnosing it; `out/generated/` is per-worktree and may be
   stale.
-- If configuration cannot find the toolchain, compare the local paths with
-  `CMakePresets.json` and override them in `CMakeUserPresets.json`.
+- If configuration cannot find the toolchain, check that
+  `BUCLE_LLVM_MINGW_ROOT` and `BUCLE_MSYS2_ROOT` are set in the shell that
+  configures and name the directories `CMakePresets.json` expects beneath
+  them.
 - If a generated change works in Dev but not Stable, submit the indexed
   generated products and rebuild the Stable preset.
