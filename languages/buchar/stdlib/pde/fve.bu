@@ -1,0 +1,1080 @@
+# =============================================
+# File: languages\buchar\stdlib\pde\fve.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# fve.bu - finite-volume-element solvers for one-dimensional diffusion problems.
+# Part of the BUCHAR standard library. Import with: import pde.fve;
+#
+# Derivation: original. The method is the published vertex-centred finite
+# volume element (box) method, stepped by the textbook variable-step BDF1 and
+# BDF2 formulas with a divided-difference error estimate; no code was taken
+# from any source.
+#
+# THE PROBLEM. k coupled fields u_0 .. u_{k-1} on an interval, in conservative
+# form,
+#
+#     d/dt e_a(u, x)  =  d/dx( K_a(u, x) du_a/dx )  +  S_a(u, x, t),
+#
+# with a material index on every element of the mesh. A field may be absent
+# from a set of elements: it then has neither density, flux nor source there,
+# so it is confined to the elements that carry it and no flux leaves them.
+# Each end of the interval, for each field, takes either an inflow
+#
+#     q = flux + coeff (value - u)          (prescribed flux, or Robin)
+#
+# or a prescribed value u = value. The steady state is the same problem with
+# the time derivative dropped.
+#
+# THE METHOD, BY NAME: the vertex-centred finite volume element method, or box
+# method. The trial function is piecewise linear on the mesh. Each node owns a
+# control volume, its dual cell, which runs from the midpoint of the element on
+# its left to the midpoint of the element on its right. The equation is
+# integrated over the dual cell, so each dual face sits in the middle of one
+# element and its flux is that element's:
+#
+#     F_el = K_a(mean state of el) (u_a[r] - u_a[l]) / h_el,
+#
+# and the density and the source are lumped onto the two half-elements of the
+# dual cell, each with the material of its own element. Three consequences make
+# it the method for layered media:
+#   - it is conservative: the fluxes telescope, so the content
+#     sum_el sum_side (h_el/2) e_a changes only by the ends and the sources;
+#   - a node may sit on an interface between materials; the field is continuous
+#     there by construction and the two half-elements meet the flux of each
+#     side, so continuity of the flux is the equation itself;
+#   - a field confined to some elements has no flux beyond them, which is a
+#     zero-flux condition at their edge without a row of its own.
+# It is second order in the mesh step on a smoothly graded mesh, and with the
+# lumped density it keeps a discrete maximum principle for a linear problem.
+#
+# TIME. BDF1 and BDF2 in the conservative form, at a fixed or a variable step:
+#
+#     D_t e = (a0 e^{n+1} + a1 e^n + a2 e^{n-1}) / h,
+#     w = h / h_prev,  a0 = (1 + 2w)/(1 + w),  a1 = -(1 + w),  a2 = w^2/(1 + w),
+#
+# (a0, a1, a2) = (1, -1, 0) for BDF1. The first step is BDF1, every later one
+# BDF2 when the stepper allows order 2. The local error of an accepted step is
+# estimated from the divided differences of the node values (Milne's device on
+# the BDF's own interpolant):
+#
+#     BDF2:  le = [u^{n+1}, u^n, u^{n-1}, u^{n-2}] h^2 (h + h_prev) / a0,
+#     BDF1:  le = [u^{n+1}, u^n, u^{n-1}] h^2,
+#
+# which at a fixed step is the textbook constant -(2/9) h^3 u''' (BDF2) and
+# h^2 u''/2 (BDF1). Its weighted root-mean-square norm, with weights
+# atol + rtol |u|, accepts the step at 1 or less and sets the next step by
+# h_new = h min(grow, max(shrink, safety err^(-1/(p+1)))). The step ratio is
+# capped at 2, inside the zero-stability limit 1 + sqrt(2) of variable-step
+# BDF2. The first two steps carry no estimate (too few levels); start small.
+#
+# THE SOLVE. Newton's method on the residual of all fields at once. A node
+# couples only to its two neighbours, so the Jacobian is block tridiagonal with
+# k by k blocks, and it is solved directly by the block Thomas algorithm with
+# partial pivoting inside each block. No Krylov iteration, no preconditioner,
+# and a cost linear in the number of nodes. The step reports a
+# numerical_status, as pde.fdm's does, which is why math.sparse is imported.
+#
+# WHERE THE CALLER'S CODE MEETS THIS MODULE. A function type cannot cross a
+# module boundary, so, as in pde.fdm, the caller writes its model once as
+# `expr`s and two derive recipes give their partial derivatives while the
+# program compiles:
+#
+#     expr {kk(u0, u1, ..), dkk(u0, u1, ..)} = fve_model_element(K, U);
+#     expr {ee(..), dee(..), ss(..), dss(..)} = fve_model_node(E, S, U);
+#
+# K, E and S are listings of k entries, U the listing of the k field symbols.
+# The caller owns the loops: for every element it evaluates kk, dkk at the
+# element's mean state (fve_mean) and calls fve_set_element; for both ends of
+# every element it evaluates ee, dee, ss, dss at that end node with that
+# element's material and calls fve_set_node. Then fve_newton assembles and
+# solves one Newton step. The usual loop:
+#
+#     var hist := fve_history_start(model, u, t0);    # model filled at u
+#     while hist.t < t_end:
+#         let h := fve_step_for(stepper, hist, t_end);
+#         let bdf := fve_bdf_make(hist, h, stepper.order);
+#         u = fve_predict(hist, h);
+#         <Newton: fill the model at (u, hist.t + h);
+#                  report = fve_newton(mesh, model, hist, bdf, ref u,
+#                                      ref work, ctl);
+#                  until report.status != ns_success
+#                        or fve_newton_converged(report, ctl)>
+#         <fill the model at the final u once more>
+#         if not fve_accept(ref hist, ref stepper, model, u, h): <retry>
+#     ::
+#
+# REFILL AFTER THE LAST NEWTON STEP. The densities fve_accept keeps for the
+# next step must be those of the accepted state, or the content drifts by the
+# last update. The module cannot evaluate the caller's `expr`s, so the caller
+# supplies them, as fdm_advance takes the space side evaluated at the accepted
+# u for the same reason. A steady problem has no history and no refill: it
+# calls fve_newton_steady in the same Newton loop.
+
+module pde.fve;
+
+import math.sparse;
+
+# ---------------------------------------------------------------------------
+# The mesh
+
+# Nodes x[0] < x[1] < ... < x[n-1]; element el joins x[el] and x[el + 1] and
+# carries material[el].
+type fve_mesh1d = record:
+    x: vector[float];
+    material: vector[int];
+::
+
+def fve_nodes(mesh: fve_mesh1d) -> int:
+    return mesh.x.dimensions(0);
+::
+
+def fve_elements(mesh: fve_mesh1d) -> int:
+    return mesh.x.dimensions(0) - 1;
+::
+
+# The target cell size of a graded mesh at distance d from the nearest
+# refinement point: it grows linearly with d, so neighbouring cells differ by
+# about the factor `growth`, up to the segment's largest size.
+def _fve_size(d: float, hmin: float, growth: float, hcap: float) -> float:
+    return min(hcap, hmin + (growth - 1.) * d);
+::
+
+def _fve_distance(x: float, refine: vector[float]) -> float:
+    var d: float = 1.e300;
+    for q in range(refine.dimensions(0)):
+        d = min(d, abs(x - refine[q]));
+    ::
+    return d;
+::
+
+# A mesh graded toward chosen points. `breaks` are the segment ends (m + 1
+# points, increasing), every one of them a node; segment s carries material
+# materials[s] and cells no larger than hmax[s]. Cells are hmin at the
+# refinement points `refine` and grow by about `growth` per cell away from
+# them (growth 1 gives a uniform mesh of step hmin, capped by hmax). In each
+# segment the nodes are equally spaced in the stretched coordinate
+# phi(x) = int dx / size(x), which the routine integrates on a fine sampling.
+# False, and the mesh untouched, on a shape mismatch, a segment that does not
+# increase, hmin <= 0 or growth < 1.
+def fve_mesh_graded(breaks: vector[float], materials: vector[int],
+                    hmax: vector[float], refine: vector[float],
+                    hmin: float, growth: float,
+                    ref mesh: fve_mesh1d) -> bool:
+    let m: int = breaks.dimensions(0) - 1;
+    if (m < 1) or (materials.dimensions(0) != m)
+       or (hmax.dimensions(0) != m):
+        return false;
+    ::
+    if (hmin <= 0.) or (growth < 1.):
+        return false;
+    ::
+    var xs: list[float] = [];
+    var mats: list[int] = [];
+    xs.append(breaks[0]);
+    for s in range(m):
+        let a: float = breaks[s];
+        let b: float = breaks[s + 1];
+        if b <= a:
+            return false;
+        ::
+        let hcap: float = max(hmin, hmax[s]);
+        # Fine sampling of phi: steps of at most hmin / 8.
+        let ns: int = max(16, int(ceil(8. * (b - a) / hmin)));
+        var phi: vector[float];
+        phi.resize(ns + 1);
+        phi[0] = 0.;
+        let dxs: float = (b - a) / float(ns);
+        for j in range(ns):
+            let xa: float = a + float(j) * dxs;
+            let xb: float = xa + dxs;
+            let fa: float = 1. / _fve_size(_fve_distance(xa, refine), hmin,
+                                           growth, hcap);
+            let fb: float = 1. / _fve_size(_fve_distance(xb, refine), hmin,
+                                           growth, hcap);
+            phi[j + 1] = phi[j] + 0.5 * (fa + fb) * dxs;
+        ::
+        let cells: int = max(1, int(ceil(phi[ns] - 1.e-9)));
+        var j0: int = 0;
+        for c in range(1, cells):
+            let target: float = phi[ns] * float(c) / float(cells);
+            while phi[j0 + 1] < target:
+                j0 += 1;
+            ::
+            let frac: float = (target - phi[j0]) / (phi[j0 + 1] - phi[j0]);
+            xs.append(a + (float(j0) + frac) * dxs);
+            mats.append(materials[s]);
+        ::
+        xs.append(b);
+        mats.append(materials[s]);
+    ::
+    let n: int = xs.len;
+    mesh.x.resize(n);
+    mesh.material.resize(n - 1);
+    for i in range(n):
+        mesh.x[i] = xs[i];
+    ::
+    for el in range(n - 1):
+        mesh.material[el] = mats[el];
+    ::
+    return true;
+::
+
+# The element holding x (x[el] <= x <= x[el + 1]), by bisection; the first or
+# last element for a point outside the mesh.
+def fve_element_at(mesh: fve_mesh1d, x: float) -> int:
+    let n: int = mesh.x.dimensions(0);
+    if x <= mesh.x[0]:
+        return 0;
+    ::
+    if x >= mesh.x[n - 1]:
+        return n - 2;
+    ::
+    var lo: int = 0;
+    var hi: int = n - 1;
+    while hi - lo > 1:
+        let mid: int = (lo + hi) // 2;
+        if mesh.x[mid] <= x:
+            lo = mid;
+        else:
+            hi = mid;
+        ::
+    ::
+    return lo;
+::
+
+# The trial function of field f at x: the linear interpolant in its element,
+# held at the end value outside the mesh.
+def fve_value_at(mesh: fve_mesh1d, u: matrix[float], f: int,
+                 x: float) -> float:
+    let el: int = fve_element_at(mesh, x);
+    let h: float = mesh.x[el + 1] - mesh.x[el];
+    let w: float = max(0., min(1., (x - mesh.x[el]) / h));
+    return (1. - w) * u[el, f] + w * u[el + 1, f];
+::
+
+# The mean state of an element, where its conductivity is evaluated.
+def fve_mean(u: matrix[float], el: int, f: int) -> float:
+    return 0.5 * (u[el, f] + u[el + 1, f]);
+::
+
+# ---------------------------------------------------------------------------
+# Compile time: the caller's model
+
+# The conductivities K (k entries) of an element and dK_a/du_b, with U the
+# listing of the k field symbols; evaluate both at the element's mean state.
+derive fve_model_element(K, U) -> (cond, dcond):
+    expr cond  = K;
+    expr dcond = @d[wrt = U](K);
+::
+
+# The densities E and sources S (k entries each) at one end node of an
+# element, with that element's material, and their derivatives dE_a/du_b,
+# dS_a/du_b.
+derive fve_model_node(E, S, U) -> (dens, ddens, src, dsrc):
+    expr dens  = E;
+    expr ddens = @d[wrt = U](E);
+    expr src   = S;
+    expr dsrc  = @d[wrt = U](S);
+::
+
+# ---------------------------------------------------------------------------
+# Run time: the model tables
+
+# WHAT AN END OF THE MESH PRESCRIBES, per field.
+#
+#     fe_flux    the inflow q = flux + coeff (value - u)
+#     fe_value   the value u = value
+#
+# fe_flux is the first value, so zeroed storage reads as an insulated end.
+type fve_end = enum[
+    fe_flux,
+    fe_value
+];
+
+# What the caller fills at every Newton iteration (densities, conductivities,
+# sources) and once (presence, ends). Side 0 of an element is its left node,
+# side 1 its right one; end 0 of the mesh is x[0], end 1 is x[n-1].
+type fve_model1d = record:
+    k: int = 0;
+    present: dynarray[bool, .., ..];         # [el, a]: a lives in el
+    cond: dynarray[float, .., ..];           # [el, a]: K_a at the mean state
+    dcond: dynarray[float, .., .., ..];      # [el, a, b]: dK_a/du_b
+    dens: dynarray[float, .., .., ..];       # [el, side, a]: e_a at the node
+    ddens: dynarray[float, .., .., .., ..];  # [el, side, a, b]: de_a/du_b
+    src: dynarray[float, .., .., ..];        # [el, side, a]: S_a at the node
+    dsrc: dynarray[float, .., .., .., ..];   # [el, side, a, b]: dS_a/du_b
+    end_kind: matrix[fve_end];               # [end, a]
+    end_flux: matrix[float];                 # [end, a]
+    end_coeff: matrix[float];                # [end, a]
+    end_value: matrix[float];                # [end, a]
+::
+
+# A model of k fields on a mesh: every field present everywhere, insulated
+# ends, all tables zero.
+def fve_model_make(mesh: fve_mesh1d, k: int) -> fve_model1d:
+    let ne: int = mesh.x.dimensions(0) - 1;
+    var m: fve_model1d = fve_model1d(k = k);
+    m.present.resize(ne, k);
+    m.cond.resize(ne, k);
+    m.dcond.resize(ne, k, k);
+    m.dens.resize(ne, 2, k);
+    m.ddens.resize(ne, 2, k, k);
+    m.src.resize(ne, 2, k);
+    m.dsrc.resize(ne, 2, k, k);
+    m.end_kind.resize(2, k);
+    m.end_flux.resize(2, k);
+    m.end_coeff.resize(2, k);
+    m.end_value.resize(2, k);
+    for el in range(ne):
+        for a in range(k):
+            m.present[el, a] = true;
+        ::
+    ::
+    for side in range(2):
+        for a in range(k):
+            m.end_kind[side, a] = fe_flux;
+            m.end_flux[side, a] = 0.;
+            m.end_coeff[side, a] = 0.;
+            m.end_value[side, a] = 0.;
+        ::
+    ::
+    fve_clear(ref m);
+    return m;
+::
+
+# Zeroes the tables the caller fills at every Newton iteration. Call it at the
+# top of every fill: an entry left from the last sweep is silently believed.
+def fve_clear(ref m: fve_model1d) -> void:
+    let ne: int = m.cond.dimensions(0);
+    let k: int = m.k;
+    for el in range(ne):
+        for a in range(k):
+            m.cond[el, a] = 0.;
+            for side in range(2):
+                m.dens[el, side, a] = 0.;
+                m.src[el, side, a] = 0.;
+            ::
+            for b in range(k):
+                m.dcond[el, a, b] = 0.;
+                for side in range(2):
+                    m.ddens[el, side, a, b] = 0.;
+                    m.dsrc[el, side, a, b] = 0.;
+                ::
+            ::
+        ::
+    ::
+::
+
+# Five writers, so a fill loop states what it means rather than copying
+# entries by index. Each returns false on a shape or range mismatch and writes
+# nothing, which is what a caller asserts on once rather than per element.
+
+# Whether field f lives in element el.
+def fve_set_present(ref m: fve_model1d, el: int, f: int, on: bool) -> bool:
+    if (el < 0) or (el >= m.present.dimensions(0)) or (f < 0) or (f >= m.k):
+        return false;
+    ::
+    m.present[el, f] = on;
+    return true;
+::
+
+# The conductivities of element el and their derivatives, as fve_model_element
+# gives them.
+def fve_set_element(ref m: fve_model1d, el: int, cond: vector[float],
+                    dcond: matrix[float]) -> bool:
+    let k: int = m.k;
+    if (el < 0) or (el >= m.cond.dimensions(0)):
+        return false;
+    ::
+    if (cond.dimensions(0) != k) or (dcond.dimensions(0) != k)
+       or (dcond.dimensions(1) != k):
+        return false;
+    ::
+    for a in range(k):
+        m.cond[el, a] = cond[a];
+        for b in range(k):
+            m.dcond[el, a, b] = dcond[a, b];
+        ::
+    ::
+    return true;
+::
+
+# Density and source at end `side` (0 left, 1 right) of element el, as
+# fve_model_node gives them.
+def fve_set_node(ref m: fve_model1d, el: int, side: int, dens: vector[float],
+                 ddens: matrix[float], src: vector[float],
+                 dsrc: matrix[float]) -> bool:
+    let k: int = m.k;
+    if (el < 0) or (el >= m.dens.dimensions(0)) or (side < 0) or (side > 1):
+        return false;
+    ::
+    if (dens.dimensions(0) != k) or (src.dimensions(0) != k):
+        return false;
+    ::
+    if (ddens.dimensions(0) != k) or (ddens.dimensions(1) != k)
+       or (dsrc.dimensions(0) != k) or (dsrc.dimensions(1) != k):
+        return false;
+    ::
+    for a in range(k):
+        m.dens[el, side, a] = dens[a];
+        m.src[el, side, a] = src[a];
+        for b in range(k):
+            m.ddens[el, side, a, b] = ddens[a, b];
+            m.dsrc[el, side, a, b] = dsrc[a, b];
+        ::
+    ::
+    return true;
+::
+
+# End `side` (0 at x[0], 1 at x[n-1]) of field f takes the inflow
+# q = flux + coeff (value - u); coeff = 0 is a prescribed flux,
+# flux = coeff = 0 an insulated end. coeff > 0 is a Robin condition toward the
+# outer value `value`.
+def fve_set_flux_end(ref m: fve_model1d, side: int, f: int, flux: float,
+                     coeff: float, value: float) -> bool:
+    if (side < 0) or (side > 1) or (f < 0) or (f >= m.k):
+        return false;
+    ::
+    m.end_kind[side, f] = fe_flux;
+    m.end_flux[side, f] = flux;
+    m.end_coeff[side, f] = coeff;
+    m.end_value[side, f] = value;
+    return true;
+::
+
+# End `side` of field f holds the value u = value: its row is replaced.
+def fve_set_value_end(ref m: fve_model1d, side: int, f: int,
+                      value: float) -> bool:
+    if (side < 0) or (side > 1) or (f < 0) or (f >= m.k):
+        return false;
+    ::
+    m.end_kind[side, f] = fe_value;
+    m.end_value[side, f] = value;
+    return true;
+::
+
+# Field f has an unknown at node i when an element next to the node carries it.
+def fve_active(m: fve_model1d, i: int, f: int) -> bool:
+    let ne: int = m.present.dimensions(0);
+    if (i > 0) and m.present[i - 1, f]:
+        return true;
+    ::
+    return (i < ne) and m.present[i, f];
+::
+
+# The content sum_el sum_side (h_el/2) e_f of field f, from the densities the
+# model holds: the heat of a heat equation.
+def fve_content(mesh: fve_mesh1d, m: fve_model1d, f: int) -> float:
+    var total: float = 0.;
+    for el in range(mesh.x.dimensions(0) - 1):
+        if m.present[el, f]:
+            total += 0.5 * (mesh.x[el + 1] - mesh.x[el])
+                   * (m.dens[el, 0, f] + m.dens[el, 1, f]);
+        ::
+    ::
+    return total;
+::
+
+# ---------------------------------------------------------------------------
+# Run time: time levels and the step controller
+
+# The accepted levels: u0 at t (the newest), u1 at t - h1, u2 at
+# t - h1 - h2, and the densities d0, d1 at the two newest. `levels` counts the
+# distinct levels held, up to 3. Built by fve_history_start.
+type fve_history1d = record:
+    t: float = 0.;
+    levels: int = 0;
+    h1: float = 0.;
+    h2: float = 0.;
+    u0: matrix[float];
+    u1: matrix[float];
+    u2: matrix[float];
+    d0: dynarray[float, .., .., ..];
+    d1: dynarray[float, .., .., ..];
+::
+
+# The first level, at time t, with the model filled at u.
+def fve_history_start(m: fve_model1d, u: matrix[float],
+                      t: float) -> fve_history1d:
+    var hist: fve_history1d = fve_history1d(t = t, levels = 1);
+    hist.u0 = u;
+    hist.u1 = u;
+    hist.u2 = u;
+    hist.d0 = m.dens;
+    hist.d1 = m.dens;
+    return hist;
+::
+
+# The step controller. With adaptive = false every step is accepted at h.
+#
+# BUILD ONE WITH `fve_stepper(...)`, NEVER WITH A BARE `var`. A record's field
+# defaults are applied by its constructor and a bare declaration zeroes the
+# storage instead: a zeroed `grow` and `safety` set every next step to h_min,
+# which is 0, and the run never advances. Name only the knobs that change -
+# `fve_stepper(h = 1.e-3, rtol = 1.e-4)` - and the rest keep their defaults.
+type fve_stepper = record:
+    order: int = 2;                # highest BDF order, 1 or 2
+    adaptive: bool = true;
+    h: float = 0.;                 # the step to try next
+    h_min: float = 0.;
+    h_max: float = 1.e300;
+    rtol: float = 1.e-6;
+    atol: float = 1.e-6;
+    safety: float = 0.9;
+    grow: float = 2.;              # largest step ratio; below 1 + sqrt(2)
+    shrink: float = 0.2;           # smallest step ratio after a rejection
+    accepted: int = 0;
+    rejected: int = 0;
+    stalled: bool = false;         # a step at h_min was rejected, taken anyway
+    last_error: float = 0.;        # weighted RMS local error of the last try
+::
+
+# The BDF weights of a step h from the history, with the order it uses. Built
+# by fve_bdf_make.
+type fve_bdf = record:
+    order: int = 1;
+    h: float = 0.;
+    a0: float = 1.;
+    a1: float = -1.;
+    a2: float = 0.;
+::
+
+def fve_bdf_make(hist: fve_history1d, h: float, max_order: int) -> fve_bdf:
+    if (max_order >= 2) and (hist.levels >= 2):
+        let w: float = h / hist.h1;
+        return fve_bdf(order = 2, h = h, a0 = (1. + 2. * w) / (1. + w),
+                       a1 = -(1. + w), a2 = w * w / (1. + w));
+    ::
+    return fve_bdf(order = 1, h = h, a0 = 1., a1 = -1., a2 = 0.);
+::
+
+# The weights of the steady state: no time derivative. fve_newton_steady
+# passes them; fve_newton refuses them, since a timed step reads a history.
+def _fve_bdf_steady() -> fve_bdf:
+    return fve_bdf(order = 0, h = 0., a0 = 0., a1 = 0., a2 = 0.);
+::
+
+# The step to take from hist.t toward t_stop: the controller's step, stretched
+# by up to a quarter to land on t_stop rather than leave a sliver. The stretch
+# is refused in two cases, and the remainder is then a step of its own:
+#   - when it would make the step more than `grow` times the last one, because
+#     the ratio cap is what keeps variable-step BDF2 zero-stable;
+#   - right after a rejection (s.last_error above 1), because the retry is
+#     shortened by at most a tenth and a stretch of a quarter would undo it:
+#     the rejected step would come back unchanged, and be rejected again for
+#     ever.
+def fve_step_for(s: fve_stepper, hist: fve_history1d, t_stop: float) -> float:
+    let left: float = t_stop - hist.t;
+    if left <= s.h:
+        return left;
+    ::
+    if (left <= 1.25 * s.h) and (s.last_error <= 1.)
+       and ((hist.levels < 2) or (left <= s.grow * hist.h1)):
+        return left;
+    ::
+    return s.h;
+::
+
+# The Newton start for a step h: linear extrapolation of the last two levels.
+def fve_predict(hist: fve_history1d, h: float) -> matrix[float]:
+    var u: matrix[float] = hist.u0;
+    if hist.levels >= 2:
+        let r: float = h / hist.h1;
+        let n: int = u.dimensions(0);
+        let k: int = u.dimensions(1);
+        for i in range(n):
+            for a in range(k):
+                u[i, a] = hist.u0[i, a] + r * (hist.u0[i, a] - hist.u1[i, a]);
+            ::
+        ::
+    ::
+    return u;
+::
+
+# Estimates the local error of the step h that produced u, accepts or rejects
+# it, and sets the next step. On acceptance the levels shift and the model's
+# densities, which must be those of u, become the newest. Returns false when
+# the step is rejected: the history is unchanged and s.h is the step to retry.
+def fve_accept(ref hist: fve_history1d, ref s: fve_stepper, m: fve_model1d,
+               u: matrix[float], h: float) -> bool:
+    let bdf: fve_bdf = fve_bdf_make(hist, h, s.order);
+    let n: int = u.dimensions(0);
+    let k: int = u.dimensions(1);
+    var estimated: bool = false;
+    var err: float = 0.;
+    if ((bdf.order == 2) and (hist.levels >= 3))
+       or ((bdf.order == 1) and (hist.levels >= 2)):
+        estimated = true;
+        var ssq: float = 0.;
+        var nact: int = 0;
+        for i in range(n):
+            for a in range(k):
+                if fve_active(m, i, a):
+                    let d1a: float = (u[i, a] - hist.u0[i, a]) / h;
+                    let d1b: float = (hist.u0[i, a] - hist.u1[i, a]) / hist.h1;
+                    let d2a: float = (d1a - d1b) / (h + hist.h1);
+                    var le: float = d2a * h * h;
+                    if bdf.order == 2:
+                        let d1c: float = (hist.u1[i, a] - hist.u2[i, a])
+                                       / hist.h2;
+                        let d2b: float = (d1b - d1c) / (hist.h1 + hist.h2);
+                        let d3: float = (d2a - d2b) / (h + hist.h1 + hist.h2);
+                        le = d3 * h * h * (h + hist.h1) / bdf.a0;
+                    ::
+                    let wgt: float = s.atol
+                                   + s.rtol * max(abs(u[i, a]),
+                                                  abs(hist.u0[i, a]));
+                    ssq += (le / wgt) * (le / wgt);
+                    nact += 1;
+                ::
+            ::
+        ::
+        if nact > 0:
+            err = sqrt(ssq / float(nact));
+        ::
+    ::
+    s.last_error = err;
+    var factor: float = 1.;
+    if estimated:
+        factor = s.grow;
+        if err > 0.:
+            factor = max(s.shrink, min(s.grow,
+                         s.safety * err ^ (-1. / float(bdf.order + 1))));
+        ::
+    ::
+    if s.adaptive and estimated and (err > 1.):
+        if h > s.h_min * 1.000001:
+            s.rejected += 1;
+            s.h = max(s.h_min, h * min(factor, 0.9));
+            return false;
+        ::
+        s.stalled = true;
+    ::
+    # Accept: shift the levels.
+    hist.u2 = hist.u1;
+    hist.u1 = hist.u0;
+    hist.u0 = u;
+    hist.d1 = hist.d0;
+    hist.d0 = m.dens;
+    hist.h2 = hist.h1;
+    hist.h1 = h;
+    hist.t = hist.t + h;
+    hist.levels = min(3, hist.levels + 1);
+    s.accepted += 1;
+    if s.adaptive:
+        s.h = min(s.h_max, max(s.h_min, h * factor));
+    ::
+    return true;
+::
+
+# ---------------------------------------------------------------------------
+# Run time: one Newton step
+
+# Newton controls. The step test passes when every update satisfies
+# |du| <= atol + rtol |u|. `max_residual` is the second question - whether the
+# equation is satisfied where the iteration stopped - and it is off at zero;
+# above zero fve_newton_converged requires it as well. It reads
+# `report.residual_max`, the largest |R| over every unknown, in the units of
+# the residual itself.
+#
+# Build one with `fve_control(...)`: a bare `var` zeroes both tolerances, and
+# the step test then passes only on an update of exactly zero.
+type fve_control = record:
+    atol: float = 1.e-10;
+    rtol: float = 1.e-12;
+    max_residual: float = 0.;
+::
+
+# What one Newton step did.
+#
+#     status        ns_success; ns_breakdown when a diagonal block cannot be
+#                   factored (u untouched) or the update is not finite;
+#                   ns_invalid_input when a shape disagrees with the mesh
+#     step_max      the largest |du| over the unknowns
+#     step_test     the largest |du| / (atol + rtol |u|); at most 1 passes
+#     residual_max  the largest |R| at the iterate the step started from
+type fve_report = record:
+    status: numerical_status = ns_success;
+    step_max: float = 0.;
+    step_test: float = 0.;
+    residual_max: float = 0.;
+::
+
+# The block-tridiagonal system of one Newton step, kept between steps so it is
+# allocated once.
+type fve_work1d = record:
+    res: matrix[float];
+    lo: dynarray[float, .., .., ..];  # [i, a, b]: dR_ia / du_{i-1, b}
+    di: dynarray[float, .., .., ..];  # [i, a, b]: dR_ia / du_{i, b}
+    up: dynarray[float, .., .., ..];  # [i, a, b]: dR_ia / du_{i+1, b}
+    gm: dynarray[float, .., .., ..];  # the block Thomas factors
+    gv: matrix[float];
+::
+
+def fve_work_make(mesh: fve_mesh1d, k: int) -> fve_work1d:
+    let n: int = mesh.x.dimensions(0);
+    var w: fve_work1d = fve_work1d();
+    w.res.resize(n, k);
+    w.lo.resize(n, k, k);
+    w.di.resize(n, k, k);
+    w.up.resize(n, k, k);
+    w.gm.resize(n, k, k);
+    w.gv.resize(n, k);
+    return w;
+::
+
+# Whether the model, the iterate and the workspace all have the mesh's shape.
+def _fve_fits(mesh: fve_mesh1d, m: fve_model1d, u: matrix[float],
+              w: fve_work1d) -> bool:
+    let n: int = mesh.x.dimensions(0);
+    let ne: int = n - 1;
+    let k: int = m.k;
+    if (n < 2) or (k < 1) or (mesh.material.dimensions(0) != ne):
+        return false;
+    ::
+    if (m.present.dimensions(0) != ne) or (m.present.dimensions(1) != k)
+       or (m.cond.dimensions(0) != ne) or (m.cond.dimensions(1) != k):
+        return false;
+    ::
+    if (m.dcond.dimensions(0) != ne) or (m.dcond.dimensions(1) != k)
+       or (m.dcond.dimensions(2) != k):
+        return false;
+    ::
+    if (m.dens.dimensions(0) != ne) or (m.dens.dimensions(1) != 2)
+       or (m.dens.dimensions(2) != k)
+       or (m.src.dimensions(0) != ne) or (m.src.dimensions(1) != 2)
+       or (m.src.dimensions(2) != k):
+        return false;
+    ::
+    if (m.ddens.dimensions(0) != ne) or (m.ddens.dimensions(1) != 2)
+       or (m.ddens.dimensions(2) != k) or (m.ddens.dimensions(3) != k)
+       or (m.dsrc.dimensions(0) != ne) or (m.dsrc.dimensions(1) != 2)
+       or (m.dsrc.dimensions(2) != k) or (m.dsrc.dimensions(3) != k):
+        return false;
+    ::
+    if (m.end_kind.dimensions(0) != 2) or (m.end_kind.dimensions(1) != k):
+        return false;
+    ::
+    if (u.dimensions(0) != n) or (u.dimensions(1) != k):
+        return false;
+    ::
+    if (w.res.dimensions(0) != n) or (w.res.dimensions(1) != k)
+       or (w.gv.dimensions(0) != n) or (w.gv.dimensions(1) != k):
+        return false;
+    ::
+    if (w.lo.dimensions(0) != n) or (w.lo.dimensions(1) != k)
+       or (w.di.dimensions(0) != n) or (w.di.dimensions(1) != k)
+       or (w.up.dimensions(0) != n) or (w.up.dimensions(1) != k)
+       or (w.gm.dimensions(0) != n) or (w.gm.dimensions(1) != k):
+        return false;
+    ::
+    return true;
+::
+
+# Solves a x = rhs in place for a k by k block and an m-column right-hand side,
+# by Gaussian elimination with partial pivoting; false when a is singular.
+def _fve_solve_block(own a: matrix[float], ref rhs: matrix[float]) -> bool:
+    let k: int = a.dimensions(0);
+    let m: int = rhs.dimensions(1);
+    for col in range(k):
+        var piv: int = col;
+        var best: float = abs(a[col, col]);
+        for r in range(col + 1, k):
+            if abs(a[r, col]) > best:
+                best = abs(a[r, col]);
+                piv = r;
+            ::
+        ::
+        if best == 0.:
+            return false;
+        ::
+        if piv != col:
+            for c in range(k):
+                let tmp: float = a[col, c];
+                a[col, c] = a[piv, c];
+                a[piv, c] = tmp;
+            ::
+            for c in range(m):
+                let tmq: float = rhs[col, c];
+                rhs[col, c] = rhs[piv, c];
+                rhs[piv, c] = tmq;
+            ::
+        ::
+        for r in range(col + 1, k):
+            let f: float = a[r, col] / a[col, col];
+            if f != 0.:
+                for c in range(col, k):
+                    a[r, c] -= f * a[col, c];
+                ::
+                for c in range(m):
+                    rhs[r, c] -= f * rhs[col, c];
+                ::
+            ::
+        ::
+    ::
+    for col in range(k - 1, -1, -1):
+        for c in range(m):
+            var acc: float = rhs[col, c];
+            for r in range(col + 1, k):
+                acc -= a[col, r] * rhs[r, c];
+            ::
+            rhs[col, c] = acc / a[col, col];
+        ::
+    ::
+    return true;
+::
+
+# Assembles the residual and the Jacobian of the model at u, for a step with
+# the BDF weights `bdf` from the history (bdf.order 0: the steady state, which
+# reads no history).
+def _fve_assemble(mesh: fve_mesh1d, m: fve_model1d, hist: fve_history1d,
+                  bdf: fve_bdf, u: matrix[float], ref w: fve_work1d) -> void:
+    let n: int = mesh.x.dimensions(0);
+    let k: int = m.k;
+    for i in range(n):
+        for a in range(k):
+            w.res[i, a] = 0.;
+            for b in range(k):
+                w.lo[i, a, b] = 0.;
+                w.di[i, a, b] = 0.;
+                w.up[i, a, b] = 0.;
+            ::
+        ::
+    ::
+    let timed: bool = bdf.order > 0;
+    for el in range(n - 1):
+        let l: int = el;
+        let r: int = el + 1;
+        let hl: float = mesh.x[r] - mesh.x[l];
+        let half: float = 0.5 * hl;
+        for a in range(k):
+            if m.present[el, a]:
+                let grad: float = (u[r, a] - u[l, a]) / hl;
+                let flux: float = m.cond[el, a] * grad;
+                w.res[l, a] -= flux;
+                w.res[r, a] += flux;
+                for b in range(k):
+                    var dfl: float = 0.5 * m.dcond[el, a, b] * grad;
+                    var dfr: float = dfl;
+                    if b == a:
+                        dfl -= m.cond[el, a] / hl;
+                        dfr += m.cond[el, a] / hl;
+                    ::
+                    w.di[l, a, b] -= dfl;
+                    w.up[l, a, b] -= dfr;
+                    w.lo[r, a, b] += dfl;
+                    w.di[r, a, b] += dfr;
+                ::
+                for side in range(2):
+                    let i: int = el + side;
+                    if timed:
+                        w.res[i, a] += half
+                                     * (bdf.a0 * m.dens[el, side, a]
+                                        + bdf.a1 * hist.d0[el, side, a]
+                                        + bdf.a2 * hist.d1[el, side, a])
+                                     / bdf.h;
+                    ::
+                    w.res[i, a] -= half * m.src[el, side, a];
+                    for b in range(k):
+                        if timed:
+                            w.di[i, a, b] += half * bdf.a0
+                                           * m.ddens[el, side, a, b] / bdf.h;
+                        ::
+                        w.di[i, a, b] -= half * m.dsrc[el, side, a, b];
+                    ::
+                ::
+            ::
+        ::
+    ::
+    # The ends: an inflow, or a prescribed value replacing the row.
+    for side in range(2):
+        var i: int = 0;
+        if side == 1:
+            i = n - 1;
+        ::
+        for a in range(k):
+            if fve_active(m, i, a):
+                if m.end_kind[side, a] == fe_value:
+                    w.res[i, a] = u[i, a] - m.end_value[side, a];
+                    for b in range(k):
+                        w.lo[i, a, b] = 0.;
+                        w.di[i, a, b] = 0.;
+                        w.up[i, a, b] = 0.;
+                    ::
+                    w.di[i, a, a] = 1.;
+                else:
+                    let q: float = m.end_flux[side, a]
+                                 + m.end_coeff[side, a]
+                                   * (m.end_value[side, a] - u[i, a]);
+                    w.res[i, a] -= q;
+                    w.di[i, a, a] += m.end_coeff[side, a];
+                ::
+            ::
+        ::
+    ::
+    # An absent unknown keeps its value: a unit row and a zero residual.
+    for i in range(n):
+        for a in range(k):
+            if not fve_active(m, i, a):
+                w.res[i, a] = 0.;
+                for b in range(k):
+                    w.lo[i, a, b] = 0.;
+                    w.di[i, a, b] = 0.;
+                    w.up[i, a, b] = 0.;
+                ::
+                w.di[i, a, a] = 1.;
+            ::
+        ::
+    ::
+::
+
+# One Newton step under the weights `bdf`, the shapes already checked:
+# assembles at u, solves the block-tridiagonal system directly, updates u.
+def _fve_newton(mesh: fve_mesh1d, m: fve_model1d, hist: fve_history1d,
+                bdf: fve_bdf, ref u: matrix[float], ref w: fve_work1d,
+                ctl: fve_control) -> fve_report:
+    let n: int = mesh.x.dimensions(0);
+    let k: int = m.k;
+    var report: fve_report = fve_report(status = ns_success);
+    _fve_assemble(mesh, m, hist, bdf, u, ref w);
+    for i in range(n):
+        for a in range(k):
+            report.residual_max = max(report.residual_max, abs(w.res[i, a]));
+        ::
+    ::
+    # Forward sweep: S_i = D_i - L_i G_{i-1}, G_i = S_i^-1 U_i,
+    # g_i = S_i^-1 (-R_i - L_i g_{i-1}).
+    var blk: matrix[float];
+    blk.resize(k, k);
+    var rhs: matrix[float];
+    rhs.resize(k, k + 1);
+    for i in range(n):
+        for a in range(k):
+            var ra: float = -w.res[i, a];
+            for b in range(k):
+                var sab: float = w.di[i, a, b];
+                if i > 0:
+                    for c in range(k):
+                        sab -= w.lo[i, a, c] * w.gm[i - 1, c, b];
+                    ::
+                ::
+                blk[a, b] = sab;
+                rhs[a, b] = w.up[i, a, b];
+            ::
+            if i > 0:
+                for c in range(k):
+                    ra -= w.lo[i, a, c] * w.gv[i - 1, c];
+                ::
+            ::
+            rhs[a, k] = ra;
+        ::
+        if not _fve_solve_block(blk, ref rhs):
+            report.status = ns_breakdown;
+            return report;
+        ::
+        for a in range(k):
+            for b in range(k):
+                w.gm[i, a, b] = rhs[a, b];
+            ::
+            w.gv[i, a] = rhs[a, k];
+        ::
+    ::
+    # Back substitution: du_i = g_i - G_i du_{i+1}, written over gv.
+    for i in range(n - 2, -1, -1):
+        for a in range(k):
+            var acc: float = w.gv[i, a];
+            for b in range(k):
+                acc -= w.gm[i, a, b] * w.gv[i + 1, b];
+            ::
+            w.gv[i, a] = acc;
+        ::
+    ::
+    # A NON-FINITE UPDATE IS NOT A CONVERGED ONE. `abs(du) < 1.e308` is false
+    # for an infinity and for a NaN, as in pde.fdm, where a NaN step otherwise
+    # compares as small.
+    var finite: bool = true;
+    for i in range(n):
+        for a in range(k):
+            let du: float = w.gv[i, a];
+            if not (abs(du) < 1.e308):
+                finite = false;
+            ::
+            u[i, a] += du;
+            report.step_max = max(report.step_max, abs(du));
+            let wgt: float = ctl.atol + ctl.rtol * abs(u[i, a]);
+            if wgt > 0.:
+                report.step_test = max(report.step_test, abs(du) / wgt);
+            else:
+                if du != 0.:
+                    report.step_test = 1.e300;
+                ::
+            ::
+        ::
+    ::
+    if not finite:
+        report.status = ns_breakdown;
+    ::
+    return report;
+::
+
+# One Newton step for the level hist.t + bdf.h, with bdf from fve_bdf_make:
+# assembles at u, solves the block-tridiagonal system directly and updates u.
+# ns_invalid_input, and u untouched, when a shape disagrees with the mesh, the
+# step is not positive, or bdf asks for more levels than the history holds.
+def fve_newton(mesh: fve_mesh1d, m: fve_model1d, hist: fve_history1d,
+               bdf: fve_bdf, ref u: matrix[float], ref w: fve_work1d,
+               ctl: fve_control) -> fve_report:
+    var report: fve_report = fve_report(status = ns_invalid_input);
+    if not _fve_fits(mesh, m, u, w):
+        return report;
+    ::
+    if (bdf.order < 1) or (bdf.order > 2) or (not (bdf.h > 0.))
+       or (hist.levels < bdf.order):
+        return report;
+    ::
+    let ne: int = mesh.x.dimensions(0) - 1;
+    if (hist.d0.dimensions(0) != ne) or (hist.d0.dimensions(1) != 2)
+       or (hist.d0.dimensions(2) != m.k)
+       or (hist.d1.dimensions(0) != ne) or (hist.d1.dimensions(1) != 2)
+       or (hist.d1.dimensions(2) != m.k):
+        return report;
+    ::
+    return _fve_newton(mesh, m, hist, bdf, ref u, ref w, ctl);
+::
+
+# One Newton step for the steady state: the same assembly without the time
+# derivative, and no history. ns_invalid_input, and u untouched, when a shape
+# disagrees with the mesh.
+def fve_newton_steady(mesh: fve_mesh1d, m: fve_model1d, ref u: matrix[float],
+                      ref w: fve_work1d, ctl: fve_control) -> fve_report:
+    if not _fve_fits(mesh, m, u, w):
+        return fve_report(status = ns_invalid_input);
+    ::
+    let none: fve_history1d = fve_history1d();
+    return _fve_newton(mesh, m, none, _fve_bdf_steady(), ref u, ref w, ctl);
+::
+
+# Whether a Newton step converged: the step test, and the residual test too
+# when ctl.max_residual is above zero. A step whose status is not ns_success
+# never converged, so a caller's loop stops on either answer:
+#
+#     if (report.status != ns_success) or fve_newton_converged(report, ctl):
+#         break;
+#     ::
+#
+# The residual is that of the iterate the step started from, so it lags the
+# step test by one iteration: arming it costs at most one more Newton step.
+def fve_newton_converged(report: fve_report, ctl: fve_control) -> bool:
+    if report.status != ns_success:
+        return false;
+    ::
+    let moved_enough: bool = report.step_test <= 1.;
+    if ctl.max_residual > 0.:
+        return moved_enough and (report.residual_max <= ctl.max_residual);
+    ::
+    return moved_enough;
+::

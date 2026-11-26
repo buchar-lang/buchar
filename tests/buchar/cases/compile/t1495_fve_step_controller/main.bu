@@ -1,0 +1,195 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1495_fve_step_controller\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-28: the time levels and the step controller of pde.fve. Pinned:
+# the variable-step BDF2 weights, the landing on the stop time, the linear
+# predictor, and three runs of the ODE u' = f(t) on one element without
+# conduction (e = u, S = f):
+#   - f = 1: BDF1 and BDF2 are exact on a linear u, so the estimate is zero
+#     once it exists, and every step after it doubles: the ratio cap of 2;
+#   - f = 3 t^2 at a tolerance no step meets: a rejection leaves the history
+#     alone and shrinks the step by at least 0.9 and at most `shrink`; at
+#     h_min the step is taken anyway and the stepper says so;
+#   - adaptive = false accepts every step at the step it was given.
+import pde.fve;
+import math.sparse;
+
+def near(a: float, b: float) -> bool:
+    return abs(a - b) <= 1.e-12 * max(1., abs(b));
+::
+
+expr one(u0) = {u0};
+expr cond_of(u0) = {0. * u0};
+expr dens_of(u0) = {u0};
+expr src_of(u0, f) = {f + 0. * u0};
+expr {kk(u0), dkk(u0)} = fve_model_element(cond_of(u0), one(u0));
+expr {ee(u0), dee(u0), ss(u0, f), dss(u0, f)} =
+    fve_model_node(dens_of(u0), src_of(u0, f), one(u0));
+
+def fill(u: matrix[float], f: float, ref m: fve_model1d) -> bool:
+    fve_clear(ref m);
+    var cv: vector[float, 1] = kk(u[0, 0]);
+    var cm: matrix[float, 1, 1] = dkk(u[0, 0]);
+    var ok: bool = fve_set_element(ref m, 0, cv, cm);
+    for side in range(2):
+        let ui: float = u[side, 0];
+        var dv: vector[float, 1] = ee(ui);
+        var dm: matrix[float, 1, 1] = dee(ui);
+        var sv: vector[float, 1] = ss(ui, f);
+        var sm: matrix[float, 1, 1] = dss(ui, f);
+        ok = ok and fve_set_node(ref m, 0, side, dv, dm, sv, sm);
+    ::
+    return ok;
+::
+
+# One element on [0, 1].
+var breaks: vector[float, 2] = [0., 1.];
+var mats: vector[int, 1] = [0];
+var hmax: vector[float, 1] = [1.];
+var refine: vector[float, 1] = [0.];
+var mesh: fve_mesh1d;
+var ok: bool = fve_mesh_graded(breaks, mats, hmax, refine, 1., 1., ref mesh);
+print("one element:", ok, fve_elements(mesh) == 1);
+
+# The weights.
+var u: matrix[float];
+u.resize(2, 1);
+var m: fve_model1d = fve_model_make(mesh, 1);
+var hist: fve_history1d = fve_history_start(m, u, 0.);
+let b1: fve_bdf = fve_bdf_make(hist, 0.1, 2);
+print("one level: BDF1 (1, -1, 0):", b1.order == 1, b1.a0 == 1.,
+      b1.a1 == -1., b1.a2 == 0.);
+hist.levels = 2;
+hist.h1 = 0.1;
+let b2: fve_bdf = fve_bdf_make(hist, 0.1, 2);
+print("equal steps: BDF2 (3/2, -2, 1/2):", b2.order == 2, near(b2.a0, 1.5),
+      near(b2.a1, -2.), near(b2.a2, 0.5));
+let b3: fve_bdf = fve_bdf_make(hist, 0.2, 2);
+print("a doubled step: (5/3, -3, 4/3):", near(b3.a0, 5. / 3.),
+      near(b3.a1, -3.), near(b3.a2, 4. / 3.));
+print("max_order 1 stays BDF1:", fve_bdf_make(hist, 0.2, 1).order == 1);
+
+# Landing on the stop time.
+let s0: fve_stepper = fve_stepper(h = 0.1);
+var start: fve_history1d = fve_history_start(m, u, 0.);
+print("a stop 1.2 steps away is reached in one:",
+      near(fve_step_for(s0, start, 0.12), 0.12),
+      "- one 2 steps away is not:", fve_step_for(s0, start, 0.2) == 0.1);
+# After a step of 0.1 the controller offers 0.2, the cap. A stop 0.24 away is
+# within the quarter's stretch, but landing on it would be a ratio of 2.4,
+# past the cap, so the step stays 0.2 and the remainder is a step of its own.
+var after: fve_history1d = fve_history_start(m, u, 0.);
+after.levels = 2;
+after.h1 = 0.1;
+let s_cap: fve_stepper = fve_stepper(h = 0.2);
+print("the stretch never passes the ratio cap:",
+      fve_step_for(s_cap, after, 0.24) == 0.2,
+      "- within it, it lands:", near(fve_step_for(s_cap, after, 0.2), 0.2));
+# Right after a rejection the retry is not stretched back: a step of 0.1 to
+# the stop was rejected and shortened to 0.086, and 0.1 is within a quarter
+# of that, but the retry is 0.086 and not the rejected 0.1 again.
+let s_retry: fve_stepper = fve_stepper(h = 0.086, last_error = 1.142);
+print("a rejected step is not stretched back:",
+      fve_step_for(s_retry, after, 0.1) == 0.086,
+      "- an accepted one would be:",
+      near(fve_step_for(fve_stepper(h = 0.086), after, 0.1), 0.1));
+
+# The predictor: the last level alone, then a linear extrapolation.
+var lv: matrix[float];
+lv.resize(2, 1);
+lv[0, 0] = 1.;
+lv[1, 0] = 2.;
+var pr: fve_history1d = fve_history_start(m, lv, 0.);
+print("one level predicts itself:", fve_predict(pr, 0.5)[1, 0] == 2.);
+pr.u1 = pr.u0;
+pr.u1[1, 0] = 1.;
+pr.levels = 2;
+pr.h1 = 1.;
+print("two levels extrapolate linearly:",
+      near(fve_predict(pr, 0.5)[1, 0], 2.5));
+
+# Integrates u' = f(t), f = c0 + c2 t^2, from u = 0 at t = 0 to t_end, and
+# returns the largest ratio of consecutive accepted steps.
+def integrate(ref s: fve_stepper, c0: float, c2: float, t_end: float,
+        ref u: matrix[float], ref hist: fve_history1d, ref ok: bool) -> float:
+    var m: fve_model1d = fve_model_make(mesh, 1);
+    var w: fve_work1d = fve_work_make(mesh, 1);
+    let ctl: fve_control = fve_control(atol = 1.e-14, rtol = 1.e-14);
+    u.resize(2, 1);
+    u[0, 0] = 0.;
+    u[1, 0] = 0.;
+    ok = fill(u, c0, ref m);
+    hist = fve_history_start(m, u, 0.);
+    var ratio: float = 0.;
+    var last_h: float = 0.;
+    while hist.t < t_end * (1. - 1.e-12):
+        let h: float = fve_step_for(s, hist, t_end);
+        let bdf: fve_bdf = fve_bdf_make(hist, h, s.order);
+        let tn: float = hist.t + h;
+        let f: float = c0 + c2 * tn * tn;
+        u = fve_predict(hist, h);
+        for it in range(10):
+            ok = ok and fill(u, f, ref m);
+            let report: fve_report = fve_newton(mesh, m, hist, bdf, ref u,
+                                                ref w, ctl);
+            ok = ok and (report.status == ns_success);
+            if (report.status != ns_success)
+               or fve_newton_converged(report, ctl):
+                break;
+            ::
+        ::
+        ok = ok and fill(u, f, ref m);
+        if fve_accept(ref hist, ref s, m, u, h):
+            if (last_h > 0.) and (tn < t_end * (1. - 1.e-12)):
+                ratio = max(ratio, h / last_h);
+            ::
+            last_h = h;
+        else:
+            return -1.;
+        ::
+    ::
+    return ratio;
+::
+
+# f = 1: exact, so the steps double from the third on.
+var s: fve_stepper = fve_stepper(h = 1.e-3, atol = 1.e-8, rtol = 0.);
+var hu: fve_history1d;
+let ratio: float = integrate(ref s, 1., 0., 1., ref u, ref hu, ref ok);
+print("u' = 1: u(1) = 1:", near(u[0, 0], 1.) and near(u[1, 0], 1.),
+      "- nothing rejected:", s.rejected == 0);
+print("the steps grow by the cap and no more:", near(ratio, 2.),
+      "- in", s.accepted, "steps");
+
+# f = 3 t^2 at a tolerance no step meets: the third step is the first with an
+# estimate, and it is rejected.
+var sr: fve_stepper = fve_stepper(h = 0.1, atol = 1.e-14, rtol = 0.);
+var hr: fve_history1d;
+let r2: float = integrate(ref sr, 0., 3., 0.3, ref u, ref hr, ref ok);
+print("a rejection is reported:", r2 == -1., sr.rejected == 1,
+      "- after two steps:", sr.accepted == 2);
+print("the history is unchanged:", near(hr.t, 0.2), hr.levels == 3);
+print("the retry step lies in [shrink h, 0.9 h]:",
+      (sr.h >= 0.2 * 0.1 * (1. - 1.e-12)) and (sr.h <= 0.09 * (1. + 1.e-12)));
+print("the error that caused it is kept:", sr.last_error > 1.);
+
+# The same at h_min: taken anyway, and flagged.
+var sm: fve_stepper = fve_stepper(h = 0.1, h_min = 0.1, atol = 1.e-14,
+                                  rtol = 0.);
+var hm: fve_history1d;
+let r3: float = integrate(ref sm, 0., 3., 0.3, ref u, ref hm, ref ok);
+print("at h_min the step is taken:", r3 > 0., sm.rejected == 0,
+      "- and flagged stalled:", sm.stalled);
+
+# adaptive = false: every step at h.
+var sf: fve_stepper = fve_stepper(adaptive = false, h = 0.05, atol = 1.e-14,
+                                  rtol = 0.);
+var hf: fve_history1d;
+let r4: float = integrate(ref sf, 0., 3., 0.5, ref u, ref hf, ref ok);
+print("a fixed step accepts all", sf.accepted, "steps:", sf.rejected == 0,
+      near(r4, 1.), sf.h == 0.05);
+print("every writer and Newton step succeeded:", ok);

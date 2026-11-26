@@ -1,0 +1,43 @@
+Example 12 - heat across the contact of two solids, finite volumes
+========================================================================
+
+The problem  (e = density, K = conductivity, S = source)
+  d/dt e = d/dx (K dT/dx) + S,   0 < x < 2a,   a = 100 nm,   insulated ends
+  e = {rhoc * T}    K = {k}                 S = {0}
+  A, x < a:  k = 2.9 W/(m K),  rho c = 2.670e+06 J/(m^3 K),  T = 400 K
+  B, x > a:  k = 1.36567 W/(m K),  rho c = 1.641e+06 J/(m^3 K),  T = 300 K
+  contact temperature (eA TA + eB TB)/(eA + eB) = 365.0234 K
+
+What the compiler derived
+  dK/dT = {{0}}       de/dT = {{rhoc}}    dS/dT = {{0}}
+
+Run settings
+  read from      configs/config_001_graded.txt
+  mesh           0.2 nm at the contact, growth 1.2, at most 5 nm
+  time step      variable BDF2, local error below 1e-03 K
+  time           10 ps to 100 ps
+
+Mesh
+  65 nodes, cells 0.216 nm at the contact to 4.890 nm at the ends
+
+Time stepping
+  51 steps accepted, 0 rejected, at most 2 Newton steps per time step
+  steps from 1.00e-03 ps to 5.39e+00 ps
+  heat content conserved to rounding, |E/E0 - 1| < 1e-12: true
+
+Solution  (t = 100.0 ps)
+    x [nm]   computed [K]    exact [K]   error [K]
+  ------------------------------------------------
+      50.0       399.9640     399.9758   -1.17e-02
+      90.0       382.6089     382.6007    8.15e-03
+     100.0       365.0232     365.0234   -1.70e-04
+     110.0       328.4867     328.5017   -1.50e-02
+     150.0       300.0150     300.0069    8.05e-03
+  largest |error| at a node: 1.51e-01 K, at x = 117.80 nm
+  contact node: 365.0232 K against Tc = 365.0234 K
+
+Files
+  results/config_001_graded.solution.txt               x, computed, exact, error
+  results/config_001_graded.profiles.svg               T(x) at the output times
+  results/config_001_graded.steps.svg                  the step size
+  results/config_001_graded.mesh.svg                   the cell sizes

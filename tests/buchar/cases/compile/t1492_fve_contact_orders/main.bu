@@ -1,0 +1,235 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1492_fve_contact_orders\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-28: two half-spaces of different materials, at T1 and T2, put in
+# contact at x = a, solved by pde.fve. For constant conductivities k_j and heat
+# capacities C_j (diffusivities D_j = k_j / C_j) the temperature is
+#
+#   T = Tc + (T1 - Tc) erf((a - x) / (2 sqrt(D1 t)))   for x < a,
+#   T = Tc + (T2 - Tc) erf((x - a) / (2 sqrt(D2 t)))   for x > a,
+#
+# with the contact temperature Tc = (e1 T1 + e2 T2) / (e1 + e2) fixed by the
+# effusivities e_j = sqrt(k_j C_j): the profiles meet at Tc, and the fluxes
+# k_j dT/dx, both e_j (T_j - Tc) / sqrt(pi t) in size, match. The run starts
+# from the closed form at t0 = 10 ps and compares at t1 = 100 ps, on a domain
+# ten diffusion lengths wide, so the insulated ends see nothing.
+#
+# Pinned:
+#   - space: a mesh graded toward the interface, and the same mesh with every
+#     size halved and halved again, solved with a tight step controller: the
+#     error falls at order 2;
+#   - time: fixed BDF2 steps of 2 and 1 ps on the finest mesh, against a run
+#     at 1/16 ps on the same mesh: the error falls at order 2;
+#   - control: the step controller at two tolerances; the global error falls
+#     as tol^(2/3), as a local-error controller of order 2 makes it, and stays
+#     below the tolerance times the steps taken.
+# erf is Simpson's rule on 2/sqrt(pi) exp(-s^2), exact here to about 1e-14.
+import io.text.format;
+import pde.fve;
+import math.sparse;
+
+let k1: float = 2.9;              # W/(m K)
+let c1: float = 2850. * 936.879;  # J/(m^3 K)
+let k2: float = 1.36567;
+let c2: float = 2210. * 742.344;
+let temp1: float = 400.;
+let temp2: float = 300.;
+let width: float = 100.e-9;       # each half-space [m]
+let t0: float = 10.e-12;
+let t1: float = 100.e-12;
+
+def erf_simpson(z: float) -> float:
+    let m: int = 4000;
+    let hs: float = z / float(m);
+    var acc: float = 1. + exp(-(z * z));
+    for j in range(1, m):
+        let s: float = float(j) * hs;
+        var wj: float = 2.;
+        if j % 2 == 1:
+            wj = 4.;
+        ::
+        acc += wj * exp(-(s * s));
+    ::
+    return 2. / sqrt(pi) * acc * hs / 3.;
+::
+
+def exact(x: float, t: float) -> float:
+    let e1: float = sqrt(k1 * c1);
+    let e2: float = sqrt(k2 * c2);
+    let tc: float = (e1 * temp1 + e2 * temp2) / (e1 + e2);
+    if x < width:
+        return tc + (temp1 - tc)
+                    * erf_simpson((width - x) / (2. * sqrt(k1 / c1 * t)));
+    ::
+    return tc + (temp2 - tc)
+                * erf_simpson((x - width) / (2. * sqrt(k2 / c2 * t)));
+::
+
+# The model: one field, K = k of the material, e = C u, no source.
+expr one(u0) = {u0};
+expr cond_of(u0, kap) = {kap};
+expr dens_of(u0, cap) = {cap * u0};
+expr src_of(u0) = {0. * u0};
+expr {kk(u0, kap), dkk(u0, kap)} = fve_model_element(cond_of(u0, kap),
+                                                     one(u0));
+expr {ee(u0, cap), dee(u0, cap), ss(u0), dss(u0)} =
+    fve_model_node(dens_of(u0, cap), src_of(u0), one(u0));
+
+def fill(mesh: fve_mesh1d, u: matrix[float], ref m: fve_model1d) -> bool:
+    var ok: bool = true;
+    fve_clear(ref m);
+    for el in range(fve_elements(mesh)):
+        var kap: float = k1;
+        var cap: float = c1;
+        if mesh.material[el] == 1:
+            kap = k2;
+            cap = c2;
+        ::
+        let um: float = fve_mean(u, el, 0);
+        var cv: vector[float, 1] = kk(um, kap);
+        var cm: matrix[float, 1, 1] = dkk(um, kap);
+        ok = ok and fve_set_element(ref m, el, cv, cm);
+        for side in range(2):
+            let ui: float = u[el + side, 0];
+            var dv: vector[float, 1] = ee(ui, cap);
+            var dm: matrix[float, 1, 1] = dee(ui, cap);
+            var sv: vector[float, 1] = ss(ui);
+            var sm: matrix[float, 1, 1] = dss(ui);
+            ok = ok and fve_set_node(ref m, el, side, dv, dm, sv, sm);
+        ::
+    ::
+    return ok;
+::
+
+# A mesh of the family: sizes scaled by `scale`.
+def make_mesh(scale: float, ref mesh: fve_mesh1d) -> bool:
+    var breaks: vector[float, 3] = [0., width, 2. * width];
+    var mats: vector[int, 2] = [0, 1];
+    var hmax: vector[float, 2] = [5.e-9 * scale, 5.e-9 * scale];
+    var refine: vector[float, 1] = [width];
+    return fve_mesh_graded(breaks, mats, hmax, refine, 0.2e-9 * scale,
+                           1. + 0.2 * scale, ref mesh);
+::
+
+# Integrates from t0 to t1 and returns max |T - reference| / (T1 - T2), the
+# reference being the closed form, or `against` when it has nodes.
+def solve(mesh: fve_mesh1d, s0: fve_stepper, against: matrix[float],
+          ref u: matrix[float], ref steps: int, ref ok: bool) -> float:
+    let n: int = fve_nodes(mesh);
+    var m: fve_model1d = fve_model_make(mesh, 1);
+    var w: fve_work1d = fve_work_make(mesh, 1);
+    let ctl: fve_control = fve_control(atol = 1.e-9, rtol = 1.e-13);
+    u.resize(n, 1);
+    for i in range(n):
+        u[i, 0] = exact(mesh.x[i], t0);
+    ::
+    ok = fill(mesh, u, ref m);
+    var hist: fve_history1d = fve_history_start(m, u, t0);
+    var s: fve_stepper = s0;
+    while hist.t < t1 * (1. - 1.e-12):
+        let h: float = fve_step_for(s, hist, t1);
+        let bdf: fve_bdf = fve_bdf_make(hist, h, s.order);
+        u = fve_predict(hist, h);
+        for it in range(20):
+            ok = ok and fill(mesh, u, ref m);
+            let report: fve_report = fve_newton(mesh, m, hist, bdf, ref u,
+                                                ref w, ctl);
+            ok = ok and (report.status == ns_success);
+            if (report.status != ns_success)
+               or fve_newton_converged(report, ctl):
+                break;
+            ::
+        ::
+        ok = ok and fill(mesh, u, ref m);
+        let accepted: bool = fve_accept(ref hist, ref s, m, u, h);
+    ::
+    steps = s.accepted;
+    var worst: float = 0.;
+    for i in range(n):
+        var ref_value: float = 0.;
+        if against.dimensions(0) == n:
+            ref_value = against[i, 0];
+        else:
+            ref_value = exact(mesh.x[i], t1);
+        ::
+        worst = max(worst, abs(u[i, 0] - ref_value));
+    ::
+    return worst / (temp1 - temp2);
+::
+
+var none: matrix[float];
+var u: matrix[float];
+var steps: int = 0;
+var ok: bool = true;
+var all_ok: bool = true;
+let tight: fve_stepper = fve_stepper(h = 1.e-15, h_min = 1.e-18,
+                                     rtol = 1.e-10, atol = 1.e-8);
+
+print("pde.fve: two half-spaces in contact, k 2.9 | 1.37 W/(m K),",
+      "400 K | 300 K, t = 10 -> 100 ps");
+var errs: vector[float, 3];
+var nodes: vector[int, 3];
+for level in range(3):
+    var mesh: fve_mesh1d;
+    all_ok = all_ok and make_mesh(1. / float(1 shl level), ref mesh);
+    errs[level] = solve(mesh, tight, none, ref u, ref steps, ref ok);
+    all_ok = all_ok and ok;
+    nodes[level] = fve_nodes(mesh);
+::
+print("space (graded mesh, sizes halved twice):");
+for level in range(3):
+    print("  " + str(nodes[level]) + " nodes: max |error| / (T1 - T2) =",
+          fmt_sci(errs[level], 1));
+::
+let p1: float = ln(errs[0] / errs[1]) / ln(2.);
+let p2: float = ln(errs[1] / errs[2]) / ln(2.);
+print("  observed orders:", fmt_fixed(p1, 2), fmt_fixed(p2, 2));
+print("  orders within 0.2 of 2:", (abs(p1 - 2.) < 0.2) and (abs(p2 - 2.) < 0.2));
+
+var fine: fve_mesh1d;
+all_ok = all_ok and make_mesh(0.25, ref fine);
+var refu: matrix[float];
+let e_ref: float = solve(fine, fve_stepper(adaptive = false, h = 1.e-12 / 16.),
+                         none, ref refu, ref steps, ref ok);
+all_ok = all_ok and ok;
+let e_a: float = solve(fine, fve_stepper(adaptive = false, h = 2.e-12), refu,
+                       ref u, ref steps, ref ok);
+all_ok = all_ok and ok;
+let e_b: float = solve(fine, fve_stepper(adaptive = false, h = 1.e-12), refu,
+                       ref u, ref steps, ref ok);
+all_ok = all_ok and ok;
+let pt: float = ln(e_a / e_b) / ln(2.);
+print("time (fixed BDF2 on the finest mesh, against steps of 1/16 ps):");
+print("  2 ps: max |error| / (T1 - T2) =", fmt_sci(e_a, 1));
+print("  1 ps: max |error| / (T1 - T2) =", fmt_sci(e_b, 1));
+print("  observed order:", fmt_fixed(pt, 2));
+print("  order within 0.2 of 2:", abs(pt - 2.) < 0.2);
+
+print("control (variable-step BDF2 on the finest mesh,",
+      "against steps of 1/16 ps):");
+var gerr: vector[float, 2];
+var bound_ok: bool = true;
+for lev in range(2):
+    let tol: float = 1.e-3 / 100. ^ float(lev);
+    let ec: float = solve(fine, fve_stepper(h = 1.e-15, h_min = 1.e-18,
+                                            rtol = 0., atol = tol),
+                          refu, ref u, ref steps, ref ok);
+    all_ok = all_ok and ok;
+    gerr[lev] = ec * (temp1 - temp2);
+    bound_ok = bound_ok and (gerr[lev] < tol * float(steps));
+    print("  atol " + fmt_sci(tol, 0) + " K: " + str(steps)
+          + " steps, max |error| =", fmt_sci(gerr[lev], 1), "K");
+::
+# A local-error controller of a method of order p makes the global error fall
+# as tol^(p/(p+1)), 2/3 for BDF2, and bounds it by tol times the steps taken
+# (diffusion damps the early local errors, so it is usually far below).
+let pc: float = ln(gerr[0] / gerr[1]) / ln(100.);
+print("  error ~ atol^" + fmt_fixed(pc, 2) + ", exponent within 0.15 of 2/3:",
+      abs(pc - 2. / 3.) < 0.15);
+print("  error below atol x steps:", bound_ok);
+print("every mesh, writer and Newton step succeeded:", all_ok);

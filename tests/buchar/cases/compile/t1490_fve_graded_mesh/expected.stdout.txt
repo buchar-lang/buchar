@@ -1,0 +1,19 @@
+graded mesh built: true - elements = nodes - 1: true - one material per element: true
+nodes increase: true - every break is a node: true
+each element carries its segment's material: true
+no cell above its segment's cap: true
+smallest cell within 20% of hmin: true
+neighbouring cells differ by at most growth + 5%: true
+growth 1: a uniform mesh of 10 elements: true true
+refused: breaks that do not increase: true
+refused: one material too few: true
+refused: hmin 0, growth below 1: true true
+a refusal leaves the mesh untouched: true
+element at x = 0, 0.35, 1, -1, 4: true true true true true
+element at an interior point of the graded mesh holds it: true
+the trial function reproduces 2x - 1: true - a constant field: true
+outside the mesh it holds the end value: true true
+the element mean: true
+writers accepted the fill: true
+field 0 everywhere, field 1 from x = 1 on: true true true true
+content of x: 4.5 over [0, 3], 4 over [1, 3]: true true

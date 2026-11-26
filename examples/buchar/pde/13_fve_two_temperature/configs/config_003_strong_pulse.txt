@@ -1,0 +1,16 @@
+# Ten times the fluence: the electrons pass 1800 K, their heat capacity
+# gamma Te grows with them, and the model is strongly nonlinear.
+# absorbed fluence [J/m^2]
+10
+# pulse duration tau [fs]
+100
+# penetration depth [nm]
+15
+# hmin [nm]
+0.05
+# growth
+1.15
+# atol [K]
+1.e-2
+# end time [ps]
+30000

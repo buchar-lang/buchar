@@ -5339,3 +5339,60 @@ whose callee is `m.f`**, which needs no lowering change but introduces a node
 shape the parser never produces, against the shape the Symbolic VM itself
 writes, and every `CallASTNode` consumer that reads its callee's name would have
 to tolerate it.
+
+## The finite-volume-element module follows `pde.fdm`'s conventions
+
+`pde.fve` was written in the downstream project pump-probe and taken into the
+standard library by BUCHAR/7-28. Its method, scope and placement were decided
+there (that project's DG-DAW-1-C and DG-DAW-1-E); these gates fixed its
+surface against this library's.
+
+### DG-7-28-A - the Newton step reports a `numerical_status`, and convergence is a separate predicate
+
+**Governs:** `languages/buchar/stdlib/pde/fve.bu` · **Phase:** `BUCHAR/7-28` · **Resolved:** 2026-11-26 · **Status:** in force
+
+Resolved: **(A) the `pde.fdm` shape.** `fve_report` carries
+`status: numerical_status` - `ns_success`, `ns_breakdown` for a diagonal block
+that cannot be factored or a non-finite update, `ns_invalid_input` for a shape
+that disagrees with the mesh - with `step_max`, `step_test` and
+`residual_max`. `fve_control` gains `max_residual`, off at zero, and
+`fve_newton_converged(report, ctl)` asks the step test and, when armed, the
+residual test, as `fdm_step_converged` does. Unlike `fdm_step_converged`, it
+answers `false` for a step whose status is not `ns_success`, so a caller's loop
+stops on either answer without a second test. The module imports
+`math.sparse` for the enum, as `pde.fdm` does. The transferred module carried
+`converged` and `singular` booleans and decided convergence on the update
+alone.
+
+Rejected: **(B) a `converged` field computed with the same tests**, which
+saves a call but lets the report decide on the caller's behalf where `pde.fdm`
+separates the two. Rejected: **(C) the transferred booleans with a residual
+test added**, against the style contract's rule that a status, not a flag,
+says how a solver ended.
+
+### DG-7-28-B - a steady solve calls `fve_newton_steady`
+
+**Governs:** `languages/buchar/stdlib/pde/fve.bu` · **Phase:** `BUCHAR/7-28` · **Resolved:** 2026-11-26 · **Status:** in force
+
+Resolved: **(B) `fve_newton_steady(mesh, m, ref u, ref w, ctl)`**, forwarding
+to the one assembler with the steady weights, which are private, as `fdm_step`
+forwards to `fdm_step_system`. `fve_newton` refuses steady weights, so each
+entry point has one meaning.
+
+Rejected: **(A) `fve_newton` with `fve_bdf_steady()`**, the transferred form,
+which made a steady caller build a history that is never read.
+
+### DG-7-28-C - `fve_accept` reads the caller's refilled model, unguarded
+
+**Governs:** `languages/buchar/stdlib/pde/fve.bu` · **Phase:** `BUCHAR/7-28` · **Resolved:** 2026-11-26 · **Status:** in force
+
+Resolved: **(A) no guard; the refill is documented** where the loop is shown,
+in the module header and the reference. `fve_accept` keeps the densities the
+model holds as those of the accepted level, so the caller refills the model at
+the final Newton iterate first. The module cannot evaluate the caller's
+`expr`s, so no design removes the refill; `fdm_advance` takes the space side
+evaluated at the accepted `u` from the caller for the same reason.
+
+Rejected: **(B) a stale stamp** set by `fve_newton` and refused by
+`fve_accept`, because `fve_accept`'s `false` already means "rejected, retry",
+and the refusal would need a third outcome: more surface than the hazard.

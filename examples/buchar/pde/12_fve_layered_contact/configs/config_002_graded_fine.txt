@@ -1,0 +1,15 @@
+# The same mesh with every cell a quarter as large: 253 nodes.
+# The error falls by about 16, which is second order in the cell size.
+# The tolerance is tightened too, so that the time error stays below it.
+# hmin [nm]
+0.05
+# growth
+1.05
+# hmax [nm]
+1.25
+# atol [K], 0 for a fixed step
+1.e-5
+# fixed step [ps], read when atol is 0
+1
+# end time [ps]
+100

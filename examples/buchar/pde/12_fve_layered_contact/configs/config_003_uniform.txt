@@ -1,0 +1,15 @@
+# A uniform mesh with the same 65 nodes as config 001.
+# Its largest error is no worse, but the contact temperature is: the
+# grading puts the nodes where the profile bends at the contact.
+# hmin [nm]
+3.125
+# growth
+1
+# hmax [nm]
+3.125
+# atol [K], 0 for a fixed step
+1.e-3
+# fixed step [ps], read when atol is 0
+1
+# end time [ps]
+100

@@ -127,11 +127,14 @@ text file needs, and of the size of a binary file against a text one.
 - `08_fdm_absorbing_layers` - a driven pulse crossing a layer and leaving through open ends.
 - `09_fdm_globalization` - the checkerboard detector, the continuation loop and a steepest-descent step.
 - `10_fdm_evolution_film` - every time level of a run in one page you can step through.
+- `12_fve_layered_contact` - finite volume elements: heat across the contact of two solids, on a graded mesh with a controlled time step.
+- `13_fve_two_temperature` - two coupled heat equations, one confined to a metal film, after a laser pulse.
 
 The first four are steady problems, the next four step through time, and the
 last one is about how a Newton iteration behaves rather than about a new
 equation. Each of the second group is the one before it with one thing added, so
-they are best read in order.
+they are best read in order. 12 and 13 use `pde.fve` instead, the
+finite-volume-element solver for diffusion in layered materials.
 
 The PDE examples include configuration and result files beside the program.
 Run them from their own directory so relative paths name those files. Each of

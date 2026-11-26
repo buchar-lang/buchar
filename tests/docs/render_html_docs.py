@@ -152,7 +152,8 @@ NAV_GROUPS = (
     ("Learn", "learn", ("buchar_ai_guide", "symbolic_workflows")),
     ("Use", "use",
      ("units_and_dimensions", "builtins", "linear_algebra",
-      "finite_differences", "diagnostics_and_pitfalls",
+      "finite_differences", "finite_volume_elements",
+      "diagnostics_and_pitfalls",
       "buchar_style_contract", "performance", "buchar", "licence")),
     ("Go deeper", "go-deeper",
      ("front_end", "semantics_and_bir", "llvm_back_end", "jit",
@@ -301,6 +302,14 @@ BUNDLE_ORDER = (
 # giving, and the agent already holds the AGENTS.md it shows.
 BUNDLE_EXCLUDED_PREFIXES = ("docs/technology/",
                             "docs/languages/buchar/user/using_an_ai_agent.md")
+
+# DG-7-28-D, A: a reference page that joins the anthology, after the example
+# and benchmark pages and before the error pages, rather than the language
+# file, whose budget it would pass. The language file keeps the guide section
+# on the same module, and the index names the page's sections in both files.
+ANTHOLOGY_REFERENCE_PAGES = (
+    "docs/languages/buchar/reference/finite_volume_elements.md",
+)
 
 TITLE_OVERRIDE = {
     "buchar": "buchar",
@@ -1217,8 +1226,10 @@ def bundle_pages(keys: list[str]) -> tuple[list[str], list[str]]:
     # the index, whose table names every page and whose text names `buchar
     # explain`, which prints a page to an agent that has hit its code.
     errors = [k for k in keys if is_error_page(k)]
+    references = [k for k in keys if k in ANTHOLOGY_REFERENCE_PAGES]
     language = [k for k in keys
-                if k not in examples and k not in book and k not in errors]
+                if k not in examples and k not in book and k not in errors
+                and k not in references]
     by_stem = {Path(k).stem: k for k in language}
     ordered = [by_stem[s] for s in BUNDLE_ORDER if s in by_stem]
     ordered += [k for k in language if k not in ordered]
@@ -1226,7 +1237,7 @@ def bundle_pages(keys: list[str]) -> tuple[list[str], list[str]]:
     # them, because they are what an agent copies.
     guide = by_stem.get("buchar_ai_guide")
     at = ordered.index(guide) + 1 if guide in ordered else len(ordered)
-    return ordered[:at] + book + ordered[at:], examples + errors
+    return ordered[:at] + book + ordered[at:], examples + references + errors
 
 
 def build_bundle(version: str, header: str, keys: list[str],

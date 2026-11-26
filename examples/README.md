@@ -20,7 +20,8 @@ examples/
     math/         numerical work, in five programs
     symbolic/     the compile-time symbolic VM, in eight programs
     data/         files in and out, in five programs
-    pde/          finite-difference boundary problems, in eleven programs
+    pde/          finite-difference and finite-volume-element problems,
+                  in thirteen programs
   pascalli/       five programs
   bubas/          five programs
 ```

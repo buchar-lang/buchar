@@ -1,0 +1,26 @@
+mesh of 4 elements: true
+fve_set_present refuses element 4 and field 1: true true true
+fve_set_element refuses an element out of range: true
+fve_set_element refuses k + 1 entries, a 2 x 2 block: true true
+... and wrote nothing: true
+fve_set_node refuses side 2 and a wrong shape: true true true
+... and wrote nothing: true
+the end writers refuse side 2 and field 1: true true true true
+... and wrote nothing: true true
+the accepted writers: true
+a first step is BDF1 whatever the order asked: true
+u with a node too few: true - left alone: true
+... in the steady step too: true
+a workspace made for another mesh: true true
+a model made for another mesh: true
+steady weights in the timed step: true
+a step of zero: true
+BDF2 from a history of one level: true
+a refused step is never converged: true
+the timed step succeeds: true - it moved u: true
+the steady step succeeds: true - u(1) = 1/2: true
+a linear problem is converged at the second step: true
+an empty row is ns_breakdown: true - u left alone: true
+... and never converged: true
+a non-finite update is ns_breakdown: true true
+... and never converged: true

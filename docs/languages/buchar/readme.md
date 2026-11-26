@@ -39,6 +39,7 @@ contributors.
 - [Builtin lookup](reference/builtins.md)
 - [Linear algebra](reference/linear_algebra.md)
 - [Finite differences](reference/finite_differences.md)
+- [Finite volume elements](reference/finite_volume_elements.md)
 - [Plotting](reference/plotting.md)
 - [Text formatting](reference/text_formatting.md)
 - [Symbolic workflows](user/symbolic_workflows.md)

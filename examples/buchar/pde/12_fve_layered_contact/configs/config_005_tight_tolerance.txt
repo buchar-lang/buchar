@@ -1,0 +1,14 @@
+# Config 001 with a tolerance a hundred times tighter.
+# More than three times the steps, and the same error: it is the mesh's.
+# hmin [nm]
+0.2
+# growth
+1.2
+# hmax [nm]
+5
+# atol [K], 0 for a fixed step
+1.e-5
+# fixed step [ps], read when atol is 0
+1
+# end time [ps]
+100

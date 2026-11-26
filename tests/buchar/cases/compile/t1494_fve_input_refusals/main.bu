@@ -1,0 +1,152 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1494_fve_input_refusals\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-28: what pde.fve refuses, and how its Newton step reports. Pinned:
+# every writer returns false on a shape or range mismatch and writes nothing;
+# fve_newton and fve_newton_steady answer ns_invalid_input, and leave u alone,
+# for shapes that disagree with the mesh, steady weights handed to the timed
+# step, a step that is not positive, or more levels than the history holds; a
+# block that cannot be factored and an update that is not finite are
+# ns_breakdown; fve_newton_converged never calls a failed step converged.
+import pde.fve;
+import math.sparse;
+
+var breaks: vector[float, 2] = [0., 1.];
+var mats: vector[int, 1] = [0];
+var hmax: vector[float, 1] = [0.25];
+var refine: vector[float, 1] = [0.];
+var mesh: fve_mesh1d;
+let made: bool = fve_mesh_graded(breaks, mats, hmax, refine, 0.25, 1.,
+                                 ref mesh);
+let n: int = fve_nodes(mesh);
+let ne: int = fve_elements(mesh);
+print("mesh of", ne, "elements:", made);
+
+var m: fve_model1d = fve_model_make(mesh, 1);
+var cv: vector[float, 1] = [2.];
+var cm: matrix[float, 1, 1];
+var wide: vector[float, 2] = [2., 3.];
+var square2: matrix[float, 2, 2];
+var dv: vector[float, 1] = [1.];
+var dm: matrix[float, 1, 1];
+print("fve_set_present refuses element", ne, "and field 1:",
+      fve_set_present(ref m, ne, 0, false) == false,
+      fve_set_present(ref m, 0, 1, false) == false,
+      fve_set_present(ref m, -1, 0, false) == false);
+print("fve_set_element refuses an element out of range:",
+      fve_set_element(ref m, ne, cv, cm) == false);
+print("fve_set_element refuses k + 1 entries, a 2 x 2 block:",
+      fve_set_element(ref m, 0, wide, cm) == false,
+      fve_set_element(ref m, 0, cv, square2) == false);
+print("... and wrote nothing:", m.cond[0, 0] == 0.);
+print("fve_set_node refuses side 2 and a wrong shape:",
+      fve_set_node(ref m, 0, 2, dv, dm, dv, dm) == false,
+      fve_set_node(ref m, 0, 0, wide, dm, dv, dm) == false,
+      fve_set_node(ref m, 0, 0, dv, dm, dv, square2) == false);
+print("... and wrote nothing:", m.dens[0, 0, 0] == 0.);
+print("the end writers refuse side 2 and field 1:",
+      fve_set_flux_end(ref m, 2, 0, 1., 0., 0.) == false,
+      fve_set_flux_end(ref m, 0, 1, 1., 0., 0.) == false,
+      fve_set_value_end(ref m, 2, 0, 1.) == false,
+      fve_set_value_end(ref m, 0, -1, 1.) == false);
+print("... and wrote nothing:", m.end_kind[0, 0] == fe_flux,
+      m.end_flux[0, 0] == 0.);
+
+# A well-posed linear step: K = 2, e = u, u(0) = 0, inflow 1 at x = 1.
+var ok: bool = fve_set_value_end(ref m, 0, 0, 0.);
+ok = ok and fve_set_flux_end(ref m, 1, 0, 1., 0., 0.);
+var one_block: matrix[float, 1, 1] = [[1.]];
+var zero1: vector[float, 1] = [0.];
+for el in range(ne):
+    ok = ok and fve_set_element(ref m, el, cv, cm);
+    for side in range(2):
+        ok = ok and fve_set_node(ref m, el, side, dv, one_block, zero1, dm);
+    ::
+::
+print("the accepted writers:", ok);
+var u: matrix[float];
+u.resize(n, 1);
+var w: fve_work1d = fve_work_make(mesh, 1);
+let ctl: fve_control = fve_control();
+var hist: fve_history1d = fve_history_start(m, u, 0.);
+let bdf: fve_bdf = fve_bdf_make(hist, 0.1, 2);
+print("a first step is BDF1 whatever the order asked:", bdf.order == 1);
+
+# Shapes that disagree with the mesh.
+var u_short: matrix[float];
+u_short.resize(n - 1, 1);
+u_short[0, 0] = 7.;
+var r: fve_report = fve_newton(mesh, m, hist, bdf, ref u_short, ref w, ctl);
+print("u with a node too few:", r.status == ns_invalid_input,
+      "- left alone:", u_short[0, 0] == 7.);
+r = fve_newton_steady(mesh, m, ref u_short, ref w, ctl);
+print("... in the steady step too:", r.status == ns_invalid_input);
+var other: fve_mesh1d;
+var two_cells: vector[float, 1] = [0.5];
+let made_other: bool = fve_mesh_graded(breaks, mats, two_cells, refine, 0.5,
+                                       1., ref other);
+var w_other: fve_work1d = fve_work_make(other, 1);
+r = fve_newton(mesh, m, hist, bdf, ref u, ref w_other, ctl);
+print("a workspace made for another mesh:", made_other,
+      r.status == ns_invalid_input);
+var m_other: fve_model1d = fve_model_make(other, 1);
+r = fve_newton(mesh, m_other, hist, bdf, ref u, ref w, ctl);
+print("a model made for another mesh:", r.status == ns_invalid_input);
+
+# Weights the timed step refuses.
+r = fve_newton(mesh, m, hist, fve_bdf(order = 0, h = 0.), ref u, ref w, ctl);
+print("steady weights in the timed step:", r.status == ns_invalid_input);
+r = fve_newton(mesh, m, hist, fve_bdf(order = 1, h = 0.), ref u, ref w, ctl);
+print("a step of zero:", r.status == ns_invalid_input);
+r = fve_newton(mesh, m, hist, fve_bdf(order = 2, h = 0.1, a0 = 1.5, a1 = -2.,
+                                      a2 = 0.5), ref u, ref w, ctl);
+print("BDF2 from a history of one level:", r.status == ns_invalid_input);
+print("a refused step is never converged:", fve_newton_converged(r, ctl)
+      == false);
+
+# The well-posed steps succeed. The steady problem 2 u'' = 0, u(0) = 0,
+# 2 u'(1) = 1 is linear, so its second step is converged on u = x / 2.
+r = fve_newton(mesh, m, hist, bdf, ref u, ref w, ctl);
+print("the timed step succeeds:", r.status == ns_success, "- it moved u:",
+      r.step_max > 0.);
+var u_steady: matrix[float];
+u_steady.resize(n, 1);
+r = fve_newton_steady(mesh, m, ref u_steady, ref w, ctl);
+print("the steady step succeeds:", r.status == ns_success,
+      "- u(1) = 1/2:", abs(u_steady[n - 1, 0] - 0.5) < 1.e-15);
+r = fve_newton_steady(mesh, m, ref u_steady, ref w, ctl);
+print("a linear problem is converged at the second step:",
+      fve_newton_converged(r, ctl));
+
+# A block that cannot be factored: no conductivity, no density, no source and
+# no prescribed value leave every row empty.
+var empty: fve_model1d = fve_model_make(mesh, 1);
+var u_keep: matrix[float];
+u_keep.resize(n, 1);
+u_keep[1, 0] = 3.;
+r = fve_newton_steady(mesh, empty, ref u_keep, ref w, ctl);
+print("an empty row is ns_breakdown:", r.status == ns_breakdown,
+      "- u left alone:", u_keep[1, 0] == 3.);
+print("... and never converged:", fve_newton_converged(r, ctl) == false);
+
+# An update that is not finite: a source beyond the largest float.
+let huge: float = 1.e308;
+var hot: vector[float, 1] = [huge * 10.];
+var flooded: fve_model1d = fve_model_make(mesh, 1);
+ok = fve_set_value_end(ref flooded, 0, 0, 0.);
+for el in range(ne):
+    ok = ok and fve_set_element(ref flooded, el, cv, cm);
+    for side in range(2):
+        ok = ok and fve_set_node(ref flooded, el, side, zero1, dm, hot, dm);
+    ::
+::
+var u_flood: matrix[float];
+u_flood.resize(n, 1);
+r = fve_newton_steady(mesh, flooded, ref u_flood, ref w, ctl);
+print("a non-finite update is ns_breakdown:", ok, r.status == ns_breakdown);
+print("... and never converged:", fve_newton_converged(r, ctl) == false);
