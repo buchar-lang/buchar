@@ -1,0 +1,114 @@
+<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="400" viewBox="0 0 720 400">
+<rect x="0" y="0" width="720" height="400" fill="#ffffff"/>
+<rect x="72" y="40" width="624" height="304" fill="#ffffff"/>
+<line x1="75.87" y1="40" x2="75.87" y2="344" stroke="#dddddd" stroke-width="1"/>
+<line x1="667.64" y1="40" x2="667.64" y2="344" stroke="#dddddd" stroke-width="1"/>
+<line x1="72" y1="83.45" x2="696" y2="83.45" stroke="#dddddd" stroke-width="1"/>
+<rect x="72" y="40" width="624" height="304" fill="none" stroke="#333333" stroke-width="1"/>
+<line x1="75.87" y1="344" x2="75.87" y2="349" stroke="#333333" stroke-width="1"/>
+<text x="75.87" y="362" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">1e1</text>
+<line x1="667.64" y1="344" x2="667.64" y2="349" stroke="#333333" stroke-width="1"/>
+<text x="667.64" y="362" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="middle">1e2</text>
+<line x1="67" y1="83.45" x2="72" y2="83.45" stroke="#333333" stroke-width="1"/>
+<text x="63" y="87.65" fill="#222222" font-size="12" font-family="sans-serif" text-anchor="end">1e0</text>
+<text x="384" y="26" fill="#222222" font-size="15.6" font-family="sans-serif" text-anchor="middle">The accepted time steps</text>
+<text x="384" y="388" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle">t [ps]</text>
+<text x="16" y="192" fill="#222222" font-size="13.2" font-family="sans-serif" text-anchor="middle" transform="rotate(-90 16 192)">step [ps]</text>
+<defs><clipPath id="clip1"><rect x="72" y="40" width="624" height="304"/></clipPath></defs>
+<g clip-path="url(#clip1)">
+<polyline fill="none" stroke="#3b6ea5" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" points="100.36,83.45 122.73,83.45 143.3,83.45 162.34,83.45 180.07,83.45 190.57,201.68 206.51,83.45 221.52,83.45 235.7,83.45 249.14,83.45 261.92,83.45 274.08,83.45 285.7,83.45 296.82,83.45 307.47,83.45 317.7,83.45 327.54,83.45 337.02,83.45 346.16,83.45 354.98,83.45 363.51,83.45 371.77,83.45 378.78,117.04 386.57,83.45 394.13,83.45 401.48,83.45 408.62,83.45 415.56,83.45 422.33,83.45 428.92,83.45 435.34,83.45 441.61,83.45 447.73,83.45 453.71,83.45 459.55,83.45 465.26,83.45 470.85,83.45 476.31,83.45 481.67,83.45 486.91,83.45 492.05,83.45 497.09,83.45 502.04,83.45 506.88,83.45 511.64,83.45 516.32,83.45 520.91,83.45 525.42,83.45 529.85,83.45 534.2,83.45 539.02,53.82 543.22,83.45 547.36,83.45 551.43,83.45 555.44,83.45 559.38,83.45 563.27,83.45 567.1,83.45 570.87,83.45 574.59,83.45 578.25,83.45 581.87,83.45 585.43,83.45 588.95,83.45 592.41,83.45 595.83,83.45 599.21,83.45 602.54,83.45 605.83,83.45 609.08,83.45 612.29,83.45 615.46,83.45 618.59,83.45 621.68,83.45 624.73,83.45 627.75,83.45 630.74,83.45 633.69,83.45 636.6,83.45 639.49,83.45 642.34,83.45 645.16,83.45 647.95,83.45 650.71,83.45 653.44,83.45 656.14,83.45 658.81,83.45 661.46,83.45 664.08,83.45 666.67,83.45 667.64,330.18 "/>
+<circle cx="100.36" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="122.73" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="143.3" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="162.34" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="180.07" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="190.57" cy="201.68" r="2.5" fill="#3b6ea5"/>
+<circle cx="206.51" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="221.52" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="235.7" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="249.14" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="261.92" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="274.08" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="285.7" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="296.82" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="307.47" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="317.7" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="327.54" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="337.02" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="346.16" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="354.98" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="363.51" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="371.77" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="378.78" cy="117.04" r="2.5" fill="#3b6ea5"/>
+<circle cx="386.57" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="394.13" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="401.48" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="408.62" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="415.56" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="422.33" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="428.92" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="435.34" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="441.61" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="447.73" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="453.71" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="459.55" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="465.26" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="470.85" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="476.31" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="481.67" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="486.91" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="492.05" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="497.09" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="502.04" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="506.88" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="511.64" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="516.32" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="520.91" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="525.42" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="529.85" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="534.2" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="539.02" cy="53.82" r="2.5" fill="#3b6ea5"/>
+<circle cx="543.22" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="547.36" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="551.43" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="555.44" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="559.38" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="563.27" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="567.1" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="570.87" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="574.59" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="578.25" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="581.87" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="585.43" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="588.95" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="592.41" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="595.83" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="599.21" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="602.54" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="605.83" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="609.08" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="612.29" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="615.46" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="618.59" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="621.68" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="624.73" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="627.75" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="630.74" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="633.69" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="636.6" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="639.49" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="642.34" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="645.16" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="647.95" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="650.71" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="653.44" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="656.14" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="658.81" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="661.46" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="664.08" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="666.67" cy="83.45" r="2.5" fill="#3b6ea5"/>
+<circle cx="667.64" cy="330.18" r="2.5" fill="#3b6ea5"/>
+</g>
+</svg>

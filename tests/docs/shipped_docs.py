@@ -215,6 +215,7 @@ RENDERED_PAGES = (
     "docs/languages/buchar/reference/builtins.md",
     "docs/languages/buchar/reference/linear_algebra.md",
     "docs/languages/buchar/reference/finite_differences.md",
+    "docs/languages/buchar/reference/finite_volume_elements.md",
     "docs/languages/buchar/buchar_style_contract.md",
     "docs/cli/buchar.md",
     "docs/cli/licence.md",
@@ -272,6 +273,8 @@ RENDERED_PAGES = (
     "docs/languages/buchar/examples/pde/09_fdm_globalization.md",
     "docs/languages/buchar/examples/pde/10_fdm_evolution_film.md",
     "docs/languages/buchar/examples/pde/11_fdm_evolution_served.md",
+    "docs/languages/buchar/examples/pde/12_fve_layered_contact.md",
+    "docs/languages/buchar/examples/pde/13_fve_two_temperature.md",
     "docs/languages/buchar/benchmarks/cross_language/method.md",
     "docs/languages/buchar/benchmarks/cross_language/chudnovsky.md",
     "docs/languages/buchar/benchmarks/cross_language/dijkstra.md",
@@ -354,6 +357,8 @@ REASON = {
         "reference for the solver surface",
     "docs/languages/buchar/reference/finite_differences.md":
         "reference for the PDE surface",
+    "docs/languages/buchar/reference/finite_volume_elements.md":
+        "reference for the conservative-diffusion half of the PDE surface",
     "docs/languages/buchar/buchar_style_contract.md":
         "how to write BUCHAR that reads like BUCHAR",
     "docs/cli/buchar.md":

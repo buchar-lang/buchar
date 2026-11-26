@@ -1040,7 +1040,9 @@ than a parameter, because `@d[s:k]` needs a literal derivative order and
 * Uniform grids. The spacing is read as `grid[1] - grid[0]`, and the derived
   stencils assume it is constant. A non-uniform grid needs weights computed
   from actual node positions, which cannot be a compile-time derivation because
-  the positions are not known then.
+  the positions are not known then. A diffusion in conservative form on a
+  graded mesh, with step-size control in time, is what `pde.fve` solves - see
+  [Finite volume elements](finite_volume_elements.md).
 * Time stepping is by Rothe's method: one theta scheme for a first-order-in-time
   equation and the Newmark family for a second-order one, both with a uniform
   step. There is no step-size control and no error estimator, so a run's step is

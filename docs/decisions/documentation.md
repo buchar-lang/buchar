@@ -261,3 +261,28 @@ show most BUCHAR features as merely parsing. Rejected: **(S3) tag every case
 with its features**, which is the finest grain but leaves 1,844 BUCHAR cases to
 tag, and a missing tag goes unnoticed. **(S4)**, S1 joined with the limits
 pages, is contained in S2.
+
+## A reference page may join the anthology
+
+### DG-7-28-D - the finite-volume-element reference joins the anthology, not the language file
+
+**Governs:** `tests/docs/render_html_docs.py` · **Phase:** `BUCHAR/7-28` · **Resolved:** 2026-11-26 · **Status:** in force
+
+Resolved: **(A) `finite_volume_elements.md` joins `buchar_ai_anthology.md`**,
+after the example and benchmark pages and before the error pages, through
+`ANTHOLOGY_REFERENCE_PAGES` in `bundle_pages`. The language file keeps the
+AI-guide section on `pde.fve`, which shows the whole loop, and the index names
+the page's sections in the anthology. The page still ships to the image and
+the website. Measured: the language file was 495,765 bytes at the last
+integration render; the page (18 KB) and the guide section (3 KB) took it to
+517,851, past the 500 KB of `DG-WEB-9-B` as amended. With the page in the
+anthology it is 499,615.
+
+The cost: an agent whose user copied only the three required files - the
+essentials, the index and the language file - has the guide section but not
+the reference, since the anthology is the optional copy.
+
+Rejected: **(B) both PDE references to the anthology**, which would return
+about 58 KB of headroom but take the `pde.fdm` reference away from agents that
+have it today. Rejected: **(C) a budget of 550 KB**, as `DG-WEB-15-B` declined
+for the error pages. Rejected: **(D) the page in neither bundle**.

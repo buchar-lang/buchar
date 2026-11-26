@@ -1,0 +1,51 @@
+Example 13 - a laser pulse in a buried metal film, two temperatures
+========================================================================
+
+The problem  (u = {Te, Tl}: electrons, lattice)
+  d/dt e = d/dx (K du/dx) + S,   insulated ends
+  SiN 10 nm / Ti 12 nm / SiN 18 nm
+  e = {0.5 * gamma * Te * Te, rhoc * Tl}
+  K = {ke0 * Te / Tl, kl}
+  S = {p - g * (Te - Tl), g * (Te - Tl)}
+  Te lives in Ti only; p is the absorbed pulse, Te = Tl = 300 K at t = 0
+
+What the compiler derived
+  dK/du = {{ke0 / Tl, -ke0 * Te / Tl^2}, {0, 0}}
+  de/du = {{gamma * Te, 0}, {0, rhoc}}
+  dS/du = {{-g, g}, {g, -g}}
+
+Run settings
+  read from      configs/config_004_deep_absorption.txt
+  pulse          1 J/m^2, tau = 100 fs, peak at 0.40 ps, depth 100 nm
+  mesh           0.05 nm at the interfaces, growth 1.15
+  time step      variable BDF2, local error below 1e-02 K, to 30000 ps
+
+Mesh
+  100 nodes, 44 with an electron unknown (the film and its two edges)
+
+Time stepping
+  173 steps accepted, 12 rejected, at most 4 Newton steps per time step
+  steps from 1.0e-05 ps to 1.3e+04 ps
+
+At the top of the film  (x = 10 nm)
+  electrons peak at 547.8 K, t = 0.463 ps
+  lattice peaks at  312.72 K, t = 22.90 ps
+      t [ps]   Te top [K]   Tl top [K]  Tl bottom end [K]
+  -------------------------------------------------------
+         0.4      498.052      301.526            300.000
+         2.0      330.027      308.558            300.000
+        20.0      321.481      312.697            300.111
+       200.0      310.218      310.617            307.717
+     30000.0      309.488      309.488            309.488
+
+Energy
+  absorbed fluence          1.000000 J/m^2
+  gained by the stack       1.000847 J/m^2
+  equilibrium it implies    T_eq = 309.4882 K
+  every temperature within 1e-6 K of it at 30000 ps: true
+
+Files
+  results/config_004_deep_absorption.solution.txt      x, Te, Tl at the end
+  results/config_004_deep_absorption.temperatures.svg  Te, Tl over time
+  results/config_004_deep_absorption.profiles.svg      Tl(x) at the output times
+  results/config_004_deep_absorption.steps.svg         the step size

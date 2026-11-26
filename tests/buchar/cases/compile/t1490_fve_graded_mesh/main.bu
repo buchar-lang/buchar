@@ -1,0 +1,160 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1490_fve_graded_mesh\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/7-28: the mesh and the trial function of pde.fve. Pinned: a graded
+# mesh has every break as a node, one material per segment, cells no larger
+# than the segment's cap, cells near hmin at a refinement point and growing by
+# about `growth`; growth 1 is uniform; the refusals leave the mesh untouched;
+# the element lookup, the linear interpolant, the element mean, the confined
+# unknowns and the content of a field.
+import pde.fve;
+
+var breaks: vector[float, 3] = [0., 1., 3.];
+var mats: vector[int, 2] = [0, 2];
+var hmax: vector[float, 2] = [0.25, 0.5];
+var refine: vector[float, 1] = [1.];
+let hmin: float = 0.01;
+let growth: float = 1.2;
+var mesh: fve_mesh1d;
+let made: bool = fve_mesh_graded(breaks, mats, hmax, refine, hmin, growth,
+                                 ref mesh);
+let n: int = fve_nodes(mesh);
+print("graded mesh built:", made, "- elements = nodes - 1:",
+      fve_elements(mesh) == n - 1, "- one material per element:",
+      mesh.material.dimensions(0) == n - 1);
+
+var increasing: bool = true;
+var has_break: vector[bool, 3];
+for i in range(n):
+    if i > 0:
+        increasing = increasing and (mesh.x[i] > mesh.x[i - 1]);
+    ::
+    for b in range(3):
+        if mesh.x[i] == breaks[b]:
+            has_break[b] = true;
+        ::
+    ::
+::
+print("nodes increase:", increasing, "- every break is a node:",
+      has_break[0] and has_break[1] and has_break[2]);
+
+var right_material: bool = true;
+var under_cap: bool = true;
+var smallest: float = 1.e300;
+var largest_ratio: float = 0.;
+for el in range(n - 1):
+    let h: float = mesh.x[el + 1] - mesh.x[el];
+    let mid: float = 0.5 * (mesh.x[el] + mesh.x[el + 1]);
+    var seg: int = 0;
+    if mid > 1.:
+        seg = 1;
+    ::
+    right_material = right_material and (mesh.material[el] == mats[seg]);
+    under_cap = under_cap and (h <= 1.01 * hmax[seg]);
+    smallest = min(smallest, h);
+    if el > 0:
+        let hp: float = mesh.x[el] - mesh.x[el - 1];
+        largest_ratio = max(largest_ratio, max(h / hp, hp / h));
+    ::
+::
+print("each element carries its segment's material:", right_material);
+print("no cell above its segment's cap:", under_cap);
+print("smallest cell within 20% of hmin:",
+      (smallest > 0.8 * hmin) and (smallest < 1.2 * hmin));
+print("neighbouring cells differ by at most growth + 5%:",
+      largest_ratio < 1.05 * growth);
+
+# growth 1 is a uniform mesh of step hmin.
+var one_break: vector[float, 2] = [0., 1.];
+var one_mat: vector[int, 1] = [0];
+var one_cap: vector[float, 1] = [1.];
+var uniform: fve_mesh1d;
+let made_u: bool = fve_mesh_graded(one_break, one_mat, one_cap, refine, 0.1,
+                                   1., ref uniform);
+var equal: bool = fve_nodes(uniform) == 11;
+for el in range(fve_elements(uniform)):
+    equal = equal and (abs(uniform.x[el + 1] - uniform.x[el] - 0.1) < 1.e-12);
+::
+print("growth 1: a uniform mesh of 10 elements:", made_u, equal);
+
+# Refusals, and the mesh is left as it was.
+var down: vector[float, 3] = [0., 2., 1.];
+var short_mats: vector[int, 1] = [0];
+print("refused: breaks that do not increase:",
+      fve_mesh_graded(down, mats, hmax, refine, hmin, growth, ref mesh)
+      == false);
+print("refused: one material too few:",
+      fve_mesh_graded(breaks, short_mats, hmax, refine, hmin, growth,
+                      ref mesh) == false);
+print("refused: hmin 0, growth below 1:",
+      fve_mesh_graded(breaks, mats, hmax, refine, 0., growth, ref mesh)
+      == false,
+      fve_mesh_graded(breaks, mats, hmax, refine, hmin, 0.9, ref mesh)
+      == false);
+print("a refusal leaves the mesh untouched:", fve_nodes(mesh) == n);
+
+# The element lookup: a node belongs to the element on its right, except the
+# last; a point outside the mesh to the end element.
+print("element at x = 0, 0.35, 1, -1, 4:", fve_element_at(uniform, 0.) == 0,
+      fve_element_at(uniform, 0.35) == 3,
+      fve_element_at(uniform, 1.) == 9,
+      fve_element_at(uniform, -1.) == 0,
+      fve_element_at(uniform, 4.) == 9);
+print("element at an interior point of the graded mesh holds it:",
+      (mesh.x[fve_element_at(mesh, 1.7)] <= 1.7)
+      and (mesh.x[fve_element_at(mesh, 1.7) + 1] >= 1.7));
+
+# The trial function reproduces a linear field exactly, and holds the end
+# value outside the mesh.
+var u: matrix[float];
+u.resize(n, 2);
+for i in range(n):
+    u[i, 0] = 2. * mesh.x[i] - 1.;
+    u[i, 1] = 5.;
+::
+var linear_ok: bool = true;
+for q in range(13):
+    let x: float = 0.25 * float(q);
+    linear_ok = linear_ok
+                and (abs(fve_value_at(mesh, u, 0, x) - (2. * x - 1.)) < 1.e-12);
+::
+print("the trial function reproduces 2x - 1:", linear_ok,
+      "- a constant field:", fve_value_at(mesh, u, 1, 2.2) == 5.);
+print("outside the mesh it holds the end value:",
+      fve_value_at(mesh, u, 0, -1.) == -1., fve_value_at(mesh, u, 0, 9.) == 5.);
+print("the element mean:", abs(fve_mean(u, 3, 0)
+      - (mesh.x[3] + mesh.x[4] - 1.)) < 1.e-14);
+
+# Confined unknowns and the content: field 1 lives only in segment 2. The
+# density e = x at every element end; its content is the exact integral of x,
+# over [0, 3] for field 0 and over [1, 3] for field 1.
+var m: fve_model1d = fve_model_make(mesh, 2);
+var ok: bool = true;
+for el in range(n - 1):
+    ok = ok and fve_set_present(ref m, el, 1, mesh.material[el] == 2);
+    for side in range(2):
+        let x: float = mesh.x[el + side];
+        var dv: vector[float, 2] = [x, x];
+        var zero: matrix[float, 2, 2];
+        var sv: vector[float, 2] = [0., 0.];
+        ok = ok and fve_set_node(ref m, el, side, dv, zero, sv, zero);
+    ::
+::
+var first_active: int = -1;
+for i in range(n):
+    if (first_active < 0) and fve_active(m, i, 1):
+        first_active = i;
+    ::
+::
+print("writers accepted the fill:", ok);
+print("field 0 everywhere, field 1 from x = 1 on:", fve_active(m, 0, 0),
+      fve_active(m, n - 1, 0), mesh.x[first_active] == 1.,
+      fve_active(m, n - 1, 1));
+print("content of x: 4.5 over [0, 3], 4 over [1, 3]:",
+      abs(fve_content(mesh, m, 0) - 4.5) < 1.e-12,
+      abs(fve_content(mesh, m, 1) - 4.) < 1.e-12);

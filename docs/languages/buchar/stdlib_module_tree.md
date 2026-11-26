@@ -57,6 +57,11 @@ languages/buchar/stdlib/
                               #   time, and the paired step/residual
                               #   convergence test; a summation-by-parts
                               #   layout with weak joins (7-27)
+    fve.bu                    # SHIPPED (BUCHAR/7-28): 1D finite volume
+                              #   elements for conservative diffusion of k
+                              #   coupled fields - graded meshes, confined
+                              #   fields, BDF1/BDF2 with step control, Newton
+                              #   with a block-tridiagonal solve
     grid.bu                   # FDM/Grid
     scheme.bu                 # FDM/Schemes, BDF
   optics/

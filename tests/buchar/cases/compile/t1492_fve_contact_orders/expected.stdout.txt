@@ -1,0 +1,18 @@
+pde.fve: two half-spaces in contact, k 2.9 | 1.37 W/(m K), 400 K | 300 K, t = 10 -> 100 ps
+space (graded mesh, sizes halved twice):
+  65 nodes: max |error| / (T1 - T2) = 1.5e-03
+  127 nodes: max |error| / (T1 - T2) = 4.0e-04
+  253 nodes: max |error| / (T1 - T2) = 1.0e-04
+  observed orders: 1.93 1.99
+  orders within 0.2 of 2: true
+time (fixed BDF2 on the finest mesh, against steps of 1/16 ps):
+  2 ps: max |error| / (T1 - T2) = 2.5e-05
+  1 ps: max |error| / (T1 - T2) = 6.2e-06
+  observed order: 2.03
+  order within 0.2 of 2: true
+control (variable-step BDF2 on the finest mesh, against steps of 1/16 ps):
+  atol 1e-03 K: 50 steps, max |error| = 1.3e-02 K
+  atol 1e-05 K: 177 steps, max |error| = 7.5e-04 K
+  error ~ atol^0.63, exponent within 0.15 of 2/3: true
+  error below atol x steps: true
+every mesh, writer and Newton step succeeded: true

@@ -1,0 +1,14 @@
+# Config 001's mesh with a fixed BDF2 step of 1 ps.
+# About ninety steps for the accuracy the controller reaches in about fifty.
+# hmin [nm]
+0.2
+# growth
+1.2
+# hmax [nm]
+5
+# atol [K], 0 for a fixed step
+0
+# fixed step [ps], read when atol is 0
+1
+# end time [ps]
+100

@@ -272,6 +272,12 @@ says which cases carry each claim. The rules are in the
 | [A run you can watch](buchar_ai_guide.md#a-run-you-can-watch) | supported | [`ai263_a_run_you_can_watch`](../../../../tests/buchar/cases/frontend/guide/ai263_a_run_you_can_watch) (frontend-pass), [`t1112_socket_destructor_closes`](../../../../tests/buchar/cases/compile/t1112_socket_destructor_closes) (compile-pass) |
 | [When the port is refused](buchar_ai_guide.md#when-the-port-is-refused) | supported | [`ai264_when_the_port_is_refused`](../../../../tests/buchar/cases/frontend/guide/ai264_when_the_port_is_refused) (frontend-pass), [`t1112_socket_destructor_closes`](../../../../tests/buchar/cases/compile/t1112_socket_destructor_closes) (compile-pass) |
 
+### Finite volume elements
+
+| Feature | Status | Evidence |
+| --- | --- | --- |
+| [Finite volume elements](buchar_ai_guide.md#finite-volume-elements) | supported | [`ai288_finite_volume_elements`](../../../../tests/buchar/cases/compile/ai288_finite_volume_elements) (compile-pass), [`t1491_fve_steady_conduction`](../../../../tests/buchar/cases/compile/t1491_fve_steady_conduction) (compile-pass), [`t1493_fve_two_temperature`](../../../../tests/buchar/cases/compile/t1493_fve_two_temperature) (compile-pass) |
+
 ### Complete executable program
 
 | Feature | Status | Evidence |

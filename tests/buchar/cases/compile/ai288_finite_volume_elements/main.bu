@@ -1,0 +1,59 @@
+# =============================================
+# File: tests\buchar\cases\compile\ai288_finite_volume_elements\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+import pde.fve;
+import math.sparse;
+import io.text.format;
+
+# d/dx(K dT/dx) = 0 with K = 1 + T, T(0) = 0, T(1) = 1.
+expr fields(tt) = {tt};
+expr conduction(tt) = {1. + tt};
+expr content_density(tt) = {tt};
+expr heating(tt) = {0. * tt};
+expr {kk(tt), dkk(tt)} = fve_model_element(conduction(tt), fields(tt));
+expr {ee(tt), dee(tt), ss(tt), dss(tt)} =
+    fve_model_node(content_density(tt), heating(tt), fields(tt));
+
+var breaks: vector[float, 2] = [0., 1.];        # segment ends: nodes
+var mats: vector[int, 1] = [0];                 # one material per segment
+var caps: vector[float, 1] = [0.1];             # largest cell per segment
+var refine: vector[float, 1] = [0.];
+var mesh: fve_mesh1d;
+var ok: bool = fve_mesh_graded(breaks, mats, caps, refine, 0.1, 1., ref mesh);
+var m: fve_model1d = fve_model_make(mesh, 1);   # 1 field, insulated ends
+ok = ok and fve_set_value_end(ref m, 0, 0, 0.); # end 0, field 0: T = 0
+ok = ok and fve_set_value_end(ref m, 1, 0, 1.); # end 1, field 0: T = 1
+var w: fve_work1d = fve_work_make(mesh, 1);
+var u: matrix[float];                           # one row per node
+u.resize(fve_nodes(mesh), 1);
+let ctl: fve_control = fve_control();
+var steps: int = 0;
+for it in range(20):
+    fve_clear(ref m);                           # refill every iteration
+    for el in range(fve_elements(mesh)):
+        let um: float = fve_mean(u, el, 0);
+        var cv: vector[float, 1] = kk(um);
+        var cm: matrix[float, 1, 1] = dkk(um);
+        ok = ok and fve_set_element(ref m, el, cv, cm);
+        for side in range(2):
+            let ui: float = u[el + side, 0];
+            var dv: vector[float, 1] = ee(ui);
+            var dm: matrix[float, 1, 1] = dee(ui);
+            var sv: vector[float, 1] = ss(ui);
+            var sm: matrix[float, 1, 1] = dss(ui);
+            ok = ok and fve_set_node(ref m, el, side, dv, dm, sv, sm);
+        ::
+    ::
+    let report: fve_report = fve_newton_steady(mesh, m, ref u, ref w, ctl);
+    steps += 1;
+    if (report.status != ns_success) or fve_newton_converged(report, ctl):
+        break;
+    ::
+::
+print(ok, steps <= 6, fmt_fixed(fve_value_at(mesh, u, 0, 0.5), 6));
+# true true 0.581139    (exact: sqrt(1 + 3x) - 1 at x = 0.5)

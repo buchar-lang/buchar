@@ -162,6 +162,9 @@ STDLIB = (
            "iterative solvers for sparse systems; reference/linear_algebra.md"),
     Member("pde/fdm.bu",
            "finite-difference solvers; reference/finite_differences.md"),
+    Member("pde/fve.bu",
+           "finite-volume-element solvers; "
+           "reference/finite_volume_elements.md"),
     Member("io/plot/canvas.bu",
            "the device-space display list both writers share"),
     Member("io/plot/svg.bu",

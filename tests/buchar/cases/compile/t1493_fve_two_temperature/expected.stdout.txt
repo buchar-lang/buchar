@@ -1,0 +1,8 @@
+pde.fve: two temperatures, SiN 10 nm / Ti 12 nm / SiN 18 nm, insulated ends
+  mesh 100 nodes, 0.05 nm at the Ti interfaces
+  steps accepted under 500: true - rejected under 10: true
+  energy conserved at every step, |E/E0 - 1| below 1e-12: true
+  equilibrium T_eq = 329.9307 K, reached to 1e-6 K: true
+  electron unknowns outside Ti keep their value: true
+  Newton steps per time step below 10: true
+every mesh, writer and Newton step succeeded: true

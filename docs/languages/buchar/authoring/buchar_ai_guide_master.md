@@ -2072,6 +2072,24 @@ scroll position and zoom survive it, which a reloading page cannot offer.
 - There is no silent fallback, because the two regimes need different loops:
   one polls and one rewrites a file.
 
+## Finite volume elements
+
+`import pde.fve;` solves `d/dt e = d/dx(K du/dx) + S` for `k` coupled fields
+on a nonuniform 1D mesh; the caller writes `e`, `K` and `S` as listings and
+fills them per element in its own loop.
+
+<!-- snippet {"source":"tests/buchar/cases/compile/ai288_finite_volume_elements/main.bu","outcome":"compile-pass"} -->
+
+- Every `breaks` entry is a node, so a material interface is a node.
+- `fve_set_element` takes `K` at the element mean; `fve_set_node` takes `e`
+  and `S` at each end node with that element's material.
+- `fve_set_present(ref m, el, f, false)` confines field `f`; no row is needed.
+- Each `fve_set_*` writer answers `false` on a shape or range mismatch.
+- In time: `fve_history_start`, then per step `fve_step_for`, `fve_bdf_make`,
+  `fve_predict`, the Newton loop with `fve_newton`, one more fill, and
+  `fve_accept`, which answers `false` for a rejected step to retry.
+- Build `fve_stepper(...)` and `fve_control(...)`; a bare `var` zeroes them.
+
 ## Complete executable program
 
 <!-- snippet {"source":"tests/buchar/cases/frontend/guide/ai261_complete_executable_program/main.bu","outcome":"frontend-pass"} -->

@@ -240,6 +240,12 @@
       ]
     },
     {
+      "title": "Finite volume elements",
+      "features": [
+        {"id": "finite-volume-elements", "title": "Finite volume elements", "status": "supported", "guide": "Finite volume elements", "evidence": ["tests/buchar/cases/compile/ai288_finite_volume_elements/main.bu", "tests/buchar/cases/compile/t1491_fve_steady_conduction/main.bu", "tests/buchar/cases/compile/t1493_fve_two_temperature/main.bu"]}
+      ]
+    },
+    {
       "title": "Complete executable program",
       "features": [
         {"id": "complete-executable-program", "title": "Complete executable program", "status": "supported", "guide": "Complete executable program", "evidence": ["tests/buchar/cases/frontend/guide/ai261_complete_executable_program/main.bu", "tests/buchar/cases/compile/rbe_06_for_loops/main.bu"]}

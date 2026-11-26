@@ -4744,6 +4744,76 @@ if watching:
 - There is no silent fallback, because the two regimes need different loops:
   one polls and one rewrites a file.
 
+## Finite volume elements
+
+`import pde.fve;` solves `d/dt e = d/dx(K du/dx) + S` for `k` coupled fields
+on a nonuniform 1D mesh; the caller writes `e`, `K` and `S` as listings and
+fills them per element in its own loop.
+
+```buchar
+import pde.fve;
+import math.sparse;
+import io.text.format;
+
+# d/dx(K dT/dx) = 0 with K = 1 + T, T(0) = 0, T(1) = 1.
+expr fields(tt) = {tt};
+expr conduction(tt) = {1. + tt};
+expr content_density(tt) = {tt};
+expr heating(tt) = {0. * tt};
+expr {kk(tt), dkk(tt)} = fve_model_element(conduction(tt), fields(tt));
+expr {ee(tt), dee(tt), ss(tt), dss(tt)} =
+    fve_model_node(content_density(tt), heating(tt), fields(tt));
+
+var breaks: vector[float, 2] = [0., 1.];        # segment ends: nodes
+var mats: vector[int, 1] = [0];                 # one material per segment
+var caps: vector[float, 1] = [0.1];             # largest cell per segment
+var refine: vector[float, 1] = [0.];
+var mesh: fve_mesh1d;
+var ok: bool = fve_mesh_graded(breaks, mats, caps, refine, 0.1, 1., ref mesh);
+var m: fve_model1d = fve_model_make(mesh, 1);   # 1 field, insulated ends
+ok = ok and fve_set_value_end(ref m, 0, 0, 0.); # end 0, field 0: T = 0
+ok = ok and fve_set_value_end(ref m, 1, 0, 1.); # end 1, field 0: T = 1
+var w: fve_work1d = fve_work_make(mesh, 1);
+var u: matrix[float];                           # one row per node
+u.resize(fve_nodes(mesh), 1);
+let ctl: fve_control = fve_control();
+var steps: int = 0;
+for it in range(20):
+    fve_clear(ref m);                           # refill every iteration
+    for el in range(fve_elements(mesh)):
+        let um: float = fve_mean(u, el, 0);
+        var cv: vector[float, 1] = kk(um);
+        var cm: matrix[float, 1, 1] = dkk(um);
+        ok = ok and fve_set_element(ref m, el, cv, cm);
+        for side in range(2):
+            let ui: float = u[el + side, 0];
+            var dv: vector[float, 1] = ee(ui);
+            var dm: matrix[float, 1, 1] = dee(ui);
+            var sv: vector[float, 1] = ss(ui);
+            var sm: matrix[float, 1, 1] = dss(ui);
+            ok = ok and fve_set_node(ref m, el, side, dv, dm, sv, sm);
+        ::
+    ::
+    let report: fve_report = fve_newton_steady(mesh, m, ref u, ref w, ctl);
+    steps += 1;
+    if (report.status != ns_success) or fve_newton_converged(report, ctl):
+        break;
+    ::
+::
+print(ok, steps <= 6, fmt_fixed(fve_value_at(mesh, u, 0, 0.5), 6));
+# true true 0.581139    (exact: sqrt(1 + 3x) - 1 at x = 0.5)
+```
+
+- Every `breaks` entry is a node, so a material interface is a node.
+- `fve_set_element` takes `K` at the element mean; `fve_set_node` takes `e`
+  and `S` at each end node with that element's material.
+- `fve_set_present(ref m, el, f, false)` confines field `f`; no row is needed.
+- Each `fve_set_*` writer answers `false` on a shape or range mismatch.
+- In time: `fve_history_start`, then per step `fve_step_for`, `fve_bdf_make`,
+  `fve_predict`, the Newton loop with `fve_newton`, one more fill, and
+  `fve_accept`, which answers `false` for a rejected step to retry.
+- Build `fve_stepper(...)` and `fve_control(...)`; a bare `var` zeroes them.
+
 ## Complete executable program
 
 ```buchar

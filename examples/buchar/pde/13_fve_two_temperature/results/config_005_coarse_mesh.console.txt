@@ -1,0 +1,51 @@
+Example 13 - a laser pulse in a buried metal film, two temperatures
+========================================================================
+
+The problem  (u = {Te, Tl}: electrons, lattice)
+  d/dt e = d/dx (K du/dx) + S,   insulated ends
+  SiN 10 nm / Ti 12 nm / SiN 18 nm
+  e = {0.5 * gamma * Te * Te, rhoc * Tl}
+  K = {ke0 * Te / Tl, kl}
+  S = {p - g * (Te - Tl), g * (Te - Tl)}
+  Te lives in Ti only; p is the absorbed pulse, Te = Tl = 300 K at t = 0
+
+What the compiler derived
+  dK/du = {{ke0 / Tl, -ke0 * Te / Tl^2}, {0, 0}}
+  de/du = {{gamma * Te, 0}, {0, rhoc}}
+  dS/du = {{-g, g}, {g, -g}}
+
+Run settings
+  read from      configs/config_005_coarse_mesh.txt
+  pulse          1 J/m^2, tau = 100 fs, peak at 0.40 ps, depth 15 nm
+  mesh           0.5 nm at the interfaces, growth 1.3
+  time step      variable BDF2, local error below 1e-02 K, to 30000 ps
+
+Mesh
+  55 nodes, 25 with an electron unknown (the film and its two edges)
+
+Time stepping
+  173 steps accepted, 12 rejected, at most 4 Newton steps per time step
+  steps from 1.0e-05 ps to 1.3e+04 ps
+
+At the top of the film  (x = 10 nm)
+  electrons peak at 575.7 K, t = 0.462 ps
+  lattice peaks at  313.36 K, t = 18.70 ps
+      t [ps]   Te top [K]   Tl top [K]  Tl bottom end [K]
+  -------------------------------------------------------
+         0.4      526.266      303.215            300.000
+         2.0      330.325      310.160            300.000
+        20.0      320.801      313.348            300.120
+       200.0      310.168      310.532            307.797
+     30000.0      309.489      309.489            309.489
+
+Energy
+  absorbed fluence          1.000000 J/m^2
+  gained by the stack       1.000898 J/m^2
+  equilibrium it implies    T_eq = 309.4887 K
+  every temperature within 1e-6 K of it at 30000 ps: true
+
+Files
+  results/config_005_coarse_mesh.solution.txt          x, Te, Tl at the end
+  results/config_005_coarse_mesh.temperatures.svg      Te, Tl over time
+  results/config_005_coarse_mesh.profiles.svg          Tl(x) at the output times
+  results/config_005_coarse_mesh.steps.svg             the step size

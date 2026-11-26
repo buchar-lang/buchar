@@ -1,0 +1,55 @@
+# =============================================
+# File: examples\buchar\pde\12_fve_layered_contact\config.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# The model, read while the program is compiled.
+#
+# THE PROBLEM. Two solids, A on the left at 400 K and B on the right at 300 K,
+# are pressed together at x = a. Each conducts heat by Fourier's law with its
+# own conductivity k and volumetric heat capacity C:
+#
+#     d/dt (C T) = d/dx (k dT/dx),    C, k those of A for x < a, of B for x > a.
+#
+# `pde.fve` takes this in conservative form, d/dt e = d/dx(K dT/dx) + S, so
+# the model is three listings - the density e, the conductivity K and the
+# source S - over the listing of fields, here one, T. A different heat problem
+# is a different set of listings and nothing else: a temperature-dependent
+# conductivity is `{k0 * tt / 300.}`, a heat source is `{q}`, and `main.bu`
+# does not change.
+#
+# THE ANSWER IS KNOWN. While each solid is thick enough that its far end has
+# not yet felt the contact, the temperature is two error functions meeting at
+# the contact temperature
+#
+#     Tc = (eA TA + eB TB) / (eA + eB),    e = sqrt(k C), the effusivity,
+#
+# which stays constant in time: the side with the larger effusivity holds the
+# interface nearer its own temperature. The program measures its error against
+# this closed form.
+
+module config;
+
+# Solid A, left: conductivity [W/(m K)] and heat capacity [J/(m^3 K)].
+expr conductivity_a = 2.9;
+expr capacity_a     = 2850. * 936.879;
+# Solid B, right.
+expr conductivity_b = 1.36567;
+expr capacity_b     = 2210. * 742.344;
+
+# The two starting temperatures [K], and the thickness of each solid [m].
+expr temperature_a = 400.;
+expr temperature_b = 300.;
+expr thickness     = 100.e-9;
+
+# The model over one field, `tt`. `kap` and `cap` are the element's material
+# constants, handed in by the fill loop for the element being filled. The
+# source is written as `0 * tt` so that it is a listing over the field like
+# the other two, and its derivative comes out as the zero it is.
+expr fields(tt)                = {tt};
+expr conduction(tt, kap)       = {kap};
+expr content_density(tt, cap)  = {cap * tt};
+expr heating(tt)               = {0. * tt};

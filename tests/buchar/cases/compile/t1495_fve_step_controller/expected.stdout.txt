@@ -1,0 +1,19 @@
+one element: true true
+one level: BDF1 (1, -1, 0): true true true true
+equal steps: BDF2 (3/2, -2, 1/2): true true true true
+a doubled step: (5/3, -3, 4/3): true true true
+max_order 1 stays BDF1: true
+a stop 1.2 steps away is reached in one: true - one 2 steps away is not: true
+the stretch never passes the ratio cap: true - within it, it lands: true
+a rejected step is not stretched back: true - an accepted one would be: true
+one level predicts itself: true
+two levels extrapolate linearly: true
+u' = 1: u(1) = 1: true - nothing rejected: true
+the steps grow by the cap and no more: true - in 12 steps
+a rejection is reported: true true - after two steps: true
+the history is unchanged: true true
+the retry step lies in [shrink h, 0.9 h]: true
+the error that caused it is kept: true
+at h_min the step is taken: true true - and flagged stalled: true
+a fixed step accepts all 10 steps: true true true
+every writer and Newton step succeeded: true

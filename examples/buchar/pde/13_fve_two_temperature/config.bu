@@ -1,0 +1,60 @@
+# =============================================
+# File: examples\buchar\pde\13_fve_two_temperature\config.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# The model, read while the program is compiled.
+#
+# THE PROBLEM. A titanium film between two layers of silicon nitride is hit by
+# a femtosecond laser pulse. The light is absorbed by the metal's electrons,
+# which heat far faster than the lattice can follow, so for a few picoseconds
+# the film has two temperatures: the electrons' Te and the lattice's Tl. The
+# two-temperature model gives each its own heat equation,
+#
+#     d/dt (gamma Te^2 / 2) = d/dx (ke0 Te/Tl dTe/dx) - g (Te - Tl) + p(x, t)
+#     d/dt (rho c Tl)       = d/dx (kl dTl/dx)        + g (Te - Tl)
+#
+# with the electron heat capacity gamma Te growing with temperature, the
+# electron conductivity ke0 Te/Tl, the coupling g that hands heat from the
+# electrons to the lattice, and p the absorbed laser power. The electrons live
+# only in the titanium; the nitride is an insulator and carries the lattice
+# equation alone, without coupling or pulse.
+#
+# Both equations are in the conservative form `pde.fve` takes,
+# d/dt e = d/dx(K du/dx) + S, so the model is three listings over the two
+# fields {te, tl}: the densities e, the conductivities K and the sources S.
+
+module config;
+
+# Titanium [SI]: density, specific heat, lattice conductivity, the electron
+# conductivity ke0 at Te = Tl, the electron heat-capacity coefficient gamma
+# [J/(m^3 K^2)] and the electron-lattice coupling g [W/(m^3 K)].
+expr ti_density              = 4506.;
+expr ti_specific_heat        = 545.888;
+expr ti_lattice_conductivity = 0.219;
+expr ti_electron_conductivity = 21.9;
+expr ti_gamma                = 329.;
+expr ti_coupling             = 13.0e17;
+
+# Silicon nitride [SI]: density, specific heat, conductivity.
+expr sin_density             = 2850.;
+expr sin_specific_heat       = 936.879;
+expr sin_conductivity        = 2.9;
+
+# The stack, top to bottom [m], and the starting temperature [K].
+expr cap_thickness           = 10.e-9;
+expr film_thickness          = 12.e-9;
+expr substrate_thickness     = 18.e-9;
+expr start_temperature       = 300.;
+
+# The model over the electrons `te` and the lattice `tl`. `ke0`, `kl`, `gam`,
+# `rhoc` and `g` are the element's material constants and `p` the absorbed
+# power at the node, all handed in by the fill loop; in the nitride `ke0`,
+# `gam`, `g` and `p` are zero and the electron field is absent anyway.
+expr fields(te, tl)                     = {te, tl};
+expr conduction(te, tl, ke0, kl)        = {ke0 * te / tl, kl};
+expr content_density(te, tl, gam, rhoc) = {0.5 * gam * te * te, rhoc * tl};
+expr exchange(te, tl, g, p)             = {p - g * (te - tl), g * (te - tl)};

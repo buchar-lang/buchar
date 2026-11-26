@@ -1,0 +1,14 @@
+# A mesh graded toward the contact, and a variable step.
+# Cells of 0.2 nm at the contact grow by 1.2 per cell up to 5 nm: 65 nodes.
+# hmin [nm]
+0.2
+# growth
+1.2
+# hmax [nm]
+5
+# atol [K], 0 for a fixed step
+1.e-3
+# fixed step [ps], read when atol is 0
+1
+# end time [ps]
+100
