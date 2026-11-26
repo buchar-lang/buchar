@@ -4319,6 +4319,76 @@
           ]
         },
         {
+          "name": "reject_named_argument",
+          "control": "continue",
+          "match": {
+            "any": [
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "CallASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "MemberExprASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ArrayConstructorASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "DynArrayConstructorASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ListConstructorASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SetConstructorASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "AssocConstructorASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "SparseMatrixConstructorASTNode"
+                }
+              },
+              {
+                "op": "match_node_type",
+                "args": {
+                  "nodeType": "ViewConstructorASTNode"
+                }
+              }
+            ]
+          },
+          "steps": [
+            {
+              "op": "hook_call",
+              "args": {
+                "fn": "hook_buchar_reject_named_argument"
+              }
+            }
+          ]
+        },
+        {
           "name": "resolve_symbolic_call",
           "control": "continue",
           "match": {

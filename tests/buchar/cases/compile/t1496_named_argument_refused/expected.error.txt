@@ -1,0 +1,24 @@
+<repo>\tests\buchar\cases\compile\t1496_named_argument_refused\main.bu:31:12: error[B0111]: named argument 'end' is not allowed: only a record constructor takes arguments by name
+print("a", end="");
+-----------^
+<repo>\tests\buchar\cases\compile\t1496_named_argument_refused\main.bu:32:12: error[B0111]: named argument 'v' is not allowed: only a record constructor takes arguments by name
+print(sqrt(v=4.0), max(a, b=2));
+-----------^
+<repo>\tests\buchar\cases\compile\t1496_named_argument_refused\main.bu:32:27: error[B0111]: named argument 'b' is not allowed: only a record constructor takes arguments by name
+print(sqrt(v=4.0), max(a, b=2));
+--------------------------^
+<repo>\tests\buchar\cases\compile\t1496_named_argument_refused\main.bu:33:8: error[B0111]: named argument 'a' is not allowed: only a record constructor takes arguments by name
+report(a=4);
+-------^
+<repo>\tests\buchar\cases\compile\t1496_named_argument_refused\main.bu:36:18: error[B0111]: named argument 'b' is not allowed: only a record constructor takes arguments by name
+print(difference(b=1, a=10));
+-----------------^
+<repo>\tests\buchar\cases\compile\t1496_named_argument_refused\main.bu:36:23: error[B0111]: named argument 'a' is not allowed: only a record constructor takes arguments by name
+print(difference(b=1, a=10));
+----------------------^
+<repo>\tests\buchar\cases\compile\t1496_named_argument_refused\main.bu:39:34: error[B0111]: named argument 'first' is not allowed: only a record constructor takes arguments by name
+var items: list[int] = list[int](first=10, 20);
+---------------------------------^
+<repo>\tests\buchar\cases\compile\t1496_named_argument_refused\main.bu:40:14: error[B0111]: named argument 'value' is not allowed: only a record constructor takes arguments by name
+items.append(value=3);
+-------------^

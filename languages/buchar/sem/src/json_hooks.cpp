@@ -14148,6 +14148,50 @@ void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s) {
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// hook_buchar_reject_named_argument  (BUCHAR/1-103)
+//
+// Called on every node that carries an argument list in ARGS: a call, a method
+// call, and a collection constructor. The grammar reads `name = value` as a
+// named argument wherever an argument list stands, because only the callee
+// decides whether names mean anything, and only a record construction gives
+// them a meaning: hook_buchar_resolve_record_construct matches them to fields.
+// Every other carrier read the value positionally and dropped the name, so
+// `print("a", end="")` printed a line end and `f(b=1, a=10)` swapped its
+// arguments without a word. BUCHAR has no keyword arguments (DG-5-D), so each
+// named argument of any other carrier is refused at its name.
+// ─────────────────────────────────────────────────────────────────────────────
+void hook_buchar_reject_named_argument(::bucle::sem::SemOpState& s) {
+    if (!s.currentNode) return;
+    const ::bucle::ast::BaseASTNode* argNode = fwd_child(*s.currentNode, "ARGS");
+    if (!argNode) return;
+
+    // A record construction is a call whose callee names a record type.
+    if (fwd_nmatch(*s.currentNode, "CallASTNode")) {
+        if (const auto* calleeNode = fwd_child(*s.currentNode, "CALLEE")) {
+            auto sit = s.sem.resolvedSymbol.find(calleeNode);
+            if (sit != s.sem.resolvedSymbol.end() && sit->second
+                && sit->second->kind == ::bucle::sem::SymbolKind::TypeName
+                && sit->second->declaredType
+                && sit->second->declaredType->kind
+                       == ::bucle::sem::TypeKind::Record)
+                return;
+        }
+    }
+
+    std::unordered_set<const ::bucle::ast::BaseASTNode*> seen;
+    for (; argNode && seen.insert(argNode).second;
+         argNode = fwd_child(*argNode, "NEXT")) {
+        const ::bucle::ast::BaseASTNode* nameNode = fwd_child(*argNode, "NAME");
+        if (!nameNode) continue;
+        std::string argName;
+        nameNode->getFieldStr("name", argName);
+        ::bucle::sem::helpers::addDiagnostic(s.sem, nameNode, "B0111",
+            "named argument '" + argName + "' is not allowed: only a record "
+            "constructor takes arguments by name");
+    }
+}
+
 // ── BUCHAR-DIM3: forward/self-reference check helpers ────────────────────────
 
 static bool fwd_nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected) {
@@ -18749,6 +18793,10 @@ void registerBucharSemExtensions() {
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_record_construct",
         &hook_buchar_resolve_record_construct);
+    // BUCHAR/1-103: a named argument outside a record construction
+    ::bucle::sem::registerSemStateHook(
+        "buchar", "hook_buchar_reject_named_argument",
+        &hook_buchar_reject_named_argument);
     // BUCHAR-SV-FUNCTYPE def-type specifier resolution and typed callability check
     ::bucle::sem::registerSemStateHook(
         "buchar", "hook_buchar_resolve_def_type_spec",

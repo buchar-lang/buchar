@@ -677,6 +677,12 @@
       "status": "active",
       "documented": true,
       "core_key": "sem.real-literal-out-of-range"
+    },
+    {
+      "code": "B0111",
+      "title": "an argument is named in a call that is not a record construction",
+      "status": "active",
+      "documented": true
     }
   ]
 }

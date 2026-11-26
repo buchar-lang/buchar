@@ -332,6 +332,10 @@ void hook_buchar_check_frame_storage(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_type_decl(::bucle::sem::SemOpState& s);
 void hook_buchar_resolve_record_construct(::bucle::sem::SemOpState& s);
 
+// BUCHAR/1-103: refuse a named argument on every argument-list carrier that is
+// not a record construction (a call, a method call, a collection constructor).
+void hook_buchar_reject_named_argument(::bucle::sem::SemOpState& s);
+
 // BUCHAR-SV-FUNCTYPE: resolve DefTypeSpecASTNode to a TypeKind::Function type.
 // Called postorder on DefTypeSpecASTNode inside resolve_types; reads PARAMS chain
 // and RETURN_TYPE child, calls ensureRoutineType, stores in resolvedType[node].

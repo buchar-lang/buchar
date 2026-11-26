@@ -240,6 +240,7 @@ docs/languages/buchar/errors/B0107.html
 docs/languages/buchar/errors/B0108.html
 docs/languages/buchar/errors/B0109.html
 docs/languages/buchar/errors/B0110.html
+docs/languages/buchar/errors/B0111.html
 docs/languages/buchar/examples/basic/01_hello.html
 docs/languages/buchar/examples/basic/02_read_and_answer.html
 docs/languages/buchar/examples/basic/03_machin_pi.html
@@ -485,6 +486,7 @@ docs/markdown/languages/buchar/errors/B0107.md
 docs/markdown/languages/buchar/errors/B0108.md
 docs/markdown/languages/buchar/errors/B0109.md
 docs/markdown/languages/buchar/errors/B0110.md
+docs/markdown/languages/buchar/errors/B0111.md
 docs/markdown/languages/buchar/examples/basic/01_hello.md
 docs/markdown/languages/buchar/examples/basic/02_read_and_answer.md
 docs/markdown/languages/buchar/examples/basic/03_machin_pi.md
