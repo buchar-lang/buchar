@@ -3,7 +3,7 @@
 
 # OTHER/HARN-15 - The licence checker refuses the `run_serial` case marker
 
-**Commit:** pending (2026-11-26)
+**Commit:** `aad43381` (2026-11-26)
 
 **Kind:** fix
 

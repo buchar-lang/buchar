@@ -3,7 +3,7 @@
 
 # OTHER/HARN-16 - The HTML renderer refuses a page that shows `{{NAME}}`
 
-**Commit:** pending (2026-11-26)
+**Commit:** `05c62e02` (2026-11-26)
 
 **Kind:** fix
 
