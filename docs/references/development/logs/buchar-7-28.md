@@ -3,7 +3,7 @@
 
 # BUCHAR/7-28 - `pde.fve`: a one-dimensional finite-volume-element solver in the standard library
 
-**Commit:** pending (2026-11-26)
+**Commit:** `da85e38c` (2026-11-26)
 
 **Kind:** feature-implementation
 
