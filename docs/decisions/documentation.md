@@ -220,6 +220,30 @@ still incomplete. That is the argument for -A stated as a measurement rather
 than as a prediction, and it is why the inventory was made a prerequisite of
 the gate rather than a consequence of it.
 
+### DG-PYTHON-TOOLING-1-A - a page shows a placeholder-shaped token with its braces as entities
+
+**Governs:** `tests/docs/render_html_docs.py` · **Phase:** `OTHER/PYTHON-TOOLING-1` · **Resolved:** 2026-11-27 · **Status:** in force
+
+Resolved: **(A) the renderer writes the token's braces as HTML entities, and
+the checker is unchanged.** `fill()` substitutes in one pass, so a value is
+page text and is never searched again (`OTHER/HARN-16`). A value that shows a
+token of the shape `{{NAME}}` then reached the page verbatim, and
+`check_rendered_image.py` reports every `PLACEHOLDER` match in rendered HTML as
+an unfilled template placeholder. `using_an_ai_agent.md` shows `{{VERSION}}`,
+so the BUCHAR image audit failed. `fill()` now writes the `{{` that opens
+such a token as `&#123;&#123;`. The reader sees the same text, the checker
+still refuses every real template leak, and HARN-16's one-pass substitution
+holds. Only that shape is encoded. Every other `{{`, including Pygments'
+`<span class="p">{{</span>` and example 12's `{{rhoc}}`, stays byte-identical.
+The encoded shape must match the checker's `PLACEHOLDER`. Measured: against
+the render before the change, bglab is identical and BUCHAR differs in two
+pages, by one line each.
+
+Rejected: **(B) the checker scans only what the template owns**, because the
+checker would have to model the template, and it would become weaker.
+Rejected: **(C) reword the page so it shows no token**, because the mismatch
+would stay in place for the next page that shows one.
+
 ## The internal grammar reference
 
 ### DG-BGLAB-1-E - the stale internal grammar reference

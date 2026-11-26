@@ -777,7 +777,14 @@ def fill(template: str, **values: str) -> str:
     left = set(token.findall(template)) - values.keys()
     if left:
         raise RenderError(f"template placeholder(s) never filled: {left}")
-    return token.sub(lambda match: values[match.group(1)], template)
+    # A token a value shows has its opening braces written as entities, so the
+    # reader sees {{NAME}} and the image audit sees no unfilled placeholder.
+    # Only that shape is encoded: every other {{ is left byte-identical. This
+    # shape must match PLACEHOLDER in check_rendered_image.py.
+    shown = re.compile(r"\{\{(?=[A-Z_]+\}\})")
+    return token.sub(
+        lambda match: shown.sub("&#123;&#123;", values[match.group(1)]),
+        template)
 
 
 # --- Driver -----------------------------------------------------------------
@@ -1452,6 +1459,12 @@ def self_test() -> int:
                      CONTENT="{{C}} {{PRODUCT}}")
     except RenderError:
         shown = ""
+    # OTHER/PYTHON-TOOLING-1: a {{ that is not of the token's shape.
+    braces = '<span class="p">{{</span>{{rhoc}}'
+    try:
+        kept = fill("<p>{{CONTENT}}</p>", CONTENT=braces)
+    except RenderError:
+        kept = ""
     try:
         fill("<p>{{CONTENT}}</p>")
         unfilled_refused = False
@@ -1561,9 +1574,16 @@ def self_test() -> int:
              for name, text in files.items() if name.endswith(".html"))),
         ("every template placeholder filled",
          "{{" not in page),
-        ("a page may show a {{NAME}} token, verbatim",
-         shown.startswith("<p>{{C}} {{PRODUCT}}</p><b>")
-         and "{{" not in shown.split("</p>", 1)[1]),
+        ("a page may show a {{NAME}} token, its braces as entities",
+         shown.startswith("<p>") and "</p><b>" in shown
+         and not re.search(r"\{\{[A-Z_]+\}\}", shown)
+         and html.unescape(shown[len("<p>"):shown.index("</p>")])
+         == "{{C}} {{PRODUCT}}"
+         and "{{" not in shown.split("</p>", 1)[1]
+         and html.escape(PRODUCTS[PRODUCT]["brand"])
+         in shown.split("</p>", 1)[1]),
+        ("a {{ not of the token's shape passes through byte-identical",
+         kept == f"<p>{braces}</p>"),
         ("a template placeholder with no value fails the render",
          unfilled_refused),
         ("all.html carries every page", "constructs.html" in files["all.html"]
