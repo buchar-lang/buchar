@@ -817,6 +817,10 @@ static bool buchar_resolve_types_process(
       hook_buchar_validate_typed_call(_s);
       hook_buchar_validate_fixed_string_call_arguments(_s);
   }
+  // rule: reject_named_argument
+  if ((nmatch(node, "CallASTNode") || nmatch(node, "MemberExprASTNode") || nmatch(node, "ArrayConstructorASTNode") || nmatch(node, "DynArrayConstructorASTNode") || nmatch(node, "ListConstructorASTNode") || nmatch(node, "SetConstructorASTNode") || nmatch(node, "AssocConstructorASTNode") || nmatch(node, "SparseMatrixConstructorASTNode") || nmatch(node, "ViewConstructorASTNode"))) {
+      hook_buchar_reject_named_argument(_s);
+  }
   // rule: resolve_symbolic_call
   if ((nmatch(node, "LetValueDeclASTNode") || nmatch(node, "VarValueDeclASTNode"))) {
       hook_buchar_resolve_symbolic_call(_s);

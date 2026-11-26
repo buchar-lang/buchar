@@ -137,6 +137,7 @@ buchar explain B0023
 | [B0108](../errors/B0108.md) | a compile-time listing has no runtime type |
 | [B0109](../errors/B0109.md) | a symbolic expression's body rejects these arguments |
 | [B0110](../errors/B0110.md) | a floating-point literal is larger than the largest float |
+| [B0111](../errors/B0111.md) | an argument is named in a call that is not a record construction |
 
 A code that is not in this table has no page.
 

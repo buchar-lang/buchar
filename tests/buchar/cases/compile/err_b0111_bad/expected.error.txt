@@ -1,0 +1,6 @@
+<repo>\tests\buchar\cases\compile\err_b0111_bad\main.bu:13:12: error[B0111]: named argument 'gravity' is not allowed: only a record constructor takes arguments by name
+print(drop(gravity=9.81, height=20.0));
+-----------^
+<repo>\tests\buchar\cases\compile\err_b0111_bad\main.bu:13:26: error[B0111]: named argument 'height' is not allowed: only a record constructor takes arguments by name
+print(drop(gravity=9.81, height=20.0));
+-------------------------^

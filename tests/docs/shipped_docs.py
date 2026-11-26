@@ -156,6 +156,7 @@ RENDERED_PAGES = (
     "docs/languages/buchar/errors/B0108.md",
     "docs/languages/buchar/errors/B0109.md",
     "docs/languages/buchar/errors/B0110.md",
+    "docs/languages/buchar/errors/B0111.md",
     "docs/languages/buchar/user/current_limits.md",
     "docs/languages/buchar/user/using_an_ai_agent.md",
     "docs/languages/buchar/overview/buchar_ai_guide.md",
