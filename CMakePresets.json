@@ -13,26 +13,26 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/out/build/llvm-mingw-release-dev-win",
       "environment": {
-        "PATH": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;$penv{PATH}"
+        "PATH": "$env{BUCLE_LLVM_MINGW_ROOT}/bin;$env{BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;$env{BUCLE_MSYS2_ROOT}/mingw64/bin;$penv{PATH}"
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
 
-        "CMAKE_MAKE_PROGRAM": "E:/Code/msys64/mingw64/bin/ninja.exe",
-        "CMAKE_C_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-clang.exe",
-        "CMAKE_CXX_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-clang++.exe",
-        "CMAKE_RC_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-windres.exe",
-        "CMAKE_AR": "E:/Code/llvm-mingw-built-full/bin/llvm-ar.exe",
-        "CMAKE_RANLIB": "E:/Code/llvm-mingw-built-full/bin/llvm-ranlib.exe",
+        "CMAKE_MAKE_PROGRAM": "$env{BUCLE_MSYS2_ROOT}/mingw64/bin/ninja.exe",
+        "CMAKE_C_COMPILER": "$env{BUCLE_LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang.exe",
+        "CMAKE_CXX_COMPILER": "$env{BUCLE_LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang++.exe",
+        "CMAKE_RC_COMPILER": "$env{BUCLE_LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-windres.exe",
+        "CMAKE_AR": "$env{BUCLE_LLVM_MINGW_ROOT}/bin/llvm-ar.exe",
+        "CMAKE_RANLIB": "$env{BUCLE_LLVM_MINGW_ROOT}/bin/llvm-ranlib.exe",
 
-        "Python3_EXECUTABLE": "E:/Code/msys64/mingw64/bin/python3.exe",
+        "Python3_EXECUTABLE": "$env{BUCLE_MSYS2_ROOT}/mingw64/bin/python3.exe",
 
         "LLVM_USE_DIA_SDK": "OFF",
-        "LLVM_DIR": "E:/Code/llvm-mingw-built-full/lib/cmake/llvm",
-        "LLD_DIR": "E:/Code/llvm-mingw-built-full/lib/cmake/lld",
+        "LLVM_DIR": "$env{BUCLE_LLVM_MINGW_ROOT}/lib/cmake/llvm",
+        "LLD_DIR": "$env{BUCLE_LLVM_MINGW_ROOT}/lib/cmake/lld",
 
         "BUCLE_ENABLED_LANGS": "buchar;pascalli;bubas",
-        "BUCLE_TARGET_SYSROOT_SOURCE": "E:/Code/llvm-mingw-built-full",
+        "BUCLE_TARGET_SYSROOT_SOURCE": "$env{BUCLE_LLVM_MINGW_ROOT}",
 
         "BUCLE_LANG_BUCHAR_SOURCE": "Dev",
         "BUCLE_LANG_BUCHAR_AST_SOURCE": "Dev",
@@ -56,26 +56,26 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/out/build/llvm-mingw-release-stable-win",
       "environment": {
-        "PATH": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;$penv{PATH}"
+        "PATH": "$env{BUCLE_LLVM_MINGW_ROOT}/bin;$env{BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;$env{BUCLE_MSYS2_ROOT}/mingw64/bin;$penv{PATH}"
       },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
 
-        "CMAKE_MAKE_PROGRAM": "E:/Code/msys64/mingw64/bin/ninja.exe",
-        "CMAKE_C_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-clang.exe",
-        "CMAKE_CXX_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-clang++.exe",
-        "CMAKE_RC_COMPILER": "E:/Code/llvm-mingw-built-full/bin/x86_64-w64-mingw32-windres.exe",
-        "CMAKE_AR": "E:/Code/llvm-mingw-built-full/bin/llvm-ar.exe",
-        "CMAKE_RANLIB": "E:/Code/llvm-mingw-built-full/bin/llvm-ranlib.exe",
+        "CMAKE_MAKE_PROGRAM": "$env{BUCLE_MSYS2_ROOT}/mingw64/bin/ninja.exe",
+        "CMAKE_C_COMPILER": "$env{BUCLE_LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang.exe",
+        "CMAKE_CXX_COMPILER": "$env{BUCLE_LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-clang++.exe",
+        "CMAKE_RC_COMPILER": "$env{BUCLE_LLVM_MINGW_ROOT}/bin/x86_64-w64-mingw32-windres.exe",
+        "CMAKE_AR": "$env{BUCLE_LLVM_MINGW_ROOT}/bin/llvm-ar.exe",
+        "CMAKE_RANLIB": "$env{BUCLE_LLVM_MINGW_ROOT}/bin/llvm-ranlib.exe",
 
-        "Python3_EXECUTABLE": "E:/Code/msys64/mingw64/bin/python3.exe",
+        "Python3_EXECUTABLE": "$env{BUCLE_MSYS2_ROOT}/mingw64/bin/python3.exe",
 
         "LLVM_USE_DIA_SDK": "OFF",
-        "LLVM_DIR": "E:/Code/llvm-mingw-built-full/lib/cmake/llvm",
-        "LLD_DIR": "E:/Code/llvm-mingw-built-full/lib/cmake/lld",
+        "LLVM_DIR": "$env{BUCLE_LLVM_MINGW_ROOT}/lib/cmake/llvm",
+        "LLD_DIR": "$env{BUCLE_LLVM_MINGW_ROOT}/lib/cmake/lld",
 
         "BUCLE_ENABLED_LANGS": "buchar;pascalli;bubas",
-        "BUCLE_TARGET_SYSROOT_SOURCE": "E:/Code/llvm-mingw-built-full",
+        "BUCLE_TARGET_SYSROOT_SOURCE": "$env{BUCLE_LLVM_MINGW_ROOT}",
 
         "BUCLE_LANG_BUCHAR_SOURCE": "Stable",
         "BUCLE_LANG_BUCHAR_AST_SOURCE": "Stable",

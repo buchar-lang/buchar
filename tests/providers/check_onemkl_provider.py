@@ -41,6 +41,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -67,7 +68,10 @@ def toolchain_clang():
     for preset in text.get("configurePresets", []):
         compiler = preset.get("cacheVariables", {}).get("CMAKE_C_COMPILER")
         if compiler:
-            return pathlib.Path(compiler)
+            # The preset names the SDK through CMake's $env{NAME} macro.
+            return pathlib.Path(re.sub(
+                r"\$p?env\{([^}]*)\}",
+                lambda match: os.environ.get(match.group(1), ""), compiler))
     return None
 
 
@@ -123,7 +127,8 @@ def main():
     clang = toolchain_clang()
     if clang is None or not clang.is_file():
         return skip(f"the private toolchain compiler is not present ({clang})",
-                    "install the LLVM-MinGW toolchain named in CMakePresets.json")
+                    "set BUCLE_LLVM_MINGW_ROOT to the LLVM-MinGW SDK the "
+                    "presets use")
 
     implib = root / "lib" / "mkl_rt.lib"
     if not implib.is_file():

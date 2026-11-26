@@ -3,6 +3,24 @@
 
 cmake_minimum_required(VERSION 3.20)
 
+# BUCLE/TOOLCHAIN-ROOT-1 (DG-TOOLCHAIN-ROOT-1-A): the presets locate the
+# toolchain through the environment variables BUCLE_LLVM_MINGW_ROOT and
+# BUCLE_MSYS2_ROOT. CMake expands an unset variable to an empty string, so the
+# compiler becomes "/bin/..." and project() would report only a missing
+# compiler or build program. Name the cause here instead. A bare program name
+# is left for CMake to resolve.
+foreach(_bucle_tool CMAKE_MAKE_PROGRAM CMAKE_C_COMPILER CMAKE_CXX_COMPILER)
+  if(DEFINED ${_bucle_tool} AND IS_ABSOLUTE "${${_bucle_tool}}"
+     AND NOT EXISTS "${${_bucle_tool}}")
+    message(FATAL_ERROR
+      "${_bucle_tool} names '${${_bucle_tool}}', which does not exist.\n"
+      "The presets build it from BUCLE_LLVM_MINGW_ROOT "
+      "(now '$ENV{BUCLE_LLVM_MINGW_ROOT}') and BUCLE_MSYS2_ROOT "
+      "(now '$ENV{BUCLE_MSYS2_ROOT}'). Set both before configuring; see "
+      "docs/howto/build_buchar.md.")
+  endif()
+endforeach()
+
 project(buchar
   VERSION 0.1
   DESCRIPTION "Buchar: lexer/syntax/AST core, examples, and CLI tools"
@@ -2551,7 +2569,7 @@ if(BUCLE_BUILD_TOOLS)
     DEPENDS bucle
             "${_PF_SRC}/parserfix/manifest.json"
             "${_PF_SRC}/parserfix/parserfix.bg"
-    COMMENT "Generating the parser fixture (BUCLE/PARSER-2)"
+    COMMENT "Generating the parser fixture"
     VERBATIM
   )
   add_executable(bucle_parser_fixture
@@ -2782,8 +2800,8 @@ if(BUCHAR_SUPERLU_ROOT)
   if(NOT _slu_config MATCHES "define[ \t]+XSDK_INDEX_SIZE[ \t]+64")
     message(FATAL_ERROR
       "BUCHAR_SUPERLU_ROOT=${BUCHAR_SUPERLU_ROOT} was not configured with "
-      "XSDK_INDEX_SIZE=64. BUCHAR indices are i64 and 7-2E requires the "
-      "64-bit-index build so no index narrowing is needed.")
+      "XSDK_INDEX_SIZE=64. BUCHAR indices are i64, and the adapter requires "
+      "the 64-bit-index build so no index narrowing is needed.")
   endif()
 
   # The version reaches the provider table and the pack manifest from SuperLU's
@@ -2836,17 +2854,17 @@ if(BUCHAR_SUPERLU_ROOT)
             "${CMAKE_SOURCE_DIR}/languages/buchar/providers/buchar_direct_provider_v1.h"
             "${_slu_lib}/libsuperlu.dll.a"
             "${_slu_runtime}"
-    COMMENT "Building SuperLU ${_slu_version} adapter -> buchar_direct_superlu_v1.dll"
+    COMMENT "Building direct solver adapter SuperLU ${_slu_version} -> buchar_direct_superlu_v1.dll"
     VERBATIM
   )
   add_custom_target(buchar_direct_superlu ALL DEPENDS "${_slu_dll}")
   set_target_properties(buchar_direct_superlu PROPERTIES
                         FOLDER "providers")
   message(STATUS
-    "BUCHAR/7-2E: SuperLU ${_slu_version} adapter enabled from ${BUCHAR_SUPERLU_ROOT}")
+    "BUCHAR direct solver adapter SuperLU ${_slu_version}: building from ${BUCHAR_SUPERLU_ROOT}")
 else()
   message(STATUS
-    "BUCHAR/7-2E: SuperLU adapter not built (BUCHAR_SUPERLU_ROOT is unset)")
+    "BUCHAR direct solver adapter SuperLU: not built (BUCHAR_SUPERLU_ROOT is unset)")
 endif()
 
 # =============================
@@ -2887,7 +2905,7 @@ set(BUCHAR_INSTALL_SET "${CMAKE_SOURCE_DIR}/tests/packaging/install_set.py")
 # refusing is better than silently resolving to a directory that is not there.
 if(CMAKE_CONFIGURATION_TYPES)
   message(FATAL_ERROR
-    "BUCHAR/INSTALL-2: the install image assumes a single-config generator. "
+    "The install image assumes a single-config generator. "
     "CMakePresets.json defines only Ninja Release presets.")
 endif()
 set(BUCHAR_IMAGE_STAGE_DIR "${CMAKE_BINARY_DIR}/bin/${CMAKE_BUILD_TYPE}")
@@ -2928,7 +2946,7 @@ execute_process(
   ERROR_VARIABLE  _BUCHAR_RULES_LOG)
 if(NOT _BUCHAR_RULES_RC EQUAL 0)
   message(FATAL_ERROR
-    "BUCHAR/INSTALL-2: generating the install rules failed.\n${_BUCHAR_RULES_LOG}")
+    "Generating the install rules failed.\n${_BUCHAR_RULES_LOG}")
 endif()
 
 # The inventory is canonical input, so editing it re-runs configure. Without
@@ -2999,7 +3017,7 @@ execute_process(
   ERROR_VARIABLE  _BUCHAR_ONEMKL_LOG)
 if(NOT _BUCHAR_ONEMKL_RC EQUAL 0)
   message(FATAL_ERROR
-    "BUCHAR/INSTALL-3: generating the oneMKL file list failed.\n"
+    "Generating the oneMKL file list failed.\n"
     "${_BUCHAR_ONEMKL_LOG}")
 endif()
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS

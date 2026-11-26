@@ -311,3 +311,56 @@ Rejected: **(B) a configure-time override carrying the public hash.** It adds a
 path through the version wiring whose only failure is a hash that is silently
 wrong, and a private build has nothing to check it against. C extends to B
 later without reopening this gate.
+
+## The build locates its toolchain through the environment
+
+### DG-TOOLCHAIN-ROOT-1-A - the presets read the toolchain from two environment variables
+
+**Governs:** `CMakePresets.json` · **Phase:** `BUCLE/TOOLCHAIN-ROOT-1` · **Resolved:** 2026-11-26 · **Status:** in force
+
+Resolved: **(A) an environment variable the presets read, one per
+installation.** `BUCLE_LLVM_MINGW_ROOT` names the LLVM-MinGW SDK, from which
+the presets derive the compilers, `LLVM_DIR`, `LLD_DIR` and the program
+sysroot. `BUCLE_MSYS2_ROOT` names the MSYS2 that supplies Ninja and Python. The
+two release presets keep their names and stay the only ones. A machine that
+sets both to the paths the presets used to name expands to byte-identical cache
+values, so its build trees reconfigure without a cache reset.
+
+Three facts decided it, each checked against CMake 4.4:
+
+- **`CMakeUserPresets.json` cannot override a tracked preset.** A user preset
+  with the same name is refused as `Duplicate preset`, so the override the
+  README and the howtos described never existed. A reader could only add a
+  preset under a new name.
+- **An environment variable is the one mechanism every consumer reads the same
+  way.** That means the presets (`$env{}`), `.vscode/launch.json`
+  (`${env:}`), and the three tools that read the toolchain out of the presets
+  rather than restating it.
+- **An unset `$env{}` expands silently to an empty string.** So a check before
+  `project()` reports the unset variable by name, rather than leaving CMake to
+  report a missing `/bin/...` compiler.
+
+`$env{}` rather than `$penv{}` keeps a user preset that inherits a release
+preset able to supply the variables in its own `environment`, at no tracked
+cost.
+
+Two variables, not one parent root. The SDK and MSYS2 are independent
+installations, and a parent root would prescribe the folder layout beneath it.
+
+Rejected: **(B) `CMakeUserPresets.json` only**, because the tracked presets
+would keep the host path, every reader would configure through a preset name
+of their own, `.vscode/launch.json` would stay hardcoded, and each tool would
+have to resolve inheritance chains across two files.
+
+Rejected: **(C) the variable plus a documented user-preset recipe**, because it
+adds a second documented route to the same value and gives the reader nothing
+the variable alone does not.
+
+Rejected: **(D) the variable with a built-in default to the maintainer's
+paths**, because it keeps the host path in tracked files and needs a toolchain
+file to carry the default. The preset `PATH` can carry no default at all. It is
+also the fallback behaviour the agent policy excludes.
+
+Rejected: **one root for the SDK, with Ninja and Python found on `PATH`**,
+because it drops the MSYS2 Python that the build pins, and on the maintainer's
+machines it could change which interpreter the build runs.

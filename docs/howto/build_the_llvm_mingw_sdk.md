@@ -6,9 +6,10 @@
 The compiler is built with a self-built LLVM-MinGW UCRT SDK: a Clang, LLD and
 libc++ toolchain that also carries the LLVM and LLD CMake packages and static
 libraries BUCLE links against. This checklist builds it once per machine. The
-checked-in presets expect it at `E:/Code/llvm-mingw-built-full` and MSYS2 at
-`E:/Code/msys64`; the paths below match that, and can be changed if a local
-`CMakeUserPresets.json` overrides them. Building the compiler itself is
+checked-in presets find the SDK through the environment variable
+`BUCLE_LLVM_MINGW_ROOT` and MSYS2 through `BUCLE_MSYS2_ROOT`. The paths below
+use `E:/Code/llvm-mingw-built-full` and `E:/Code/msys64` as the example; any
+location works once the two variables name it. Building the compiler itself is
 [Building BUCHAR on Windows](build_buchar.md).
 
 1. **Install the MSYS2 build tools.** Open `https://www.msys2.org`, download the installer for your operational system, and install MSYS2.
@@ -128,11 +129,17 @@ checked-in presets expect it at `E:/Code/llvm-mingw-built-full` and MSYS2 at
     ls /e/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin/*.dll
     ```
 
-12. **Point the presets at the SDK.** `CMakePresets.json` names the SDK, MSYS2's
-    Ninja and Python, and `LLVM_DIR`/`LLD_DIR` under
-    `E:/Code/llvm-mingw-built-full/lib/cmake/`. If any path on this machine
-    differs, override it in a local `CMakeUserPresets.json` and leave the
-    checked-in presets alone.
+12. **Point the presets at the SDK.** `CMakePresets.json` derives the
+    compilers, `LLVM_DIR` and `LLD_DIR` from `BUCLE_LLVM_MINGW_ROOT`, and
+    MSYS2's Ninja and Python from `BUCLE_MSYS2_ROOT`. Set both once, with
+    forward slashes, then restart the terminal and VS Code:
+
+    ```powershell
+    setx BUCLE_LLVM_MINGW_ROOT E:/Code/llvm-mingw-built-full
+    setx BUCLE_MSYS2_ROOT E:/Code/msys64
+    ```
+
+    Leave the checked-in presets alone.
 
 13. **Build the compiler.** Follow [Building BUCHAR on Windows](build_buchar.md)
     from the repository root.
@@ -144,7 +151,7 @@ checked-in presets expect it at `E:/Code/llvm-mingw-built-full` and MSYS2 at
     grep -E '^CMAKE_(C|CXX)_COMPILER:'         out/build/llvm-mingw-release-stable-win/CMakeCache.txt
     ```
 
-    Both entries must point into `E:/Code/llvm-mingw-built-full/bin`.
+    Both entries must point into `$BUCLE_LLVM_MINGW_ROOT/bin`.
     Capitalization of `E:/Code` is normally irrelevant on Windows. A timestamped
     `Unable to resolve configuration with compilerPath` message comes from the
     VS Code C/C++ extension, not from CMake itself.
@@ -160,6 +167,6 @@ checked-in presets expect it at `E:/Code/llvm-mingw-built-full` and MSYS2 at
 
 The same SDK is also where the build takes the private sysroot that programs
 compiled by BUCHAR are linked against: the presets set
-`BUCLE_TARGET_SYSROOT_SOURCE` to it. Any LLVM-MinGW UCRT installation can stand
+`BUCLE_TARGET_SYSROOT_SOURCE` to `BUCLE_LLVM_MINGW_ROOT`. Any LLVM-MinGW UCRT installation can stand
 in for that role through `CMakeUserPresets.json`; see
 [LLVM-MinGW Toolchain Setup](../references/development/llvm_mingw_toolchain_setup.md).

@@ -18,7 +18,7 @@
       "environment": [
         {
           "name": "PATH",
-          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+          "value": "${env:BUCLE_LLVM_MINGW_ROOT}/bin;${env:BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;${env:BUCLE_MSYS2_ROOT}/mingw64/bin;${env:PATH}"
         }
       ],
       "stopAtEntry": false,
@@ -42,7 +42,7 @@
       "environment": [
         {
           "name": "PATH",
-          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+          "value": "${env:BUCLE_LLVM_MINGW_ROOT}/bin;${env:BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;${env:BUCLE_MSYS2_ROOT}/mingw64/bin;${env:PATH}"
         }
       ],
       "stopAtEntry": false,
@@ -74,7 +74,7 @@
       "environment": [
         {
           "name": "PATH",
-          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+          "value": "${env:BUCLE_LLVM_MINGW_ROOT}/bin;${env:BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;${env:BUCLE_MSYS2_ROOT}/mingw64/bin;${env:PATH}"
         }
       ],
       "stopAtEntry": false,
@@ -101,7 +101,7 @@
       "environment": [
         {
           "name": "PATH",
-          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+          "value": "${env:BUCLE_LLVM_MINGW_ROOT}/bin;${env:BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;${env:BUCLE_MSYS2_ROOT}/mingw64/bin;${env:PATH}"
         }
       ],
       "stopAtEntry": false,
@@ -130,7 +130,7 @@
       "environment": [
         {
           "name": "PATH",
-          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+          "value": "${env:BUCLE_LLVM_MINGW_ROOT}/bin;${env:BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;${env:BUCLE_MSYS2_ROOT}/mingw64/bin;${env:PATH}"
         }
       ],
       "stopAtEntry": false,
@@ -165,7 +165,7 @@
       "environment": [
         {
           "name": "PATH",
-          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+          "value": "${env:BUCLE_LLVM_MINGW_ROOT}/bin;${env:BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;${env:BUCLE_MSYS2_ROOT}/mingw64/bin;${env:PATH}"
         }
       ],
       "stopAtEntry": false,
@@ -187,7 +187,7 @@
       "environment": [
         {
           "name": "PATH",
-          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+          "value": "${env:BUCLE_LLVM_MINGW_ROOT}/bin;${env:BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;${env:BUCLE_MSYS2_ROOT}/mingw64/bin;${env:PATH}"
         }
       ],
       "stopAtEntry": false,
@@ -210,7 +210,7 @@
       "environment": [
         {
           "name": "PATH",
-          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+          "value": "${env:BUCLE_LLVM_MINGW_ROOT}/bin;${env:BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;${env:BUCLE_MSYS2_ROOT}/mingw64/bin;${env:PATH}"
         }
       ],
       "stopAtEntry": false,
@@ -232,7 +232,7 @@
       "environment": [
         {
           "name": "PATH",
-          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+          "value": "${env:BUCLE_LLVM_MINGW_ROOT}/bin;${env:BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;${env:BUCLE_MSYS2_ROOT}/mingw64/bin;${env:PATH}"
         }
       ],
       "stopAtEntry": false,
@@ -260,7 +260,7 @@
       "environment": [
         {
           "name": "PATH",
-          "value": "E:/Code/llvm-mingw-built-full/bin;E:/Code/llvm-mingw-built-full/x86_64-w64-mingw32/bin;E:/Code/msys64/mingw64/bin;${env:PATH}"
+          "value": "${env:BUCLE_LLVM_MINGW_ROOT}/bin;${env:BUCLE_LLVM_MINGW_ROOT}/x86_64-w64-mingw32/bin;${env:BUCLE_MSYS2_ROOT}/mingw64/bin;${env:PATH}"
         }
       ],
       "stopAtEntry": false,
