@@ -3,7 +3,7 @@
 
 # OTHER/PYTHON-TOOLING-1 - A rendered page shows a `{{NAME}}` token in a form the image audit accepts
 
-**Commit:** pending (2026-11-27)
+**Commit:** `6df779bb` (2026-11-27)
 
 **Kind:** fix
 
