@@ -2713,6 +2713,11 @@
   },
   {
    "owner": "bucle",
+   "name": "bucle_stdout_flush",
+   "sig": "void()"
+  },
+  {
+   "owner": "bucle",
    "name": "bucle_string_arc_append",
    "sig": "ptr(ptr, ptr, i64)"
   },

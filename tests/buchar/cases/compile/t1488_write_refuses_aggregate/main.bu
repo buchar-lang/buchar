@@ -1,0 +1,13 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1488_write_refuses_aggregate\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/1-102: `write` refuses exactly what `print` refuses, in its own name.
+let pair := (3, 4);
+var xs: list[int] = [10, 20];
+write(pair);          # error: 'write' cannot write a value of type 'tuple[int, int]'
+write("xs:", xs);     # error: 'write' cannot write a value of type 'list[int]'

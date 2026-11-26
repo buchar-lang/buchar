@@ -494,6 +494,13 @@ extern int          fgetpos(BucleRtFile* stream, int64_t* position);
 extern int          _wremove(const uint16_t* path);
 extern int*         _errno(void);
 
+/* BUCHAR/1-102. The UCRT's standard streams by index - 0 in, 1 out, 2 error -
+ * which is what <stdio.h>'s `stdout` expands to on this target. It is a
+ * ucrtbase export, so under the JIT it resolves through the named ucrtbase.dll
+ * generator to the same FILE the host's printf thunk writes through: the stream
+ * a program's print reaches is the stream this flushes, in both domains. */
+extern BucleRtFile* __acrt_iob_func(unsigned index);
+
 /* Seek origins, spelled here so no caller includes <stdio.h> for SEEK_SET. The
  * values are C's and are the same on every target this could reach. */
 #define BUCLE_RT_SEEK_SET 0
@@ -677,6 +684,14 @@ BUCLE_RT_INLINE size_t bucle_rt_file_write(BucleRtFile* stream, const void* src,
 BUCLE_RT_INLINE int bucle_rt_file_flush(BucleRtFile* stream) {
   bucle_rt_io_clear_error();
   return fflush(stream);
+}
+
+/* BUCHAR/1-102. Standard output, which every printf door above writes into,
+ * pushed to its device now. The result is discarded by the caller: a failed
+ * flush of standard output - a reader that closed its pipe - has nobody left
+ * to report to. */
+BUCLE_RT_INLINE int bucle_rt_stdout_flush(void) {
+  return fflush(__acrt_iob_func(1));
 }
 
 /* Non-zero when the stream's error indicator is set. Distinct from a short read,

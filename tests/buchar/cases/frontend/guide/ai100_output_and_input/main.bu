@@ -8,5 +8,7 @@
 
 print(42);
 print("value", 42, true);
+write("no line end yet");
+flush();
 let line: string = input();
 let named: string = input("name: ");

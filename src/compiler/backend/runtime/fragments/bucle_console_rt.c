@@ -10,6 +10,8 @@
  * documented API and the C runtime; no other implementation was a source.
  *
  * PASCALLI/STR-PLUS - console input, as a BUCLE-owned runtime fragment.
+ * BUCHAR/1-102 added the one console output operation printf has no door for:
+ * flushing standard output, for a language's `flush`.
  *
  * WHY IT IS BUCLE'S. Taking the next character from standard input, or the rest
  * of a line, contains no language decision; what a language decides is which
@@ -37,4 +39,12 @@ int64_t bucle_read_char(void) {
 
 void bucle_read_skip_line(void) {
   bucle_rt_skip_line();
+}
+
+/* Standard output reaches a console at every write, but a pipe or a file only
+ * when its buffer fills or the program exits. A line written without its end -
+ * a progress line, a prompt - is seen while the program runs only after this.
+ * It answers nothing (DG-1-102-A). */
+void bucle_stdout_flush(void) {
+  (void)bucle_rt_stdout_flush();
 }

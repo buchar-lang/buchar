@@ -279,6 +279,7 @@ property the language harness cannot see. Those that link fragments need
 | `tests/runtime/check_loopback_socket.py` | Drives the socket fragment from a Python client: loopback-only binding, non-blocking accept, `WOULD_BLOCK` against `CLOSED`, large payloads | `--build`, `--keep` | After changing `bucle_net_rt.c` | Recommended |
 | `tests/runtime/check_buchar_socket.py` | The same properties from a compiled BUCHAR program, including `-lws2_32` on its own link line | `--build`, `--keep` | After changing the BUCHAR socket surface | Recommended |
 | `tests/runtime/check_buchar_serve.py` | Runs an `io.plot.serve` program and drives it over HTTP: token, port, revision tracking, and the refusals (wrong token, forged Host, cross-origin, POST, oversize) | `--build`, `--keep` | After changing `io.plot.serve` or the socket surface under it | Recommended |
+| `tests/runtime/check_buchar_flush.py` | Reads a running BUCHAR program's stdout pipe byte for byte, ahead of time and under `bucle run` in both modes: `write` adds no line end, `flush()` delivers while the program waits, and an unflushed write does not | `--build`, `--keep` | After changing `write`, `flush`, the print lowering, or the console fragment | Recommended |
 
 ### Direct-solver providers
 

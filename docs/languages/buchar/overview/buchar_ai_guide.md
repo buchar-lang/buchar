@@ -1895,6 +1895,8 @@ Operators: `and`, `nand`, `or`, `xor`, `not`, `shl`, `shr`.
 ```buchar
 print(42);
 print("value", 42, true);
+write("no line end yet");
+flush();
 let line: string = input();
 let named: string = input("name: ");
 ```
@@ -1917,6 +1919,23 @@ for x in xs:
 ```buchar
 let pair := (3, 4);
 print(pair);          # error: 'print' cannot print a value of type 'tuple[int, int]'
+```
+
+`write` takes what `print` takes and leaves the line open. Output reaches a pipe
+or a file only when its buffer fills or the program ends; `flush()` sends it now.
+
+```buchar
+write("x =", 42);
+write(",", 2.5, true);
+print(" end");                          # x = 42, 2.5 true end
+for i in range(3):
+    write(str(i) + " ");
+    flush();                            # sent now, even through a pipe
+::
+print("|");                             # 0 1 2 |
+write("done");
+print();                                # ends the open line: done
+print();                                # an empty line
 ```
 
 ### Conversions

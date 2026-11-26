@@ -3811,6 +3811,18 @@ static void emit_std_function(LoweringContext& C,
     }
   }
 
+  // BUCHAR/1-102. Flushing standard output, nullary and so before the guard.
+  // Tier B like the clocks, and ensure_fn like them: see FlushOutput in
+  // builtin.hpp for why it is never marked pure.
+  if (builtin == ::bucle::sem::BuiltinKind::FlushOutput) {
+    const std::string fn = getFn("FlushOutput");
+    if (fn.empty()) return;
+    Function* fnPtr = ensure_fn(C, fn, C.B.typeVoid(), {});
+    if (!fnPtr) return;
+    (void)C.B.call_v(*fnPtr, {}, C.B.typeVoid());
+    return;
+  }
+
   // BUCLE/CMDLN-ARGS-1. The argument count, nullary and so before the guard.
   // Tier B like the clocks, and ensure_fn like them: see ArgumentCount in
   // builtin.hpp for why neither argument builtin is ever marked pure.
@@ -4021,6 +4033,18 @@ static void emit_std_function(LoweringContext& C,
       C.noteArcAggregateTemp(rec, recTy);
       return;
     }
+  }
+
+  // BUCHAR/1-102. `print()` ends the line, as every print does: the guard below
+  // returns for a call with no operands, so without this arm it wrote nothing,
+  // and a program ending a line it had built with `write` stayed on it. Write
+  // with no operands still writes nothing, which is its whole contract.
+  if (builtin == ::bucle::sem::BuiltinKind::Print && items.empty()) {
+    const std::string nlFn = getFn("PrintNewline");
+    if (nlFn.empty()) return;
+    Function* nl = ensure_pure_fn(nlFn, C.B.typeVoid(), {});
+    if (nl) (void)C.B.call_v(*nl, {}, C.B.typeVoid());
+    return;
   }
 
   if (items.empty()) return;
@@ -4511,10 +4535,19 @@ static void emit_std_function(LoweringContext& C,
       (void)C.B.call_v(*fnPtr, args3, C.B.typeVoid());
       break;
     }
+    case Bk::Write:
     case Bk::Print: {
       // print(v, ...): variadic when "PrintNoEol" key is present; single-arg legacy otherwise.
       // Variadic path: space-separated args, newline at end (Python default A1/B1).
       // Single-arg path: backward-compatible with PASCALLI/BUBAS (no "PrintNoEol" key).
+      //
+      // BUCHAR/1-102 (DG-1-102-A): Write is the variadic path without the line
+      // end. PASCALLI's write never reaches this dispatch - impl_lower_call_stmt
+      // lowers it through its own per-type writers - and the single-argument
+      // path ends the line, so a language that names no "PrintNoEol" writer
+      // gets nothing here for Write rather than a Print.
+      const bool endsLine = builtin == Bk::Print;
+      if (!endsLine && getFn("PrintNoEol").empty()) break;
       if (!getFn("PrintNoEol").empty()) {
         for (std::size_t i = 0; i < items.size(); ++i) {
           const auto* item_i = items[i];
@@ -4652,7 +4685,7 @@ static void emit_std_function(LoweringContext& C,
             (void)C.B.call_v(*pf, {v_i}, C.B.typeVoid());
           }
         }
-        const std::string nlFn = getFn("PrintNewline");
+        const std::string nlFn = endsLine ? getFn("PrintNewline") : std::string();
         if (!nlFn.empty()) {
           Function* nl = ensure_pure_fn(nlFn, C.B.typeVoid(), {});
           (void)C.B.call_v(*nl, {}, C.B.typeVoid());

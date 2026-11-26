@@ -1,0 +1,6 @@
+x = 42, 2.5 true end
+0 1 2 |
+done
+
+1 1-2i q
+no line end at exit
