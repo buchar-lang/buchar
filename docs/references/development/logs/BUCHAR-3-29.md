@@ -3,7 +3,7 @@
 
 # BUCHAR/3-29 - an `expr` listing assigned to a variable converts as it does initialising one
 
-**Commit:** pending (2026-11-27)
+**Commit:** `f35ce056` (2026-11-27)
 
 **Kind:** fix
 
