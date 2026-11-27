@@ -10,7 +10,7 @@ var (u, v): tuple[int, float] = pair;           # error: the elements are not co
 <repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:32:32: error[B0002]: type mismatch: cannot initialize 'tuple[int, float]' from 'tuple[int, int]'
 var mixed: tuple[int, float] = pair;
 -------------------------------^
-<repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:35:16: error[B0002]: type mismatch: cannot initialize 'tuple[int, float]' from 'tuple[int, int]'
+<repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:35:16: error[B0002]: type mismatch: cannot assign 'tuple[int, int]' to 'tuple[int, float]'
 count, total = pair;
 ---------------^
 <repo>\tests\buchar\cases\compile\t1328_aggregate_component_not_converted\main.bu:41:39: error[B0002]: type mismatch: cannot initialize 'tuple[float, float]' from 'tuple[int, int]'

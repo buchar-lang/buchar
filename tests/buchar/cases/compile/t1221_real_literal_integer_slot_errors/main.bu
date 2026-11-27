@@ -18,7 +18,7 @@ let wide: int8 = 1.5e3;                  # error: value 1.5e3 is out of range fo
 let negative: uint8 = -1e0;              # error: value -1e0 is out of range for 'uint8'
 let unsigned: uint64 = -2.0;             # error: value -2.0 is out of range for 'uint64'
 var counter: int = 0;
-counter = 2.5;                           # error: cannot initialize 'int' from 'float'
+counter = 2.5;                           # error: cannot assign 'float' to 'int'
 def twice(n: int) -> int:
     return n * 2;
 ::

@@ -1,0 +1,64 @@
+# =============================================
+# File: tests\buchar\cases\compile\t1497_expr_listing_assignment\main.bu
+# =============================================
+# This file is part of the Buchar and Bucle Project.
+# SPDX-FileCopyrightText: 2025-2026 Pavel Mokry
+# SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
+# BUCHAR's Universal Computational Hammer for Analysis and Research
+
+# BUCHAR/3-29: a listing assigned to a variable takes the shape the variable's
+# declaration gives it, as the same listing initialising it does: an `expr`
+# call or a bare `{...}`, to a `vector`, `array`, `list` or `tuple`, a local
+# assigned in one branch, a module variable assigned inside a `def`, and one
+# name of a grouped declaration.
+expr pair(a) = {a, 2. * a};
+
+var v: vector[float, 2] = pair(1.5);
+print(v[0], v[1]);
+v = pair(2.5);
+print(v[0], v[1]);
+
+var g: vector[float, 2] = pair(0.5);
+
+def pick(flag: bool) -> float:
+    var cv: vector[float, 2] = pair(1.);
+    if flag:
+        cv = pair(3.);
+    ::
+    g = pair(4.);
+    return cv[0] + cv[1];
+::
+
+print(pick(false), pick(true), g[0], g[1]);
+
+var l: list[float] = pair(1.);
+l = pair(6.);
+print(l.len, l[0], l[1]);
+
+var t: tuple[float, float] = pair(1.);
+t = pair(7.);
+let (t0, t1) := t;
+print(t0, t1);
+
+var a: array[float, 2] = pair(1.);
+a = pair(8.);
+print(a[0], a[1]);
+
+v = {9., 10.};
+print(v[0], v[1]);
+
+var x, y: vector[float, 2] = pair(1.), pair(2.);
+y = pair(11.);
+print(x[1], y[0], y[1]);
+
+# An argument that computes something is evaluated once before the assignment,
+# however many elements repeat it.
+expr F(x) = {x, 2 * x, 3 * x};
+var calls: int = 0;
+def bump() -> int:
+    calls += 1;
+    return calls;
+::
+var c: list[int] = F(5);
+c = F(bump() + 1);
+print(calls, c.len, c[0], c[1], c[2]);

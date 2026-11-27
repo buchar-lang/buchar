@@ -221,6 +221,12 @@ struct DeclScope {
     std::map<std::string, DeriveDecl> derives;   // BUCHAR/3-3
     std::map<std::string, ModuleBinding> modules;
     std::set<std::string> ambiguous;   // two symbolic declarations in one scope
+    // BUCHAR/3-29: the `let`/`var` declaration binding a value name, so an
+    // assignment to the name reads the TYPE syntax its declaration wrote, read
+    // through the declaration as SymbolicDecl reads its body. A statement splice
+    // (BUCHAR/3-2R) copies a declaration only after every later statement of
+    // its list has been walked, so no assignment reads one it has replaced.
+    std::map<std::string, const BaseASTNode*> valueDecls;
 };
 
 // The innermost `derive` bound to `name`, or null. Mirrors lookupSymbolic: an
@@ -571,6 +577,8 @@ void buildScopeTree(const BaseASTNode& node, DeclScope& scope, VM& C) {
     } else if (kind == "LetValueDeclASTNode" || kind == "VarValueDeclASTNode" ||
                kind == "DefFunctionDeclASTNode" || kind == "TypeDeclASTNode") {
         bindName(scope, declaredName(node), BindingKind::Other);
+        if (kind == "LetValueDeclASTNode" || kind == "VarValueDeclASTNode")
+            scope.valueDecls.emplace(declaredName(node), &node);   // first wins
     } else if (kind == "DefParamASTNode") {
         bindName(*inner, declaredName(node), BindingKind::Other);
     } else if (kind == "ForASTNode") {
@@ -580,8 +588,11 @@ void buildScopeTree(const BaseASTNode& node, DeclScope& scope, VM& C) {
         bindName(scope, scalarOf(node, "name"), BindingKind::Other);
     } else if (kind == "GroupedValueDeclASTNode" || kind == "TupleUnpackASTNode") {
         const char* field = (kind == "GroupedValueDeclASTNode") ? "NAMES" : "TARGETS";
-        for (const auto& name : declaredNameList(node, field))
+        for (const auto& name : declaredNameList(node, field)) {
             bindName(scope, name, BindingKind::Other);
+            if (kind == "GroupedValueDeclASTNode")
+                scope.valueDecls.emplace(name, &node);   // one TYPE for every name
+        }
     } else if (kind == "BasedimDeclASTNode") {
         bindName(scope, scalarOf(node, "system_name"), BindingKind::Other);
         for (const auto& name : declaredNameList(node, "BASES"))
@@ -1666,6 +1677,29 @@ ListingTargetSpec classifyListingTarget(const BaseASTNode* typeNode) {
         || kind == "DynArrayTypeASTNode")
         return { ListingTarget::Aggregate, nullptr, leaf };
     return { ListingTarget::None, nullptr, {} };
+}
+
+// The shape a listing assigned to `assignment`'s TARGET takes (BUCHAR/3-29): the
+// one it takes initialising that target, read from the TYPE syntax of the
+// declaration the name resolves to. Only a bare name has a declaration to read;
+// an element or a field is typed by its container, which this stage cannot see.
+// An inferred (`:=`) declaration gives no target either: its type is not
+// written, and the nested-list default an initialiser takes would contradict it.
+ListingTargetSpec assignmentListingTarget(const BaseASTNode& assignment,
+                                          const DeclScope* scope) {
+    const BaseASTNode* target = childOf(assignment, "TARGET");
+    if (!target || !isNodeType(*target, "IdentifierASTNode")) return {};
+    const std::string name = scalarOf(*target, "name");
+    for (const DeclScope* s = scope; s; s = s->parent) {
+        const auto bit = s->bindings.find(name);
+        if (bit == s->bindings.end()) continue;
+        if (bit->second != BindingKind::Other) return {};
+        const auto dit = s->valueDecls.find(name);
+        if (dit == s->valueDecls.end()) return {};
+        const BaseASTNode* typeNode = childOf(*dit->second, "TYPE");
+        return typeNode ? classifyListingTarget(typeNode) : ListingTargetSpec{};
+    }
+    return {};
 }
 
 // Would this term print as an integer? Used only to pick the leaf type of an
@@ -7286,6 +7320,12 @@ void rewriteLink(BaseASTNode& node, VM& C, WalkContext W, StatementSite& site,
         (isValueDecl || isGroupedDecl)
             ? classifyListingTarget(childOf(node, "TYPE"))
             : ListingTargetSpec{};
+    // BUCHAR/3-29: an assignment's VALUE takes the shape its target's
+    // declaration gives an initialiser, so `v = pair(2.5);` converts as
+    // `var v: vector[float, 2] = pair(1.5);` does.
+    const bool isAssignment = isNodeType(node, "AssignmentASTNode");
+    const ListingTargetSpec assignTarget =
+        isAssignment ? assignmentListingTarget(node, W.scope) : ListingTargetSpec{};
 
     // BUCHAR/3-2R. This node is a statement-list link when it holds a statement,
     // which is the same question the `@` placement rule asks below — so it is
@@ -7325,6 +7365,9 @@ void rewriteLink(BaseASTNode& node, VM& C, WalkContext W, StatementSite& site,
                                 || fieldNameIs(f.name, "values");
             CW.listingTarget = valueSlot ? declTarget : ListingTargetSpec{};
         }
+        if (isAssignment)
+            CW.listingTarget =
+                fieldNameIs(f.name, "value") ? assignTarget : ListingTargetSpec{};
         if (isNodeType(node, "ListingLiteralASTNode")) CW.insideListingLiteral = true;
         if (isNodeType(node, "DeriveDeclASTNode")) CW.insideDeriveDecl = true;
 

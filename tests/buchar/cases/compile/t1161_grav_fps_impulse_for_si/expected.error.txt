@@ -1,4 +1,4 @@
-<repo>\tests\buchar\cases\compile\t1161_grav_fps_impulse_for_si\main.bu:32:19: error[B0002]: type mismatch: cannot initialize 'newton_second' from 'pound_force_second'
+<repo>\tests\buchar\cases\compile\t1161_grav_fps_impulse_for_si\main.bu:32:19: error[B0002]: type mismatch: cannot assign 'pound_force_second' to 'newton_second'
     row.impulse = from_ground;
 ------------------^
 <repo>\tests\buchar\cases\compile\t1161_grav_fps_impulse_for_si\main.bu:34:49: error[B0002]: type mismatch: cannot initialize 'newton_second' from 'pound_force_second'

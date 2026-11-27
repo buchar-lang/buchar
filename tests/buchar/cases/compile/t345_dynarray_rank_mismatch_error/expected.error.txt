@@ -1,3 +1,3 @@
-<repo>\tests\buchar\cases\compile\t345_dynarray_rank_mismatch_error\main.bu:11:5: error[B0002]: type mismatch: cannot initialize 'matrix[int, 2, 2]' from 'vector[int, 4]'
+<repo>\tests\buchar\cases\compile\t345_dynarray_rank_mismatch_error\main.bu:11:5: error[B0002]: type mismatch: cannot assign 'vector[int, 4]' to 'matrix[int, 2, 2]'
 a = b;
 ----^

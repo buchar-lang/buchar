@@ -3475,6 +3475,7 @@ var rag := ragged(0);                # list[list[int]], lengths 1, 2, 3
 
 
 var g: list[int] = F(bump());        # bump() is called once, not three times
+c = F(n + 1);                        # an assignment takes c's declared shape: 6, 12, 18
 ```
 ```buchar
 var flat: array[int, 3] = ragged(0);  # error: ragged into a fixed extent

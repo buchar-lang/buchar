@@ -1,7 +1,7 @@
 <repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:23:19: error[B0002]: type mismatch: cannot initialize 'uint8' from 'int'
 let byte: uint8 = measured;
 ------------------^
-<repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:25:9: error[B0002]: type mismatch: cannot initialize 'uint8' from 'int'
+<repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:25:9: error[B0002]: type mismatch: cannot assign 'int' to 'uint8'
 small = measured;
 --------^
 <repo>\tests\buchar\cases\compile\t1301_named_constant_does_not_narrow\main.bu:20:12: error[B0002]: type mismatch: cannot initialize 'uint8' from 'int'
