@@ -19,8 +19,8 @@ let negative: uint8 = -1e0;              # error: value -1e0 is out of range for
 <repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:19:24: error[B0009]: value -2.0 is out of range for 'uint64' (0 to 18446744073709551615)
 let unsigned: uint64 = -2.0;             # error: value -2.0 is out of range for 'uint64'
 -----------------------^
-<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:21:11: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
-counter = 2.5;                           # error: cannot initialize 'int' from 'float'
+<repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:21:11: error[B0002]: type mismatch: cannot assign 'float' to 'int'
+counter = 2.5;                           # error: cannot assign 'float' to 'int'
 ----------^
 <repo>\tests\buchar\cases\compile\t1221_real_literal_integer_slot_errors\main.bu:28:13: error[B0002]: argument 1 type mismatch: 'float' cannot be passed as 'int'
 print(twice(2.5));                       # error: argument 1 type mismatch: 'float' cannot be passed as 'int'

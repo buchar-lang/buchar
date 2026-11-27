@@ -112,6 +112,9 @@ static void buchar_report_type_mismatch(::bucle::sem::SemOpState& s,
                                         const ::bucle::ast::BaseASTNode* node,
                                         const ::bucle::sem::Type* expected,
                                         const ::bucle::sem::Type* actual);
+static void buchar_report_assignment_mismatch(
+    ::bucle::sem::SemOpState& s, const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Type* expected, const ::bucle::sem::Type* actual);
 static bool fwd_nmatch(const ::bucle::ast::BaseASTNode& n, const char* expected);
 static const ::bucle::ast::BaseASTNode* fwd_child(
     const ::bucle::ast::BaseASTNode& n, const char* field);
@@ -383,7 +386,7 @@ static bool buchar_is_integer_type(const ::bucle::sem::Type* t);
 // BUCHAR/1-6: true when this CallASTNode calls a `let name(...) = ...` symbolic
 // declaration. Such a call's dimension check belongs to
 // hook_buchar_resolve_symbolic_call, which reports it in terms of inference;
-// the generic initializer check stands down for it.
+// the generic initializer check stands down for that case (BUCHAR/3-29).
 static bool buchar_callee_is_symbolic_expression(
     ::bucle::sem::Context& sem, const ::bucle::ast::BaseASTNode& callNode);
 // BUCHAR/3-28: the `expr` a call names, in either spelling, or null.
@@ -735,10 +738,26 @@ void hook_buchar_propagate_name_type(::bucle::sem::SemOpState& s) {
     // hook_buchar_resolve_symbolic_call on this same node, which phrases the
     // mismatch in terms of the inferred dimension. Running the generic check too
     // would report the same error twice, in weaker words.
+    // BUCHAR/3-29: ...but only a quantity filling a quantity is checked there,
+    // and an uninferable call was refused (B0109) where it stands. Every other
+    // inferred type takes the generic check, as at an assignment: standing down
+    // for all of them let `var n: int = twice(1.6);` narrow 3.2 to 3 unseen.
     // BUCHAR/1-10: a bracket literal against a slot no helper claimed (a scalar,
     // a record, a tuple, …) is a positioned error, not a silent default.
+    const bool symbolicCallCheckedElsewhere = [&] {
+        if (!valueNode
+            || !buchar_callee_is_symbolic_expression(s.sem, *valueNode))
+            return false;
+        const auto vit = s.sem.resolvedType.find(valueNode);
+        const ::bucle::sem::Type* inferred =
+            vit != s.sem.resolvedType.end() ? vit->second : nullptr;
+        return !inferred || !t
+            || inferred->kind == ::bucle::sem::TypeKind::SymbolicExpr
+            || (inferred->kind == ::bucle::sem::TypeKind::PhysicalQuantity
+                && t->kind == ::bucle::sem::TypeKind::PhysicalQuantity);
+    }();
     if (typeNode && valueNode
-        && !buchar_callee_is_symbolic_expression(s.sem, *valueNode)
+        && !symbolicCallCheckedElsewhere
         && !buchar_propagate_tuple_literal_expected_type(s, t, valueNode)
         && !buchar_propagate_list_literal_expected_type(s, t, valueNode)
         // BUCHAR/1-12 (DG-INIT-D): a `set` declaration accepts a bracket literal
@@ -3007,7 +3026,7 @@ void hook_buchar_validate_aug_assignment_type(::bucle::sem::SemOpState& s) {
                                                                 resultType))
         return;
 
-    buchar_report_type_mismatch(s, valueNode, targetType, resultType);
+    buchar_report_assignment_mismatch(s, valueNode, targetType, resultType);
 }
 
 void hook_buchar_check_symbolic_op(::bucle::sem::SemOpState& s) {
@@ -4229,6 +4248,23 @@ static void buchar_report_type_mismatch(
             + "' from '" + actualName + "'");
 }
 
+// BUCHAR/3-29: the same mismatch where the destination is an assignment's
+// target - `=`, `op=` or an unpacking assignment - which already holds a
+// value, so the message names what is written rather than an initialisation.
+static void buchar_report_assignment_mismatch(
+    ::bucle::sem::SemOpState& s, const ::bucle::ast::BaseASTNode* node,
+    const ::bucle::sem::Type* expected, const ::bucle::sem::Type* actual) {
+    const std::string expectedName =
+        expected ? buchar_type_spelling(expected) : "<unknown>";
+    const std::string actualName =
+        actual ? buchar_type_spelling(actual) : "<unknown>";
+    ::bucle::sem::helpers::addDiagnostic(
+        s.sem, node,
+        "B0002",
+        "type mismatch: cannot assign '" + actualName
+            + "' to '" + expectedName + "'");
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // buchar_propagate_tuple_literal_expected_type  (BUCHAR/TUPLELITERALTYPING)
 //
@@ -5296,7 +5332,8 @@ void hook_buchar_resolve_tuple_unpack_types(::bucle::sem::SemOpState& s) {
             && !buchar_propagate_tuple_literal_expected_type(
                    s, targetTupleTy, valueNode)
             && !buchar_types_compatible(targetTupleTy, valueTupleTy))
-            buchar_report_type_mismatch(s, valueNode, targetTupleTy, valueTupleTy);
+            buchar_report_assignment_mismatch(s, valueNode, targetTupleTy,
+                                              valueTupleTy);
         return;
     }
     if (targets.size() != tupleTy->params.size()) {
@@ -12990,7 +13027,7 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
                 && !rhsTy->params.empty()
                 && !::bucle::sem::helpers::areTypesStructurallyEquivalent(
                        tgtSym->declaredType->params[0], rhsTy->params[0])) {
-                buchar_report_type_mismatch(s, valueNode,
+                buchar_report_assignment_mismatch(s, valueNode,
                     tgtSym->declaredType, rhsTy);
             } else {
                 // §1-1.7: a rebind must pass the same lifetime check as init —
@@ -13037,6 +13074,12 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
         && valueSymbolIt->second->kind == ::bucle::sem::SymbolKind::Function
         && !buchar_is_member_call(valueNode))
         valueType = valueSymbolIt->second->declaredType;
+    // BUCHAR/3-29: an `expr` call with no inferable type was refused where it
+    // stands (B0109), so `expr_var` names no type the target could be checked
+    // against; the initializer check stands down for it the same way.
+    if (valueType && valueType->kind == ::bucle::sem::TypeKind::SymbolicExpr
+        && buchar_callee_is_symbolic_expression(s.sem, *valueNode))
+        return;
     // BUCHAR/1-13: an assignment of a constant to a narrow target is checked by
     // range too, so `a = 99;` on an `int8` stays legal and `a = 200;` does not.
     if (buchar_check_narrow_int_literal(s, targetType, valueNode))
@@ -13046,7 +13089,7 @@ void hook_buchar_validate_assignment_type(::bucle::sem::SemOpState& s) {
         // handled: retyped in range, or the range error reported
     } else if (!buchar_types_compatible(targetType, valueType)
                && !buchar_char_fills_string(targetType, valueType))
-        buchar_report_type_mismatch(s, valueNode, targetType, valueType);
+        buchar_report_assignment_mismatch(s, valueNode, targetType, valueType);
     else {
         buchar_validate_fixed_string_value(s, targetType, valueNode);
         buchar_note_variant_alternative(s.sem, targetType, valueNode);

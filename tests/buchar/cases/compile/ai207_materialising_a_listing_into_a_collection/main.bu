@@ -25,3 +25,4 @@ expr mixed(a) = {a, {a, a}};         # error: mixed depth has no element type
 # snippet-doc:end rejected_2
 
 var g: list[int] = F(bump());        # bump() is called once, not three times
+c = F(n + 1);                        # an assignment takes c's declared shape: 6, 12, 18

@@ -1,0 +1,12 @@
+<repo>\tests\buchar\cases\compile\t1498_expr_listing_assignment_errors\main.bu:19:11: error[B0005]: array initializer has 3 element(s) but declared size is 2
+v = triple(2.);                      # error: 3 elements for an extent of 2
+----------^
+<repo>\tests\buchar\cases\compile\t1498_expr_listing_assignment_errors\main.bu:22:9: error[B0109]: cannot determine the type of symbolic expression 'pair' from these arguments; its body uses an operation with no compile-time type rule
+x = pair(1.);                        # error: B0109, and no B0002 after it
+--------^
+<repo>\tests\buchar\cases\compile\t1498_expr_listing_assignment_errors\main.bu:25:10: error[B0002]: type mismatch: cannot assign 'float' to 'int'
+n = twice(1.6);                      # error: cannot assign 'float' to 'int'
+---------^
+<repo>\tests\buchar\cases\compile\t1498_expr_listing_assignment_errors\main.bu:26:19: error[B0002]: type mismatch: cannot initialize 'int' from 'float'
+var m: int = twice(1.6);             # error: cannot initialize 'int' from 'float'
+------------------^
