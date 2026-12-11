@@ -15,9 +15,6 @@ Related references:
   complete command sequence for each recurring process: starting and closing
   a phase, integrating it, and refreshing the installer image and the web
   export
-* [Validation Commands](validation_commands.md) - which harness command
-  validates which kind of change
-* [Common Entry Points](common_entry_points.md)
 * [Work Tracking Contract](work_tracking_contract.md)
 * [Install Image Pipeline](install_image_pipeline.md)
 * [Shipped Documentation Pipeline](shipped_documentation_pipeline.md)
@@ -115,7 +112,7 @@ catalogue below gives each script's switches.
 | Partial work on a language feature | `tests/harness/test.py run ... --strategy campaign` or `hardcoded` | Recommended |
 | A new or changed case; closing a campaign or phase | `tests/harness/test.py run ... --strategy parity` (all six language suites when shared infrastructure changed) | Mandatory |
 | Accepting goldens | `tests/harness/test.py update ...` | Mandatory, the only accepted way |
-| A generator, template, manifest or language JSON contract change | `tests/harness/test.py idempotence --language <lang>` | Mandatory |
+| A generator, template, manifest or language JSON contract change | `tests/harness/test.py idempotence --language <lang> --build dev` | Mandatory |
 | Editing `tests/harness/**` | `python -m unittest discover -s tests/harness/selftest -p "test_*.py"` | Recommended |
 | A runtime fragment, its compile flags or target, a `<lang>_rt_shared.h` or provider header, the CRT or platform allowlist, or the JIT symbol policy | `tests/runtime/check_runtime_fragments.py` | Mandatory |
 | Adding a runtime symbol or changing its signature | `tests/runtime/harvest_runtime_abi.py --write-baseline`, then `check_runtime_abi.py` and `check_vocabulary_agreement.py` | Mandatory |
@@ -237,7 +234,7 @@ None of these needs a compiler, and none reads an environment variable.
 
 | Script | Purpose | Commands and switches | When to run | Obligation |
 | --- | --- | --- | --- | --- |
-| `tests/docs/validate_agent_docs.py` | The documentation and agent-policy validator. Runs the work-tracking rules DT1, DT2, DT5, DT6, DT7, DT10 and DT11, the decision-record rules DR1-DR7 through `decision_routes.py`, and requires `AGENTS.md`, `CLAUDE.md` and `GEMINI.md` to be identical. Checks each language guide: snippet freshness, prose ceiling, keyword coverage, banned phrases. Also checks router routes and volatile count snapshots. Stops at the first error | none | After editing `AGENTS.md`/`CLAUDE.md`/`GEMINI.md`, `docs/todo.md`, a phase log or a guide master; at the end of every phase; after any documentation edit | Mandatory for the listed files and at phase end; Recommended otherwise |
+| `tests/docs/validate_agent_docs.py` | The documentation and agent-policy validator. Runs the work-tracking rules DT1, DT2, DT5, DT6, DT7, DT10 and DT11, the decision-record rules DR1-DR7 through `decision_routes.py`, and requires `CLAUDE.md` and `GEMINI.md` to hold only their import of `AGENTS.md`. Checks each language guide: snippet freshness, prose ceiling, keyword coverage, banned phrases. Also checks router routes and volatile count snapshots. Stops at the first error | none | After editing `AGENTS.md`/`CLAUDE.md`/`GEMINI.md`, `docs/todo.md`, a phase log or a guide master; at the end of every phase; after any documentation edit | Mandatory for the listed files and at phase end; Recommended otherwise |
 | `tests/docs/generate_phase_index.py` | Builds the untracked `out/docs/phase_index.md` from commit subjects and `pending` logs: the codes in use per part, and the commit and log of each phase. Also writes `out/docs/decision_index.md`: every gate code with its home, and the open gates | `--check`: build in memory, write nothing | Before choosing a phase code; after writing or closing a phase log | Mandatory ([Work Tracking Contract](work_tracking_contract.md) DT7) |
 | `tests/docs/decision_routes.py` | The one implementation of the decision record's routing table: the home a governing path routes to, and the DR1-DR7 checks | `<path>`: print its home; `--check`: run DR1-DR7; `--self-test` | Before recording a resolved gate; the validator runs `--check`'s rules on every run | Mandatory when recording a gate ([Decision Record Contract](decision_record_contract.md)) |
 | `tests/docs/render_feature_status.py` | Validates each language's feature catalogue against its evidence cases (FC1-FC6) and renders `overview/implementation_status.md`. `render_snippet_docs.py` runs it, so its pages are written and `--check`ed with the rest | none: validate and report; `--self-test`: negative controls | After editing a `<lang>_features.json`; through `render_snippet_docs.py` otherwise | Mandatory through `render_snippet_docs.py` ([Feature Catalogue Contract](feature_catalogue_contract.md)) |

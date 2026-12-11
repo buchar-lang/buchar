@@ -105,7 +105,9 @@ expected.stdout.txt
 Existing deep goldens are checked when present. Without a golden, the deep
 artifacts are still compared between hardcoded and dynamic modes. Deep golden
 updates use `python tests/harness/test.py update <language> compile --deep --force --build dev` and
-retain the rule that parity must pass before any golden is written.
+retain the rule that parity must pass before any golden is written. How many
+cases carry a deep golden differs by language, so one language's goldens say
+nothing about what another pins.
 
 ## Harness Commands
 
@@ -122,29 +124,10 @@ bucle compile --mode hardcoded --language pascalli --emit exe --output-dir <tmp>
 The actual executable path is discovered by the shared process helper. It can also be
 overridden with environment variables such as `BUCLE` or `BUCLE_EXE`.
 
-Use `--strategy hardcoded` for the complete backward-consistency pass during a
-campaign. Use `--strategy campaign --parity-case <case>` to run every case in
-hardcoded mode and repeat only selected new or changed cases in dynamic mode.
-Every newly supported case still requires parity before its golden is accepted.
-
-## Build Validation
-
-Preferred development build path:
-
-```text
-cmake --preset llvm-mingw-release-dev
-cmake --build --preset build-llvm-mingw-release-dev
-```
-
-Stable validation path:
-
-```text
-cmake --preset llvm-mingw-release-stable
-cmake --build --preset build-llvm-mingw-release-stable
-```
-
-Use the narrowest relevant build and execution path first, then broaden only
-when the change touches shared infrastructure.
+Every newly supported case requires parity before its golden is accepted. Which
+strategy and which suites a situation requires, and the build presets they run
+against, are in [Python Tooling Reference](../development/python_tooling_reference.md)
+and `AGENTS.md`, *Build and validation*.
 
 ## Parity-Critical Areas
 

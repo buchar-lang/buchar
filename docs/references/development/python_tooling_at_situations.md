@@ -20,8 +20,6 @@ Related references:
 * [Work Tracking Contract](work_tracking_contract.md) - phase codes, `todo.md`
   and phase logs
 * [Git Pipeline](git_pipeline.md) - branch roles and the merge stages
-* [Validation Commands](validation_commands.md) - which harness command
-  validates which change
 * [Building the installer from scratch](installer_from_scratch.md) - the full
   release routine, of which situations 4 to 10 are parts
 

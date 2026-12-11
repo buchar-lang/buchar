@@ -12,7 +12,7 @@ Related references:
 * [JSON Sources of Truth Reference](../language-integration/json_sources_of_truth_reference.md)
 * [Language Manifest Reference](../language-integration/language_manifest_reference.md)
 * [Source Mode Reference](../language-integration/source_mode_reference.md)
-* [Validation Commands](validation_commands.md)
+* [Python Tooling Reference](python_tooling_reference.md)
 * `docs/cli/gen.md`
 * `docs/cli/submit.md`
 
