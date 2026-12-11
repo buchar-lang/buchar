@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-49 - The route to the first publication planned, and the purge prepared
 
-**Commit:** pending (2026-12-12)
+**Commit:** `62ff42a8` (2026-12-12)
 
 **Date:** 2026-12-12
 
