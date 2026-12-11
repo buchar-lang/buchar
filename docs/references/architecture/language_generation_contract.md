@@ -128,6 +128,37 @@ bucle bootstrap --language <lang> --dry-run --force
 Bootstrap output never appears in ordinary `generated_files.json` and is never
 promoted by `bucle submit`.
 
+## Before the First Dev Build of a Phase
+
+`out/generated/` is untracked and per-worktree, so a clean branch routinely
+carries products generated from an older baseline. A stale tree yields a
+compiler predating the branch, and its test failures are indistinguishable from
+a real regression. Regenerate every language before the first Dev build of a
+phase, and do not diagnose that build's failures before regenerating:
+
+```powershell
+$bucle = "out/build/llvm-mingw-release-dev-win/bin/Release/bucle.exe"
+foreach ($lang in "buchar", "pascalli", "bubas") {
+  & $bucle gen --language $lang
+}
+cmake --build --preset build-llvm-mingw-release-dev
+```
+
+The generator is core C++ reading canonical grammar and JSON, so a `bucle.exe`
+whose own frontend is stale still emits correct products. If neither build
+tree holds one, build `llvm-mingw-release-stable` first - it needs no generated
+input - then generate, then build Dev.
+
+## Generator Templates and Emitters
+
+Fixed scaffold text belongs in `src/gen/templates/**/*.tpl`: literal output
+with `{{KEY}}` placeholders. Computed or conditional emission, loops, and new
+output sections belong in `src/gen/emit_*.cpp`. A new variable requires both
+the template key and the emitter value. Use `tpl_render` and the shared helpers
+in `gen_common.hpp`; do not reimplement them, and do not escape template text
+as if it were a C++ string literal. The next CMake build re-embeds the
+templates.
+
 ## Composition Contract
 
 Ordinary generation produces adapters that connect handwritten language code:
@@ -153,8 +184,8 @@ selected semantic and lowering Dev/Stable roots.
 | Language | Ordinary artifacts | Language-specific detail |
 | --- | --- | --- |
 | PASCALLI | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools`, `fmt` | full semantic package; `resolve-uses` semantic bridge; Tier A/B lowering only |
-| BUBAS | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools`, `fmt` | semantic package generation disabled but semantic adapter emitted by init; language-owned Tier-C lowering; formatter enabled |
-| BUCHAR | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools` | generated semantic package; language-owned Tier-C lowering; formatter not configured |
+| BUBAS | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools`, `fmt` | generated semantic package that declares no passes; language-owned Tier-C lowering |
+| BUCHAR | `lexer`, `parser`, `ast`, `sem`, `lowering`, `cmake`, `tools`, `fmt` | generated semantic package; language-owned Tier-C lowering |
 
 Query current manifest flags and JSON entry counts with
 [Live Repository Inventory](../development/live_repository_inventory.md).
@@ -164,7 +195,7 @@ Query current manifest flags and JSON entry counts with
 After a generator, manifest, or JSON contract change:
 
 ```text
-python tests/harness/python/check_regen_idempotence.py
+python tests/harness/test.py idempotence --build dev
 ```
 
 The harness performs two ordinary reset cycles for all three languages,

@@ -310,3 +310,24 @@ Rejected: **(B) both PDE references to the anthology**, which would return
 about 58 KB of headroom but take the `pde.fdm` reference away from agents that
 have it today. Rejected: **(C) a budget of 550 KB**, as `DG-WEB-15-B` declined
 for the error pages. Rejected: **(D) the page in neither bundle**.
+
+## One map says what is canonical
+
+### DG-UPDATE-48-B - the source-of-truth map is the one human map; the router is the agents'
+
+**Governs:** `docs/references/architecture/source_of_truth_map.md` · **Phase:** `DOCS/UPDATE-48` · **Resolved:** 2026-12-11 · **Status:** in force
+
+Resolved: **(A) merge to one map.** Four pages said where code lives and what
+is canonical: the session router, `common_entry_points.md`,
+`source_of_truth_map.md` and `docs/languages/source_of_truth_hierarchy.md`. The
+last listed generated, submitted files - `sem/src/passes.cpp`, both
+`package.cpp`, `lowering_engine.cpp` - as canonical semantic and lowering
+sources, against the canonical-ownership rule of `AGENTS.md`. The hierarchy is
+merged into `source_of_truth_map.md` as one table that separates canonical
+input, handwritten source and generated products per layer;
+`common_entry_points.md` is removed, its entry files carried by the router's
+routes. Agents start at the router; the map is the human reference.
+
+Rejected: **(B) keep the three as human references**, marked as not startup
+reading, which keeps three copies of one inventory to drift. Rejected: **(C)
+leave the layout**.

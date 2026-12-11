@@ -99,7 +99,8 @@ name, and a name `llvm-link` had to invent (`BIG_COEFFS.9`) is one
 `buildProgramRuntimeModule` refuses to bind, because an address-taken constant
 table is runtime state owned by `program_runtime.obj`. The pinned tag is
 recorded in `third_party/llvm-libc/README.md`; moving it is a phase, not a side
-effect of a toolchain upgrade.
+effect of a toolchain upgrade. A second C++ fragment, or one that needs the C++
+standard library, is a decision gate.
 
 **A transcendental value the compiler folds comes from `bucle::runtime::libm`,
 never from `std::`.** The program computes with `bucle_libm_rt`, so a fold with
@@ -287,6 +288,34 @@ those too, or formatting changes the meaning of a program without failing
 anything else; a new node needs a print hook, which `bucle gen` enforces.
 `tests/harness/check_fmt_roundtrip.py` compares the reparsed AST of every
 repository source after formatting (`BUCLE/FMT-8`).
+
+**A grammar action reads `$` at its own terminal.** `$` is the lexeme of the
+token just consumed, so an action block attached after a later terminal reads
+that terminal's text, not the identifier. Attach `SETA <field> $` to the `$`
+terminal itself, or route it through an `<ident>` subrule that builds the
+`IdentifierASTNode` before another terminal is consumed. The same holds for `#`.
+
+## Semantic pipeline
+
+**A map a bridge pass fills crosses two hops.** P1 and P2 in `AGENTS.md` carry
+a pre-populated `sem::Context` field across the interpreter reset. A node-keyed
+map a bridge pass fills, such as `constValue` or `retainedModuleAsts`, is also
+copied from the bridge's result in `run_dynamic_pipeline`
+(`src/compiler/sem/execution.cpp`); missing either hop empties it in dynamic
+mode only.
+
+**An imported unit is not semantically analysed.** The importer harvests the
+unit's symbols, so a fact the ordinary rules would record for a declaration - a
+constant's value, an enum ordinal, a routine signature, a composite type's
+shape - crosses a `uses` or `import` boundary only if the language's
+`ModuleResolutionPass` injects it. PASCALLI's `materialize_const_value` is the
+example.
+
+**Semantics has no expected-type channel.** `resolve-types` runs post-order and
+`SemOpState` carries no expected type, so a child literal resolves before its
+parent's declared type is known. A declared type reaches a bare literal through
+a rewrite in the parent's hook - declaration, assignment, return - which fires
+with both in hand and needs no JSON change.
 
 ## Core types and lowering
 

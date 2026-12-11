@@ -7,7 +7,10 @@ This document maps BUCLE compiler behavior and generated artifacts back to
 their canonical source files.
 
 Generated development outputs are useful for inspection, but they are not the
-final source of truth.
+final source of truth. Current support is established by active harness cases
+and harness discovery, then confirmed in canonical grammar, JSON and
+handwritten source; a status page, `docs/todo.md` and the phase logs are
+summaries or history, and file presence alone proves nothing.
 
 For the exact schema-v2 workflow, read
 [Language Generation and Submit Contract](language_generation_contract.md) and
@@ -114,19 +117,34 @@ The corresponding file must appear in the manifest's protected headers.
 
 The generated lowering composition adapter calls `opcodeRegistrar` from
 language initialization and wires the declared dynamic lowerer, optional Tier C
-dispatcher and allowlists, and runtime registrar. `tierCOpcodes` lists every
-Tier C (language-specific) lowering opcode.
-Languages with only Tier A/B ops declare `"tierCOpcodes": []`.
-GEN-4 will enforce that every entry here has coverage in the dynamic dispatcher,
-the hardcoded engine supplement, and the JSON `nodeHooks`.
-
-## Language Source Map
+dispatcher and allowlists, and runtime registrar. `tierCOpcodes` l## Language Source Map
 
 | Language | Manifest path | Pipeline scope |
 |---|---|---|
-| `pascalli` | `languages/pascalli/manifest.json` | schema-v2 factory reset; full grammar, AST, semantic, lowering, CMake, tools, and submit wiring |
-| `buchar` | `languages/buchar/manifest.json` | schema-v2 factory reset; generated AST/semantic/lowering packages; collection, fixed-string, module, and runtime wiring |
-| `bubas` | `languages/bubas/manifest.json` | schema-v2 factory reset; empty semantic package, language-owned Tier-C lowering, formatter, and compile parity wiring |
+| `pascalli` | `languages/pascalli/manifest.json` | schema-v2 factory reset; full grammar, AST, semantic, lowering, CMake, tools, formatter, and submit wiring; Tier A/B lowering only |
+| `buchar` | `languages/buchar/manifest.json` | schema-v2 factory reset; generated AST/semantic/lowering packages; language-owned Tier-C lowering; formatter |
+| `bubas` | `languages/bubas/manifest.json` | schema-v2 factory reset; semantic package with no passes, language-owned Tier-C lowering, formatter |
+
+Per layer, every path below is under `languages/<lang>/` unless it starts at
+the repository root. *Generated* files are submitted products of `bucle gen`,
+listed in `generated_files.json`: fix their generator or canonical input, never
+the file.
+
+| Layer | Canonical input | Handwritten source | Generated, submitted |
+|---|---|---|---|
+| Grammar | `grammar/<lang>.bg`, `grammar/modules/*.bg` | - | `lexer/`, `parser/` |
+| AST | `ast/<lang>_ast.json` | - | `ast/include/`, `ast/src/` |
+| Semantics | `sem/<lang>_sem.json` | `sem/src/json_hooks.cpp`; `sem/src/module_resolution_pass.cpp` (PASCALLI, BUCHAR); BUCHAR's `block_integrity_pass.cpp` and `symbolic_*.cpp` | `sem/src/package.cpp`, `sem/src/passes.cpp` |
+| Lowering | `lowering/<lang>_lower.json` | `lowering/src/dynamic_lowerer.cpp`; Tier-C ops in BUBAS `bubas_lower_ops.cpp` and BUCHAR `lower_ops.cpp`; PASCALLI uses core `src/compiler/lowering/ops/lower_ops.cpp` | `lowering/src/package.cpp`, `lowering/src/lowering_engine.cpp` |
+| Runtime | - | `lowering/src/<lang>_runtime.cpp`, the materializer; C fragments in `runtime/*.c`; shared core in `src/compiler/backend/runtime/` | - |
+| Formatter | `fmt/<lang>_fmt.json` | - | `fmt/include/`, `fmt/src/` |
+| Tests | - | `tests/<lang>/cases/frontend/`, `tests/<lang>/cases/compile/`, `tests/<lang>/fmt/`, run through `tests/harness/test.py` | goldens, written by `test.py update` |
+
+Query manifest flags, canonical JSON counts, case totals, markers and highest
+test numbers with
+[Live Repository Inventory](../development/live_repository_inventory.md).
+
+actory reset; empty semantic package, language-owned Tier-C lowering, formatter, and compile parity wiring |
 
 Query manifest flags and canonical AST/semantic/lowering JSON counts with
 [Live Repository Inventory](../development/live_repository_inventory.md).

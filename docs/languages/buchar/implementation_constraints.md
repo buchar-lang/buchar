@@ -241,6 +241,38 @@ accepts without recording builds and type-checks, then stops lowering with
 `no tagged-union alternative was recorded`. A qualified call `alias.f(x)`
 meets only `buchar_validate_resolved_call_arguments`, so it records there.
 
+**A new semantic pass is registered twice.** The `passes` array of
+`buchar_sem.json` drives dynamic mode; hardcoded mode runs the ordered plan
+hand-maintained in `languages/buchar/interface/src/buchar_control_panel.cpp`
+(`registerAstPassAlias` and `registerDefaultAstPassPlan`). A pass missing from
+the plan runs in dynamic mode only.
+
+**A new hook moves three sites together:** its definition in `json_hooks.cpp`,
+its declaration in the hand-written `json_hooks.hpp` - the generated hardcoded
+`passes.cpp` calls it by name - and its rule in `buchar_sem.json`.
+
+**A bracket literal has no self-typing hook.** An `ArrayLiteralASTNode`'s
+`resolvedType` stays null and `buchar_types_compatible(expected, null)` accepts
+it, so its elements are checked by a helper in the parent's hook, or an
+ill-typed element reaches LLVM (SG1). Lowering maps the literal to the
+collection's construct op in `buchar_lower.json`, and the op returns early
+unless `resolvedType` matches.
+
+**A new identifier context needs a structural role.**
+`hook_buchar_check_unknown_identifier` reports an identifier unless the rule
+skips its role (`let_name`, `field_name`, `arg_name` and the rest), it resolved
+to a symbol or a call, or it names a dimension-registry entry. A context no
+case covers reports a false error until the grammar marks it with a role the
+rule skips.
+
+**Whether a node is a reference is read from its symbol.**
+`hook_buchar_ref_transparent_deref` rewrites a reference identifier's
+`resolvedType` to the referent `T`, so reads and write-through work unchanged.
+A site that must know the node *is* a reference - rebind detection, `ref` of
+`ref`, call forwarding - reads `resolvedSymbol[node]->declaredType`, never
+`resolvedType`. A `RefExprASTNode` right-hand side is what makes an assignment
+a rebind rather than a write-through.
+
 ## Symbolic VM
 
 **A power's exponent has one reading**, `sem::Context::powerExponent`, written
@@ -441,6 +473,23 @@ arm too, and both call the same helper for it: `buchar_claim_assigned_literal`
 extent and a runtime extent traps, and `buchar_empties_arc_static_array`
 (`5-26`), without which `a = []` leaves null ARC elements. A field or element
 reached through a reference names no reference symbol and takes the plain path.
+
+**Releasing ARC locals at scope exit rests on three invariants** (`5-12B`).
+BUCHAR owns its function and program lowering, so `impl_buchar_lower_def_fn`,
+`impl_buchar_lower_program` and `impl_buchar_lower_return` call core
+`emit_scope_releases` before each `ret`. (1) An uninitialised ARC local -
+`var s: string;`, an ARC-leaf record or tuple with no initializer - is
+zero-initialised at its declaration, or the release reads stack garbage. (2) A
+value returned by identity is passed as `skipReturned` and moves to the caller;
+a borrowed sub-object return is retained. (3) An `own` or copied ARC parameter
+is released; a borrowed or `ref` parameter is not. A new ARC kind, local shape
+or return shape keeps all three.
+
+**BUCHAR's `sem_to_bir` is a second sem-to-BIR mapping** beside core
+`bir_type`, and the two agree on aggregate layout: an aggregate embedded in a
+record, tuple or element is laid out inline through `sem_to_bir_inline`, as
+core uses `bir_type_inline`. If they disagree, `sizeof` differs and a copy
+moves half the aggregate.
 
 ## Runtime
 

@@ -8,8 +8,8 @@ code.
 
 Related references:
 
-* [Common Entry Points](common_entry_points.md)
-* [Validation Commands](validation_commands.md)
+* [AI Agent Session Bootstrap Router](agent_session_bootstrap_router.md)
+* [Python Tooling Reference](python_tooling_reference.md)
 * [Dynamic vs Hardcoded Modes](../architecture/dynamic_vs_hardcoded_modes.md)
 * [Parity and Validation](../architecture/parity_and_validation.md)
 
@@ -41,7 +41,7 @@ Localize with the earliest command that reproduces the failure:
 | link fails | `bucle compile ... --emit exe` | LLD invocation, runtime helpers, external declarations |
 | executable output differs | parity harness or run emitted exe | lowering, runtime helpers, language semantics |
 
-Write ad-hoc outputs under `out/ir/` or `local/playground/`, not the project
+Write ad-hoc outputs under `out/ir/` or `local/tmp/<phase>/`, not the project
 root.
 
 ## Dynamic Versus Hardcoded Triage

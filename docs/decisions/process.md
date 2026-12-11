@@ -11,13 +11,34 @@ one: [the decision record](readme.md).
 
 ## Validation commands are named, runnable contracts
 
-**Governs:** `docs/references/development/validation_commands.md` · **Status:** in force
+**Governs:** `docs/references/development/validation_commands.md` · **Status:** superseded by DG-UPDATE-48-A
 
 A checked-in command is part of the repository interface: it must select a
 build whose provenance is known and it must name an entry point that still
 exists. A command that silently finds whichever build happens to be present is
 not reproducible validation, while a command naming a deleted tree is not
 documentation at all.
+
+### DG-UPDATE-48-A - one page owns which validation a situation requires
+
+**Governs:** `docs/references/development/python_tooling_reference.md` · **Phase:** `DOCS/UPDATE-48` · **Resolved:** 2026-12-11 · **Status:** in force
+
+Resolved: **(A) `python_tooling_reference.md` owns which check a situation
+requires and every switch it takes.** Six pages stated validation commands -
+`AGENTS.md`, the session router, `validation_commands.md`, the tooling
+reference, the tooling-by-situation page and `parity_and_validation.md` - and
+they had drifted: the broad gate of `validation_commands.md` named four of the
+six suites the tooling reference makes mandatory for a shared-infrastructure
+change. The tooling reference already claimed precedence over the situations
+page and was the strictest. `validation_commands.md` is removed, its per-layer
+`bucle` checks moved to the router; `parity_and_validation.md` keeps the parity
+contract and links out for commands. The principle of the record this one
+supersedes stands: a checked-in command selects a build of known provenance and
+names an entry point that exists.
+
+Rejected: **(B) `validation_commands.md` as the one command page**, because it
+held the stale gate and would have had to absorb the tooling reference's
+situation table. Rejected: **(C) keep all six**, which keeps the drift.
 
 ## A decision has one home, and the home is computed
 
@@ -210,3 +231,33 @@ the obligation buys nothing a sync before each tag does not. Rejected: **a
 public CI subset at publication.** It is a later phase, after the presets are
 portable, because a check that fails on every public commit teaches readers to
 ignore it.
+
+## The agent policy has one copy
+
+### DG-UPDATE-48-C - `CLAUDE.md` and `GEMINI.md` import `AGENTS.md` rather than mirror it
+
+**Governs:** `AGENTS.md` · **Phase:** `DOCS/UPDATE-48` · **Resolved:** 2026-12-11 · **Status:** in force
+
+Resolved: **(A) one-line imports.** `CLAUDE.md` holds `@AGENTS.md` and
+`GEMINI.md` holds `@./AGENTS.md`, each under the license header and nothing
+else. Claude Code documents an import as the way a repository with an
+`AGENTS.md` reaches it, and loads the imported file whole at session start;
+Gemini CLI's memory import processor reads the same form; Codex reads
+`AGENTS.md` itself. The three byte-identical copies had to be edited together,
+and an optimisation of one tool's file could not land without the others. The
+validator now requires each file to hold exactly its import, so a rule written
+into one of them, which would reach that tool alone, fails the check. An import
+costs the same context as the text it imports; the saving comes from
+shortening `AGENTS.md`.
+
+The shipped drop-in under `docs/authoring/for-ai/` keeps its generated mirrors
+(DG-INSTALL-1-I): its user is told to keep whichever of the three their tool
+reads, and an import file copied alone would bring nothing.
+
+Rejected: **(B) `CLAUDE.md` imports and `GEMINI.md` is replaced by
+`.gemini/settings.json` naming `AGENTS.md`**, which adds a configuration folder
+and depends on how Gemini CLI resolves several context names, on which its
+documentation and secondary sources disagree. Rejected: **(C) no `CLAUDE.md`,
+relying on Claude Code reading `AGENTS.md` itself**, which only recent versions
+do and only when no `CLAUDE.md` exists. Rejected: **(D) keep the byte-identical
+mirrors.**

@@ -377,10 +377,18 @@ def check_work_tracking() -> None:
         )
 
 
+# AGENTS.md is the policy; each tool's file only imports it (DG-UPDATE-48-C),
+# so a rule written into one of them would reach that tool alone.
 agents = (ROOT / "AGENTS.md").read_bytes()
-for mirror in ("CLAUDE.md", "GEMINI.md"):
-    if (ROOT / mirror).read_bytes() != agents:
-        fail(f"AGENTS.md and {mirror} are not byte-identical")
+POLICY_IMPORTS = {"CLAUDE.md": "@AGENTS.md", "GEMINI.md": "@./AGENTS.md"}
+for name, line in POLICY_IMPORTS.items():
+    expected = (
+        "<!-- SPDX-FileCopyrightText: 2025-2026 Pavel Mokry -->\n"
+        "<!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->\n"
+        "\n" + line + "\n"
+    )
+    if (ROOT / name).read_text(encoding="utf-8") != expected:
+        fail(f"{name} must hold only the license header and {line} (DG-UPDATE-48-C)")
 
 required_policy = (
     "Fast session bootstrap",

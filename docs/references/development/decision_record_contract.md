@@ -248,7 +248,7 @@ python tests/docs/validate_agent_docs.py
 across the homes when no code is known:
 
 ```powershell
-rg -n -F -- '<term>' docs/decisions docs/languages --glob 'decisions.md' --glob 'docs/decisions/*.md'
+rg -n -F --glob 'decisions.md' --glob 'docs/decisions/*.md' -- '<term>' docs/decisions docs/languages
 ```
 
 ## What the validator enforces

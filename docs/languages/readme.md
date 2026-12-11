@@ -30,18 +30,15 @@ Each name is a recursive acronym, and each says what the language is for.
 
 ## Agent Quickstart
 
-Use these pages at the beginning of a session or after context compaction:
+Start every session, and resume after context compaction, at the
+[Agent Session Bootstrap Router](../references/development/agent_session_bootstrap_router.md).
+It names the one guide or reference a task needs; do not preload the pages
+below.
 
-* [Agent Session Bootstrap Router](../references/development/agent_session_bootstrap_router.md)
-* [Language Agent Session Quickstart](agent_session_quickstart.md)
-* [Language Source of Truth Hierarchy](source_of_truth_hierarchy.md)
+* [Source-of-Truth Map](../references/architecture/source_of_truth_map.md)
 * [Pascalli vs BUBAS Operational Differences](pascalli_vs_bubas_operational_differences.md)
-* [Language Development Workflow](language_development_workflow.md)
 
 ## Relationship to Core References
 
 Language docs describe language policy and language-specific implementation
 choices. Core infrastructure docs remain under `docs/references/`.
-
-Start with one row in the agent session bootstrap router. Use a language AI
-guide for syntax experiments, then query canonical source and active harnesses.

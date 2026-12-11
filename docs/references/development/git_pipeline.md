@@ -13,7 +13,7 @@ safety`, which this page details.
 Related references:
 
 * `AGENTS.md` / `CLAUDE.md`, section `Development and Git safety`
-* [Validation Commands](validation_commands.md)
+* [Python Tooling Reference](python_tooling_reference.md)
 * [Regeneration Workflow](regeneration_workflow.md)
 
 ## Topology
@@ -71,7 +71,7 @@ A fast-forward would dissolve the phase into indistinguishable commits.
 
 **G3 — Validation runs in the integration worktree after the merge and before
 `main` moves.** Build the release preset and run the language harnesses
-required by [Validation Commands](validation_commands.md). Cross-phase
+required by [Python Tooling Reference](python_tooling_reference.md). Cross-phase
 conflicts between the two agents surface here and are resolved here.
 
 **G4 — `main` advances only by `git merge --ff-only integration`.** The flag

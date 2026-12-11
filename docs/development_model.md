@@ -22,8 +22,8 @@ maintained by the maintainer.
 branch, and changes working-tree content only. It never commits. It stops at
 every architectural choice and asks; this is the decision-gate protocol below.
 The rules an agent follows are checked in at the root as
-[`AGENTS.md`](../AGENTS.md), with `CLAUDE.md` and `GEMINI.md` as identical
-copies for the two tools that read those names.
+[`AGENTS.md`](../AGENTS.md); `CLAUDE.md` and `GEMINI.md` only import it, for
+the two tools that read those names.
 
 ## How a change moves
 
@@ -106,5 +106,5 @@ answer lives, so the reasoning for any part of the code is found in one place.
 Every language is compiled two ways, by interpreting its description and from
 the C++ generated from it, and the harness refuses a case on which they differ.
 The commands and which ones each kind of change requires are in
-[Validation Commands](references/development/validation_commands.md) and the
+[Python Tooling Reference](references/development/python_tooling_reference.md) and the
 build and validation section of [`AGENTS.md`](../AGENTS.md).

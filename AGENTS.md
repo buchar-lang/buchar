@@ -3,9 +3,9 @@
 
 # Repository AI Agent Policy
 
-`AGENTS.md` is the canonical copy of this policy. `CLAUDE.md` and `GEMINI.md`
-are identical mirrors for Claude Code and Gemini CLI. Run
-`python tests/docs/validate_agent_docs.py` after changing any of the three.
+This file is the policy. `CLAUDE.md` and `GEMINI.md` only import it, for Claude
+Code and Gemini CLI; edit this file, never them. Run
+`python tests/docs/validate_agent_docs.py` after changing it.
 
 This policy states every rule once, in the imperative. Rationale, gate history,
 and layer detail belong in the contract each section names, never here.
@@ -39,7 +39,8 @@ Before changing a layer, read the contract that carries its detail:
 | `todo.md`, phase logs, codes | Work tracking and completion | `docs/references/development/work_tracking_contract.md` |
 | `out/`, `local/` | Safety and scope 7 | `docs/references/development/worktree_folders_contract.md` |
 | Parity, harness strategies | P1-P6 | `docs/references/architecture/parity_and_validation.md` |
-| Generation, lowering tiers, language boundaries | LA1-LA6, SG1 | `docs/references/architecture/language_generation_contract.md` |
+| Generation and submit | Canonical ownership | `docs/references/architecture/language_generation_contract.md` |
+| Lowering tiers, op sites, language boundaries | P3, LA1-LA3, LA5, LA6 | `docs/references/lowering/lowering_dynamic_hardcoded_parity.md` |
 | Core, runtime fragments, harness, paths | P5, LA4 | `docs/references/development/engineering_constraints.md` |
 | Language AI guides | LA7 | `docs/references/development/language_ai_guide_authoring.md` |
 | Decision gates, decision record | Decision-gate protocol | `docs/references/development/decision_record_contract.md` |
@@ -84,7 +85,8 @@ of the phase branch; when no branch names one, ask. Confirm it under `Codes in u
 with `python tests/docs/generate_phase_index.py` before reading it. When a phase
 is complete and validated, write its log to
 `docs/references/development/logs/<part>-<code>.md` with commit hash (or
-`pending`), date, and concise summary, then remove it from `docs/todo.md` and
+`pending`), date, its kind, **Features** where its kind requires them, and a
+concise summary, then remove it from `docs/todo.md` and
 regenerate the index. One file per phase: never append to another phase's log,
 and never rename one - the name is the phase identity every link uses.
 
@@ -130,25 +132,10 @@ Every completed task reports:
    whole build targets `x86_64-w64-mingw32` against a private sysroot; an
    artifact from another ABI must never enter a build tree.
 
-   Regenerate before the first Dev build of a phase. `out/generated/` is
-   untracked and per-worktree, so a clean branch routinely carries products
-   generated from an older baseline; a stale tree yields a compiler predating
-   the branch, and its test failures are indistinguishable from a real
-   regression. Do not diagnose a first Dev build's failures before
-   regenerating:
-
-   ```powershell
-   $bucle = "out/build/llvm-mingw-release-dev-win/bin/Release/bucle.exe"
-   foreach ($lang in "buchar", "pascalli", "bubas") {
-     & $bucle gen --language $lang
-   }
-   cmake --build --preset build-llvm-mingw-release-dev
-   ```
-
-   The generator is core C++ reading canonical grammar and JSON, so a
-   `bucle.exe` whose own frontend is stale still emits correct products. If
-   neither build tree holds one, build `llvm-mingw-release-stable` first - it
-   needs no generated input - then generate, then build Dev.
+   Regenerate before the first Dev build of a phase, and do not diagnose that
+   build's failures before regenerating: `out/generated/` is per-worktree and
+   may predate the branch. The commands are in the generation contract,
+   *Before the First Dev Build of a Phase*.
 7. `out/` holds only what a repository tool or a documented recipe writes from
    the tracked tree, for distribution or for reuse; it is safe to delete.
    `local/` is the development arena: `playground/<language>/` for phase
@@ -159,9 +146,8 @@ Every completed task reports:
    through an explicit output directory.
 8. Documentation-only diagnostics are advisory unless cleanup is requested.
 
-These constraints are non-negotiable. Editor diagnostics are not a work queue;
-act on them only when they concern the requested task or block its build, test,
-generation, or execution.
+Editor diagnostics are not a work queue; act on them only when they concern the
+requested task or block its build, test, generation, or execution.
 
 ## Development and Git safety
 
@@ -172,7 +158,7 @@ assume a filesystem path.
 
 **Scope of work**
 
-1. Read `docs/todo.md`, the relevant implementation record, and this policy
+1. Read `docs/todo.md`, the specification its entry links, and this policy
    before changing code.
 2. Work only on the assigned development phase. Do not implement later phases
    or unrelated cleanup.
@@ -284,25 +270,15 @@ outer mode governs the program, not dependency compilation.
 
 **P5 — One runtime module per program.** A program build — `--emit exe`,
 `bucle run`, in-memory — owns exactly one runtime module, the only definition of
-every runtime symbol and of all runtime state, reaching the program as
-`program_runtime.obj` or as one more JIT module. Main and every unit only
-declare the runtime they call. Above `-O 0` each program module also carries an
-inlinable copy whose external functions are `available_externally` and whose
-runtime state is declared, never defined. A unit never materializes a runtime,
-even emitted standalone; a standalone non-unit emission does. Both modes route
-through `run_pipeline_on_ast` and `finalize_program_runtime`. Keep the
-`F.blocks.empty()` guard in `bir_to_llvm.cpp` step 1: a unit's runtime symbols
-are declaration-only stubs, and internalizing one unbinds the unit from the
-program's runtime module.
+every runtime symbol and of all runtime state. Main and every unit only declare
+the runtime they call, and a unit never materializes one. Keep the
+`F.blocks.empty()` guard in `bir_to_llvm.cpp` step 1.
 
 **P6 — Require parity coverage immediately.** New supported cases must pass
 dynamic and hardcoded comparison before goldens are accepted. No permanent
 skip is allowed for a correctly implemented op. Every language's compile
 harness compares diagnostics, runtime exit and stdout between the modes;
-`--deep` adds the semantic, BIR and LLVM IR dumps for every language. A deep
-golden is checked only where a case carries one, and how many cases carry one
-differs by language, so never infer from one language's goldens what another
-pins.
+`--deep` adds the semantic, BIR and LLVM IR dumps for every language.
 
 Detailed contract:
 `docs/references/architecture/parity_and_validation.md`.
@@ -332,19 +308,10 @@ downcasts to it. Never promote such state to generic `LoweringContext`.
 `define<Lang>*BodyIfNeeded` calls to core `llvm_runtime.cpp`. Core retains CRT
 wrappers, generic read/write helpers, and ARC infrastructure only.
 
-A runtime authored as C is a **fragment** on the same boundary: its source and
-`*_abi.json` live in the language tree, `bucle_add_runtime_fragment` declares
-it, and `registerRuntimeFragment` registers it beside the materializer. A
-fragment restates nothing core owns - no CRT or platform declaration, ARC or
-string layout, or allocation convention - and includes only its generated
-`<owner>_rt_abi.h`, the BUCLE-owned headers under
-`src/compiler/backend/runtime/fragments/`, at most one language-private header
-named through `PRIVATE_HEADERS`, and a public provider ABI header named through
-`PROVIDER_HEADERS`. An allocation result is never stored unchecked.
-`bucle_libm_rt` is the one C++ fragment; a second, or one that needs the C++
-standard library, is a decision gate. Read *Runtime fragments and the runtime
-ABI* in `docs/references/development/engineering_constraints.md` before writing
-or changing a fragment; `tests/runtime/check_runtime_fragments.py` enforces it.
+A runtime authored as C is a **fragment** on the same boundary. Read *Runtime
+fragments and the runtime ABI* in
+`docs/references/development/engineering_constraints.md` before writing or
+changing one; `tests/runtime/check_runtime_fragments.py` enforces it.
 
 **LA5 — Apply the Tier-C three-site rule.** A Tier-C op must update the
 language's `registerLanguageOpcodes` registration, its
@@ -372,8 +339,10 @@ semantic mismatches require source-located diagnostics before LLVM emission.
 Lowering and LLVM verification are not diagnostic fallbacks. Raw LLVM in a
 type-error golden or `IR verification failed` indicates a semantic-pass defect.
 
-Detailed contract:
-`docs/references/architecture/language_generation_contract.md`.
+Detailed contracts: LA1-LA3, LA5 and LA6 in
+`docs/references/lowering/lowering_dynamic_hardcoded_parity.md`; LA4 in
+`docs/references/development/engineering_constraints.md`; LA7 in
+`docs/references/development/language_ai_guide_authoring.md`.
 
 ## Canonical ownership
 
@@ -390,12 +359,9 @@ the corresponding `out/generated/languages/<lang>/...` product; Stable selects
 the submitted `languages/<lang>/...` product. Do not move files between those
 trees casually or finish a fix in generated output.
 
-Fixed generator scaffold text belongs in `src/gen/templates/**/*.tpl`, literal
-output with `{{KEY}}` placeholders; computed or conditional emission, loops,
-and new output sections belong in `src/gen/emit_*.cpp`. A new variable requires
-both the template key and the emitter value. Use `tpl_render` and shared helpers
-from `gen_common.hpp`; do not reimplement them or escape template text as if it
-were a C++ string literal. The next CMake build re-embeds templates.
+Fixed generator scaffold text belongs in `src/gen/templates/**/*.tpl`;
+computed or conditional emission belongs in `src/gen/emit_*.cpp`. The rules for
+both are in the generation contract, *Generator Templates and Emitters*.
 
 `bucle submit` is index-controlled: it copies only `generated_files.json`
 records. `--clean` may remove only obsolete selected artifacts recorded by the
@@ -472,7 +438,8 @@ Validation obligations by change type:
 - Generator: rebuild the generator, regenerate affected products, and validate
   them; a `.tpl` change is re-embedded by the build.
 - Lowering/backend/compile: run the affected compile path and language harness;
-  keep every emitted artifact under `out/` or `local/`.
+  keep every emitted artifact under `local/tmp/<phase>/`, or `out/ir/` for the
+  debugging compiles `.vscode/launch.json` names.
 - CLI: exercise the changed command. Never rename or break `lex`, `gen`,
   `parse`, `submit`, `compile`, or other established names and behavior unless
   a breaking change was requested.
