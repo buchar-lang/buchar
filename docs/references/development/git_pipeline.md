@@ -146,6 +146,33 @@ git -C <canonical> branch -d <agent>/<part>/<phase>
 git -C <canonical> push origin --delete <agent>/<part>/<phase>
 ```
 
+## Publication
+
+The public repository, `buchar-lang/buchar`, is derived from this one and is
+no part of the pipeline above (`DG-IP-G`, `DG-IP-J`). Every public commit is a
+filtered copy of a commit of the private `main`, with a `Private-Commit:`
+trailer naming it. Nothing flows back.
+
+- **It is no clone's remote.** No clone or worktree has it as a remote, and
+  nothing reaches it except through the sync,
+  `src/scripts/windows/publish/sync.py`, whose recipe is that directory's
+  `README.md`. `origin` stays the only synchronization channel (G5).
+- **The maintainer syncs** after a promotion to `main` when they choose, and
+  always before a release tag. A skipped sync leaves the public copy stale,
+  not wrong. The sync writes a publication report first, and pushes only after
+  the maintainer has read it and typed the first twelve characters of the new
+  public tip.
+- **An agent's share is a dry run at most.** It prepares the sync's command
+  for a scratch directory, the maintainer starts it (`DG-IP-O`), and the agent
+  reads the report. An agent never adds the public repository as a remote and
+  never pushes to it (`AGENTS.md`, rule 20).
+- **The flow is one way.** A pull request opened on the public repository is
+  never merged there. An accepted contribution is applied privately, under the
+  contributor agreement, and reaches the public copy with the next sync.
+- **There is no public CI.** The private tree is the validated one; each
+  publication report names the phase logs new in it, whose validations its
+  commits passed.
+
 ## Recovery
 
 `git fetch` is always safe: it updates `origin/*` refs only and never touches a
@@ -172,6 +199,7 @@ the last fetch.
 
 This model has no release branches, no hotfix branches, no version tagging
 scheme, and no continuous-integration gate. The project has a single
-maintainer and no public distribution, so that ceremony would add process
+maintainer, and its public copy is derived by a sync rather than developed in
+(see *Publication*), so that ceremony would add process
 without adding a check. Revisit this page if the project gains external
 contributors, published releases, or automated build gating.
