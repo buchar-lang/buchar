@@ -683,6 +683,37 @@ the examples left out**, since `markdown/` carries them: an agent working in a
 user's project has no `markdown/` beside it, so whole programs would be one
 installation path away rather than one copy.
 
+### DG-IP-5-C - the site composes a download's URL by a rule the export states
+
+**Governs:** `src/scripts/windows/packaging/web_export.py` · **Phase:** `OTHER/IP-5` · **Resolved:** 2026-12-12 · **Status:** in force
+
+Resolved: **(C2) the URL rule is export contract.** The site hosts no download
+(DG-WEB-1-A); it links the GitHub release of the public repository. It
+composes every link as
+`https://github.com/buchar-lang/buchar/releases/download/v<version>/<file>`,
+from the manifest's `version` and the base name of a record artefact's `file`,
+with the tag of DG-IP-5-A and the flat release of DG-IP-5-B. `web_export.py`
+states the rule in its docstring and as `DOWNLOAD_URL`, as it states the
+lexer's path, so the export's format does not change.
+
+The rule is checked against the one URL the release already vouches for, the
+winget manifest's `InstallerUrl`. The site checks the URL it composes for the
+installer against the exported manifest, so a drift fails its build.
+`check_release_current.py` fails first, here, when a winget manifest beside
+BUCHAR's record names another URL or another installer, so a mistaken
+`--installer-url` is caught before the export reaches the site. The site's
+side is `SITE/DOWNLOAD-1`'s, in the website repository.
+
+Rejected: **(C1) a URL per artefact in the record, from a new `release.py
+--download-base`.** It gives one source for every link, but it changes the
+record, the export's format and the site's importer to carry a value a rule
+computes.
+
+Rejected: **(C3) a link to the release page only, `.../releases/tag/<tag>`.**
+There is nothing to compose, but the reader takes one more step. And the site
+could not link an editor download directly, which the Development page does
+(DG-WEB-7-A).
+
 ## bglab on the site
 
 ### DG-BUCLE-LAB-5-B - how the site receives `bglab`

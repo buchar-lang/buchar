@@ -35,7 +35,8 @@ as `AGENTS.md` describes.
 
 This page cuts an **unsigned** release. A signed one changes steps 3, 7 and
 11 and adds two parts before step 0; [A signed release](#a-signed-release)
-gives the order.
+gives the order. Only a signed, publishable release is published, and
+[Publishing the GitHub release](#publishing-the-github-release) is how.
 
 Every output of this pipeline is a **copy** of the tree at one moment: the
 image, the installer, `out/docs/html-buchar/`, `out/web-export/<version>/`, and
@@ -396,6 +397,11 @@ It ends with `N checks, 0 failed, 0 skipped` and exits 0 only when:
   records;
 - the record lists one download per editor, each equal to `editors/` as the
   worktree holds it now, and the export carries those downloads unchanged;
+- each product's `<name>-SHA256SUMS.txt` names its record's files by base
+  name, and no two files of the two products share a name, so the GitHub
+  release can carry them flat;
+- a winget manifest beside BUCHAR's record, when the cut wrote one, names this
+  installer at the URL the export's rule composes;
 - the export was made from `HEAD` on a clean tree, matches its own manifest,
   carries this release record, and its example bundles equal `examples/` as
   the worktree holds them now;
@@ -496,6 +502,225 @@ does.
 `cmake --preset llvm-mingw-release-stable` keeps it, step 7's `--trust none` is
 refused, and `cpack` asks for the token. Part F is what returns the tree to
 unsigned; a build never requires a key.
+
+## Publishing the GitHub release
+
+A release is published as a GitHub release of the public repository,
+`buchar-lang/buchar`. The site hosts no download; it links this release's
+files. Every act in this section is the maintainer's, because each writes to
+GitHub or creates a tag. An agent prepares the values and reads the results.
+
+### What a release is
+
+| | Rule | Decided by |
+| --- | --- | --- |
+| Tag | `v<version>`, one for both products, on the public commit whose `Private-Commit:` trailer names the commit the release was cut from. The private repository carries no tag | DG-IP-5-A, DG-IP-F |
+| Files | flat: for each product, its `-release.json`, its `-SHA256SUMS.txt` and every file its record lists. The winget manifest is not one of them; it goes to `winget-pkgs` | DG-IP-5-B |
+| Checksums | each `-SHA256SUMS.txt` names files by base name, so `sha256sum -c` passes in the folder the release is downloaded into | DG-IP-5-B |
+| Download URL | `https://github.com/buchar-lang/buchar/releases/download/v<version>/<file>`, `web_export.py`'s `DOWNLOAD_URL`; the winget manifest's `InstallerUrl` is this URL for the installer | DG-IP-5-C |
+| Who may publish | only a release whose two records say `publishable: true` | DG-SIGN-1-F |
+
+### The command sheet
+
+`OTHER/SIGN-3` G4 runs this. It starts in the clean integration worktree, on a
+commit already promoted to `main`, with the signed sequence of
+[A signed release](#a-signed-release). The variables carry from one block to
+the next, so run them in one PowerShell session.
+
+**1. Before the cut: the version and the installer's URL.** After step 3, so
+the version is the one the build names. The winget manifest written in step 7
+states this URL, and step 10 refuses any other.
+
+```powershell
+$v   = python src/scripts/windows/packaging/release.py --build stable --print-version
+$url = "https://github.com/buchar-lang/buchar/releases/download/v$v/buchar-$v-win-x64-setup.exe"
+```
+
+**2. The cut, and the steps after it.** Step 7 is sheet 14 part D with
+`--installer-url $url` added. Both records must say `publishable: true`, and
+the manifest must be under `out/package/winget/`. Step 8 names both records,
+step 10 runs with `--site`, and step 11 runs on the signed installers:
+
+```powershell
+python src/scripts/windows/packaging/web_export.py --build stable `
+    --release-record out/package/buchar-$v-win-x64-release.json `
+    --release-record out/package/bglab-$v-win-x64-release.json --replace
+python tests/packaging/check_release_current.py --build stable --site <buchar-lang-worktree>
+```
+
+**3. The sync before the tag (DG-IP-G).** The commit the release was cut from
+must be the tip of `main` that the sync publishes. Run the sync by
+`src/scripts/windows/publish/README.md`, *The real run*, into a fresh
+`out\publish\<date>`:
+
+```powershell
+$commit = (Get-Content out/package/buchar-$v-win-x64-release.json -Raw | ConvertFrom-Json).commit
+git rev-parse main                                    # must print $commit
+$py   = "out\venv-publish\Scripts\python.exe"
+$t    = "src\scripts\windows\publish"
+$work = "out\publish\<date>"
+& $py $t\sync.py --source <checkout of buchar-dev> --work $work --previous-from-public --push
+```
+
+**4. The public commit, found by its trailer.** The sync's filtered clone is
+the history it pushed, so the commit is found there, without a clone of the
+public repository:
+
+```powershell
+$public = git -C $work\public log --format=%H --grep="Private-Commit: $commit"
+$public                                               # exactly one hash
+(Get-Content $work\report.json -Raw | ConvertFrom-Json).public_tip   # the same hash
+```
+
+**5. The draft.** The files are read from the two records, so the release
+carries what they vouch for. The note is the template below, taken from this
+page and filled in:
+
+```powershell
+$assets = foreach ($p in 'buchar', 'bglab') {
+    $r = "out/package/$p-$v-win-x64-release.json"
+    $r
+    $r -replace '-release\.json$', '-SHA256SUMS.txt'
+    (Get-Content $r -Raw | ConvertFrom-Json).artefacts | ForEach-Object { "out/package/$($_.file)" }
+}
+$assets                                               # both records, both checksum files, every file listed
+$page = Get-Content docs/references/development/installer_from_scratch.md -Raw -Encoding UTF8
+$note = [regex]::Match($page, '(?s)<!-- release-note:begin -->\s*````markdown\r?\n(.*?)````').Groups[1].Value
+$note = $note.Replace('<version>', $v).Replace('<commit>', $commit.Substring(0, 10))
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$note | gh release create "v$v" --repo buchar-lang/buchar --draft --target $public `
+    --title "BUCHAR $v" --notes-file - $assets
+gh release view "v$v" --repo buchar-lang/buchar --json isDraft,assets --jq '.isDraft, (.assets | length)'
+```
+
+The last line prints `true` and the count of `$assets`. A draft creates no tag
+and is visible only to the repository's maintainers.
+
+**6. Publish, after G5.** The submissions to Microsoft and the multi-engine
+scan come first, on these same files (DG-SIGN-1-E). Publishing creates the tag
+on `$public`:
+
+```powershell
+gh release edit "v$v" --repo buchar-lang/buchar --draft=false --latest
+git ls-remote https://github.com/buchar-lang/buchar.git "refs/tags/v$v"   # $public
+```
+
+**7. After publication.**
+- **Check the hashes from a second machine** (`OTHER/SIGN-3` G4).
+  `gh release download "v$v" --repo buchar-lang/buchar --dir <empty folder>`,
+  then the check the note gives, in that folder.
+- **Hand the site this release's export**, `out/web-export/$v/`, from step 2.
+- **Submit the winget manifest** from `out/package/winget/manifests/` to
+  `microsoft/winget-pkgs`. Its validation downloads `InstallerUrl`, which
+  resolves only once the release is published.
+
+### The release note
+
+The note is reused at every release, with two values filled in: `<version>`
+and `<commit>`, the ten-character commit `buchar version` prints. It names no
+checksum and no file size, because the release's own files carry them. It is
+ASCII, so no encoding can alter it on its way to `gh`. Step 5 reads it from
+between the two markers below, so keep them, and keep the template's fences at
+four backticks.
+
+<!-- release-note:begin -->
+````markdown
+BUCHAR <version> for Windows x64, and bglab <version>, the grammar workbench,
+built from the same source.
+
+## What is here
+
+| File | What it is |
+| --- | --- |
+| `buchar-<version>-win-x64-setup.exe` | The BUCHAR installer: the compiler, its standard library, documentation, examples and editor support. It installs for the current user and needs no administrator rights. |
+| `buchar-<version>-win-x64.zip` | The same, as a portable archive. |
+| `buchar-<version>-editor-*.zip`, `buchar-language-bu-*.vsix` | BUCHAR syntax support for Emacs, KSyntaxHighlighting, Notepad++, Pulsar, Vim and Visual Studio Code, each with its install note. |
+| `bglab-<version>-win-x64-setup.exe`, `bglab-<version>-win-x64.zip` | bglab, the grammar workbench, as an installer and as a portable archive. |
+| `bucle-grammar-bg-*.vsix` | Visual Studio Code support for bglab's `.bg` grammars. |
+| `*-SHA256SUMS.txt` | The SHA-256 of every file of each product. |
+| `*-release.json` | Each product's release record: the commit, the signature checks, and every file with its SHA-256. |
+
+BUCHAR is also submitted to winget as `PavelMokry.Buchar`. Once the Windows
+Package Manager has accepted this version, `winget install PavelMokry.Buchar`
+installs it.
+
+## Signed and timestamped
+
+Both installers and every executable they install are signed with an
+Authenticode certificate issued to Pavel Mokry, and timestamped, so each
+signature stays valid after the certificate expires. A signature says who
+published a file and that it has not changed since. It is not a certification
+of what the file does.
+
+Windows SmartScreen judges a download by its reputation, which a new
+certificate earns over time. Early downloads may still be warned about. Choose
+**More info**: the publisher must read **Pavel Mokry**. If it reads *Unknown
+publisher*, the file is not the one published here, so do not run it.
+
+## Checking a download
+
+Download the `-SHA256SUMS.txt` of the product beside the files, into one
+folder. In PowerShell, in that folder:
+
+```powershell
+Get-Content .\buchar-<version>-win-x64-SHA256SUMS.txt | ForEach-Object {
+    $hash, $file = $_ -split '  ', 2
+    if (Test-Path $file) {
+        if ((Get-FileHash $file -Algorithm SHA256).Hash -eq $hash) { "OK      $file" }
+        else { "FAILED  $file" }
+    }
+}
+```
+
+Or, where `sha256sum` exists (Git Bash, WSL, Linux):
+
+```sh
+sha256sum -c --ignore-missing buchar-<version>-win-x64-SHA256SUMS.txt
+```
+
+Each file you downloaded must read `OK`. For bglab, use its own
+`bglab-<version>-win-x64-SHA256SUMS.txt`. To check a signature:
+
+```powershell
+Get-AuthenticodeSignature .\buchar-<version>-win-x64-setup.exe | Format-List Status, SignerCertificate
+```
+
+`Status` must be `Valid`, and the signer's subject must name `Pavel Mokry`.
+
+## If a file fails a check, or your antivirus reports it
+
+- **A hash that does not match, or a signature that is not valid**: do not run
+  the file. Download it again from this page. If it still fails, report it as
+  `SECURITY.md` describes, because the integrity of a download is a security
+  matter.
+- **An antivirus detection on a file whose hash matches**: this is most likely
+  a false positive. A compiler that writes and links executables resembles
+  malware to some heuristics. Every release is submitted to Microsoft and
+  checked by a multi-engine scan before it is announced. Please open an issue
+  here naming the file, the antivirus and its version, the detection's name,
+  and the date. The project then submits the file to that vendor as a false
+  positive. Do not turn off your antivirus to install it.
+
+## Which commit this is
+
+The binaries were built in the project's development repository and name its
+commit: `buchar version` prints `commit <commit>`. This repository carries
+every development commit under a hash of its own, with a `Private-Commit:`
+trailer naming the original. In a clone of this repository,
+`git log --grep="Private-Commit: <commit>"` finds it, and the tag
+`v<version>` is that commit.
+
+## Licence
+
+BUCHAR and bglab are licensed under Apache-2.0 with the LLVM Exception. The
+editor integrations are MIT, and the marks are reserved. A program
+you compile with BUCHAR carries no obligation from this project. Each
+installation holds the licence texts and notices in its `licenses/` folder,
+and `buchar licence` summarises what the compiler and the programs it builds
+contain. Start with `LICENSE`, `NOTICE`, `NOTICE-COMPILED-PROGRAM.txt` and
+`TRADEMARKS.md`.
+````
+<!-- release-note:end -->
 
 ## When you change something and go again
 

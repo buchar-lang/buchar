@@ -17,6 +17,10 @@ This compares them instead. It reads files only, and fails when:
   `installer_from_scratch.md` step 4, so a gate's leftover diff fails here;
 * the release record names another commit, a dirty tree, or another preset,
   or a package it lists is missing or differs from its recorded hash;
+* a record's `<name>-SHA256SUMS.txt` is not its hashes by base name, or two
+  files of the flat GitHub release would share a name (DG-IP-5-B);
+* a winget manifest beside BUCHAR's record names another installer, or an
+  `InstallerUrl` other than `web_export.py`'s rule composes (DG-IP-5-C);
 * the record does not list one download per editor, or a download differs
   from `editors/` as the worktree holds it now, or the export's copy differs
   from the record's (DG-WEB-7-A);
@@ -60,6 +64,8 @@ import editor_packages  # noqa: E402
 import generate_content  # noqa: E402
 import release  # noqa: E402
 import shipped_docs  # noqa: E402
+import web_export  # noqa: E402
+import winget_manifest  # noqa: E402
 
 MANIFEST = "manifest.json"
 EXPORT_FORMAT = 2  # web_export.py's FORMAT
@@ -131,6 +137,91 @@ def check_record(report: release.Report, record_path: Path, preset: str,
     else:
         report.ok(f"{len(record['artefacts'])} packages match the {label}")
     return record
+
+
+def sums_path(record_path: Path) -> Path:
+    return record_path.with_name(
+        record_path.name.removesuffix("-release.json") + "-SHA256SUMS.txt")
+
+
+def check_checksums(report: release.Report, record: dict, record_path: Path,
+                    label: str = "release record") -> None:
+    """DG-IP-5-B: the checksum file states the record's hashes by base name,
+    so a release downloaded into one folder passes `sha256sum -c`."""
+    sums = sums_path(record_path)
+    if not sums.is_file():
+        report.fail(f"{release.shown(sums)} is missing beside the {label}")
+    elif sums.read_bytes() != release.checksums(
+            record["artefacts"]).encode("utf-8"):
+        report.fail(f"{release.shown(sums)} is not the {label}'s hashes by "
+                    f"base name; cut the release again")
+    else:
+        report.ok(f"{sums.name} names the {label}'s "
+                  f"{len(record['artefacts'])} files by base name")
+
+
+def check_flat_release(report: release.Report,
+                       records: list[tuple[Path, dict]]) -> None:
+    """DG-IP-5-B: every file a GitHub release carries has a name of its own.
+
+    The release is flat and carries both products: each record, its checksum
+    file and every artefact it lists, by base name. Two files with one name
+    could not both be uploaded, and one checksum line would accuse the other.
+    """
+    names: dict[str, list[str]] = {}
+    for record_path, record in records:
+        assets = [record_path.name, sums_path(record_path).name]
+        assets += [Path(artefact["file"]).name
+                   for artefact in record["artefacts"]]
+        for name in assets:
+            names.setdefault(name, []).append(record["product"])
+    clashes = [f"{name} ({', '.join(products)})"
+               for name, products in sorted(names.items())
+               if len(products) > 1]
+    if clashes:
+        report.fail(f"release assets share a name, so the release cannot be "
+                    f"flat: {summary(clashes)}")
+    else:
+        report.ok(f"{len(names)} release assets, each with a name of its own")
+
+
+def check_installer_url(report: release.Report, record: dict,
+                        record_path: Path) -> None:
+    """DG-IP-5-C: a winget manifest beside the record names the installer at
+    the URL the export's rule composes, and the installer this record hashed.
+
+    The site composes its download links by that rule and checks the
+    installer's against the exported manifest, so a manifest written with
+    another `--installer-url` would fail the site's build; this fails first.
+    """
+    installer = next((artefact for artefact in record["artefacts"]
+                      if artefact["kind"] == "installer"), None)
+    manifests = sorted(record_path.parent.glob(
+        f"winget*/manifests/*/*/*/{record['version']}/"
+        f"{winget_manifest.PACKAGE_IDENTIFIER}.installer.yaml"))
+    if installer is None or not manifests:
+        report.skip("winget manifest not checked: none beside the release "
+                    "record (release.py writes one with --installer-url)")
+        return
+    expected = web_export.download_url(record["version"], installer["file"])
+    differences = []
+    for manifest in manifests:
+        fields = {}
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            key, _, value = line.strip().lstrip("- ").partition(": ")
+            if key in ("InstallerUrl", "InstallerSha256"):
+                fields[key] = value.strip("'").replace("''", "'")
+        shown = manifest.relative_to(record_path.parent).parts[0]
+        if fields.get("InstallerUrl") != expected:
+            differences.append(f"{shown} names {fields.get('InstallerUrl')}")
+        if fields.get("InstallerSha256", "").lower() != installer["sha256"]:
+            differences.append(f"{shown} hashes another installer")
+    if differences:
+        report.fail(f"winget manifest is not this release's at "
+                    f"{expected}: {summary(differences)}")
+    else:
+        report.ok(f"winget manifest names the installer at the export's URL "
+                  f"rule, {expected}")
 
 
 def check_export(report: release.Report, export: Path, record_path: Path,
@@ -429,6 +520,9 @@ def main() -> int:
         report.ok("the worktree is clean")
 
     record = check_record(report, record_path, preset, head)
+    if record is not None:
+        check_checksums(report, record, record_path)
+        check_installer_url(report, record, record_path)
     export = args.export_root.resolve() / version
     export_manifest = check_export(report, export, record_path, head)
     if record is not None:
@@ -437,10 +531,15 @@ def main() -> int:
     bglab_record = check_record(report, bglab_record_path, preset, head,
                                 "bglab release record")
     if bglab_record is not None:
+        check_checksums(report, bglab_record, bglab_record_path,
+                        "bglab release record")
         # DG-BGLAB-1-C: bglab's .vsix, checked as BUCHAR's downloads are.
         check_editors(report, bglab_record, bglab_record_path,
                       export if export_manifest is not None else None,
                       "bglab")
+    if record is not None and bglab_record is not None:
+        check_flat_release(report, [(record_path, record),
+                                    (bglab_record_path, bglab_record)])
     if export_manifest is not None:
         check_bglab_export(report, export, bglab_record_path)
     check_benchmarks(report, export if export_manifest is not None else None)

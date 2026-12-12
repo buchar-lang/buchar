@@ -78,6 +78,20 @@ refuses a record that lists none, or a download that is missing or no longer
 has its recorded hash: an export never carries a download its record does not
 vouch for.
 
+**A download's URL is a rule, not a field (DG-IP-5-C).** The site hosts no
+download (DG-WEB-1-A); it links the GitHub release on the public repository,
+whose tag is `v<version>` for both products (DG-IP-5-A). The site composes
+every download link as
+
+    https://github.com/buchar-lang/buchar/releases/download/v<version>/<file>
+
+from the manifest's `version` and the base name of a record artefact's `file`
+(a GitHub release is flat, DG-IP-5-B). This rule, `DOWNLOAD_URL` below, is
+export contract like the lexer's path, so the export carries no URL. The site
+checks the URL it composes for the installer against the exported winget
+manifest's `InstallerUrl`, the one URL the release already vouches for, so a
+drift fails its build. A change to the rule changes both repositories.
+
 Run, after building the preset and rendering once with the documentation
 environment (docs/references/development/documentation_toolchain_setup.md):
 
@@ -89,7 +103,7 @@ environment (docs/references/development/documentation_toolchain_setup.md):
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import argparse
 import json
 import shutil
@@ -112,6 +126,14 @@ DEFAULT_DOCS_PYTHON = ROOT / "out" / "venv-docs" / "Scripts" / "python.exe"
 RENDERER = ROOT / "tests" / "docs" / "render_html_docs.py"
 LEXER = ROOT / "tests" / "docs" / "buchar_lexer.py"
 IDENTITY_SOURCE = ROOT / "graphics" / "web"
+# Export contract (DG-IP-5-A, DG-IP-5-C): where the site links a download.
+DOWNLOAD_URL = ("https://github.com/buchar-lang/buchar/releases/download/"
+                "v{version}/{file}")
+
+
+def download_url(version: str, file: str) -> str:
+    """The URL a record artefact is published at, by the export's rule."""
+    return DOWNLOAD_URL.format(version=version, file=PurePosixPath(file).name)
 
 
 def fail(message: str) -> int:
