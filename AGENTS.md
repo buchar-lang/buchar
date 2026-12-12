@@ -215,6 +215,12 @@ assume a filesystem path.
 19. Never hide failing tests, weaken assertions, or edit expected results
     merely to make tests pass.
 
+**Publication**
+
+20. Never add the public repository, `buchar-lang/buchar`, as a remote of any
+    clone, and never push to it. A publication is the maintainer's sync; an
+    agent prepares its command and reads its report.
+
 Promotion is maintainer-owned and runs in no agent worktree; agents perform no
 step of it and must not anticipate one.
 
