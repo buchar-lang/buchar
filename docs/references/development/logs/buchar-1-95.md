@@ -3,7 +3,7 @@
 
 # BUCHAR/1-95 - filesystem, environment and table input for programs that write runs
 
-**Commit:** `072ecee6` (2026-11-14)
+**Commit:** `c88d584f` (2026-11-14)
 
 **Kind:** feature-implementation
 

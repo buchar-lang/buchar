@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2J - `@limit`, `@series`, and folding as a back-end obligation
 
-**Commit:** `9f01fda7` (2026-08-02)
+**Commit:** `710fb9ee` (2026-08-02)
 
 Objective (7). Planned as one small phase — repeated `differentiate` plus
 `@substitute` at the point — and restructured into two stages on contact,

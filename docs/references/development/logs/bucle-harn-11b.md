@@ -3,7 +3,7 @@
 
 # BUCLE/HARN-11B - stabilize progress-line field order
 
-**Commit:** `13eb4d6b` (2026-09-04)
+**Commit:** `9620126b` (2026-09-04)
 
 The opt-in harness progress line now starts with its graphical bar, follows it
 with stable-width completion, percentage, elapsed-time, remaining-time, and

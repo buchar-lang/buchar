@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-7D - the non-finite contract
 
-**Commit:** `b335ba25` (2026-08-22)
+**Commit:** `ea866fe0` (2026-08-22)
 
 Pins the non-finite contract and fixes the three defects that violated it. The
 headline one is a compound: **every solver in the family could return

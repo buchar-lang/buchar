@@ -3,7 +3,7 @@
 
 # BUCLE/ABI-2 - re-record the two audit baselines, deliberately and once
 
-**Commit:** `cf1cda94` (2026-09-29)
+**Commit:** `8220f253` (2026-09-29)
 
 Two release gates failed on a clean checkout, and five phases in a row declined
 to re-record because `--write-baseline` would absorb the others' attributions

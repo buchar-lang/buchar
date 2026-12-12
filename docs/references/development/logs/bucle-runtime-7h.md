@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-7H - the SIMD baseline for numerical fragments
 
-**Commit:** `75135f58` (2026-08-23)
+**Commit:** `1f21d52f` (2026-08-23)
 
 DG-RT-G, implemented as one CMake argument. `bucle_add_runtime_fragment` now
 takes a `TARGET`, `buchar_linalg_rt.c` passes `x86-64-v3`, and every other

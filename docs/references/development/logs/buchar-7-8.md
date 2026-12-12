@@ -3,7 +3,7 @@
 
 # BUCHAR/7-8 - `symbolic/` and `data/`, and the corpus closes
 
-**Commit:** `fda1a532` (2026-09-13)
+**Commit:** `112baf05` (2026-09-13)
 
 Twelve programs: eight under `examples/buchar/symbolic/` where every answer
 is computed while the compiler runs, and four under `examples/buchar/data/`

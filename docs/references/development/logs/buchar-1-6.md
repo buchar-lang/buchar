@@ -3,7 +3,7 @@
 
 # BUCHAR/1-6 - The symbolic expression is untyped: one inference site, one check site
 
-**Commit:** `dd49834f` (2026-07-31)
+**Commit:** `bc23225c` (2026-07-31)
 
 A symbolic declaration is an AST tree of symbols, not a typed value. It now
 carries no annotation on either side, its dimension is inferred from the body

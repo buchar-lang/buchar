@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-LINSOLVE2 - the benchmark reads its own clock
 
-**Commit:** `6f491c3b` (2026-09-04)
+**Commit:** `b20a1d2e` (2026-09-04)
 
 `BUCLE/RUNTIME-10` closed with one sentence about its successor: "nothing yet
 consumes the clocks". This is that phase. `benchmarks/buchar/linear_solve/` now

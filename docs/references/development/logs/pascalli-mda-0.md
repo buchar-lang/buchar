@@ -3,7 +3,7 @@
 
 # PASCALLI/MDA-0 - Array type aliases
 
-**Commit:** `8592e3f6` (2026-05-11)
+**Commit:** `54876a5d` (2026-05-11)
 `impl_sem_declare_type_alias` was silently failing for array type aliases because it
 read `tname` from the TYPE child; `ArrayTypeSpecificationASTNode` has no `tname` field,
 so the function returned early without registering the TypeName symbol.

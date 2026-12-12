@@ -3,7 +3,7 @@
 
 # DOCS/WEB-15 - the remaining error pages
 
-**Commit:** `bd8cc354` (2026-10-16)
+**Commit:** `ad74079a` (2026-10-16)
 
 `DOCS/WEB-13` gave 7 of BUCHAR's 109 diagnostic codes a page. This phase
 writes the other 102, so every code a message can print has a page and

@@ -3,7 +3,7 @@
 
 # BUCLE/STR-APPEND-1 - one in-place string append for every language
 
-**Commit:** `a2172a23` (2026-11-04)
+**Commit:** `802642cd` (2026-11-04)
 
 `BUCHAR/6-9` put the append algorithm, `bucle_string_arc_append`, in BUCLE's
 string fragment, but the lowering that recognised an append and called it was

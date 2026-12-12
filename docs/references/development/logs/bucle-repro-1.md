@@ -3,7 +3,7 @@
 
 # BUCLE/REPRO-1 - a reproducible compiler binary that can name itself
 
-**Commit:** `e049241a` (2026-09-24)
+**Commit:** `d4fe0dc1` (2026-09-24)
 
 Two defects a release is the first thing to expose. A binary that carries the
 directory it was built in is not reproducible and publishes the maintainer's
@@ -198,7 +198,7 @@ this phase's name. It is reported for the maintainer to route.
 ### `check_license_headers.py` - one pre-existing file
 
 `docs/references/development/logs/pascalli-test-3.md` carries neither SPDX tag.
-It arrived at `1f2b53b5` and is untouched by this phase; the `integration`
+It arrived at `ad3bb31d` and is untouched by this phase; the `integration`
 baseline fails this checker. Every file added here passes it. Not fixed, as
 unrelated cleanup.
 

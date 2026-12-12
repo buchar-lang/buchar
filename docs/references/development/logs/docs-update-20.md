@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-20 - specify the open queue after the 7-2 campaign
 
-**Commit:** `c102efd8` (2026-09-05)
+**Commit:** `a09ff9b7` (2026-09-05)
 
 A documentation phase with no compiler change. It converts what the closed
 sparse campaign left behind into specified, schedulable work, and adds one new

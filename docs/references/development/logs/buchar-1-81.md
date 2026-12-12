@@ -3,7 +3,7 @@
 
 # BUCHAR/1-81 - three contracts the book found unstated
 
-**Commit:** `099cf5c3` (2026-10-15)
+**Commit:** `391de4e1` (2026-10-15)
 
 *BUCHAR by Example* reached three rules that no document stated, and two of
 them disagreed with the documents that did. The phase opened on its three
@@ -126,7 +126,7 @@ ran.
   SuperLU lanes, which skip with no SuperLU pack installed.
 - `render_snippet_docs.py --check` and `git diff --check`: clean.
 - `validate_agent_docs.py` reported one error, and it predates this phase:
-  `buchar-1-80.md` still says `pending` though `e29c6f3f` carries it. That is
+  `buchar-1-80.md` still says `pending` though `7a63b630` carries it. That is
   the maintainer's `sync_log_metadata.py` step after a commit, so this phase
   left it alone.
 

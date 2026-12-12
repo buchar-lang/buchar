@@ -3,7 +3,7 @@
 
 # BUCHAR/5-8 - the sparse and linear-algebra type model, resolved; split into 5-8a and 5-8b
 
-**Commit:** `5bd947bc` (2026-08-11)
+**Commit:** `050c203c` (2026-08-11)
 
 A design phase. No compiler change: the deliverable is eight resolved decision
 gates and two successor specifications, because the phase as specified could not
@@ -98,8 +98,8 @@ slot and `sparsearray` for assembly.
 ## Generated files regenerated
 
 - `docs/references/development/phase_index.md`. Its diff also carries one line
-  that predates this work: commit `6ef826bd` regenerated the index before itself
-  existed, so the newest DOCS row pointed at `5cca16c2`.
+  that predates this work: commit `e832a97b` regenerated the index before itself
+  existed, so the newest DOCS row pointed at `54ffd308`.
 
 ## Validated
 

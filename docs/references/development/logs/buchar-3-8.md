@@ -3,7 +3,7 @@
 
 # BUCHAR/3-8 - `@log` inside a `derive` body
 
-**Commit:** `fb1776a3` (2026-08-13)
+**Commit:** `be64d76f` (2026-08-13)
 
 `@log` can now observe a recipe while it is replayed, when its formals and every
 preceding intermediate are bound. An in-body log defaults to `when=replay`;

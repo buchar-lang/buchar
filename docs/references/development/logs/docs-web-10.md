@@ -3,7 +3,7 @@
 
 # DOCS/WEB-10 - the shipped documentation takes the Learn shape
 
-**Commit:** `8225f27c` (2026-10-14)
+**Commit:** `6265eb3c` (2026-10-14)
 
 The sidebar and the index of the shipped documentation were grouped as the set
 had grown: Start, Guide, Reference, Commands, Going further, How BUCHAR is

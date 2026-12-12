@@ -3,7 +3,7 @@
 
 # BUCHAR/2-6 - `min` and `max` admit a dimensionless quantity beside a number
 
-**Commit:** `28a6578d` (2026-10-13)
+**Commit:** `40410c90` (2026-10-13)
 
 `max(a / b, 1.)` of two meters was refused with *argument 1 to 'max' must be
 'int' or 'float', got 'dimensionless'*, while the same call inside an `expr`
@@ -56,7 +56,7 @@ dimensionless.
 - **Documentation:** the regenerated
   `docs/languages/buchar/overview/buchar_ai_guide.md`; `docs/todo.md` (`2-6`
   closed, the backspace-banner defect queued); this log. `buchar-2-5.md`'s
-  `pending` commit line, now `33b65b2d`, written by `sync_log_metadata.py`.
+  `pending` commit line, now `26cfed77`, written by `sync_log_metadata.py`.
 
 ## Generated files regenerated
 

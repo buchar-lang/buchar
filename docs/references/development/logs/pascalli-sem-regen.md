@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-REGEN - resync generated sem `passes.cpp`
 
-**Commit:** `1d191928` (2026-07-25)
+**Commit:** `339c16ea` (2026-07-25)
 
 Regenerated + resubmitted PASCALLI to clear leftover generator drift from an
 earlier phase's unfinished idempotence job. Only `sem/src/passes.cpp` changed

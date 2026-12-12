@@ -3,7 +3,7 @@
 
 # BUCHAR/DIM4 - Rational exponent grammar and AST
 
-**Commit:** `8b3c4899` (2026-06-09)
+**Commit:** `3f520d8d` (2026-06-09)
 
 `dim_power` previously accepted only bare positive integer exponents (`^n`).
 Extended to the full signed-rational set.

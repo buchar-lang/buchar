@@ -3,7 +3,7 @@
 
 # BUCLE/TOOLCHAIN - link-path hygiene, the explicit target descriptor, and the private MinGW-UCRT sysroot (T1-T3)
 
-**Commit:** `94eec847` (2026-08-24)
+**Commit:** `5d6f85ba` (2026-08-24)
 
 `linkObjects()` no longer speaks only MSVC. Three slices of the four-slice
 phase landed: T1 (link-path hygiene), T2 (the explicit target descriptor), and

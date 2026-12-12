@@ -3,7 +3,7 @@
 
 # BUCHAR/3-19 - an `expr` whose body calls another `expr` evaluates with numbers
 
-**Commit:** `68bc42e4` (2026-10-22)
+**Commit:** `0d560bd9` (2026-10-22)
 
 An `expr` whose body calls another `expr` on one of its formals can now be
 called with a number: with `expr w(t) = t * 2.; expr q(t) = w(t) + 1.;`,

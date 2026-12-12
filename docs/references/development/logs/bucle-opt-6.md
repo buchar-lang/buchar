@@ -3,7 +3,7 @@
 
 # BUCLE/OPT-6 - a program's functions are internal
 
-**Commit:** `7effb264` (2026-10-15)
+**Commit:** `87f9cdeb` (2026-10-15)
 
 `bir_to_llvm` made a defined function internal only in a unit module, and
 there only when it was not exported, so every function of a program module was
@@ -45,7 +45,7 @@ The entry's checks, made before the change:
 ## Measured
 
 Every cross-language BUCHAR lane, built by the unchanged compiler (Stable at
-`ac3d1111`) and the changed one (Dev), at `-O 2`, interleaved, smallest of five
+`6ff76a43`) and the changed one (Dev), at `-O 2`, interleaved, smallest of five
 rounds of three trials on the i7-10700; every answer agrees between the
 builds:
 
@@ -182,8 +182,8 @@ CRLF and are unchanged). `tests/docs/render_snippet_docs.py` (only
 - `bucle run` on five programs with internal functions: stdout as golden.
 - Dev and Stable build without warnings. `git diff --check`: clean.
   `validate_agent_docs.py`: one error, not this phase's - `bucle-lower-3.md`
-  and `bucle-opt-5.md` still say **Commit:** `pending` for `e6ed76a9` and
-  `ac3d1111`, which `sync_log_metadata.py` would fill in. That is the
+  and `bucle-opt-5.md` still say **Commit:** `pending` for `457438da` and
+  `6ff76a43`, which `sync_log_metadata.py` would fill in. That is the
   maintainer's pass, as `OPT-5` left it.
 
 ## Remaining risk

@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-28 - a reference page for every Python script
 
-**Commit:** `aeeb9546` (2026-10-01)
+**Commit:** `ccb29b69` (2026-10-01)
 
 The repository has accumulated Python tooling across the harness, the
 documentation pipeline, the runtime audits, the providers, packaging and the

@@ -3,7 +3,7 @@
 
 # BUCLE/CMDLN-ARGS-1 - compiled programs read their command-line arguments
 
-**Commit:** `8ab9d657` (2026-09-15)
+**Commit:** `70807920` (2026-09-15)
 
 No BUCHAR, PASCALLI, or BUBAS program could see an argument: `main` was `i32()`,
 the JIT called it with none, `bucle run` could not forward one, and no harness

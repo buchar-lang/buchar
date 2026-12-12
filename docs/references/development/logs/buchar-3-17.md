@@ -3,7 +3,7 @@
 
 # BUCHAR/3-17 - an integer past 2^53 is exact inside `@`
 
-**Commit:** `f759658b` (2026-10-11)
+**Commit:** `987cfb88` (2026-10-11)
 
 Queued as `BUCHAR/1-64` and renamed at the start of this phase, because it is
 Symbolic VM work. Found by `BUCHAR/1-51`.

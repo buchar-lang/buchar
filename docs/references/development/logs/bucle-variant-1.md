@@ -3,7 +3,7 @@
 
 # BUCLE/VARIANT-1 - core boxes and unboxes a tagged union into the alternative semantics records
 
-**Commit:** `b44287f1` (2026-11-16)
+**Commit:** `305fd340` (2026-11-16)
 
 **Kind:** fix
 

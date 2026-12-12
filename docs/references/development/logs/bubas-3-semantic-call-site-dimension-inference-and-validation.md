@@ -3,7 +3,7 @@
 
 # BUBAS/3 - Semantic: call-site dimension inference and validation
 
-**Commit:** `f7535011` (2026-05-20)
+**Commit:** `9802b18d` (2026-05-20)
 
 **Summary:**
 

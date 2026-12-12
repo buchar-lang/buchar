@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-7I - the elementary functions, as one shared fragment
 
-**Commit:** `1153f5a0` (2026-08-23)
+**Commit:** `056dc095` (2026-08-23)
 
 DG-RT-I, amended by the maintainer before implementation. The eighteen
 elementary functions become `bucle_math_rt.c`, a fragment BUCLE owns and both

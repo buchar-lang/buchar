@@ -3,7 +3,7 @@
 
 # BUCHAR/5-22/D - early-exit unwind (break/continue free block scopes)
 
-**Commit:** `60997990` (2026-07-27)
+**Commit:** `1722445e` (2026-07-27)
 
 `break`/`continue` bypassed the loop's fall-through back-edge release, leaking the
 current iteration's block-scoped ARC locals (continue), or leaking on re-entry of

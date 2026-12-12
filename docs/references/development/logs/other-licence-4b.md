@@ -3,7 +3,7 @@
 
 # OTHER/LICENCE-4B - the PASCALLI frontend goldens LICENCE-4 missed
 
-**Commit:** `ded9af70` (2026-09-21)
+**Commit:** `4fcac702` (2026-09-21)
 
 A follow-up to `OTHER/LICENCE-4`, which banners every language source and
 regenerated the goldens whose positions that moved - except one suite's. This
@@ -95,7 +95,7 @@ to diagnose than it should have been:
 - 53 PASCALLI frontend goldens: 19 `expected.tokens.txt`, 17
   `expected.diagnostics.txt`, 17 `expected.loc.txt`.
 - `docs/references/development/logs/other-licence-4.md` - the `**Commit:**`
-  line only, from `pending` to `a50866f8`, applied by
+  line only, from `pending` to `1667ad14`, applied by
   `tests/docs/sync_log_metadata.py`. DT5 exempts phase-identity metadata from
   log immutability and requires the tool rather than a hand edit; the
   narrative is untouched.

@@ -3,7 +3,7 @@
 
 # BUCHAR/TUPLEFIX - inline aggregate tuple elements
 
-**Commit:** `9b249821` (2026-07-08)
+**Commit:** `f9a6fe6d` (2026-07-08)
 
 **Summary:**
 

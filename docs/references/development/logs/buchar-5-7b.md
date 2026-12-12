@@ -3,7 +3,7 @@
 
 # BUCHAR/5-7B - `with` binding separator `,` → `;`
 
-**Commit:** `fe25fb89` (2026-07-25)
+**Commit:** `c501149f` (2026-07-25)
 
 The `with` binding list is sequential (a later binding sees the earlier ones), so
 bindings are separated with `;` (BUCHAR's sequential-composition operator, and

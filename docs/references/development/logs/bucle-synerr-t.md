@@ -3,7 +3,7 @@
 
 # BUCLE/SYNERR-T - Validation test suite (cut / recover / predict / predict!) ✓ DONE (2026-06-21)
 
-**Commit:** `b2b1f66a` (2026-06-21)
+**Commit:** `3aca87a7` (2026-06-21)
 
 **Summary:**
 

@@ -3,7 +3,7 @@
 
 # BUCHAR/5-11D - Mutable foreach element aliases (`for ref x`)
 
-**Commit:** `b0a83ef8` (2026-07-17)
+**Commit:** `d4148821` (2026-07-17)
 
 Gave the `ref` flag (parsed by 5-17B) its semantics: `for ref x in coll` binds a
 mutable alias to the original element slot, so the body can update the source

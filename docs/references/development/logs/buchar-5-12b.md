@@ -3,7 +3,7 @@
 
 # BUCHAR/5-12B - `own` parameters: Model B copy-in + scalar/record/tuple support
 
-**Commit:** `e0a9317b` (2026-07-23)
+**Commit:** `a36fa8c4` (2026-07-23)
 
 Wraps up the 5-12 `own` parameter feature (the static-array modes then followed in
 BUCHAR/5-12/STATARRAYCALLFIX, above). Two parts.

@@ -129,7 +129,7 @@ some a regulated claim.
 
 This phase cannot start on the first two and should not start on the third.
 **All three hold on 2026-10-05**: `BUCHAR/INSTALL-4` delivered S7 on
-2026-09-30, `BUCLE/REPRO-1` landed as `e049241a`, and the second is the
+2026-09-30, `BUCLE/REPRO-1` landed as `d4fe0dc1`, and the second is the
 maintainer's own.
 
 1. **A beta-tested installer exists.** `BUCLE/HELP-1`, `BUCHAR/INSTALL-2` and

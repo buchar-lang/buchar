@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-37 - `GEMINI.md` beside `AGENTS.md` and `CLAUDE.md`
 
-**Commit:** `27b1fd13` (2026-10-23)
+**Commit:** `db5a210a` (2026-10-23)
 
 Gemini CLI reads `GEMINI.md` and, by default, not `AGENTS.md`. Both the
 repository policy and the drop-in a BUCHAR installation ships now carry a third

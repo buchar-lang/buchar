@@ -3,7 +3,7 @@
 
 # BUCHAR/1c - Variadic `print` and `input()` — Python model (commit `d89b48a`)
 
-**Commit:** `0c819f08` (2026-06-02)
+**Commit:** `5460450b` (2026-06-02)
 Extended `print` to accept any number of arguments (space-separated, newline at end)
 and added `input()` / `input("prompt")` as an interactive string-input builtin.
 

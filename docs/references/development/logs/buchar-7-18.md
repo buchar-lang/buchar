@@ -3,7 +3,7 @@
 
 # BUCHAR/7-18 - presentable PDE examples: formatted console, symbolic narrative, figures
 
-**Commit:** `554c20d1` (2026-09-30)
+**Commit:** `b47ce7ec` (2026-09-30)
 
 `examples/buchar/pde/01`-`09` are ready to be presented on the web. Every config
 run prints the equation it solves and what the compiler derived from it, in an

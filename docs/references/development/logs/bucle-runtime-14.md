@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-14 - inlinable runtime copies by default, link-time optimization behind --lto
 
-**Commit:** `473118f7` (2026-09-15)
+**Commit:** `d039f982` (2026-09-15)
 
 `BUCLE/RUNTIME-1` put every runtime body in one `program_runtime.obj`, so every
 runtime call became opaque to the optimizer. DG-RT-A accepted that cost on a

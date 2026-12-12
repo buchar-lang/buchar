@@ -3,7 +3,7 @@
 
 # BUCLE/GRAPHICS-1 - brand artefacts, the icon pipeline, and VS Code packaging
 
-**Commit:** `c5fe7880` (2026-09-17)
+**Commit:** `dfe342f8` (2026-09-17)
 
 The repository had no brand artwork, no `.vsix` build path, and no packaged
 editor extension icon. It now has one generator that turns two hand-drawn SVG

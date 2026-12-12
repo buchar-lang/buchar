@@ -3,7 +3,7 @@
 
 # BUCHAR/1-80 - four acceptance defects the book works around
 
-**Commit:** `e29c6f3f` (2026-10-15)
+**Commit:** `7a63b630` (2026-10-15)
 
 `DOCS/WEB-12` wrote three *BUCHAR by Example* pages around four semantic
 defects. Its reproductions were not on this machine; each was reproduced

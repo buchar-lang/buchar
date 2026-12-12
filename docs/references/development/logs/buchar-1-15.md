@@ -3,7 +3,7 @@
 
 # BUCHAR/1-15 - sparse stored-entry iteration
 
-**Commit:** `af9a66dd` (2026-08-18)
+**Commit:** `284acd0a` (2026-08-18)
 
 Finalised `sparsematrix` values now support
 `for value at row, col in matrix`, visiting only stored CSR entries in

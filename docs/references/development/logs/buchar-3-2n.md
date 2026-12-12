@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2N - `@latex`: idiomatic, identity-safe symbolic rendering
 
-**Commit:** `1b2f5f4c` (2026-08-11)
+**Commit:** `bfa77d72` (2026-08-11)
 
 `@latex(expr)` now renders a deterministic LaTeX math fragment at compile time
 and materialises it through the existing `TextResult` bridge as an ordinary
@@ -34,7 +34,7 @@ and t616 passed hardcoded/dynamic parity. The first complete harness run, which
 auto-selected the stale Dev executable, reported 570 passed and 27 failed; all
 failures were existing `derive`/`@dimcheck` cases rejected by that stale parser,
 while t616 passed. Git history confirmed BUCHAR/3-2O committed the Stable parser
-artifacts in `2affc05d`; with `BUCLE` explicitly selecting the Stable fused CLI,
+artifacts in `e31fec6e`; with `BUCLE` explicitly selecting the Stable fused CLI,
 t609 and the three focused 3-2N cases passed, followed by the complete BUCHAR
 compile suite at 597 passed, 0 failed. Documentation validation and diff checks
 also pass.

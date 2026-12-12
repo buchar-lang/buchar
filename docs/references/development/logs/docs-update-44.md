@@ -3,14 +3,14 @@
 
 # DOCS/UPDATE-44 - schedule the first downstream feedback reports as three BUCHAR phases
 
-**Commit:** `0885bb86` (2026-11-13)
+**Commit:** `5f853b53` (2026-11-13)
 
 **Kind:** other-maintenance
 
 **Features:** none
 
 An unscheduled phase. A downstream project filed seven reports in
-`buchar-feedback` on 2026-11-13. Each was reproduced at `e7cbe59f8` with the
+`buchar-feedback` on 2026-11-13. Each was reproduced at `cdbc504ff` with the
 Stable build, at `-O 0` and `-O 2` where the report names both, and all seven
 hold. The maintainer asked for few phases, so the reports were bundled by the
 layer they write rather than one phase per report.
@@ -40,6 +40,6 @@ The three new specifications are in `docs/references/phases/buchar-1-94.md`,
 `docs/todo.md` tables. 1-96 shares K, L and H with `BUCLE/VARIANT-1`, and 1-95
 shares H with it, so neither can sit in that phase's package.
 
-The branch was opened as `claude/DOCS/UPDATE-43`, a code that `34e91167c` had
+The branch was opened as `claude/DOCS/UPDATE-43`, a code that `a80c4352d` had
 already used on 2026-11-11. The maintainer assigned `UPDATE-44` for this
 record.

@@ -3,7 +3,7 @@
 
 # DOCS/WEB-5 - the rendered pages' brand belongs offline, not on the site
 
-**Commit:** `da28784e` (2026-10-12)
+**Commit:** `96a807ee` (2026-10-12)
 
 Every rendered page put the brand - the mark and the name - as the first child
 of `nav.sidebar`. Offline that is the corpus's only identity; on
@@ -62,7 +62,7 @@ The specification is beside this log as `docs-web-5.spec.md`.
   narrow layout stacks as before.
 - `validate_agent_docs.py` and `git diff --check`.
 - `check_release_current.py --build dev` runs and fails four release checks -
-  a dirty tree, a release record from `94bbd658` and Stable, no export - none of
+  a dirty tree, a release record from `ab05d17e` and Stable, no export - none of
   which this phase can or should satisfy: the export is made from the committed
   tree.
 

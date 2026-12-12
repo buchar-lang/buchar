@@ -41,7 +41,7 @@ Neither is listed nor ends in `TypeASTNode`. So:
 
 ## Measured
 
-Dev at `b6a71a7a`, `-O 2`, the reference machine (i5-8350U); probes under
+Dev at `edc920ed`, `-O 2`, the reference machine (i5-8350U); probes under
 `local/playground/buchar/bench6_10/` and `local/playground/buchar/benchmark5/`.
 
 **A loop-local declaration.** `for i in range(n): let x: T = a[i];

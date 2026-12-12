@@ -3,7 +3,7 @@
 
 # BUCHAR/1-53 - a plain parameter is immutable, and so is every receiver
 
-**Commit:** `8ba88d47` (2026-10-09)
+**Commit:** `80a16d97` (2026-10-09)
 
 `def bump(x: dynarray[int, 1]) -> void: x[0] = 99; x.resize(5); ::` changed the
 caller's array, `l.append(4)` on a plain `list[int]` parameter grew the

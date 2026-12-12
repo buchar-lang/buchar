@@ -3,7 +3,7 @@
 
 # BUBAS/5c - Unified expression grammar — complete
 
-**Commit:** `2ab88e6d` (2026-05-23)
+**Commit:** `baf84bc3` (2026-05-23)
 
 **What was built:**
 

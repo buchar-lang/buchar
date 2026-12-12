@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-19 - update of the `how_to_build_buchar.md` instructions and direct solver instructions
 
-**Commit:** `a1aa8909` (2026-09-02)
+**Commit:** `bf6d8dea` (2026-09-02)
 
 `how_to_build_buchar.md` Updated instructions for installing the LLVM-MinGW 
 infrastructure.

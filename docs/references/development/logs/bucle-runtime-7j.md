@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-7J - the arithmetic and floating-point contract
 
-**Commit:** `2806302f` (2026-08-23)
+**Commit:** `ae1a4464` (2026-08-23)
 
 The last slice of the RUNTIME campaign. DG-RT-J's zero-divisor split is built,
 and the three questions 7-D and 7-G handed forward are settled - each by

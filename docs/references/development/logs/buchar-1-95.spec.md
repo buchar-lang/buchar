@@ -17,7 +17,7 @@ to `<run-id>/` when complete, with a manifest holding the date and the SHA-256
 of its inputs and outputs, reading `;`-separated exports with `%` headers. Every
 step below is reached today through `run_process` of `cmd.exe`, `certutil.exe`
 and `powershell.exe` with absolute `C:\Windows\System32` paths, which makes the
-programs Windows-only. Each reproduces at `e7cbe59f8` (Stable build).
+programs Windows-only. Each reproduces at `cdbc504ff` (Stable build).
 
 ## What is missing or wrong
 

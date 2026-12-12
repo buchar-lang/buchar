@@ -3,7 +3,7 @@
 
 # BUCHAR/1-18E - any value of any type, and a container that learned no types
 
-**Commit:** `8f43e2ce` (2026-09-01)
+**Commit:** `bf710444` (2026-09-01)
 
 The maintainer's requirement, and the slice that makes the campaign useful to a
 physicist rather than to a numerical-array library: a program writes and reads

@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-7E - the workspace ownership convention
 
-**Commit:** `aa0d7e89` (2026-08-22)
+**Commit:** `4b8c4861` (2026-08-22)
 
 Closes the first of the three bullets RUNTIME-7 was written with: who allocates
 a kernel's scratch, who frees it, and how a kernel-allocated buffer crosses into

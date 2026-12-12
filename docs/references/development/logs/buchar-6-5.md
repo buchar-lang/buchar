@@ -3,7 +3,7 @@
 
 # BUCHAR/6-5 - `dynarray` element accesses carry alias facts
 
-**Commit:** `f044c44d` (2026-10-12)
+**Commit:** `4e1cc8d9` (2026-10-12)
 
 `6-3` hoists a loop's `dynarray` headers in lowering only when an allowlist
 proves the body cannot change one, so a loop that calls a user function, or
@@ -88,7 +88,7 @@ argument leaves the caller's array intact; no C runtime calls a user `def`.
 
 On a loop the 6-3 rule refuses (`subtract` calling a user function, 10^6
 elements, 200 passes), the program is 1.37x faster than the same source built
-by a compiler from this phase's base, `c1d39e7c`: 0.261 s against 0.357 s, best
+by a compiler from this phase's base, `6458f412`: 0.261 s against 0.357 s, best
 of five, identical output. With the header out of the loop LLVM also vectorizes
 it, which `t1264`'s golden shows. Chudnovsky pi at 100 000 digits, interleaved
 best of five: 0.506 s against 0.534 s, within this machine's noise, as expected
@@ -117,7 +117,7 @@ because 6-3 already hoists pi's measured loops.
   goldens: the BIR annotations and the hoisted, vectorized loop.
 - Deep goldens of `t1185`, `t1208`, `t929`, `t931`, `t932`, `t933` - BIR and
   `ll` only, through `test.py update --deep --force`, parity-gated. Each was
-  compared against a compiler built from `c1d39e7c`: with annotations stripped
+  compared against a compiler built from `6458f412`: with annotations stripped
   the BIR differs from that baseline in no instruction, and what the old
   goldens also lacked is DG-1-58-A's retain and release of a borrowed
   parameter. `t1185`'s stale sem golden was left as it was.
@@ -146,7 +146,7 @@ all 66 indexed files match the Stable tree, so nothing was submitted.
   passed on their own; 1357/1357 on Stable.
 - BUCHAR compile parity with `--deep`: every case this phase changed passes
   except `t1185`, on its sem golden alone. The other ten failures fail
-  identically on a build of `c1d39e7c` and are `9-2`'s.
+  identically on a build of `6458f412` and are `9-2`'s.
 - BUCHAR frontend 201/201; PASCALLI compile 271/271 and frontend 79/79; BUBAS
   compile 145/145 and frontend 30/30 - all parity, Dev.
 - `check_runtime_fragments.py` (eleven checks), `check_runtime_ownership.py`,

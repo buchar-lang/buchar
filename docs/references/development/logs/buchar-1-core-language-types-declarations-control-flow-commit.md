@@ -3,7 +3,7 @@
 
 # BUCHAR/1 - Core language: types, declarations, control flow (commit pending)
 
-**Commit:** `dbbc12e8` (2026-06-17)
+**Commit:** `6a673eec` (2026-06-17)
 **Scope:** `bool`, `int`/`int*`/`uint*`, `float`. `string` deferred. No dimensions,
 no symbolic expressions. First BUCHAR programs compile and produce correct output
 through both dynamic and hardcoded pipelines.

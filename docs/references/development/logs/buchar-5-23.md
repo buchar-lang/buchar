@@ -3,7 +3,7 @@
 
 # BUCHAR/5-23 - N-D strided `view[T, n1…nN]`: slicing and rank reduction
 
-**Commit:** `f7c21654` (2026-07-28)
+**Commit:** `61460006` (2026-07-28)
 
 Recorded 2026-07-28. Supersedes the deferred 5-3 residual "`view[T]` slicing",
 whose rank-1 `data[i ..< j]` sketch is dropped in favour of a constructor form

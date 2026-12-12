@@ -3,7 +3,7 @@
 
 # BUCHAR/1-18B - native binary snapshots, and a format decided before it was built
 
-**Commit:** `a669aa2d` (2026-08-29)
+**Commit:** `53ef0fb2` (2026-08-29)
 
 `savebin` and `loadbin` over the `.bud` container: dense arrays and heap
 collections, COO sparse arrays and CSR sparse matrices, with every reader

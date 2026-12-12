@@ -3,7 +3,7 @@
 
 # BUCLE/LOWER-2 - one core entry point materialises a global-backed symbol's slot
 
-**Commit:** `44c27d75` (2026-09-30)
+**Commit:** `a3c3f54d` (2026-09-30)
 
 Core's `ensure_slot` turned a `symToGlobal`-backed symbol into an
 `Op::GlobalAddr` slot and was `static`, so a language needing a slot outside an

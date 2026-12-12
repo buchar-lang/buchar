@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-2 - a shared driver, a heat stencil with units, and k-nucleotide
 
-**Commit:** `dda68ee0` (2026-10-09)
+**Commit:** `926668bb` (2026-10-09)
 
 The second phase of `benchmarks/cross_language/`. `BENCHMARK-1` measured
 integer arithmetic over `dynarray[int, 1]`; this one adds a floating-point

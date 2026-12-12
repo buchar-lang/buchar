@@ -3,7 +3,7 @@
 
 # BUCHAR/1-14 - literal assignment to a runtime-extent dynarray
 
-**Commit:** `e2e0df37` (2026-08-16)
+**Commit:** `2d9ad377` (2026-08-16)
 
 `x = [...]` on a `dynarray[T, n]` allocated the replacement from `arrayDims`
 alone, where a runtime extent is a negative sentinel clamped to 0, so the target

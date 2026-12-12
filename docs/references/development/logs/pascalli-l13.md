@@ -3,7 +3,7 @@
 
 # PASCALLI/L13 - cross-unit const expressions
 
-**Commit:** `0646eb5c` (2026-09-08)
+**Commit:** `5572e7eb` (2026-09-08)
 
 PASCALLI constants now accept scalar expressions, and one checked evaluator
 serves both ordinary semantic analysis and the imported-unit symbol walk.

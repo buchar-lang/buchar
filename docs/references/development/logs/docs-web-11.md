@@ -3,7 +3,7 @@
 
 # DOCS/WEB-11 - BUCHAR by Example: the tooling and three pilot chapters
 
-**Commit:** `3794cd70` (2026-10-15)
+**Commit:** `6d79253b` (2026-10-15)
 
 BUCHAR had a dense guide, worked examples and references, and nothing that
 teaches the language one idea at a time with a program a reader can copy. This

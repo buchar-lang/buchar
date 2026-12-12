@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2P - compile-time listings: `{...}`, `@table`, `@sum`, `@product`, `@part`, `@length`
 
-**Commit:** `f59af16f` (2026-08-04)
+**Commit:** `2d554e11` (2026-08-04)
 
 Landed at the scope the developer selected: the substrate plus the five
 operators, stage (i) containment, and deliberately no `@d`-over-a-listing and no

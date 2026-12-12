@@ -3,7 +3,7 @@
 
 # BUCHAR/1-4B - Follow-up: Point the module-structure caret at the offending statement
 
-**Commit:** `dbbefd3c` (2026-07-30)
+**Commit:** `c9b8094b` (2026-07-30)
 
 Diagnostics used a default SourceLocation{}, rendering at 1:1 on the module line instead of the statement being rejected. Now 3:1 on print("hi");, one positioned error per offending statement, column tracks indentation.
 

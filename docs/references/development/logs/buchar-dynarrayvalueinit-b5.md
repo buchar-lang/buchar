@@ -3,7 +3,7 @@
 
 # BUCHAR/DYNARRAYVALUEINIT-B5 - assignment-path ARC value semantics + list content-equality
 
-**Commit:** `daac76be` (2026-07-10)
+**Commit:** `cbbeade9` (2026-07-10)
 
 The final completing phase of the DYNARRAYVALUEINIT line: closes every remaining
 assignment-path ARC leak/alias and the B4 follow-ups, so ARC value semantics is now

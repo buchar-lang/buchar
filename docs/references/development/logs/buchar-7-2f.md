@@ -3,7 +3,7 @@
 
 # BUCHAR/7-2F - the Intel oneMKL PARDISO provider
 
-**Commit:** `a81474db` (2026-09-03)
+**Commit:** `392fecc2` (2026-09-03)
 
 The second optional external direct solver, and the first built against a
 proprietary SDK. The adapter is project-owned and lives at
@@ -183,7 +183,7 @@ that regeneration is a build precondition, not a product of this phase.
 `tests/providers/check_direct_providers.py` reaches its hygiene lane with 47
 lanes green and then raises `ValueError` parsing
 `HEAPTRC-CENSUS: allocs=46 frees=46 live=0`. That census line was added by
-`BUCLE/HARN-10` (`a3c56c8e`), which is in this branch's baseline; the checker's
+`BUCLE/HARN-10` (`6f4ef84c`), which is in this branch's baseline; the checker's
 `numbers()` helper does not filter it. The file is `7-2E`'s this round - that
 phase is adding the instrumentation filter to it - so it was deliberately left
 untouched rather than fixed into a collision.

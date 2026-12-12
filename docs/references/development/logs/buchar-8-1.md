@@ -3,7 +3,7 @@
 
 # BUCHAR/8-1 - linear algebra language reference
 
-**Commit:** `9bf92f2e` (2026-09-08)
+**Commit:** `00004b32` (2026-09-08)
 
 Added the first reader-facing BUCHAR reference page: an entry-shaped lookup for
 the complete linear-algebra surface named by the phase. It records every dense

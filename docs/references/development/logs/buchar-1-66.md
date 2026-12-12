@@ -3,7 +3,7 @@
 
 # BUCHAR/1-66 - `min` and `max` of a `uint64` choose by magnitude
 
-**Commit:** `da8d1741` (2026-10-11)
+**Commit:** `1faae62a` (2026-10-11)
 
 For `t: uint64 = 2^63` and `q = 2^62`, `print(max(t, q), min(t, q))` printed
 `4611686018427387904 -9223372036854775808`. Core `Bk::Min`/`Bk::Max` called

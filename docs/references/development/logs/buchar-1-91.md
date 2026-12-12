@@ -3,7 +3,7 @@
 
 # BUCHAR/1-91 - a standalone array literal releases its elements
 
-**Commit:** `166e4ddc` (2026-11-07)
+**Commit:** `72d49ba3` (2026-11-07)
 
 `def pair() -> array[string, 2]: return ["abc", "defg"]; ::` no longer leaks.
 Each call left 4 heap blocks behind under `--heaptrc`; a loop of 1000 calls

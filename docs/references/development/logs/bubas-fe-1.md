@@ -3,10 +3,10 @@
 
 # BUBAS/FE-1 - close stale frontend AST-dump golden report
 
-**Commit:** `559c30d5` (2026-08-11)
+**Commit:** `0445b2a4` (2026-08-11)
 
 The reported defect was already fixed before this phase was queued. Commit
-`2c26a8dc` regenerated every active BUBAS frontend AST golden through the
+`acf6b594` regenerated every active BUBAS frontend AST golden through the
 harness after double rendering changed from six-decimal padding to the shortest
 round-tripping representation. The later harness migration preserved those
 corrected snapshots. Current goldens therefore already use values such as

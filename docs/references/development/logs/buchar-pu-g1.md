@@ -3,7 +3,7 @@
 
 # BUCHAR/PU-G1 - Abstract dimension names + dim-only type annotation enforcement
 
-**Commit:** `94da7a74` (2026-06-15)
+**Commit:** `838bbfe1` (2026-06-15)
 
 **Changes:**
 

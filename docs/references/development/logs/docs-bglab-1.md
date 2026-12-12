@@ -3,7 +3,7 @@
 
 # DOCS/BGLAB-1 - bglab's documentation generated like BUCHAR's
 
-**Commit:** `a4b73b5c` (2026-11-04)
+**Commit:** `06bb6d4e` (2026-11-04)
 
 Specification: `docs/references/development/logs/docs-bglab-1.spec.md`.
 Gates DG-BGLAB-1-A..E are in `docs/visions.md`, *bglab's documentation is

@@ -3,7 +3,7 @@
 
 # BUCLE/HARN-11 - opt-in harness progress reporting
 
-**Commit:** `185a2f8f` (2026-09-04)
+**Commit:** `648c4200` (2026-09-04)
 
 The unified harness now accepts `--show-progress` on `run`, `update`,
 `diagnose`, and `idempotence`. A single refreshable console line shows a

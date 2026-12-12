@@ -3,7 +3,7 @@
 
 # BUCHAR/1-36 - `variant` and `assoc` as carried types
 
-**Commit:** `8a34e0ac` (2026-09-09)
+**Commit:** `f102d05d` (2026-09-09)
 
 Made the two types `1-16` and `1-17` added coherent with the collections and
 scalars around them, then carried both through `.bud`. Version 1 of the

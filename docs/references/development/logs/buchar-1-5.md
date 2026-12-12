@@ -3,7 +3,7 @@
 
 # BUCHAR/1-5 - direct-compile `unitInitSet`: the risk was already closed
 
-**Commit:** `d5e46f5e` (2026-08-01)
+**Commit:** `499b7da8` (2026-08-01)
 
 1-4 gave `validate_module_structure` a second call site, so a **directly
 compiled** module now populates `unitInitSet` where it previously did not. The

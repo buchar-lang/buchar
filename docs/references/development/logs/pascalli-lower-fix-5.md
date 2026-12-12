@@ -3,7 +3,7 @@
 
 # PASCALLI/LOWER-FIX-5 - a routine value passed from a field or stored into a routine result is kept
 
-**Commit:** `adac95d9` (2026-11-08)
+**Commit:** `06c77212` (2026-11-08)
 
 One phase for two routine-value drops that `PASCALLI/LOWER-FIX-4` found. It
 absorbs the code `LOWER-FIX-6`, which that log cites; the code is not reissued.

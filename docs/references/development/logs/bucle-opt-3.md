@@ -3,7 +3,7 @@
 
 # BUCLE/OPT-3 - a fragment's loops keep the decisions clang made for them
 
-**Commit:** `b68a9448` (2026-10-11)
+**Commit:** `c4d001d8` (2026-10-11)
 
 `BUCLE/OPT-2` gave the `-O 2` middle end the program CPU, and the middle end
 re-optimizes every C fragment body linked into a module. A loop clang had kept

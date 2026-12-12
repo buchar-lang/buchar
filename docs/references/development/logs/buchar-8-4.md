@@ -3,7 +3,7 @@
 
 # BUCHAR/8-4 - rule gaps: a duplicate string key, and refusals with no code
 
-**Commit:** `3bd62099` (2026-10-17)
+**Commit:** `fc6cc907` (2026-10-17)
 
 A duplicate constant string key in an `assoc` literal is refused with B0006,
 and the five refusals `DOCS/WEB-15` reached without a code now carry the code
@@ -88,7 +88,7 @@ rule:
 - BUCHAR frontend, parity, Dev: 201 passed, 0 failed.
 - `check_diagnostic_codes.py`: 109 codes; `--self-test` passes.
 - `validate_agent_docs.py` stops at DT5 on `buchar-8-3.md`, still `pending`
-  although its commit `4c741cc4` is this branch's base; run with that one
+  although its commit `0feb92d7` is this branch's base; run with that one
   check stubbed, it passes. The repair is the maintainer's post-commit
   `sync_log_metadata.py` pass.
 

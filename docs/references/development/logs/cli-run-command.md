@@ -3,7 +3,7 @@
 
 # CLI/RUN-COMMAND - In-memory whole-program execution with LLVM ORC/LLJIT
 
-**Commit:** `3644a059` (2026-08-05)
+**Commit:** `74555009` (2026-08-05)
 
 Added `run` to `bucle`, `buchar`, `pascalli`, and `bubas`. The command compiles
 one main source plus discovered units through the existing semantic/BIR/LLVM

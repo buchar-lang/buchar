@@ -3,7 +3,7 @@
 
 # BUCLE/FMT-8 - `fmt` preserves every program it formats
 
-**Commit:** `d1829d74` (2026-11-02)
+**Commit:** `9acbf372` (2026-11-02)
 
 Opened as `BUCHAR/1-89`: `buchar fmt` deleted every `case type` arm, because a
 node without a print hook prints nothing. Probing for siblings found more

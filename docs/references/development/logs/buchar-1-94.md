@@ -3,7 +3,7 @@
 
 # BUCHAR/1-94 - wrong results and a misplaced diagnostic from downstream use
 
-**Commit:** `fa0b6d05` (2026-11-15)
+**Commit:** `1f23fdd9` (2026-11-15)
 
 **Kind:** fix
 
@@ -11,7 +11,7 @@
 
 Three defects a downstream project reported (`buchar-feedback`, reports
 `2026-11-13-pump-probe-complex-tan-pole-nan`, `-fmt-sci-last-digits` and
-`-char-backslash-diagnostic`), each reproduced at `e7cbe59f8`, plus three more
+`-char-backslash-diagnostic`), each reproduced at `cdbc504ff`, plus three more
 the phase's audit of the complex runtime found and the maintainer asked to fix
 here. Gates DG-1-94-A and DG-1-94-B were resolved on 2026-11-14, each to its
 recommended option, with the tie rule of A settled as half to even; the records

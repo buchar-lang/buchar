@@ -3,7 +3,7 @@
 
 # BUCHAR/1-33 - the null ARC handle
 
-**Commit:** `61333b9a` (2026-09-09)
+**Commit:** `9c2c32b0` (2026-09-09)
 
 DG-1-33-A resolved to construction: a `dynarray` that grows now builds the
 element slots it exposes, through the same walk a declaration uses. `1-30` made

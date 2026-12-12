@@ -3,7 +3,7 @@
 
 # OTHER/LICENCE-8 - the contributor agreements as completable forms
 
-**Commit:** `5feafaea` (2026-10-07)
+**Commit:** `96261901` (2026-10-07)
 
 `OTHER/LICENCE-7` published the two contributor agreements as statements of
 intent: the terms were visible and arguable, but no party could be identified

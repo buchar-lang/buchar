@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2T - `simplify` must not fabricate a non-finite value
 
-**Commit:** `85b37b64` (2026-08-03)
+**Commit:** `21d708d6` (2026-08-03)
 
 Recorded on 2026-08-02 as a deferred half of 3-2J and scheduled a day later. The
 entry described it as an annihilation guard; measuring before scheduling turned

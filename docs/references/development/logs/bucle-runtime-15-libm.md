@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-15-LIBM - a program carries its own elementary functions
 
-**Commit:** `f5c4771f` (2026-11-01)
+**Commit:** `dd6afcac` (2026-11-01)
 
 Specification: [bucle-runtime-15-libm.spec.md](bucle-runtime-15-libm.spec.md).
 What was built against it, what was measured, and the one acceptance step still

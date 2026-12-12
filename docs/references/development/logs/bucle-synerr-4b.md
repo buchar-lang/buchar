@@ -3,7 +3,7 @@
 
 # BUCLE/SYNERR-4b - commit-after-predict + surfaced "expected one of" ✓ DONE (2026-06-20)
 
-**Commit:** `ce78a2b0` (2026-06-20)
+**Commit:** `f2d7fca0` (2026-06-20)
 
 **Summary:**
 

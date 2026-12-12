@@ -3,7 +3,7 @@
 
 # BUCHAR/1-86 - a `let` bound to an expression is a constant
 
-**Commit:** `fd892f15` (2026-10-21)
+**Commit:** `14e63162` (2026-10-21)
 
 A `let` whose initializer is an integer expression over compile-time constants
 is now a compile-time constant, as one bound to a literal already was.

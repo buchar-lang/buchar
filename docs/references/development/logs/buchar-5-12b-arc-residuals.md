@@ -3,7 +3,7 @@
 
 # BUCHAR/5-12B/ARC-RESIDUALS - close the two Slice B ARC follow-ups
 
-**Commit:** `60e51df8` (2026-07-24)
+**Commit:** `c6c444c0` (2026-07-24)
 
 Closes the two orthogonal ARC residuals carried by the 5-12B `own` slices. Both are
 BUCHAR-only (no core change, no `.ll` goldens — the BUCHAR harness is stdout-only).

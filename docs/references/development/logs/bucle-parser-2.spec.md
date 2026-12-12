@@ -24,8 +24,8 @@ and another elsewhere. The construction never checked either condition.
 
 ## Measured defects
 
-Measured at the phase start against the Dev build of `bbc23f5c` (compiler
-sources identical to `4ec85eb7`), by toy grammars through `bglab parse` and by
+Measured at the phase start against the Dev build of `30ad3d29` (compiler
+sources identical to `21c78624`), by toy grammars through `bglab parse` and by
 an independent replay of the construction that reproduced `bucle gen
 --dump-only` node for node: 1,582 nodes in 290 rules of the three languages,
 no discrepancy.

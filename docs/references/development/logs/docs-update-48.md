@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-48 - Session-startup housekeeping and one copy of the agent policy
 
-**Commit:** `a05c05a4` (2026-12-11)
+**Commit:** `f9b6ed9b` (2026-12-11)
 
 **Date:** 2026-12-11
 

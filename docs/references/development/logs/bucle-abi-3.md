@@ -3,7 +3,7 @@
 
 # BUCLE/ABI-3 - the corpus audits no longer write `.buex` files into the repository root
 
-**Commit:** `3ca22aa1` (2026-10-09)
+**Commit:** `f1806a8b` (2026-10-09)
 
 `tests/runtime/harvest_runtime_abi.py` compiled every case with `cwd=ROOT`.
 `@save`, `@snapshot` and `@log` resolve a relative `file=` against the

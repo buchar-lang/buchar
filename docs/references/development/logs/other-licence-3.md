@@ -3,7 +3,7 @@
 
 # OTHER/LICENCE-3 - provenance closure
 
-**Commit:** `7f5b4a8f` (2026-09-21)
+**Commit:** `9f14c11d` (2026-09-21)
 
 Stage L3 of the `OTHER/LICENCE` campaign. It resolves `DG-LICENCE-C`, closes the
 three smaller provenance items the L1 audit raised, and leaves behind the rule

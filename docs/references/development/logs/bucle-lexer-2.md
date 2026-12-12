@@ -3,7 +3,7 @@
 
 # BUCLE/LEXER-2 - one rule for a byte-order mark after the file's start
 
-**Commit:** `8cd7ead8` (2026-11-02)
+**Commit:** `6ecef2f2` (2026-11-02)
 
 Found by `BUCLE/LEXER-1`. `SourceStack` strips a UTF-8 byte-order mark from a
 file's first physical line, but `LexerEngine::skipTrivia` and `nextSymbol`

@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-4 - a field that does not exist is reported at its name
 
-**Commit:** `a6723b05` (2026-11-08)
+**Commit:** `6652032e` (2026-11-08)
 
 A field its base does not have was typed `error` and never reported. Nothing
 downstream reports that type, so the assigned forms compiled and stored

@@ -3,7 +3,7 @@
 
 # DOCS/WEB-16 - BUCHAR by Example: recipes with `derive`
 
-**Commit:** `72efb327` (2026-10-29)
+**Commit:** `a5d40f03` (2026-10-29)
 
 Chapter 12 showed `@d`, `@integrate` and `@solve` on single formulas, and
 nothing in the book taught `derive`, the construct that makes a derivation

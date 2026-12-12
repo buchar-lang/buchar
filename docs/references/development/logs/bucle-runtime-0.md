@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-0 - runtime ABI inventory, descriptions, generator, and audit
 
-**Commit:** `161a144f` (2026-08-19)
+**Commit:** `53a81057` (2026-08-19)
 
 First slice of the BUCLE/RUNTIME campaign, which replaces hand-written LLVM
 IRBuilder runtime materialization with C compiled to embedded bitcode, gives

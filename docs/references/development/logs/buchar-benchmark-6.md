@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-6 - matmul and lu, and three costs the loops do not show
 
-**Commit:** `06afaa0d` (2026-10-13)
+**Commit:** `8e97e3fe` (2026-10-13)
 
 The sixth phase of `benchmarks/cross_language/`. It adds `matmul`, the dense
 product as an `i-k-j` triple loop with a second BUCHAR lane that writes
@@ -26,7 +26,7 @@ benchmarks*.
 
 ## `matmul` and `lu`
 
-Both on the Dev tree at `b2401d56`, whose compiler sources `8bfcfede` did not
+Both on the Dev tree at `c3644347`, whose compiler sources `6d711abd` did not
 change. The lanes keep their natural forms: `matrix[float, n, n]` in BUCHAR, a
 flat `std::vector<double>` in C++, lists of lists in Python; `C` allocated in
 the call in every `matmul` lane, as the runtime's product allocates its
@@ -117,7 +117,7 @@ lane allocates `C` per call.
 - `docs/todo.md` - the campaign entry lists the two that remain;
   `BUCHAR/6-11`, `BUCHAR/6-12` and `BUCLE/OPT-5` queued, two gate rows.
 - `docs/references/development/logs/buchar-benchmark-5.md` - its Commit line,
-  `pending` to `b2401d56`, by `sync_log_metadata.py`.
+  `pending` to `c3644347`, by `sync_log_metadata.py`.
 - `docs/references/development/logs/buchar-benchmark-6.md` - this log.
 
 ## Generated files regenerated

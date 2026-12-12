@@ -3,7 +3,7 @@
 
 # BUCHAR/3-1 - Symbolic VM: `@d` and `@simplify` evaluated at compile time
 
-**Commit:** `e98dadea` (2026-07-28)
+**Commit:** `5dad73d0` (2026-07-28)
 
 The Symbolic VM stage now exists and eliminates symbolic operator nodes by
 computing their results. `@d` and `@simplify` compile to real code; the

@@ -3,7 +3,7 @@
 
 # BUCHAR/1-1 - `ref[T]` first-class reference type (Stages 1–3)
 
-**Commit:** `d7c344f8` (2026-07-18)
+**Commit:** `9668335e` (2026-07-18)
 
 `ref[T]` is now a genuine semantic type: a typed, non-null, non-owning, writable,
 lifetime-checked alias to one existing mutable storage location. Decision gates

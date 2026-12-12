@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-7 - a parameterless routine whose call returns the routine expected is called
 
-**Commit:** `50c42c74` (2026-11-08)
+**Commit:** `e4e3a68d` (2026-11-08)
 
 Where a routine is expected, a routine's name was always the routine itself,
 so a call that would have produced the expected routine was never considered.

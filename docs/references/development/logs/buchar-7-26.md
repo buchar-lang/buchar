@@ -3,7 +3,7 @@
 
 # BUCHAR/7-26 - a stable order-4 window beside an internal interface
 
-**Commit:** `67d78357` (2026-11-22)
+**Commit:** `5a9c7e56` (2026-11-22)
 
 **Kind:** fix
 

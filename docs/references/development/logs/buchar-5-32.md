@@ -3,7 +3,7 @@
 
 # BUCHAR/5-32 - a module-global initializer drains its ARC temporaries
 
-**Commit:** `6ce02f60` (2026-09-25)
+**Commit:** `12ceca27` (2026-09-25)
 
 A module-level value declaration now releases the ARC temporaries its
 initializer produced, as every other statement in the language does. It was the
@@ -171,5 +171,5 @@ turn. `todo.md` keeps that as a constraint on class L rather than on any phase.
   on any module-level teardown of the handle.
 * *`check_license_headers.py` reports one pre-existing failure this phase did
   not touch* - `docs/references/development/logs/pascalli-test-3.md` carries
-  neither SPDX tag. It is committed under `1f2b53b5` and is a
+  neither SPDX tag. It is committed under `ad3bb31d` and is a
   documentation-only diagnostic, so it is reported rather than fixed here.

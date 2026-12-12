@@ -3,7 +3,7 @@
 
 # DOCS/AIEVAL-1B - the for-ai set an agent reads in few requests
 
-**Commit:** `a723f86d` (2026-10-21)
+**Commit:** `bbe579f6` (2026-10-21)
 
 The pilot's BUCHAR sessions held 20-37k tokens of documentation but spent
 8-19 requests reaching it: each read `index.md`, grepped every heading of
@@ -108,7 +108,7 @@ gen` for the three languages before the Dev build; `out/docs/phase_index.md`.
 ## Remaining risk
 
 - **`render_snippet_docs.py --self-test` fails** `not refused: its mangled
-  diagnostic quoted`, as it does at `5b52dae0` itself; it stops there, so its
+  diagnostic quoted`, as it does at `c5afc05a` itself; it stops there, so its
   later controls ran in neither version.
 - **The measurements are one session per cell**, on a dirty tree, and stay
   internal. `DOCS/AIEVAL-2` measures the shipped set properly.

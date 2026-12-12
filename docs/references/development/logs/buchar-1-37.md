@@ -3,7 +3,7 @@
 
 # BUCHAR/1-37 - runtime string slicing, `string[a..b](s)` and `s[i]`
 
-**Commit:** `178d8d14` (2026-09-13)
+**Commit:** `cf04f0f4` (2026-09-13)
 
 A substring with runtime bounds, `string[a..b](s)`, returning a new owned
 `string`, and a byte read, `s[i]`, returning an `int`. Before this phase `s[0]`

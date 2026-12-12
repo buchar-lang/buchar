@@ -3,13 +3,13 @@
 
 # BUCHAR/BENCHMARK-9 - every benchmark re-recorded on a new reference machine
 
-**Commit:** `0bf32550` (2026-10-21)
+**Commit:** `efc00530` (2026-10-21)
 
 The maintainer moved the reference machine (DG-WEB-3-C, R1) to an Intel Core
 Ultra 5 238V, record name `ultra5-238v`. Until now the twelve records came from
 two machines, `i5-8350u` and `i7-10700`, every one of them made from a dirty
 worktree, so `check_release_current.py` refused them all. Every benchmark is
-recorded again here, from a clean tree at `fe780b94` with the Stable tree,
+recorded again here, from a clean tree at `71f3ef9f` with the Stable tree,
 and the old records are removed, because `generate_content.py` refuses a
 benchmark that holds two.
 
@@ -80,7 +80,7 @@ explanations of where time goes, were left alone.
 
 ## Validated
 
-- Every record: `dirty: false`, commit `fe780b94`, CPU `Intel(R) Core(TM)
+- Every record: `dirty: false`, commit `71f3ef9f`, CPU `Intel(R) Core(TM)
   Ultra 5 238V`; the cross-language ones with 10 trials. `linear_solve` holds
   the same 28 lanes as before, oneMKL and SuperLU included. On AC power, in
   Windows' *Best performance* power mode (the overlay on the Balanced plan),
@@ -102,7 +102,7 @@ explanations of where time goes, were left alone.
   variants in its README, timed on the i5-8350U and i7-10700; here BUCHAR is
   1.17x C++, below that variant's 1.25x. It was not measured again. The
   READMEs' historical figures name their machines and were left as they are.
-- **The records are of `fe780b94`.** A benchmark source changed before the
+- **The records are of `71f3ef9f`.** A benchmark source changed before the
   release commit makes its record stale for `check_release_current.py`.
 - **No `docs/todo.md` entry.** Any edit outside `results/` and `content/`
   makes a record dirty, so the phase recorded first and wrote its tracking

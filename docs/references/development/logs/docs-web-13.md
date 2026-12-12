@@ -3,7 +3,7 @@
 
 # DOCS/WEB-13 - the error index and `buchar explain`
 
-**Commit:** `3c05cb09` (2026-10-16)
+**Commit:** `c5d72a3f` (2026-10-16)
 
 `BUCHAR/8-2` gave BUCHAR's semantic diagnostics 109 stable codes, every one
 `documented: false`. This phase gives a code a page - the refused program, the

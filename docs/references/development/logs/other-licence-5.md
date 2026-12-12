@@ -3,7 +3,7 @@
 
 # OTHER/LICENCE-5 - notices, the compiler-output policy, and a check behind them
 
-**Commit:** `6a36fcf3` (2026-09-21)
+**Commit:** `606b4dc7` (2026-09-21)
 
 Stage L5 of the `OTHER/LICENCE` campaign. It resolves `DG-LICENCE-F` and
 `DG-LICENCE-G`, writes the two notices and the compiler-output policy, makes

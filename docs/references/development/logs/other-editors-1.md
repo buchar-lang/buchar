@@ -3,7 +3,7 @@
 
 # OTHER/EDITORS-1 - design open-source BUCHAR syntax-highlighting support
 
-**Commit:** `5f583892` (2026-09-17)
+**Commit:** `831b8c13` (2026-09-17)
 
 This research-and-design phase mapped the existing BUCHAR VS Code extension
 onto the extension systems of open-source editors and produced an

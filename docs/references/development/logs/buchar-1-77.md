@@ -3,7 +3,7 @@
 
 # BUCHAR/1-77 - a sparse value is constructed, owned and copied like a collection
 
-**Commit:** `87181080` (2026-10-14)
+**Commit:** `5dd29296` (2026-10-14)
 
 `type holder = record: k: sparsearray[float, 3, 3]; ::` then
 `var a: holder; print(a.k.nnz);` segfaulted, and so did a `sparsematrix` field.
@@ -127,7 +127,7 @@ levels print the same output.
 - **Documentation:** `docs/languages/buchar/implementation_constraints.md`
   (every site that lists ARC kinds lists all of them); `docs/todo.md`, which
   closes `1-77` and also drops two entries a merge had restored
-  (`BUCLE/UNIT-FAIL-1` and the unit-system defects, landed by `bc689ae3` and
+  (`BUCLE/UNIT-FAIL-1` and the unit-system defects, landed by `869ee2a6` and
   by `2-3` to `2-6`) and the completed members of the worktree plan; this log.
 
 ## Generated files regenerated

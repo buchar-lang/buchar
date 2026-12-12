@@ -3,7 +3,7 @@
 
 # BUCLE/PARSER-2 - the rule graph and its two walkers keep the grammar's meaning
 
-**Commit:** `5cbe6a5a` (2026-11-04)
+**Commit:** `847f3b69` (2026-11-04)
 
 The phase opened on one defect, `[ a ]+` accepting none, and measurement found
 it was one instance of a wider one: the Wirth syntax graph both parsers walk

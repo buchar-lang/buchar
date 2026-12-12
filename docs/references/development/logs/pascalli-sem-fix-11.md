@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-11 - `Insert` and `Delete` accept any string as their target
 
-**Commit:** `3320f5f2` (2026-11-11)
+**Commit:** `b22fc532` (2026-11-11)
 
 **Kind:** fix
 

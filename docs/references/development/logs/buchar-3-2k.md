@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2K - `@factor`, scoped
 
-**Commit:** `b73fcb92` (2026-08-03)
+**Commit:** `d0573d8e` (2026-08-03)
 
 Landed as specified. Two contract questions the roadmap left open were taken to
 a decision gate before any edit, and both answers shaped the implementation

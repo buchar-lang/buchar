@@ -3,7 +3,7 @@
 
 # MSVSC/PACKAGES-UPDATE2 - BUCHAR enum, derive, and listing highlighting
 
-**Commit:** `4bd0b68b` (2026-08-10)
+**Commit:** `e9b1cd67` (2026-08-10)
 
 Updated `buchar-language-bu` from 0.2.1 to 0.3.0 against the current BUCHAR
 grammar and language guide. The TextMate grammar now scopes named enum bodies

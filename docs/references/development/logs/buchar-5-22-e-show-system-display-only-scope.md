@@ -3,7 +3,7 @@
 
 # BUCHAR/5-22/E - `show SYSTEM:` display-only scope
 
-**Commit:** `25c18289` (2026-07-27)
+**Commit:** `c9557acf` (2026-07-27)
 
 **Changes:**
 - `include/bucle/compiler/sem/scope.hpp` — Added `Show` to `ScopeKind` enum.

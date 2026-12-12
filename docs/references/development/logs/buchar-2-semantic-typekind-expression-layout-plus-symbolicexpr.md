@@ -3,7 +3,7 @@
 
 # BUCHAR/2 - Semantic: `TypeKind::Expression` layout + `SymbolicExpr` propagation
 
-**Commit:** `9b3805c1` (2026-06-02)
+**Commit:** `c0da7165` (2026-06-02)
 
 **Summary:** Four semantic hook changes in `json_hooks.cpp` implementing the
 Wolfram-style symbolic type model.

@@ -3,7 +3,7 @@
 
 # BUCHAR/1-2 - named ordinal enumeration type
 
-**Commit:** `4b59faa8` (2026-08-06)
+**Commit:** `7ace04de` (2026-08-06)
 
 BUCHAR now accepts named ordinal declarations such as
 `type Direction = enum[North, East, South, West];`. Enumerators are unqualified
@@ -37,8 +37,8 @@ compile cases including cross-module behavior and negative semantics.
   exposed a cross-part `1-2` matcher bug; part-qualified matching was corrected,
   metadata/index regeneration then reported no repairs, and final documentation
   validation passed.
-- **Remaining risk:** this phase was implemented on `712eec3a` by explicit
-  maintainer direction while `integration` advanced concurrently to `d669d453`.
+- **Remaining risk:** this phase was implemented on `5bc967f9` by explicit
+  maintainer direction while `integration` advanced concurrently to `b4340365`.
   The maintainer will resolve that integration merge; test numbering starts at
   `t574` to avoid the known concurrent `t573` addition. The only specification
   deviation is the necessary documentation-matcher repair above; no enum

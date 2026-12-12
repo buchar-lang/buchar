@@ -3,7 +3,7 @@
 
 # BUCHAR/1-79 - an aggregate copy emits the witness it copies through
 
-**Commit:** `2d48cbd7` (2026-10-14)
+**Commit:** `6ace5e59` (2026-10-14)
 
 `type tagged = record: v: variant; items: list[int]; ::`,
 `var ts: array[tagged, 2]; ... ts[1] = ts[0];` left both elements holding one
@@ -119,4 +119,4 @@ changed, each in the two table literals alone.
   `impl_copy_aggregate` directly keeps the old order dependence. PASCALLI
   supplies no clone table, so the table helper emits nothing for it and its
   output is unchanged.
-- The branch is based on `1-78` (`284d9201`), not yet on `integration`.
+- The branch is based on `1-78` (`0d823b00`), not yet on `integration`.

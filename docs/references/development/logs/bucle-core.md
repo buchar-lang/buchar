@@ -3,7 +3,7 @@
 
 # BUCLE/CORE - Dynamic parser error-recovery parity fix
 
-**Commit:** `52faaaae` (2026-06-15)
+**Commit:** `b904c986` (2026-06-15)
 
 **Summary:** The dynamic (interpretive) parser's failure-path error reporting
 diverged from the generated hardcoded parser's in two ways, producing different

@@ -3,7 +3,7 @@
 
 # BUCHAR/7-28 - `pde.fve`: a one-dimensional finite-volume-element solver in the standard library
 
-**Commit:** `da85e38c` (2026-11-26)
+**Commit:** `72409201` (2026-11-26)
 
 **Kind:** feature-implementation
 
@@ -148,7 +148,7 @@ render; the example prints `{{rhoc}}` instead. It is recorded in
 ## Validation
 
 - The Dev tree was regenerated for all three languages and rebuilt, and both
-  presets were reconfigured: Dev and Stable report 0.1.202 at `43fd3f9c6f`.
+  presets were reconfigured: Dev and Stable report 0.1.202 at `ce9f53780b`.
 - `--filter fve`, parity with `--deep`: 6 passed on Dev and 6 on Stable.
   `ai288`: 1 passed on each.
 - `--filter fdm` and `--filter rbe_14`, parity: 27 and 4 passed on Dev and on

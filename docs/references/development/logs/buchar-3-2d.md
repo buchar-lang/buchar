@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2D - `@snapshot` / `@save` / `@load`: an expression that outlives its compile
 
-**Commit:** `ee619379` (2026-07-30)
+**Commit:** `436d89b2` (2026-07-30)
 
 Three operators that carry a Symbolic VM expression across a compile boundary.
 `@snapshot[file="e.buex"](expr)` writes the expression and **keeps** it, so it

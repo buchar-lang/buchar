@@ -15,7 +15,7 @@ BUBAS's if DG-1-96-A reaches them.
 `-usability-observations`). Each item is documented or deliberate and each
 diagnostic is clear; together they cost the reporter one compile cycle each,
 and the first one stops a program only at run time, only on data at the edge.
-Each reproduces at `e7cbe59f8` (Stable build).
+Each reproduces at `cdbc504ff` (Stable build).
 
 ## U1 - `i < n and s[i] == c` does not guard the index
 

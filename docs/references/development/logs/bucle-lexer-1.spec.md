@@ -10,7 +10,7 @@ Authoring rules: `docs/references/development/work_tracking_contract.md`.
 The phase merges two queued defects, each found by a `bulab` phase, and the
 divergences of the same kind found while measuring the first.
 
-## Measured before planning (2026-11-01, at `421d7809`)
+## Measured before planning (2026-11-01, at `2cd25e31`)
 
 A manifest's `generator.lexer.spec`, after a grammar's `#lexer` lines are
 merged into it (`apply_lexer_directives`), is mapped three times:

@@ -3,7 +3,7 @@
 
 # DOCS/AIEVAL-1 - an agent-evaluation pilot across five languages, published as a pilot
 
-**Commit:** `ed4be0a8` (2026-10-21)
+**Commit:** `c8225af6` (2026-10-21)
 
 `buchar-lang`'s headline beat *Code an AI can write* had nothing to link, and
 the evaluation of DOCS/WEB-9 was BUCHAR-only, one development run, and
@@ -100,7 +100,7 @@ tree); `out/docs/phase_index.md`.
 
 ## Validated
 
-- Dev build of `10baaedd` after regeneration, staged with `cmake --install`
+- Dev build of `0b1b7c18` after regeneration, staged with `cmake --install`
   outside the repository; that image's for-ai files equal the render's by
   SHA-256.
 - `evaluate.py --self-test --references`: 4 checkers, 5 lanes and 20
@@ -122,13 +122,13 @@ tree); `out/docs/phase_index.md`.
   and re-measures the same sessions at the new commit, then
   `generate_content.py` and the render. The run folder is the only copy of
   the transcripts and must be kept until then.
-- **The compiler is stamped `10baaedd5a-dirty`**: staged with this phase's
+- **The compiler is stamped `0b1b7c1830-dirty`**: staged with this phase's
   first documentation edits in the tree, none of them compiler input.
 - **The Codex model and effort** are pinned by the harness: `gpt-6.1-sol` is
   the tool's default model, and `high` was chosen to match Claude Code's,
   where the tool's own default is `none`.
 - **`render_snippet_docs.py --self-test` fails** `not refused: its mangled
-  diagnostic quoted` at `10baaedd` itself, before and after this phase.
+  diagnostic quoted` at `0b1b7c18` itself, before and after this phase.
 - **`benchmarks/buchar/linear_solve/content/quality.svg` shows as modified**
   with no content difference: this worktree's CRLF copy, rewritten as LF by
   `generate_content.py` (`OTHER/EOL-1`'s residue).

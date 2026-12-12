@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-8 - a derived release number, and no rebuild from unchanged generated files
 
-**Commit:** `72d02c42` (2026-11-14)
+**Commit:** `86edf9f6` (2026-11-14)
 
 **Kind:** other-maintenance
 
@@ -27,7 +27,7 @@ cause unrelated to the change, fixed by `DG-INSTALL-8-B` in
 - The build number is unchanged. It already rises with every commit
   integration receives, which is the request in derived form; a counter bumped
   per build was rejected for breaking DG-REPRO-B's identical-bytes property.
-- **Measured:** 192 release days against 1719 commits at `83ceb0b1b`, matching
+- **Measured:** 192 release days against 1719 commits at `3230cbaff`, matching
   `git log --format=%cs | sort -u | wc -l` computed independently.
 
 ## Why one changed `.cpp` rebuilt 146 objects
@@ -115,6 +115,6 @@ emptied directory went with them.
 - The 146-edge rebuilds stop only once integration's own `bucle.exe` carries
   this phase. The first stable build there after the merge still recompiles
   what the merge changed.
-- The branch was cut from `83ceb0b1b`; `integration` has since moved by six
+- The branch was cut from `3230cbaff`; `integration` has since moved by six
   commits. None touches the build-identity block, `src/gen/` emitters, or the
   submit and gen commands.

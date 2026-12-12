@@ -3,11 +3,11 @@
 
 # DOCS/UPDATE-31 - queue the website content phases
 
-**Commit:** `185fa297` (2026-10-11)
+**Commit:** `99a4a2a1` (2026-10-11)
 
 `buchar-lang`'s `CONTENT/ARCHITECTURE-1` prepared a hand-off naming the pages
 `buchar-lang.org` needs from this repository before it launches, against
-integration `d03e1c75`. This phase entered it: six queue entries in a new
+integration `c6978159`. This phase entered it: six queue entries in a new
 *Website content* part section at the end of *Publishing, distribution and
 licensing*, their gate rows in *Publishing and licensing decision gates*, and
 five specifications under `docs/references/phases/` - `docs-web-3.md` to
@@ -19,7 +19,7 @@ scheduling decision.
 
 - **`DOCS/UPDATE-31` became `DOCS/UPDATE-32`.** The hand-off gave its
   "statements the website will quote agree" phase `UPDATE-31`, the next free
-  code at `d03e1c75`; this import took that code as its own branch. The phase
+  code at `c6978159`; this import took that code as its own branch. The phase
   carries no specification file, so only its queue entry and gate row name it.
 - **The entries are `####` under a `###` part section.** The hand-off wrote
   both at `###`, which would leave *Website content* a queue entry with no
@@ -42,6 +42,6 @@ scheduling decision.
 
 ## Remaining risk
 
-The specifications were verified against `d03e1c75` by their author and only
+The specifications were verified against `c6978159` by their author and only
 spot-checked here; their claims about `buchar-lang` (SB1, SB3, SB4,
 `SITE/DOCBRAND-1`, `check_wrap.py`) cannot be checked from this repository.

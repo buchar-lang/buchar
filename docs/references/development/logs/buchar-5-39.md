@@ -3,7 +3,7 @@
 
 # BUCHAR/5-39 - a bracket element of an inferred tuple is built, and a grouped declaration claims its literals
 
-**Commit:** `596953d6` (2026-11-07)
+**Commit:** `e8a9405e` (2026-11-07)
 
 `let (u, k) := ([1, 2], 7);` bound `k`, but `print(u[1])` printed nothing
 and `let z := u[1]; print(z);` printed an address. The entry called `u` a

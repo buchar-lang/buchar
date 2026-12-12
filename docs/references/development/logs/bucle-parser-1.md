@@ -3,7 +3,7 @@
 
 # BUCLE/PARSER-1 - `Undefined symbol` at the first reference
 
-**Commit:** `fb387061` (2026-11-02)
+**Commit:** `8de40ddc` (2026-11-02)
 
 Found by `CLI/BUCLE-LAB-3`. The grammar parser's undefined-nonterminal check
 runs after the last rule and reported at the parser's current position, so

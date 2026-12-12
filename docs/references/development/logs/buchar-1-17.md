@@ -3,7 +3,7 @@
 
 # BUCHAR/1-17 - typed associative container `assoc[K, T]`
 
-**Commit:** `c3193249` (2026-08-31)
+**Commit:** `677ccc69` (2026-08-31)
 
 Implemented the approved neutral `TypeKind::HashMap` contract and BUCHAR
 `assoc[K, T]` surface with structure-of-arrays runtime storage. Associative

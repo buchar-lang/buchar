@@ -3,7 +3,7 @@
 
 # BUCHAR/7-24 - every unit system declares `area` and `volume`
 
-**Commit:** `fe7238e9` (2026-11-22)
+**Commit:** `20a70202` (2026-11-22)
 
 **Kind:** fix
 

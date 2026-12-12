@@ -3,7 +3,7 @@
 
 # BUCHAR/5-20 - expression extents and runtime-extent module globals
 
-**Commit:** `e5f9baab` (2026-08-14)
+**Commit:** `bce5b40b` (2026-08-14)
 
 The two deferred follow-ups from 5-19, plus the symmetry the first of them
 exposed. Nothing here miscompiled before; all three were declines, one at the

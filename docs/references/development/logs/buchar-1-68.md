@@ -3,7 +3,7 @@
 
 # BUCHAR/1-68 - a narrow integer result holds a value of its type
 
-**Commit:** `74b98d48` (2026-10-11)
+**Commit:** `7a4ddce9` (2026-10-11)
 
 Before this phase, `b * 2` with `b: uint8 = 200` was typed `uint8` but held
 400. `print`, `str()`, `b * 2 > 255` and `var d: int = b * 2` all saw 400, while
@@ -90,7 +90,7 @@ results*.
   Before the fix, the Stable binary printed `a[1]` as 101, `l[1]` as 10 and the
   local `uint16` as 65535, which shows that t1236 catches the defect.
 - `python tests/docs/validate_agent_docs.py` stops at DT5, because
-  `buchar-1-67.md` still reads `pending` for the committed `4c2a5375`. With
+  `buchar-1-67.md` still reads `pending` for the committed `c42e1a23`. With
   that one line synced on a scratch copy, it reports OK. The 1-67 log is left
   untouched for the maintainer's hash-recording step. `git diff --check` is
   clean.

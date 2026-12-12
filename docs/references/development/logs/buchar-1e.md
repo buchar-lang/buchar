@@ -3,7 +3,7 @@
 
 # BUCHAR/1e - var in function bodies, := type inference, callee resolution (commit `12e9ee9`)
 
-**Commit:** `259211d1` (2026-06-03)
+**Commit:** `6c3e01ce` (2026-06-03)
 Four bugs found while authoring `examples/buchar/04_compute_pi_nmax` and corrected
 in their canonical source-of-truth locations. All changes verified stable under a full
 `bucle gen + submit` regeneration cycle. 25/25 harness cases pass (dynamic == hardcoded).

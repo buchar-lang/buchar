@@ -3,7 +3,7 @@
 
 # BUCHAR/1-61 - a `return` releases the temporaries of every statement it leaves
 
-**Commit:** `dfcdc7af` (2026-10-11)
+**Commit:** `95d93890` (2026-10-11)
 
 Before this phase, `def first() -> string: for x in mk(): var r: string = x;
 return r; :: return ""; ::`, with `mk()` returning a two-string `list`, leaked
@@ -122,7 +122,7 @@ chose option A:
   over-release.
 - `python tests/docs/render_snippet_docs.py` regenerated the guide and the
   example page. `python tests/docs/validate_agent_docs.py` reports one error:
-  `buchar-1-54.md` still reads `pending` although its commit `1e5f2be2` exists.
+  `buchar-1-54.md` still reads `pending` although its commit `30d993f5` exists.
   The maintainer records that hash in a DOCS commit, so this phase leaves it
   alone.
 

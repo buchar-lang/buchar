@@ -3,7 +3,7 @@
 
 # BUCHAR/LISTLITERALINIT - bracket-literal initialisation for `list[T]`
 
-**Commit:** `f324d28c` (2026-07-10)
+**Commit:** `fb3bbd3c` (2026-07-10)
 
 Closes the last `list` ergonomics gap: `list` had a working call constructor
 (`list[int]()`, `list[int](1,2,3)`) but no bracket-literal initializer, while `array` and

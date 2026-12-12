@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2E - `@substitute[<specs>](<expr>)`: explicit symbolic substitution
 
-**Commit:** `d2d22bd1` (2026-07-30)
+**Commit:** `573add33` (2026-07-30)
 
 `@substitute[a = x + 1, b = y](expr)` replaces named free symbols by arbitrary
 expressions at compile time. Gates DG-3-E1..E4 were presented and resolved as

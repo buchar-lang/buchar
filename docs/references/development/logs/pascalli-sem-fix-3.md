@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-3 - an unknown or duplicate identifier is reported
 
-**Commit:** `fee12db8` (2026-11-07)
+**Commit:** `cc452ba3` (2026-11-07)
 
 Semantics now reports, with a located diagnostic, a name no declaration reaches
 and a name declared twice in one scope. Before, an unknown name bound to

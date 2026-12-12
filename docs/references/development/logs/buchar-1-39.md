@@ -3,7 +3,7 @@
 
 # BUCHAR/1-39 - the loopback socket surface
 
-**Commit:** `d94db0ef` (2026-09-24)
+**Commit:** `91a8a29e` (2026-09-24)
 
 `BUCLE/NETWORKING` shipped eleven `bucle_net_*` entry points no language could
 call. This is their caller: two BUCHAR handle types, a status vocabulary of

@@ -3,7 +3,7 @@
 
 # BUCHAR/5-36 - an `array` index past its extent stops the program
 
-**Commit:** `1343875b` (2026-10-22)
+**Commit:** `77c0e3c9` (2026-10-22)
 
 A run-time index outside a fixed `array`'s extent now stops the program with a
 diagnostic, as every other BUCHAR bounds check does (DG-1-37-C): with

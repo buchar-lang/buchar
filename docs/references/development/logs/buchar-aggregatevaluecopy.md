@@ -3,7 +3,7 @@
 
 # BUCHAR/AGGREGATEVALUECOPY - static-array copy-by-value + fixed-string list elements
 
-**Commit:** `3632ed50` (2026-07-09)
+**Commit:** `adbaa4e8` (2026-07-09)
 
 **Summary:**
 

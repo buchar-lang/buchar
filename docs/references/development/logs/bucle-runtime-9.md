@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-9 - the aggregate ARC ownership holes, found by sweeping rather than by a case
 
-**Commit:** `48347d14` (2026-08-28)
+**Commit:** `36517025` (2026-08-28)
 
 `BUCLE/HARN-9` built the over-release detector and `BUCLE/RUNTIME-8` left two
 cases red against it. Both are fixed here, and the sweep that was run to

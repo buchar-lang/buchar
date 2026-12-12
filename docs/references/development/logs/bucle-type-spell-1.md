@@ -3,7 +3,7 @@
 
 # BUCLE/TYPE-SPELL-1 - a core message spells a type as the language writes it
 
-**Commit:** `cfdda4df` (2026-10-15)
+**Commit:** `ac02889a` (2026-10-15)
 
 A message written by a core semantic op named a type by `Type::name`, the
 core's key. BUCHAR's `describe(items)` against a `variant` parameter read

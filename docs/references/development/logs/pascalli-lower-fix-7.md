@@ -3,7 +3,7 @@
 
 # PASCALLI/LOWER-FIX-7 - a string's character is passed as a `var` argument
 
-**Commit:** `f94ab742` (2026-11-09)
+**Commit:** `fd5003cd` (2026-11-09)
 
 With `procedure SetC(var c: char)`, `SetC(s[1])` failed `argument 1 must be a
 variable ('var' parameter)`, though Pascal passes a string's character as a

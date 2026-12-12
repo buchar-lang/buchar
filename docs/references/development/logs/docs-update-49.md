@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-49 - The route to the first publication planned, and the purge prepared
 
-**Commit:** `62ff42a8` (2026-12-12)
+**Commit:** `c9b3f362` (2026-12-12)
 
 **Date:** 2026-12-12
 
@@ -34,7 +34,7 @@ purge; it took no queue entry.
 - **A finding for `DG-IP-5-B`.** A release's `SHA256SUMS.txt` names the editor
   downloads with their `editors/` folder; a GitHub release is flat, so
   `sha256sum -c` over a downloaded release reports six false failures.
-- **The S1 re-run** over `main` at `22319a7ed`, with the sync's own scanners:
+- **The S1 re-run** over `main` at `525cd82d3`, with the sync's own scanners:
   the purge strips the same 6 blob ids as the rehearsal and keeps the same 76
   commit hashes; nothing that stays exceeds 5 MiB; 45 paths are withheld at the
   tip; no credential shape or new host path since `OTHER/IP-1`'s scope; two

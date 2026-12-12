@@ -20,7 +20,7 @@ here. The request is the feedback report
 as transferred, 841 lines, SHA-256
 `374f5ee54416123485c8c2a499eea6c16d906b77dba76c22d04005b7391c1c5b`, and three
 verification programs. Two of them reproduce their `expected.txt` byte for byte
-on 0.1.202 (`43fd3f9c6f`) with the module copied to
+on 0.1.202 (`ce9f53780b`) with the module copied to
 `languages/buchar/stdlib/pde/fve.bu` unchanged. The third needs the project's
 own material module.
 

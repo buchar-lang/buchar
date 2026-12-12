@@ -3,7 +3,7 @@
 
 # PASCALLI/L9/L9-2 - BUCLE semantic model: `ScopeKind::Unit`, `Context.unitScopes`, `bindIdentifier`
 
-**Commit:** `e847926d` (2026-05-18)
+**Commit:** `80b437ec` (2026-05-18)
 **Files changed:**
 
 - `include/bucle/compiler/sem/scope.hpp` — `Unit` added to `ScopeKind` enum (between `Global` and `Routine`).

@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-7 - dijkstra, and two costs a heap and a queue expose
 
-**Commit:** `0bf42b59` (2026-10-13)
+**Commit:** `115af783` (2026-10-13)
 
 The seventh phase of `benchmarks/cross_language/`. It adds `dijkstra`, a
 lazy-deletion Dijkstra over a hand-written binary heap in two
@@ -17,7 +17,7 @@ specification sits beside this log as `buchar-benchmark-7.spec.md`.
 
 ## `dijkstra`
 
-On the Dev tree at `06afaa0d`, whose compiler sources are those of `8bfcfede`.
+On the Dev tree at `8e97e3fe`, whose compiler sources are those of `6d711abd`.
 Every lane runs one program line for line: the heap's sifts move a hole, a
 sift-down takes the left child on a tie, neighbours are relaxed right, down,
 left, up, and every test that guards a subscript is nested, because BUCHAR's
@@ -82,7 +82,7 @@ Specified as `BUCHAR/6-13`, gate `DG-6-13-A`.
 - Records: the campaign file's status, four constraints, delivered row and
   recommendation; the spec moved here; `docs/todo.md`'s campaign entry, and
   `BUCHAR/6-13` and `BUCLE/OPT-6` with their gates. `sync_log_metadata.py`
-  set `BENCHMARK-6`'s log to `06afaa0d`.
+  set `BENCHMARK-6`'s log to `8e97e3fe`.
 
 ## Validation
 

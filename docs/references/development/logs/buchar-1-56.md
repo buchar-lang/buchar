@@ -3,7 +3,7 @@
 
 # BUCHAR/1-56 - `input()` reads the whole line, however long
 
-**Commit:** `ab68801a` (2026-10-10)
+**Commit:** `9f8b93d5` (2026-10-10)
 
 `let seq: string = input();` on a 5 000 000-byte line returned 4095 bytes and
 said nothing. `buchar_input` scanned into a fixed 4096-byte buffer and returned

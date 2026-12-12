@@ -3,7 +3,7 @@
 
 # BUCHAR/1-63 - a default aggregate parameter retains its ARC leaves
 
-**Commit:** `f9ca0549` (2026-10-11)
+**Commit:** `6ccc3486` (2026-10-11)
 
 A default `record`, `tuple` or `variant` parameter is passed by address and
 byte-copied into a callee slot, and its ARC leaves stayed the caller's. A

@@ -3,7 +3,7 @@
 
 # BUCHAR/PU-I - GravFPS derived mass alias precision
 
-**Commit:** `ffda598c` (2026-06-17)
+**Commit:** `d04178e4` (2026-06-17)
 
 **Summary:** Aligned `grav_fps_units.bu` derived mass aliases with the
 higher-precision SI↔GravFPS conversion factors. Updated `pound_mass`,

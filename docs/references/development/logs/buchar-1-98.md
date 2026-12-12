@@ -3,14 +3,14 @@
 
 # BUCHAR/1-98 - the BUCHAR compile harness's JIT lane: lost stdout and root litter
 
-**Commit:** `c72379e5` (2026-11-15)
+**Commit:** `09fc41f2` (2026-11-15)
 
 **Kind:** fix
 
 **Features:** none
 
 Two defects of `run buchar compile --execution jit` that the exe lane hides and
-`diagnose` never reaches. Reproduced at `e83fbe201` on Stable: t1143, t1222 and t1232 failed every time, and one run left nine files
+`diagnose` never reaches. Reproduced at `51c9d97ca` on Stable: t1143, t1222 and t1232 failed every time, and one run left nine files
 in the worktree root - `decay.html`, `decay.pdf`, `decay.svg`, `decay_log.svg`,
 `decay_states.bud`, `metal_samples.csv`, `powers_table.csv`,
 `run_settings.bud`, `sine_and_cosine.svg`.

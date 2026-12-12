@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-5 - a type name that names no type is reported where it is written
 
-**Commit:** `929563cb` (2026-11-08)
+**Commit:** `3f23040c` (2026-11-08)
 
 A type name that resolved to nothing was typed `error`. Every compatibility
 check admits that type, so the declaration compiled and its uses either

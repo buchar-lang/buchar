@@ -3,7 +3,7 @@
 
 # BUCHAR/1-18A - files, and an I/O model that does not kill the program
 
-**Commit:** `f63c0f54` (2026-08-26)
+**Commit:** `f4c2f3c1` (2026-08-26)
 
 The first slice of the `1-18` campaign: an opaque `file` handle, raw byte and
 typed transfers, and the error model the maintainer chose over the one the gate

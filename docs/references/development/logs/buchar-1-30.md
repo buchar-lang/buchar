@@ -3,7 +3,7 @@
 
 # BUCHAR/1-30 - collections that were never constructed
 
-**Commit:** `3b7c8bba` (2026-09-08)
+**Commit:** `7d9fb7cc` (2026-09-08)
 
 The ungated half of the phase: every ARC leaf a DECLARATION leaves behind is now
 built. The gated half - what a null ARC handle should do when it is met - is

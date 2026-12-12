@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-5 - interpreter, and a named type that costs a loop its hoisting
 
-**Commit:** `b2401d56` (2026-10-13)
+**Commit:** `c3644347` (2026-10-13)
 
 The fifth phase of `benchmarks/cross_language/`. It adds `interpreter`, a
 stack-machine bytecode interpreter whose dispatch is a `match` over an `enum`,
@@ -18,7 +18,7 @@ generator. The specification sits beside this log as
 
 ## The probe
 
-On the Dev tree built at `8bfcfede`, whose compiler sources `b6a71a7a` did not
+On the Dev tree built at `6d711abd`, whose compiler sources `edc920ed` did not
 change:
 
 - **No `int` to `enum` conversion exists.** `json_hooks.cpp` states that
@@ -125,7 +125,7 @@ whole pure computation out of the timed bracket.
 - `docs/references/phases/buchar-6-10.md` - its specification, with the
   measurements below, new.
 - `docs/references/development/logs/buchar-benchmark-4.md` - its Commit line,
-  `pending` to `b6a71a7a`, by `sync_log_metadata.py`.
+  `pending` to `edc920ed`, by `sync_log_metadata.py`.
 - `docs/references/development/logs/buchar-benchmark-5.md` - this log.
 
 ## Generated files regenerated

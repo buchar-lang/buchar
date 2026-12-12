@@ -3,7 +3,7 @@
 
 # BUCHAR/1-69 - a `list` element of a narrow integer type reads a literal by range
 
-**Commit:** `56a6a268` (2026-10-11)
+**Commit:** `0603eec7` (2026-10-11)
 
 `var l: list[uint8] = [5];` reported *list element initializer type does not
 match 'uint8'*, and `l.append(250)` *list element argument type does not

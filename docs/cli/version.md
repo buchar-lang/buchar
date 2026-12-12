@@ -37,7 +37,7 @@ no options besides `--help`; any other argument is an error.
 buchar 0.1.231
     release 231
     build   2412
-    commit  36370720af
+    commit  f04e02f864
     LLVM    22.1.8
 
 Buchar - BUCHAR's Universal Computational Hammer for Analysis and Research

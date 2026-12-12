@@ -3,7 +3,7 @@
 
 # BUBAS/4 - Code generation, wiring, and build system — complete
 
-**Commit:** `240e86a2` (2026-05-20)
+**Commit:** `d736fade` (2026-05-20)
 **What was built:**
 
 - `bucle gen --language bubas` run successfully; produced all lexer, parser, AST, init,

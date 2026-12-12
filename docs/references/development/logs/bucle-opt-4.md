@@ -3,7 +3,7 @@
 
 # BUCLE/OPT-4 - SLP over fragment code is measured and kept
 
-**Commit:** `41dfd00a` (2026-10-11)
+**Commit:** `5cd7723e` (2026-10-11)
 
 `BUCLE/OPT-3` froze a fragment's loop decisions and left the SLP vectorizer,
 which reads no loop metadata, running over fragment bodies at the program CPU.

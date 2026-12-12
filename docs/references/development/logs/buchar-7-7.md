@@ -3,7 +3,7 @@
 
 # BUCHAR/7-7 - `math/`, five programs of real numerical work
 
-**Commit:** `da580b42` (2026-09-12)
+**Commit:** `255350d2` (2026-09-12)
 
 Five programs under `examples/buchar/math/`, each computing a number checkable
 against a closed form and asserting nothing about its own output: Newton's

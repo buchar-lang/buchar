@@ -3,7 +3,7 @@
 
 # BUCHAR/3-3 - derive: the Symbolic VM replays a compile-time recipe (steps 4-9)
 
-**Commit:** `63ed0a2d` (2026-08-09)
+**Commit:** `4407ce13` (2026-08-09)
 
 Completes BUCHAR/3-3 **in-module**. A `derive` is now executed by the Symbolic VM:
 its outputs bind to `expr` declarations and no `derive` node, group node or `@`

@@ -3,7 +3,7 @@
 
 # BUCHAR/DYNARRAYVALUEINIT-B3 - value-collection elements
 
-**Commit:** `2ad69e7a` (2026-07-09)
+**Commit:** `e69d9b9b` (2026-07-09)
 
 `dynarray`/`list` of ARC value collections (`dynarray[list[int]]`,
 `list[dynarray[int,n]]`, nesting) now work: whole-array copy deep-clones each inner

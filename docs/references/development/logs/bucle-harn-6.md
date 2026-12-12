@@ -3,7 +3,7 @@
 
 # BUCLE/HARN-6 - a golden may not name the directory it was recorded in
 
-**Commit:** `88a6d05d` (2026-08-24)
+**Commit:** `1a9e5fa1` (2026-08-24)
 
 **Reconstructed 2026-08-27 from the commit, by maintainer exception to DT5.**
 The commit carried a subject and no body, and the phase landed without a
@@ -93,7 +93,7 @@ different reason (see `BUCLE/DEEP-GOLDENS`).
 input and no generator.
 
 **Remaining risk.** The six BUCHAR deep goldens were re-recorded at 09:34 on
-2026-08-24 under the clang-cl toolchain. `BUCLE/TOOLCHAIN` (`94eec847`) replaced
+2026-08-24 under the clang-cl toolchain. `BUCLE/TOOLCHAIN` (`5d6f85ba`) replaced
 that ABI eleven hours later, at 20:56 the same day, and nothing re-recorded them
 after it - so they carry MSVC-mangled symbols and `clang version 23.0.0` that
 the current LLVM-MinGW clang cannot produce. This pass is the last time they

@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2X - `@solve`: the equation solver
 
-**Commit:** `e50e7dbc` (2026-08-06)
+**Commit:** `adc281c4` (2026-08-06)
 
 The operator that turns an assembled model into emitted code. With 3-2V(a)'s
 Jacobian already available, `@solve` closes the loop: the tangent solve of a

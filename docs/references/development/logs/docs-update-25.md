@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-25 - language guides and snippets have stable generated ownership
 
-**Commit:** `e9f0be0a` (2026-09-24)
+**Commit:** `6c809b40` (2026-09-24)
 
 ## Summary
 

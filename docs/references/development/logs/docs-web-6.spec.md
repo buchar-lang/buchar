@@ -16,7 +16,7 @@ guides, so LA7's offline, snippet-first rules do not bind them, but its
 spirit does: describe what the code does, in the present tense, with no phase
 or gate codes and no roadmap.
 
-## Content, verified at `d03e1c75`
+## Content, verified at `c6978159`
 
 The substance, with the corrections to the first draft, is `buchar-lang`'s
 `docs/concepts/web_content_architecture.md`, *Technology*. It must say:

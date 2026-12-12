@@ -3,7 +3,7 @@
 
 # OTHER/LICENCE-6 - release hygiene: the front matter, and the last host dependency
 
-**Commit:** `b9e322c1` (2026-09-22)
+**Commit:** `213e2313` (2026-09-22)
 
 Stage L6 of the `OTHER/LICENCE` campaign, and the first stage no decision gate
 governed. It discharges the L1 audit's finding L: the repository gains the two

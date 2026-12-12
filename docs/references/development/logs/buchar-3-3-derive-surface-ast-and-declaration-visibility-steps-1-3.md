@@ -3,7 +3,7 @@
 
 # BUCHAR/3-3 - derive surface, AST and declaration visibility (steps 1-3 of 9)
 
-**Commit:** `63ed0a2d` (2026-08-09)
+**Commit:** `4407ce13` (2026-08-09)
 
 Surface and scope machinery only; the VM does not yet expand a derive. A program containing one compiles, runs and emits IR as if it were absent.
 

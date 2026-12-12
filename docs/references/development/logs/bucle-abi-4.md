@@ -3,7 +3,7 @@
 
 # BUCLE/ABI-4 - the program-target audit reads `opt_pipeline.cpp` and its vocabulary is re-recorded
 
-**Commit:** `eb9a026b` (2026-10-11)
+**Commit:** `93b09507` (2026-10-11)
 
 `check_program_target.py` had failed on two counts since `BUCLE/OPT-2`, which
 did not run it. Both are closed; the audit exits 0 on Dev in all three build

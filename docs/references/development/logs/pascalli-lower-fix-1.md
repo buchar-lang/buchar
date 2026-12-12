@@ -3,7 +3,7 @@
 
 # PASCALLI/LOWER-FIX-1 - a field of a dereferenced record pointer parses in both positions
 
-**Commit:** `6812670d` (2026-11-08)
+**Commit:** `6a4cd54b` (2026-11-08)
 
 With `p: ^TEntry`, `p^.name := 'x'` and `writeln(p^.name)` failed to parse
 (`got token ... '.'`) in Dev and Stable. After `^` the expression grammar took

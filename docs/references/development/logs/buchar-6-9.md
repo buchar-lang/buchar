@@ -3,7 +3,7 @@
 
 # BUCHAR/6-9 - appending to a string grows it in place
 
-**Commit:** `eb5fdf5a` (2026-10-10)
+**Commit:** `f3711ec5` (2026-10-10)
 
 `s += t` and `s = s + t` built a new string and copied both operands, so a
 string built by appends was quadratic: `BUCHAR/BENCHMARK-2` measured 4.2 s for

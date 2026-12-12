@@ -3,7 +3,7 @@
 
 # DOCS/WEB-12 - BUCHAR by Example: the remaining chapters
 
-**Commit:** `bc877c35` (2026-10-15)
+**Commit:** `5652f97d` (2026-10-15)
 
 `DOCS/WEB-11` built BUCHAR by Example's format and three pilot chapters. This
 phase writes the other seventeen of `DG-WEB-11-D`'s list on that format:

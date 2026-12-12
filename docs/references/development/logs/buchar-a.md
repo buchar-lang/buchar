@@ -3,7 +3,7 @@
 
 # BUCHAR/A - `unit` keyword and strict `dim` enforcement
 
-**Commit:** `66408a5a` (2026-06-12)
+**Commit:** `9aeaa34e` (2026-06-12)
 
 **Root-cause fix discovered during Phase A:**
 `prefix_decl` grammar used `'=' # ';' : { SETA factor #; }` — the `SETA` ran after `';'` was consumed, so the BGSYN `#` register returned `currentLexeme() = ";"` instead of the number literal. All prefixes were silently stored with scale=1.0, making prefix-based dim expressions appear scale-free. Fix: split the action so `SETA factor #` fires immediately when `#` is consumed (`'=' \n # : { POP RA; SETA factor #; PUSH RA } \n ';'`). This is the same rule as `$` timing: capture registers must be used in the action attached to the terminal that matched them.

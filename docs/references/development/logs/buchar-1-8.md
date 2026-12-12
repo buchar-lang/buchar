@@ -3,7 +3,7 @@
 
 # BUCHAR/1-8 - `expr` is a declaration keyword
 
-**Commit:** `96cec19e` (2026-08-01)
+**Commit:** `0930b5c0` (2026-08-01)
 
 `let` declared two unrelated things — an immutable value and a symbolic
 expression — and which one it was depended on a `(` several tokens later. Each

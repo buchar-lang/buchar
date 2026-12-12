@@ -3,7 +3,7 @@
 
 # BUCHAR/2 - Physical dimension type system and symbolic expression grammar contract (commit `cf07088`)
 
-**Commit:** `9b3805c1` (2026-06-02)
+**Commit:** `c0da7165` (2026-06-02)
 Implements the compile-time physical dimension system described in language contract
 Section 6, and the grammar contract for symbolic expression declarations (Section 7).
 The dimension system is entirely a semantic concern: `quantity[D]` is `f64` in BIR.

@@ -3,7 +3,7 @@
 
 # DOCS/WEB-4 - benchmark pages for BUCHAR's own benchmarks
 
-**Commit:** `8865590a` (2026-10-12)
+**Commit:** `72c120c5` (2026-10-12)
 
 `benchmarks/buchar/linear_solve/` measured BUCHAR's solvers against one
 another, but had no record and no page; its README carried one run's numbers
@@ -87,7 +87,7 @@ falsify it by noise.
   at k = 20 read both providers' names and versions from their DLLs before the
   full record was made.
 - `generate_content.py` then `--check`: six benchmarks, current; the five
-  cross-language `content/` folders are byte-identical to `179a7d6a`'s.
+  cross-language `content/` folders are byte-identical to `8705e1a1`'s.
 - `render_snippet_docs.py`, `--check` and `--self-test`: every control
   behaved, the transient unrecorded benchmark among them, and it left nothing
   behind; `test_render_snippet_docs.py` (4 tests) passes.
@@ -102,7 +102,7 @@ falsify it by noise.
   their content, and a one-byte edit to `quality.svg` is caught; every record,
   this one included, fails as made from a dirty tree, as R1 intends, and the
   release-record checks fail because no release was cut.
-  `benchmark_sources_changed` names `a50866f8` for a record made before
+  `benchmark_sources_changed` names `1667ad14` for a record made before
   `run.py`'s last change and nothing for one at HEAD.
 - The palette validator passes the three backend hues all-pairs on both of
   `docs.css`'s grounds. Headless Edge screenshots of the four figures, light
@@ -110,7 +110,7 @@ falsify it by noise.
   `local/tmp/benchmarks/shots4/`; the clipped last tick label they showed in
   the rightmost panels was fixed.
 - `validate_agent_docs.py` once `sync_log_metadata.py` had repaired
-  `docs-web-3.md`'s Commit line from `pending` to `179a7d6a`;
+  `docs-web-3.md`'s Commit line from `pending` to `8705e1a1`;
   `generate_phase_index.py`; `git diff --check`. `check_license_headers.py`
   reports one problem, the moved specification at its old path, because Git's
   index still lists it there; it clears when the move is staged.

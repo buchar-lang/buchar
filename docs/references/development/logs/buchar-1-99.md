@@ -3,7 +3,7 @@
 
 # BUCHAR/1-99 - a literal assigned through a reference to a `dynarray` of no constant extent
 
-**Commit:** `d2aa4fa2` (2026-11-15)
+**Commit:** `b8abb865` (2026-11-15)
 
 **Kind:** fix
 
@@ -13,7 +13,7 @@
 length=2, target element count=0)` whenever `r` was a `ref[T]` binding whose
 referent had no constant extent: a `ref[dynarray[int, n]]` local, and, since
 `BUCHAR/5-47`, a `ref v: vector[int]` or `ref v: dynarray[int, ..]` parameter,
-whatever array the caller passed. Reproduced on Stable at `e83fbe201`.
+whatever array the caller passed. Reproduced on Stable at `51c9d97ca`.
 
 ## What changed
 

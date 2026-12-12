@@ -3,7 +3,7 @@
 
 # BUCHAR/1d - `int(string)→int` and `float(string)→float` type cast builtins (commit `f167c9d`)
 
-**Commit:** `e5b2a8b7` (2026-06-03)
+**Commit:** `9f578f56` (2026-06-03)
 Python-consistent explicit type-cast builtins that convert a string value to a numeric
 type. Motivated by the `03_what_is_your_name` example program and the Python idiom
 `age = int(input("How old are you? "))`.

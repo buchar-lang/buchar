@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-4 - mandelbrot, and a C++ lane held to BUCHAR's guarantees
 
-**Commit:** `b6a71a7a` (2026-10-13)
+**Commit:** `edc920ed` (2026-10-13)
 
 The fourth phase of `benchmarks/cross_language/`. It adds `mandelbrot`, which
 asks what BUCHAR's `complex` compiles to in a hot loop, records it on the
@@ -16,7 +16,7 @@ sits beside this log as `buchar-benchmark-4.spec.md`.
 
 ## The probe
 
-Read from `-O 2` IR and disassembly, on the Dev tree rebuilt at `8bfcfede`:
+Read from `-O 2` IR and disassembly, on the Dev tree rebuilt at `6d711abd`:
 
 - **BUCHAR**: `z * z + c` is three `fmul` and four `fadd`/`fsub` - the two
   equal cross products become one product added to itself - and `abs2` is
@@ -122,7 +122,7 @@ rebuilt for the Stable run; `out/docs/html`.
 - `mandelbrot/run.py --build dev --record i5-8350u` at 200, 1000 and 4000:
   every lane agreeing with NumPy, exit 0. A fake lane off by one in either
   count is `WRONG`, a crash `FAILED`, a capped lane `SKIPPED`.
-- The same on `--build stable`, rebuilt at `8bfcfede`, at 200 and 1000:
+- The same on `--build stable`, rebuilt at `6d711abd`, at 200 and 1000:
   agreeing, exit 0, BUCHAR 0.87-0.88x C++ as written.
 - `chudnovsky` (1000 digits), `heat2d` (100), `knucleotide` (100 000),
   `spectralnorm` (100) and `nbody` (1000 steps) on the changed driver, Dev:

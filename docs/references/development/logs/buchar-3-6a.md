@@ -3,7 +3,7 @@
 
 # BUCHAR/3-6A - cross-module `expr` works (Stage A of two, part 2 of 3)
 
-**Commit:** `9c583e0d` (2026-08-11)
+**Commit:** `22bdf4d7` (2026-08-11)
 
 A module exporting a plain `expr` and an importer calling it now works, in both
 modes. Before this, the statement vanished from the emitted IR: the program

@@ -3,7 +3,7 @@
 
 # BUCLE/FMT-6 - a comment stays where it was written
 
-**Commit:** `87a2a920` (2026-11-02)
+**Commit:** `57774c60` (2026-11-02)
 
 Found by `CLI/BANNER-1`: `pascalli fmt` and `bubas fmt` moved every comment to
 the end of the file, and the three languages' fmt harnesses failed every case

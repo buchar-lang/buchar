@@ -3,7 +3,7 @@
 
 # BUCLE/HARN-8 - the `test diagnose` does not see Stable-built `bucle.exe`
 
-**Commit:** `04c0b2f6` (2026-08-27)
+**Commit:** `e5a47b6d` (2026-08-27)
 
 ## Root cause of your reported failure: 
 

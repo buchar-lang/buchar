@@ -3,7 +3,7 @@
 
 # BUCLE/GRAPHICS-2 - regenerate the BUCLE artefacts from the revised mark
 
-**Commit:** `043c5e7b` (2026-09-19)
+**Commit:** `c440354b` (2026-09-19)
 
 The maintainer redrew the three BUCLE SVG masters. This phase ran the
 `BUCLE/GRAPHICS-1` pipeline over them and re-recorded the six derived BUCLE
@@ -75,7 +75,7 @@ recorded.
   surface whose colour this repository does not control.
 - Working tree contains exactly the three revised masters and the seven
   regenerated artefacts; every other tracked file is byte-identical to
-  `c5fe7880`.
+  `dfe342f8`.
 - `git diff --check` and `python tests/docs/validate_agent_docs.py`.
 
 **Remaining risk**

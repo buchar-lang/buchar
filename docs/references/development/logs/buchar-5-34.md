@@ -3,7 +3,7 @@
 
 # BUCHAR/5-34 - the reference-binding conventions BUCHAR/5-33 left standing
 
-**Commit:** `d17531ff` (2026-09-26)
+**Commit:** `a270c2a2` (2026-09-26)
 
 All three findings BUCHAR/5-33's survey turned up are closed. S2 made the
 augmented assignment mean its binary spelling, which is the rule that decides

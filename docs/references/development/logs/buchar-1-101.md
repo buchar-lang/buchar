@@ -3,7 +3,7 @@
 
 # BUCHAR/1-101 - a module-level value read after a loop that branches reads garbage
 
-**Commit:** `95bee223` (2026-11-23)
+**Commit:** `f6d606f7` (2026-11-23)
 
 **Kind:** fix
 
@@ -13,7 +13,7 @@ A `def` whose first read of a top-level `let` or `var` sat in a branch inside a
 loop, and which read it again after the loop, compiled to a read of nothing.
 For an `int` the compile printed `BIR->LLVM: missing SSA value`, exited 0, and
 the program printed an address-sized integer; for a `bool` or a `string`, IR
-verification failed, exit 4. Reproduced at `356bab900` on Dev and Stable, at
+verification failed, exit 4. Reproduced at `a5e1df96d` on Dev and Stable, at
 `-O 0` and `-O 2`. The pump-probe report
 `2026-11-20-pump-probe-module-let-in-short-circuit-loop-ssa` (`and`/`or`) is
 the same defect.
@@ -85,7 +85,7 @@ written them CRLF.
 
 `bucle gen` ran for BUCHAR, PASCALLI and BUBAS with a freshly built Stable
 `bucle` before the first Dev build, because both binaries predated the
-`356bab900` merge. No grammar or canonical JSON changed, so nothing was
+`a5e1df96d` merge. No grammar or canonical JSON changed, so nothing was
 submitted. `out/docs/phase_index.md` was regenerated.
 
 ## Validated

@@ -3,7 +3,7 @@
 
 # BUBAS/TEST-3 - translate and harden harness coverage
 
-**Commit:** `09b89cbf` (2026-09-24)
+**Commit:** `c2cb8cf6` (2026-09-24)
 
 Every active PASCALLI frontend and compile case was audited against BUBAS's
 canonical lexer specification and grammar. Faithful uncovered overlap became

@@ -3,7 +3,7 @@
 
 # OTHER/LICENCE-9 - Withhold the draft contributor agreements from the first publication
 
-**Commit:** `6e538085` (2026-11-19)
+**Commit:** `0e114717` (2026-11-19)
 
 **Date:** 2026-11-19
 
@@ -92,7 +92,7 @@ regeneration.
   `git filter-repo` to an agent (`DG-IP-O`), so the group is first exercised
   by IP-3's step 7, whose verification refuses any withheld path left in the
   history.
-- **A trial of IP-3's S1 measurement on `main` at `972092b03`**, by
+- **A trial of IP-3's S1 measurement on `main` at `0e8f58a55`**, by
   `OTHER/IP-1`'s read-only measurement script:
   - 1,772 commits;
   - 1,696 hashes the purge changes;

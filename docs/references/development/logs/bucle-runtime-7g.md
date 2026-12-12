@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-7G - fused and reducing kernels, and an O(1) handle swap
 
-**Commit:** `409e9a65` (2026-08-23)
+**Commit:** `9ca57f9b` (2026-08-23)
 
 Three additions the standard library was paying for in whole passes over memory:
 a fused `axpby_into` so `d = b - A*x` and `d = r + beta*d` are one pass each,

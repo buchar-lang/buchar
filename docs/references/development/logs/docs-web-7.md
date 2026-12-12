@@ -3,7 +3,7 @@
 
 # DOCS/WEB-7 - editor packages in the release export
 
-**Commit:** `4b0ecb61` (2026-10-12)
+**Commit:** `c6ad0174` (2026-10-12)
 
 `buchar-lang.org`'s Development page links one download per editor, and the
 adapters under `editors/` reached a reader only through the installer. A
@@ -104,7 +104,7 @@ class Q.
   `git diff --check` pass. `check_license_headers.py` reports only the moved
   specification's old path, which the index lists until the move is staged.
 - `sync_log_metadata.py` repaired `docs-web-4.md`'s commit line from `pending`
-  to `8865590a`, the one stale entry `validate_agent_docs.py` reported.
+  to `72c120c5`, the one stale entry `validate_agent_docs.py` reported.
 
 ## Remaining risk
 

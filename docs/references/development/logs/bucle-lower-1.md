@@ -3,7 +3,7 @@
 
 # BUCLE/LOWER-1 - an undeclared `Op::FnAddr` is an external reference, not a `void()` stub
 
-**Commit:** `704fc6ca` (2026-09-30)
+**Commit:** `772dc805` (2026-09-30)
 
 `bir_to_llvm.cpp` declared a `void()` function for an `Op::FnAddr` naming a
 symbol the BIR module does not carry. A definer that later filled the body read

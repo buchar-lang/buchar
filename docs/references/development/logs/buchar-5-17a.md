@@ -3,7 +3,7 @@
 
 # BUCHAR/5-17A - Lazy foreach iterable descriptor + selected views
 
-**Commit:** `6660f8cd` (2026-07-16)
+**Commit:** `0d88b996` (2026-07-16)
 
 Implemented the approved Option 2 design for robust BUCHAR `for x in <collection>`
 iteration and the first executable `.select(rule)` surface.

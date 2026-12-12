@@ -3,7 +3,7 @@
 
 # PASCALLI/FMT-FIX-3 - no formatter writes a whitespace-only line
 
-**Commit:** `99014545` (2026-11-03)
+**Commit:** `07c632b7` (2026-11-03)
 
 Found by `PASCALLI/FMT-FIX-2`: a `type`, `const` or `var` block and an empty
 `begin end` body ended with a line holding only indentation, twelve in the

@@ -3,7 +3,7 @@
 
 # PASCALLI/L9/L9-5 - Integration tests and golden harness
 
-**Commit:** `b03af2ee` (2026-05-18)
+**Commit:** `5986c432` (2026-05-18)
 **Harness limitation discovered:** The `run_sem.py` harness requires identical SEM/BIR/LL outputs from both dynamic and hardcoded compilation modes. The dynamic mode has no `ModuleResolutionPass` equivalent (the JSON sem contract has no `uses` clause support), so dynamic and hardcoded outputs differ for any file with a `uses` clause. Golden-capturing `uses_*` tests in the regular harness would cause `run_sem.py` failures.
 
 **Resolution:** Test directories are prefixed with `_` so `discover_cases` excludes them from the harness. This satisfies "run_sem.py must still pass" while the test files exist for hardcoded-mode manual validation.

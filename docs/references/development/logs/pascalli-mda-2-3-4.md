@@ -3,7 +3,7 @@
 
 # PASCALLI/MDA-2/3/4 - Multi-dimensional subscript access
 
-**Commit:** `e95b5c6b` (2026-05-11)
+**Commit:** `52491c1e` (2026-05-11)
 `a[i][j]` (and deeper chains) failed at parse: the grammar only allowed
 `identifier[expr]`, not `expr[expr]`. And `impl_lower_array_access` assumed
 ARRAY_VAR was always a resolved symbol (a named variable), giving wrong results

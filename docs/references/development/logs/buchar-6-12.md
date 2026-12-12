@@ -3,7 +3,7 @@
 
 # BUCHAR/6-12 - an assignment copies into a collection's own storage
 
-**Commit:** `6f8010ca` (2026-10-14)
+**Commit:** `e1584f73` (2026-10-14)
 
 An assignment from a borrowed collection cloned the source, released the
 target and stored the clone. `factors = a;` between two `matrix[float, n, n]`
@@ -205,5 +205,5 @@ SVGs with LF endings, so those were returned to CRLF and show no change.
 - Every standalone module that links the collections or sparse fragment now
   carries `bucle_arc_refcount`, so the deep `.ll` goldens of such cases moved
   once more.
-- The branch is based on `6-11` (`d0d51451`), not on `integration`, which does
+- The branch is based on `6-11` (`428cd0a1`), not on `integration`, which does
   not yet hold `6-10` or `6-11`.

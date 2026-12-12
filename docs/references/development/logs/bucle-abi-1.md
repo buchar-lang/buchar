@@ -3,11 +3,11 @@
 
 # BUCLE/ABI-1 - ten runtime descriptions use a `state` the audit rejects
 
-**Commit:** `99341bd4` (2026-09-03)
+**Commit:** `9ee576d4` (2026-09-03)
 
 `bucle_abi.json` described the ten `bucle_bud_walk_*` callbacks with
 `"state": "pure"`, a word absent from `check_runtime_abi.py`'s `STATE` set, so
-the ABI audit failed on all ten and had done since `BUCHAR/1-18E` (`8f43e2ce`)
+the ABI audit failed on all ten and had done since `BUCHAR/1-18E` (`bf710444`)
 added them. Ten one-word edits, in two values rather than one.
 
 **Decision gate - what the word meant.** The entry offered two readings and

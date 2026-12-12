@@ -3,7 +3,7 @@
   "benchmark": "cross_language/spectralnorm",
   "machine": "ultra5-238v",
   "provenance": {
-    "commit": "105d36907f96e133a8d5688e2b4579593a9a47cd",
+    "commit": "5a73b0d6b1842754790ff470a37cf07621d955bd",
     "dirty": false,
     "date": "2026-11-15",
     "cpu": "Intel(R) Core(TM) Ultra 5 238V",

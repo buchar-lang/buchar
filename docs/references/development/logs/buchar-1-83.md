@@ -3,7 +3,7 @@
 
 # BUCHAR/1-83 - a `variant` parameter boxes its argument
 
-**Commit:** `62df0d63` (2026-10-15)
+**Commit:** `80e5e369` (2026-10-15)
 
 `f(7)` against `def f(v: variant)` was refused twice at one caret, while an
 initializer, an assignment, a `return`, a record field and `list.append` all
@@ -84,7 +84,7 @@ submitted. `render_snippet_docs.py` rewrote the BUCHAR guide.
   the Stable tree.
 - `render_snippet_docs.py --check` and `git diff --check`: clean.
   `validate_agent_docs.py` reports one error that predates this phase: the
-  `BUCHAR/1-82` log still reads `pending`, although `0c5e326d` carries it.
+  `BUCHAR/1-82` log still reads `pending`, although `260e7d53` carries it.
 
 ## Remaining risk
 

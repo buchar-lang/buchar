@@ -3,7 +3,7 @@
 
 # BUCHAR/5-38 - a builtin arbitrary-precision integer, `bigint`
 
-**Commit:** `1d7e7954` (2026-11-10)
+**Commit:** `291b774c` (2026-11-10)
 
 BUCHAR gains the value type `bigint`: integer literals past int64 where a
 `bigint` is expected, `+ - * // % ^`, unary `-` and `+`, the six comparisons

@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2R - statement splicing; `@compile` closed by measurement
 
-**Commit:** `01bf469b` (2026-08-07)
+**Commit:** `e7649290` (2026-08-07)
 
 The phase was specified as `@compile[...]`, an operator materialising a symbolic
 expression into declarations of temporaries plus a final value. It ships as the

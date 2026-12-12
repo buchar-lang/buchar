@@ -3,7 +3,7 @@
 
 # BUCHAR/5-12/STATARRAYCALLFIX - Static-array parameter modes (borrow / ref / own)
 
-**Commit:** `a551a469` (2026-07-23)
+**Commit:** `d27ced29` (2026-07-23)
 
 Closes a pre-existing gap: a top-level `array[T,n]` parameter was broken in every
 mode. A static array decays to a pointer, but the callee prologue bound the

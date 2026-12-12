@@ -3,7 +3,7 @@
 
 # BUCHAR/3-20 - the examples call an `expr` that applies `sin` to its formal
 
-**Commit:** `9aee611c` (2026-10-22)
+**Commit:** `51e863dc` (2026-10-22)
 
 Seven examples told the reader that an `expr` applying a function to its
 formal cannot run: `expr g(x) = sin(x); print(g(0.5));` "is refused". It is

@@ -3,7 +3,7 @@
 
 # BUCHAR/3-24 - `@dimcheck` folds a body group binding
 
-**Commit:** `8aa88040` (2026-10-29)
+**Commit:** `387ea89a` (2026-10-29)
 
 The `@dimcheck` fold over a `derive` body read single bindings only and skipped
 `expr {pm, Hp} = Legendre(L, v, p);`, so each target became a free generator of

@@ -3,7 +3,7 @@
 
 # BUCHAR/5-28 - pass address-only aggregate rvalues as call arguments
 
-**Commit:** `0cd3312a` (2026-08-18)
+**Commit:** `a6b3c32a` (2026-08-18)
 
 Inline record and tuple value parameters now use a caller-address/callee-copy
 ABI. A constructor or lvalue passes its existing storage directly; an operand

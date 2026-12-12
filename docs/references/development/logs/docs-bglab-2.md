@@ -3,7 +3,7 @@
 
 # DOCS/BGLAB-2 - `.bg` snippets highlighted in the bglab pages
 
-**Commit:** `716bd611` (2026-11-04)
+**Commit:** `7c52e016` (2026-11-04)
 
 The bglab pages fenced every grammar as `text`, so the 63 grammars they show
 rendered uncoloured. They are now fenced `bg` and coloured by a Pygments lexer

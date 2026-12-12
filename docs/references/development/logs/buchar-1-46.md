@@ -3,7 +3,7 @@
 
 # BUCHAR/1-46 - an alias-qualified call as a whole value is typed `function`
 
-**Commit:** `988af7fc` (2026-10-02)
+**Commit:** `e45ecbbd` (2026-10-02)
 
 After `import m1 as g;`, `let a: float = g.twice(1.);` was refused with
 `cannot initialize 'float' from 'function'`; `:=` and an assignment failed the

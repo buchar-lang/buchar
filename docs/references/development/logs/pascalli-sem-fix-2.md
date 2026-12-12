@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-2 - a parameterless function value is its result
 
-**Commit:** `37c8aadf` (2026-11-05)
+**Commit:** `d760f777` (2026-11-05)
 
 A parameterless function named where a value is expected is a call of it, and
 two positions missed that rule. Semantics typed a variable or parameter of a

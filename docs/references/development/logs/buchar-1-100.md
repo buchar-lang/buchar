@@ -3,7 +3,7 @@
 
 # BUCHAR/1-100 - a module's top-level initialiser skipped implicit widening
 
-**Commit:** `b6cfbc47` (2026-11-22)
+**Commit:** `05a3e0ef` (2026-11-22)
 
 **Kind:** fix
 
@@ -14,7 +14,7 @@ program, with an access violation and no diagnostic, when `newline` was first
 read or, if it was never read, at exit. This was reported downstream as
 `buchar-feedback/` report
 `2026-11-20-pump-probe-module-let-char-to-string-crash` against 0.1.198 and
-reproduced on Dev at `1b1801072`. The same declaration at a program's top
+reproduced on Dev at `a697f8c07`. The same declaration at a program's top
 level was correct. Three more widenings failed at the same place:
 `let b: bigint = 5;` crashed the same way, `let z: complex = 2;` read
 `9.88131e-324+0i`, the integer's bits taken as a real, and a `float` global

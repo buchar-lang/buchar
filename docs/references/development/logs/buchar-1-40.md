@@ -3,7 +3,7 @@
 
 # BUCHAR/1-40 - `+=` carries no conversion rule of its own
 
-**Commit:** `97cafa98` (2026-09-27)
+**Commit:** `4f816ca3` (2026-09-27)
 
 DG-1-40-A is resolved as option (A). `a op= b` means `a = a op b`: it is legal
 exactly where that spelling is legal, refused exactly where it is refused, and
@@ -17,7 +17,7 @@ call: a compound assignment to an element or a field stored nothing at all.
 ## What the survey found
 
 The queue entry's premise held, but understated it in four ways and overstated it
-in one. Everything below was measured on the branch baseline, `c928ae8d`, with
+in one. Everything below was measured on the branch baseline, `49f9d11c`, with
 the Dev tree regenerated and rebuilt - and the "Before" column was measured
 again after the change was written, by reverting the four source files to HEAD
 and rebuilding, so it is evidence rather than recollection.
@@ -219,7 +219,7 @@ spelling can mean their binary spelling, and those two have none - but it does
 mean two integer operators answer a different way from the other five.
 
 **`var pow: int = 2 ^ 3;` segfaults the compiler**, on this tree and on
-`c928ae8d` alike: a local named after a math builtin and initialised with `^`.
+`49f9d11c` alike: a local named after a math builtin and initialised with `^`.
 Found while writing `t1143`, which is why its locals are called `raised` and
 `divided`. It has nothing to do with this phase's subject, so it is queued as
 `1-42` rather than absorbed - the pattern 5-33 set when it opened 5-34.

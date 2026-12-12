@@ -3,7 +3,7 @@
 
 # PASCALLI/L9/L9-3 - `ModuleResolutionPass`: DFS resolution, parse, symbol injection
 
-**Commit:** `4235023e` (2026-05-18)
+**Commit:** `8f5de4c6` (2026-05-18)
 **New files:**
 
 - `languages/pascalli/sem/include/bucle/langs/pascalli/sem/module_resolution_pass.hpp` — declares `ModuleResolutionPass : public ASTPass`.

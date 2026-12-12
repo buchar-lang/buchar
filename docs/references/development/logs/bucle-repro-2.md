@@ -3,7 +3,7 @@
 
 # BUCLE/REPRO-2 - the scan was narrower than the claim it was being read as
 
-**Commit:** `0983d79f` (2026-09-29)
+**Commit:** `c4dbe1e8` (2026-09-29)
 
 `check_reproducible_paths.py` refused the repository root inside a binary that
 reached a staged image. Three things fell outside that and each of them was
@@ -195,7 +195,7 @@ documents; it compiles nothing, is not on any language's path, and the existing
 Dev and Stable trees were read rather than rebuilt. Both were scanned and both
 are clean.
 
-**The Dev tree read was at commit `3dc5925b93`**, older than this branch's tip.
+**The Dev tree read was at commit `0245b7e97d`**, older than this branch's tip.
 That is stated rather than corrected because it cannot affect the answer: the
 question is whether a binary carries a path, `REPRO-1`'s remedy lives in CMake
 and is unchanged on this branch, and a rebuild would re-measure the same

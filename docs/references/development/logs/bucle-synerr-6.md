@@ -3,7 +3,7 @@
 
 # BUCLE/SYNERR-6 - a keyword where a name belongs is reported as a keyword
 
-**Commit:** `549d8d7b` (2026-10-15)
+**Commit:** `e10cdaa1` (2026-10-15)
 
 A keyword written where only a name can stand is now reported at the word as
 `'at' is a keyword and cannot be used as a name.`, in place of the rule the
@@ -104,7 +104,7 @@ parser products of all three (scaffold and rule bodies) changed; nothing else.
 - `block_integrity_pass.cpp`'s unterminated-block checks are now unreachable
   from the suites; left in place, not removed by this phase.
 - `docs/references/development/logs/bucle-diag-code-1.md`: its `pending`
-  marker was repaired by `sync_log_metadata.py` to `fb34d04b`, because the
+  marker was repaired by `sync_log_metadata.py` to `94878de7`, because the
   validator fails fast on it before checking anything else.
 - The phase entry proposed `cannot name a binding`; the message says
   `cannot be used as a name`, which also reads right for a function or field.

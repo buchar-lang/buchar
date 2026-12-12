@@ -13,7 +13,7 @@ Authoring rules: `docs/references/development/work_tracking_contract.md`.
 prompt, not scheduled. Branch `claude/OTHER/PYTHON-TOOLING-1`, created by the
 maintainer.
 
-**Depends on:** `OTHER/HARN-16` (`05c62e02`) in the branch's `integration`
+**Depends on:** `OTHER/HARN-16` (`2844a4d3`) in the branch's `integration`
 baseline. Without it the defect does not reproduce.
 
 ## Defect

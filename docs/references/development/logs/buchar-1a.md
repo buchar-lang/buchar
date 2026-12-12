@@ -3,7 +3,7 @@
 
 # BUCHAR/1a - Strings: ARC-managed, Python model (commit pending)
 
-**Commit:** `ef016d5f` (2026-06-02)
+**Commit:** `280eac83` (2026-06-02)
 **Scope:** `string` type; string literals; `+` concatenation; `==`/`!=` comparison;
 `len` builtin; polymorphic `print` for strings; ARC-managed object lifetime via
 `BucharString { i64 len, i64 cap, i8* data }`. Dynamic == hardcoded parity verified

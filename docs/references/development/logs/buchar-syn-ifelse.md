@@ -3,7 +3,7 @@
 
 # BUCHAR/SYN-IFELSE - compact `if … else … ::` (implicit then-block close)
 
-**Commit:** `145af86f` (2026-07-27)
+**Commit:** `d71f7a48` (2026-07-27)
 
 Grammar-only change to `<if_stmt>` in
 `languages/buchar/grammar/modules/buchar_statements.bgsyn`. The `::` that used to

@@ -3,7 +3,7 @@
 
 # BUCHAR/6-4 - `dynarray.resize` keeps its store when only the leading axis changes
 
-**Commit:** `cf4ad679` (2026-10-08)
+**Commit:** `023fe287` (2026-10-08)
 
 `buchar_dynarray_resize_nd` allocated three scratch arrays and a fresh zeroed
 store on every call, and moved each survivor through a div/mod multi-index
@@ -83,7 +83,7 @@ the shrink figure is compared with the entry's number, not measured beside it.
 - `tests/buchar/cases/compile/t1185_dynarray_loop_hoist_bir/` - `expected.ll`
   and `expected.bir` through `test.py update --deep --force`, parity-gated. The
   LLVM golden embeds the `resize_nd` body. The BIR golden is now byte-identical
-  to the one `6-3` committed in `c6e8b71f`. The integration merge `fb00c3e2`
+  to the one `6-3` committed in `09664f67`. The integration merge `eab7a15f`
   had replaced it with output in which `copy_shifted`'s loop is not hoisted,
   which contradicts the case's own header. The Stable tree built from that merge
   failed the deep comparison before this phase touched anything.

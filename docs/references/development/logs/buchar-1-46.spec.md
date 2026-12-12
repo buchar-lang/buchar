@@ -41,7 +41,7 @@ supersede them.
 
 ## Measured
 
-On the Dev tree built from `35302e10`, hardcoded mode (`buchar run`), on
+On the Dev tree built from `cac66a66`, hardcoded mode (`buchar run`), on
 2026-10-02:
 
 | Form | Result |

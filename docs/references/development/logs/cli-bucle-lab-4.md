@@ -3,7 +3,7 @@
 
 # CLI/BUCLE-LAB-4 - `bulab` checks the tree contract and explains the grammar
 
-**Commit:** `4a0116cf` (2026-11-01)
+**Commit:** `9fe99876` (2026-11-01)
 
 The fourth phase of the `CLI/BUCLE-LAB` campaign. Before it, `bulab` showed
 the tree a grammar builds but could not say whether that tree was the one a

@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2V(a) - `@d` over a listing operand: the Jacobian
 
-**Commit:** `1fc13e13` (2026-08-04)
+**Commit:** `c8198d9f` (2026-08-04)
 
 The half of 3-2P that was deliberately left out. 3-2P shipped the gradient — a
 listing of *variables* in `wrt`, differentiating a scalar — and declined a

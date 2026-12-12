@@ -3,7 +3,7 @@
 
 # OTHER/IP-2 - the publication rehearsed, its tooling corrected, and the release hash decided
 
-**Commit:** `442d0da9` (2026-11-19)
+**Commit:** `94b61328` (2026-11-19)
 
 **Kind:** other-maintenance
 

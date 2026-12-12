@@ -3,7 +3,7 @@
 
 # BUBAS/3 - `dynarray` resizable N-D field (core)
 
-**Commit:** `f7535011` (2026-05-20)
+**Commit:** `9802b18d` (2026-05-20)
 
 **Summary:**
 

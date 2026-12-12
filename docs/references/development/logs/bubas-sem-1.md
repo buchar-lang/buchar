@@ -3,7 +3,7 @@
 
 # BUBAS/SEM-1 - semantic safety filter
 
-**Commit:** `2b1cf500` (2026-09-24)
+**Commit:** `8e60f648` (2026-09-24)
 
 BUBAS now runs one language-owned semantic pass named
 `bubas_semantic_filter`. Its collection stage records program lines, `DIM`

@@ -3,7 +3,7 @@
 
 # BUCHAR/1-71 - declaration-name rules: reserved constants, no masking, one declaration per scope
 
-**Commit:** `b8f85bb0` (2026-10-12)
+**Commit:** `8979bc77` (2026-10-12)
 **Date:** 2026-10-12
 
 One phase for the two declaration-name rules and the field-name binding that
@@ -135,7 +135,7 @@ same index was reported twice.
 - Stable, after `bucle submit` and a rebuild, `--strategy hardcoded --jobs
   auto`: BUCHAR compile 1350 passed, 0 failed.
 - `validate_agent_docs.py` reports one error: `buchar-1-70.md` still reads
-  `pending` although `940852d5` carries it. That is already true at `HEAD`, and
+  `pending` although `17f514e0` carries it. That is already true at `HEAD`, and
   `sync_log_metadata.py` is the maintainer's post-commit step, so this phase
   left it. Nothing else is reported. `git diff --check` is clean.
 

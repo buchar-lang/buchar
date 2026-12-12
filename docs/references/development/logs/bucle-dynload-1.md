@@ -3,7 +3,7 @@
 
 # BUCLE/DYNLOAD-1 - target-platform library loading
 
-**Commit:** `1638552b` (2026-09-03)
+**Commit:** `9e2d4f34` (2026-09-03)
 
 A language-neutral mechanism for opening a library at an already-resolved
 absolute path under safe dependent-library search, resolving a symbol in it,

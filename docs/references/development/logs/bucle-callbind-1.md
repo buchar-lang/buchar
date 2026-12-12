@@ -3,7 +3,7 @@
 
 # BUCLE/CALLBIND-1 - a call to a later-declared subprogram is silently dropped
 
-**Commit:** `3cce09e4` (2026-09-12)
+**Commit:** `18d42984` (2026-09-12)
 
 A subprogram calling one declared further down the same file compiled clean,
 linked, exited 0, and computed nothing. The call was not mis-lowered - it was

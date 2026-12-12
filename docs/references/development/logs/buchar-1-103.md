@@ -3,7 +3,7 @@
 
 # BUCHAR/1-103 - a named argument outside record construction is refused
 
-**Commit:** `f716c677` (2026-11-26)
+**Commit:** `76bd92f8` (2026-11-26)
 
 **Kind:** fix
 

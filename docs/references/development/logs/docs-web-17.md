@@ -3,7 +3,7 @@
 
 # DOCS/WEB-17 - linear systems solved while compiling, in the examples and the book
 
-**Commit:** `c9955035` (2026-11-11)
+**Commit:** `a6302be1` (2026-11-11)
 
 **Kind:** other-maintenance
 

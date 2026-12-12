@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2W - symbolic expressions as arguments: closed by measurement, not by implementation
 
-**Commit:** `937d6bac` (2026-08-06)
+**Commit:** `99803541` (2026-08-06)
 
 The phase asked whether a bare, unapplied `expr` name should become passable as
 a call argument, and it was carried as *the one thing standing between the

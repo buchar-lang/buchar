@@ -3,7 +3,7 @@
 
 # BUCHAR/7-2A - allocation-aware sparse solver family and source culture
 
-**Commit:** `f85e27f4` (2026-08-20)
+**Commit:** `f9d760b2` (2026-08-20)
 
 Established the BUCHAR source-style contract and implemented the first sparse
 solver stage around caller-owned storage. All iterative solvers now share

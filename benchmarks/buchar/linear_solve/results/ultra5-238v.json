@@ -3,7 +3,7 @@
   "benchmark": "buchar/linear_solve",
   "machine": "ultra5-238v",
   "provenance": {
-    "commit": "99f2a51eb1af0b5cec4aa136d2f3f7ea46aef39c",
+    "commit": "79f16b7bf89c6fd787e6d78a362717e778cceb16",
     "dirty": true,
     "date": "2026-11-11",
     "cpu": "Intel(R) Core(TM) Ultra 5 238V",

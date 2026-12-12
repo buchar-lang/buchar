@@ -3,7 +3,7 @@
 
 # BUCHAR/PU-H + BUCLE/AST - Infrastructure fix: getField<double> precision via getterAny
 
-**Commit:** `de38bf63` (2026-06-15)
+**Commit:** `0dc37250` (2026-06-15)
 
 **Summary:** Resolved the structural root cause of the `getField<double>` /
 `std::to_string` precision issue in `ast_kernel.hpp`. Both `getField<double>`

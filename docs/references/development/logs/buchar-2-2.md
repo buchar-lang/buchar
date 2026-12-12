@@ -3,7 +3,7 @@
 
 # BUCHAR/2-2 - two refusals near `using` that do not say what is refused
 
-**Commit:** `48b17b85` (2026-10-09)
+**Commit:** `92393a17` (2026-10-09)
 
 A `def` written inside a `using` block failed as *Unexpected token. Expected
 <stmt>, got '::'*, at the block's closer rather than at the `def`. It now

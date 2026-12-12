@@ -3,7 +3,7 @@
 
 # BUCHAR/TUPLELITERALTYPING - expected-type propagation into tuple literals
 
-**Commit:** `ada70782` (2026-07-08)
+**Commit:** `82c04ffe` (2026-07-08)
 
 **Summary:**
 

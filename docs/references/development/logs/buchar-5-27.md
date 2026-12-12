@@ -3,7 +3,7 @@
 
 # BUCHAR/5-27 - inline layout for a nested value aggregate element
 
-**Commit:** `7a80721c` (2026-08-18)
+**Commit:** `2349c0c3` (2026-08-18)
 
 Nested static arrays now reserve each element's complete inline buffer instead
 of laying out the outer array as a run of decayed pointers. The language and

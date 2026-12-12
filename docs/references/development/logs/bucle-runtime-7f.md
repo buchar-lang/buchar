@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-7F - strided kernels and view operands
 
-**Commit:** `1ccec8cd` (2026-08-22)
+**Commit:** `0938bbec` (2026-08-22)
 
 The largest measured item in the numerical stack, and the one slice of RUNTIME-7
 that is a speed change rather than a contract change. Every rank-1 kernel now

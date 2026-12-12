@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2S - `@numerator`, `@denominator`, `@together`
 
-**Commit:** `44572a4d` (2026-08-03)
+**Commit:** `894bca62` (2026-08-03)
 
 Split out of 3-2J on 2026-08-02 as a pair of near-free operators, and **widened
 at planning time to three**: `@together` was added on the developer's objection

@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-36 - one purpose each for `out/` and `local/`
 
-**Commit:** `f8fcb8fb` (2026-10-19)
+**Commit:** `cfec1109` (2026-10-19)
 
 Both ignored folders had grown without a rule: six check images of one version
 sat beside the real one in `out/`, loose logs filled both roots, and a

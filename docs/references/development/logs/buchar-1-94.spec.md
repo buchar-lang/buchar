@@ -9,7 +9,7 @@ Authoring rules: `docs/references/development/work_tracking_contract.md`.
 **Kind:** fix. Three defects reported by a downstream project
 (`buchar-feedback`, reports `2026-11-13-pump-probe-complex-tan-pole-nan`,
 `-fmt-sci-last-digits` and `-char-backslash-diagnostic`). Each reproduces
-at `e7cbe59f8` (Stable build) at `-O 0` and `-O 2`. They share no
+at `cdbc504ff` (Stable build) at `-O 0` and `-O 2`. They share no
 file; they are bundled because each is small and none needs a class.
 
 ## D1 - complex `tan` of a real argument at a pole is `inf+nan`

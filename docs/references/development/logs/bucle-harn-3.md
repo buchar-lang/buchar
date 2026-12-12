@@ -3,7 +3,7 @@
 
 # BUCLE/HARN-3 - Unified, campaign-oriented, parallel language test harness
 
-**Commit:** `801eda2d` (2026-08-01)
+**Commit:** `9dccea36` (2026-08-01)
 
 Replaced the three independent language-case implementations with one Python
 control panel and shared adapters. The common BUCHAR-style behavioral contract

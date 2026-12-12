@@ -3,7 +3,7 @@
 
 # BUCHAR/5-43 - a `dynarray` literal owns its static-array elements
 
-**Commit:** `1aac7b81` (2026-11-10)
+**Commit:** `9f52860f` (2026-11-10)
 
 A `dynarray` literal whose element is an `array` now takes ownership of what
 each element holds, in the declaration and the assignment form, hardcoded and

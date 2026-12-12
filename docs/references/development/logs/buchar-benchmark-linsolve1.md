@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-LINSOLVE1 - linear solve speed benchmark
 
-**Commit:** `961bc8f3` (2026-09-04)
+**Commit:** `d6c3f87f` (2026-09-04)
 
 A new top-level `benchmarks/` tree, and its first study:
 `benchmarks/buchar/linear_solve/`, a measured comparison of every solver

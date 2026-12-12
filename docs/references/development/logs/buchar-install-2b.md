@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-2B - no shipped binary states where it was built
 
-**Commit:** `aa573d11` (2026-09-28)
+**Commit:** `c9dd2545` (2026-09-28)
 
 `BUCHAR/INSTALL-2` decided the image carries a complete SuperLU pack rather
 than an adapter with nothing to load. Staging that pack put a vendor binary
@@ -20,11 +20,11 @@ found.
 ## What was verified, and against what
 
 The specification's measurements were taken against an image staged from a
-build tree configured at `6c2882a7df-dirty` - four merges behind this branch.
+build tree configured at `a2d148c00a-dirty` - four merges behind this branch.
 An image that old cannot answer for the release, and `buchar --version` said
 so out loud, so the whole chain was rebuilt first: regenerate all three
 languages, reconfigure (which re-derives the commit), rebuild, re-render the
-documentation, re-stage. The rebuilt image reports `commit e65a819c8d` with no
+documentation, re-stage. The rebuilt image reports `commit f29b549d9c` with no
 `-dirty`.
 
 Re-rendering was not optional. The stale `out/docs/html/` predated
@@ -139,7 +139,7 @@ fourth, and nothing but this rule will tell its author.
 
 - `src/scripts/windows/providers/build_superlu_provider.ps1` - the
   `-ffile-prefix-map` on SuperLU's CMake configure. Already committed under
-  `BUCHAR/INSTALL-2` (`331691d1`), where it was made; unchanged here.
+  `BUCHAR/INSTALL-2` (`a4037f9e`), where it was made; unchanged here.
 - `CMakeLists.txt` - `-ffile-prefix-map` on the SuperLU adapter compile.
 - `providers/onemkl/onemkl.cmake` - the same on the oneMKL adapter compile.
 

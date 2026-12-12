@@ -17,7 +17,7 @@ arguments after the element type are its initial extents, and their count is
 its rank. Where no extent is meant - a parameter, a return type, a record field
 holding a runtime-sized table - the rank has to be written as placeholder
 extents: a rank-3 parameter is `ref f: dynarray[float, 1, 1, 1]`, and
-`dynarray[float, 3]` is rank 1. At `91b625ec9`, 144 signature sites in the
+`dynarray[float, 3]` is rank 1. At `91d4711e0`, 144 signature sites in the
 tracked `.bu` sources write such all-ones placeholders.
 
 **Gate DG-5-47-A - resolved 2026-11-15.** Options A (a whole-axis marker per

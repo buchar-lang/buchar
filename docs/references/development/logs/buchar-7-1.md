@@ -3,7 +3,7 @@
 
 # BUCHAR/7-1 - complete the linear algebra standard library
 
-**Commit:** `1993a2b7` (2026-08-16)
+**Commit:** `188961a3` (2026-08-16)
 
 Completed the float-monomorphic linear algebra helpers that remain source-level
 policy after 5-8b established the type-directed builtin kernels. `zeros_matrix`

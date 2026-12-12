@@ -3,7 +3,7 @@
 
 # BUCHAR/1-13 - narrow integer types: storage width, access width, conversion rule
 
-**Commit:** `2186102c` (2026-08-16)
+**Commit:** `7304893f` (2026-08-16)
 
 `int8`...`int64` all resolved to `TypeKind::Integer` and `uint8`...`uint64` to
 `TypeKind::Longword`, so an integer's width survived only in its type name. Two
@@ -26,7 +26,7 @@ reached `print(i64)` - all three failed IR verification rather than corrupting
 silently, which is why no working narrow-integer code existed to preserve. The
 name table was also partial: `int16`, `uint16` and `uint64` fell through to
 `i64`, making `int16` accidentally sound while `int8` was not. It dated to
-`142dd83f`, the first BUCHAR commit, and had never been reconciled with core.
+`13219a86`, the first BUCHAR commit, and had never been reconciled with core.
 
 **One invariant.** A narrow integer exists only in storage: every load widens to
 64 bits, every store truncates from them, and SSA values, arithmetic, call

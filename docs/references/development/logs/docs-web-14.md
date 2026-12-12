@@ -3,7 +3,7 @@
 
 # DOCS/WEB-14 - BUCHAR by Example: a module of your own, proven Activities, the evaluation re-run
 
-**Commit:** `b0d4780f` (2026-10-16)
+**Commit:** `9bd3c26d` (2026-10-16)
 
 `DOCS/WEB-12` left three follow-ups: no page could show a module beside its
 program, every Activity was compiled once by its author and by nothing after,

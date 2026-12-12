@@ -3,7 +3,7 @@
 
 # BUCHAR/5-12 - `own` independent-value parameters (+ `ParamMode` rename)
 
-**Commit:** `d31912e4` (2026-07-19)
+**Commit:** `5b1317ec` (2026-07-19)
 
 Phase 5-12 originally scoped two non-default parameter modes (`ref` + `copy`).
 By the time it was scheduled, **`ref x: T` had already landed via the BUCHAR/1-1

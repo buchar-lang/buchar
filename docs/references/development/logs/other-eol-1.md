@@ -3,7 +3,7 @@
 
 # OTHER/EOL-1 - generated figures and pages are compared byte for byte
 
-**Commit:** `2e7b3287` (2026-10-21)
+**Commit:** `6fd3b4a7` (2026-10-21)
 
 `.gitattributes` gave `.svg` and `.html` only the catch-all `* text=auto`. Under
 `core.autocrlf=true`, which Git for Windows sets in its system configuration, a
@@ -48,7 +48,7 @@ language input or tracked generated file changed.
   the 35 checked out as CRLF in this worktree, `git cat-file --filters` - the
   bytes a checkout writes under the new attributes - gives LF for every one.
 - The checkout bytes of `benchmarks/buchar/linear_solve/content/accuracy.svg`
-  equal the figure `web_export.py` exported for 0.1.0 from `acd70bb3`, which
+  equal the figure `web_export.py` exported for 0.1.0 from `4897d302`, which
   `check_release_current.py` had reported as differing.
 - `validate_agent_docs.py` and `git diff --check`: clean.
 

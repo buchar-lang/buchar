@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-39 - The agent policy states rules, its contracts carry detail
 
-**Commit:** `78a473b5` (2026-11-04)
+**Commit:** `a9dac21b` (2026-11-04)
 
 `AGENTS.md` and its two mirrors are read whole by every agent session. The
 policy now states each rule once, in the imperative, and the rationale, gate

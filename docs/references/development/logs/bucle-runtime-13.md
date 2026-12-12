@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-13 - prove the hand-agreed runtime facts agree
 
-**Commit:** `3bf0cca6` (2026-09-08)
+**Commit:** `cc2bb21c` (2026-09-08)
 
 Five runtime facts were agreed by hand between two authorities and checked by
 nothing. `tests/runtime/check_vocabulary_agreement.py` now checks all five from

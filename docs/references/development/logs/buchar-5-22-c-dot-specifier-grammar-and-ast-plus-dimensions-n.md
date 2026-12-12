@@ -3,7 +3,7 @@
 
 # BUCHAR/5-22/C - Dot-specifier grammar and AST + `.dimensions(n)` positional form
 
-**Commit:** `0ddedc51` (2026-07-27)
+**Commit:** `51d1e917` (2026-07-27)
 
 **Changes:**
 - `languages/buchar/grammar/modules/buchar_expressions.bgsyn` — Extended `<member_call_opt>` with a third branch `'[' <expr_sequence> ']'` that sets `bracket_kind="[]"` and wires `BRACKET_ARGS` on the `MemberExprASTNode`. The `'(' arg_list_body ')'` branch sets `bracket_kind="()"`. Design decision: `()` = positional args, `[]` = association/named args (Wolfram-style).

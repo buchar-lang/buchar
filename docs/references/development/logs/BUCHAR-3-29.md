@@ -3,7 +3,7 @@
 
 # BUCHAR/3-29 - an `expr` listing assigned to a variable converts as it does initialising one
 
-**Commit:** `f35ce056` (2026-11-27)
+**Commit:** `7fc0fde0` (2026-11-27)
 
 **Kind:** fix
 
@@ -13,8 +13,8 @@
 pair(1.5);`, but `v = pair(2.5);` was refused with B0109 and B0002, and the
 B0002 said "cannot initialize" for an assignment. Reported from a downstream
 project as `2026-11-25-pump-probe-expr-listing-assignment-refused` against
-buchar 0.1.200; reproduced on 0.1.202 (`a0406cd0b6`) and on Dev at
-`a2fcbdcdf`.
+buchar 0.1.200; reproduced on 0.1.202 (`000a15508b`) and on Dev at
+`78facc228`.
 
 A second defect came up while probing it, and the maintainer folded it into
 this phase. A declaration did not type-check an `expr` call at all, so

@@ -3,7 +3,7 @@
 
 # PASCALLI/ARRAY-BOUNDS - array indices and subrange values are checked, in all three languages
 
-**Commit:** `a6186091` (2026-11-05)
+**Commit:** `7a7ae236` (2026-11-05)
 
 The entry asked whether PASCALLI's array subscripts share BUCHAR's bounds
 check, and whether a constant index past a declared bound is a compile error.

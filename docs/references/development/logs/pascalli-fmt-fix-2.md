@@ -3,7 +3,7 @@
 
 # PASCALLI/FMT-FIX-2 - `pascalli fmt` keeps every inline list on one line
 
-**Commit:** `159a1e2d` (2026-11-02)
+**Commit:** `1ed62acc` (2026-11-02)
 
 Found by `PASCALLI/FMT-FIX-1`: `procedure Show(a, b: integer; var c: integer);`
 formatted as `procedure show( a,` / `b : integer;` / `var c : integer);`.

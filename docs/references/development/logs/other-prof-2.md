@@ -3,7 +3,7 @@
 
 # OTHER/PROF-2 - the sampling profiler passes its own stdin to the program
 
-**Commit:** `46dd7e78` (2026-10-10)
+**Commit:** `c5ed4862` (2026-10-10)
 
 `sample_profile.py` started the program with `STARTF_USESTDHANDLES` and set
 only `hStdOutput` and `hStdError`. `hStdInput` was therefore null, and a

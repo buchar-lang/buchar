@@ -3,7 +3,7 @@
 
 # BUCHAR/5-47B - the rank-only spellings become canonical outside the tests
 
-**Commit:** `8c4b2b15` (2026-11-15)
+**Commit:** `0e30f4f5` (2026-11-15)
 
 **Kind:** refactor
 
@@ -123,7 +123,7 @@ the three languages with it, and Dev was built, before any test.
   `decision_routes.py --check`, `git diff --check` and the backspace scan of
   every `.bu` file: clean.
 - `validate_agent_docs.py` stops at DT5: `buchar-1-99.md` still reads
-  `pending` though its commit `d2aa4fa20` exists, which predates this phase.
+  `pending` though its commit `b8abb8651` exists, which predates this phase.
   Run with that one check stubbed in-process, it passes, the AI-guide prose
   ceiling included.
 - `scan_doc_constructs.py` fails on `docs/howto/learn_grammars_with_bglab.md`,

@@ -3,7 +3,7 @@
 
 # BUCLE/SYSTEM - running another program
 
-**Commit:** `6e61ae4e` (2026-09-24)
+**Commit:** `40ca5ab9` (2026-09-24)
 
 A compiled program could not start another one. This is the mechanism: eleven
 kernel32 doors in a new `child processes` block, seven entry points over them in

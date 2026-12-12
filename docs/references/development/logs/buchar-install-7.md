@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-7 - Windows icons for the executables and the BUCHAR file types
 
-**Commit:** `7b1e5d11` (2026-10-06)
+**Commit:** `bb09e3c0` (2026-10-06)
 
 The icons in `graphics/icons/` reached Windows only as the setup program's own
 icon. `buchar.exe` and `bucle.exe` carried no `ICON` resource, so Explorer, the

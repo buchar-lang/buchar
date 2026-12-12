@@ -3,7 +3,7 @@
 
 # BUCLE/UNWIND-1 - compiled functions carry Windows x64 unwind tables
 
-**Commit:** `3e687b4d` (2026-10-08)
+**Commit:** `66cd83e4` (2026-10-08)
 
 A function LLVM inferred `nounwind` got no `.pdata` entry, so a debugger, a
 profiler or WER could not walk the stack through it. In the Chudnovsky

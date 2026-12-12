@@ -3,7 +3,7 @@
 
 # BUBAS/5 - Testing infrastructure — complete
 
-**Commit:** `140542a0` (2026-05-20)
+**Commit:** `e4a6fdfe` (2026-05-20)
 **What was built:**
 
 - `tests/bubas/programs/` — 10 hand-written `.bas` programs covering every statement type

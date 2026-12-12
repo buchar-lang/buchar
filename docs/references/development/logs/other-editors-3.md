@@ -3,7 +3,7 @@
 
 # OTHER/EDITORS-3 - add `char` highlighting and package artwork
 
-**Commit:** `4b4faaf3` (2026-09-18)
+**Commit:** `9f3eff55` (2026-09-18)
 
 The BUCHAR editor packages now follow BUCHAR/1-38's character contract. Every
 native adapter highlights `char` as a type and `chr` as a builtin; TextMate,

@@ -17,7 +17,7 @@ analysis is in `docs/languages/buchar/design_visions_and_plans.md`.
 ## Origin: what the analysis measured
 
 `benchmarks/cross_language/knucleotide` ran 2.67x C++ at 100 000 bases and
-2.14x at 1 000 000 on the record machine (Dev, `86e4b976c`), against 2.6x and
+2.14x at 1 000 000 on the record machine (Dev, `f549d577e`), against 2.6x and
 2.4x in the published record. The analysis, run before any phase owned it,
 took the program's own `-O 2` IR, removed one cost per edit, relinked it with
 the toolchain's clang, and timed each k separately (minimum of 3 processes).

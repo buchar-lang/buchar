@@ -3,7 +3,7 @@
 
 # DOCS/EXAMPLES-2B - examples 05 and 09 on exact `expr` powers and calls
 
-**Commit:** `bf97f824` (2026-10-02)
+**Commit:** `defb69e7` (2026-10-02)
 
 ## What was built
 
@@ -82,7 +82,7 @@ generated pages, and the two `examples/buchar/README.md` entries were updated.
 ## Validated
 
 No compiler source changed, so nothing was regenerated or rebuilt. Both trees
-were already built from `35302e10`, which contains `BUCHAR/3-16`.
+were already built from `cac66a66`, which contains `BUCHAR/3-16`.
 
 - `check_examples.py --filter physics`, Dev and Stable: 9 of 9. Only the two
   consoles changed, as intended. Every other result file reproduced byte for

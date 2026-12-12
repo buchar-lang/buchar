@@ -3,7 +3,7 @@
 
 # BUCHAR/5-22/A - scaffold block-granular ARC scope-epilog (behaviour-neutral)
 
-**Commit:** `80d280e5` (2026-07-25)
+**Commit:** `790624ff` (2026-07-25)
 
 Splits the ARC scope-exit release walk so a later phase can free a single block's
 locals, changing no current behaviour. Core: `emit_scope_releases` delegates to a

@@ -3,15 +3,15 @@
 
 # DOCS/WEB-2 - the installer routine also produces, imports and proves the website export
 
-**Commit:** `2161d7fb` (2026-10-05)
+**Commit:** `777fd3e7` (2026-10-05)
 
 ## What went wrong
 
 The maintainer followed `installer_from_scratch.md` after `DOCS/EXAMPLES-2`
 added `physics/09_mars_climate_orbiter`. The image and installer carried the
 example; the website did not. The image's release record named the integration
-`HEAD` (`5457b7ef`), while `out/web-export/0.1.0/manifest.json` and both
-`buchar-lang` imports still named `2d574011` - an export written on 2026-10-02,
+`HEAD` (`70e55202`), while `out/web-export/0.1.0/manifest.json` and both
+`buchar-lang` imports still named `76c7ae33` - an export written on 2026-10-02,
 before the example existed.
 
 The routine never ran `web_export.py`, and nothing else does: `release.py`
@@ -30,7 +30,7 @@ in it would have shown that it had not.
   dirty state of the release record, the export manifest and the import
   manifest beside `HEAD`. Run read-only against the integration worktree's
   current outputs, it shows the defect above: release at `HEAD`, export and
-  import at `2d574011`.
+  import at `76c7ae33`.
 - **The commit being released was never named.** Step 1 requires a clean
   worktree whose branch carries the merge, and shows the latest content
   commits. Only committed, merged changes reach any of the outputs.
@@ -107,12 +107,12 @@ that generation is repeatable. The page says the diff is the verdict.
   copy. The first control, in `bubas_fmt.json`, changed nothing, because the
   formatter's defaults are read from the manifest.
 - `check_release_current.py` was run against the integration worktree's real
-  release (same commit, `5457b7ef`), copied into this worktree's `out/package/`
+  release (same commit, `70e55202`), copied into this worktree's `out/package/`
   with an export cut from it:
   - with an import copied from that export, every check passed except
     worktree-clean, which failed correctly on this phase's uncommitted edits;
   - against `buchar-lang-integration`'s real import: `site import is another
-    export (commit 2d574011...)`;
+    export (commit 76c7ae33...)`;
   - against the integration worktree's real export: the wrong commit, no
     release record, and `not exported physics/09_mars_climate_orbiter/...` as
     the first differences;

@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-15 - revise the BUCHAR/1-18 roadmap for an implementing agent
 
-**Commit:** `493fb3b0` (2026-08-19)
+**Commit:** `b2503e16` (2026-08-19)
 
 Rewrote the BUCHAR/1-18 specification after a critical review against the live
 compiler. Four decisions were resolved and recorded as contract: a bitcode-first

@@ -3,7 +3,7 @@
 
 # DOCS/WEB-BUCHAR-LEXER - the BUCHAR Pygments lexer in the web export
 
-**Commit:** `88685ec1` (2026-10-25)
+**Commit:** `4d8c4ad3` (2026-10-25)
 
 `buchar-lang` asked for the lexer the documentation renderer uses, so its
 study page highlights BUCHAR with the token classes the imported pages carry,

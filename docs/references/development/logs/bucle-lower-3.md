@@ -3,7 +3,7 @@
 
 # BUCLE/LOWER-3 - unary minus on a real is IEEE negation, and the program-target vocabulary is re-recorded
 
-**Commit:** `e6ed76a9` (2026-10-14)
+**Commit:** `457438da` (2026-10-14)
 
 Two queue entries closed under one phase at the maintainer's request. They meet
 at the audit: the negation fix changes codegen, so the program-target

@@ -3,7 +3,7 @@
 
 # BUCHAR/1-85 - diagnostics name types as BUCHAR writes them
 
-**Commit:** `c4761946` (2026-10-15)
+**Commit:** `c8703560` (2026-10-15)
 
 `BUCHAR/1-82` gave `print` and the missing-`ref` messages BUCHAR's spelling
 through `buchar_type_spelling`, and `BUCHAR/1-84` gave it to `type mismatch`
@@ -85,7 +85,7 @@ between them is an architecture decision, so it is queued as
 - **Documentation:** `docs/languages/buchar/implementation_constraints.md`
   gains the standing rule that a diagnostic names a type through the speller;
   `docs/todo.md` loses this phase and gains `BUCLE/TYPE-SPELL-1`; this log.
-  `sync_log_metadata.py` filled in `buchar-1-84.md`'s commit (`58722fda`),
+  `sync_log_metadata.py` filled in `buchar-1-84.md`'s commit (`7f847f69`),
   which the validator reported as stale.
 
 ## Generated files regenerated

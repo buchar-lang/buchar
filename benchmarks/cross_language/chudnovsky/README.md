@@ -133,7 +133,7 @@ gives the comparison.
 
 The benchmark keeps writing `BASE` and calling `resize` the way a programmer
 would, and does not route around any of them. It exists to make them visible.
-The analysis above was made at `a083665a`, when BUCHAR ran at 7.1x C++; all
+The analysis above was made at `25b5f13a`, when BUCHAR ran at 7.1x C++; all
 three defects have since landed, and the recorded results are the current
 figure.
 

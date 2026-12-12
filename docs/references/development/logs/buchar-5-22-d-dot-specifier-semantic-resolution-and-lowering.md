@@ -3,7 +3,7 @@
 
 # BUCHAR/5-22/D - Dot-specifier semantic resolution and lowering
 
-**Commit:** `60997990` (2026-07-27)
+**Commit:** `1722445e` (2026-07-27)
 
 **Changes:**
 - `languages/buchar/grammar/modules/buchar_expressions.bgsyn` — Refactored `<postfix_suffix>` member-access alternative from `'.' $` (single alternative) to `'.' <member_access_tail>`. Added new `<member_access_tail>` rule with four LL(1)-distinct alternatives: `$` (identifier member names), `'dim'`, `'unit'`, `'view'` (BUCHAR reserved keywords used as PU-D dot-specifiers). The keyword alternatives use `SETB member_name 'dim'` / `'unit'` / `'view'` literal assignment since there is no `$` terminal in those alternatives.

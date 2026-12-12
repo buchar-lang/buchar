@@ -3,7 +3,7 @@
 
 # BUCHAR/3-18 - a long listing no longer crashes the compiler, and two folding defects
 
-**Commit:** `ba18c0ec` (2026-10-16)
+**Commit:** `f55097dd` (2026-10-16)
 
 Specification: [buchar-3-18.spec.md](buchar-3-18.spec.md). Found by
 `DOCS/WEB-15`. Three defects: a stack overflow with no diagnostic, `@init`

@@ -4993,7 +4993,7 @@ because it states no rank.
 The arguments of a collection type after the element type mean one thing across
 the family: an extent per axis, as in `array[T, 3]` and `vector[T, 3]`. Where no
 extent is meant, the rank had to be written as placeholder extents,
-`dynarray[float, 1, 1, 1]`; at `91b625ec9` 144 signature sites in the tracked
+`dynarray[float, 1, 1, 1]`; at `91d4711e0` 144 signature sites in the tracked
 `.bu` sources did so. The languages surveyed fall in two families. Julia
 (`Array{T,3}`), Rust's ndarray (`Array3<f64>`), C++ `mdspan` (`dextents<…, 3>`)
 and C# (`double[,,]`) keep sizes out of the type and allocate by a separate
@@ -5011,7 +5011,7 @@ the friction `BUCHAR/1-96` documents for `at` - unless contextual keywords come
 first. It is the deferred phase `BUCHAR/5-46`.
 
 Rejected: **(C) a number as the rank, `dynarray[T, 3]`**, because it changes
-the meaning of every existing `dynarray[T, k]`. Measured at `91b625ec9`: 245
+the meaning of every existing `dynarray[T, k]`. Measured at `91d4711e0`: 245
 declarations write one literal extent, and the 466 sized declarations would
 need a new allocation spelling, since `dynarray[T, n, m](src)` already means
 conversion. Most misuse would be refused (an index count that disagrees with

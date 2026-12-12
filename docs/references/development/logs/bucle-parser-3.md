@@ -3,7 +3,7 @@
 
 # BUCLE/PARSER-3 - a refusal at a program's first token names no place
 
-**Commit:** `da72ba40` (2026-11-04)
+**Commit:** `77bfd9a3` (2026-11-04)
 
 A source whose first token is its end of file, because it is empty or holds
 only comments and whitespace, was refused with no file and no position:

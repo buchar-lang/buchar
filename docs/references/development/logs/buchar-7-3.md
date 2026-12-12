@@ -3,7 +3,7 @@
 
 # BUCHAR/7-3 - advanced iterative Krylov solvers
 
-**Commit:** `3bb18270` (2026-09-03)
+**Commit:** `895a95e3` (2026-09-03)
 
 Seven Krylov methods added to `languages/buchar/stdlib/sparse.bu` over the
 kernels 7-2B already ships: IC(0)-preconditioned CG and MINRES,

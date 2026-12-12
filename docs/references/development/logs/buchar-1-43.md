@@ -3,7 +3,7 @@
 
 # BUCHAR/1-43 - the child-process surface
 
-**Commit:** `eeabc8c6` (2026-09-28)
+**Commit:** `04b3fbc2` (2026-09-28)
 
 `BUCLE/SYSTEM` shipped seven runtime symbols no language could call. This is
 their caller, and it is three callers rather than one: BUCHAR writes `run` and

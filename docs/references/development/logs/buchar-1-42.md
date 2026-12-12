@@ -3,7 +3,7 @@
 
 # BUCHAR/1-42 - a source name is not a link name
 
-**Commit:** `ebc25c80` (2026-09-28)
+**Commit:** `952d19e0` (2026-09-28)
 
 DG-1-42-A is resolved as core-for-every-language and DG-1-42-B as
 minted-in-lowering. The reasoning is in `docs/visions.md` under *A name a user

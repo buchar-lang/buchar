@@ -3,7 +3,7 @@
 
 # BUCLE/DEEP-GOLDENS-2 - re-record the stale deep goldens
 
-**Commit:** `7beaeda1` (2026-11-22)
+**Commit:** `d26cc10d` (2026-11-22)
 
 **Kind:** other-maintenance
 

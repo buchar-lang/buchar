@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2A - `@text[mode=plain|units]`: the Symbolic VM becomes observable
 
-**Commit:** `06ed3b3b` (2026-07-29)
+**Commit:** `cb745664` (2026-07-29)
 
 `@text` is evaluated at compile time and replaced by an ordinary string literal,
 so a symbolic expression can be printed without any `@` node reaching BIR.

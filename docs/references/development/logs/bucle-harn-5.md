@@ -3,7 +3,7 @@
 
 # BUCLE/HARN-5 - a heap-balance golden channel
 
-**Commit:** `f66f6a37` (2026-08-25)
+**Commit:** `408e921a` (2026-08-25)
 
 A compile case was stdout-or-error, so a runtime leak was invisible to the
 harness. `t670`'s own comment records the gap - "the leak itself needs

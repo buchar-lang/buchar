@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-38 - Align the grammar how-to with the grammar parser
 
-**Commit:** `31022b51` (2026-11-02)
+**Commit:** `e1f9561d` (2026-11-02)
 
 The grammar how-to used parenthesised alternatives inside repetition groups,
 which `SyntaxParser` does not accept, and called `&` a string placeholder.

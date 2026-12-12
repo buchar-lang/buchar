@@ -3,7 +3,7 @@
 
 # BUCLE/SYNERR-3 - Panic-mode recovery with sync sets (multiple errors per compile)
 
-**Commit:** `412205cf` (2026-06-20)
+**Commit:** `7a044a60` (2026-06-20)
 
 **Summary:**
 

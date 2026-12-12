@@ -3,7 +3,7 @@
 
 # BUCLE/TOOLCHAIN-ROOT-1 - the presets read the toolchain from two environment variables
 
-**Commit:** `d2193558` (2026-11-26)
+**Commit:** `ca4c94a4` (2026-11-26)
 
 **Kind:** fix
 

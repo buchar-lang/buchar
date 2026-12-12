@@ -3,7 +3,7 @@
 
 # BUCHAR/7-16 - export backends over the plot geometry
 
-**Commit:** `067ee7d4` (2026-09-24)
+**Commit:** `2cf383e4` (2026-09-24)
 
 Added a PDF backend to the BUCHAR standard library's plotting layer, over a
 display list both writers share. No compiler change; the whole phase is BUCHAR

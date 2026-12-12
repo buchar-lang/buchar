@@ -3,7 +3,7 @@
 
 # BUCHAR/5-17C - Foreach `where <bool-expr>` filtering + `.select` retirement
 
-**Commit:** `bbc017ad` (2026-07-17)
+**Commit:** `0cd7ac37` (2026-07-17)
 
 Gave the `where` clause (parsed by 5-17B) its semantics and lowering, and retired
 the exploratory `.select(predicate)` surface. Loop-level filtering is now

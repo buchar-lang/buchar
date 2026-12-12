@@ -3,7 +3,7 @@
 
 # MSVSC/PACKAGES-UPDATE4 - synchronize the BUCHAR VS Code extension
 
-**Commit:** `bea9d026` (2026-09-03)
+**Commit:** `ce10829f` (2026-09-03)
 
 Updated `buchar-language-bu` from 0.4.0 to 0.5.0 and synchronized it with the
 implemented BUCHAR surface since PACKAGES-UPDATE3. The TextMate grammar now

@@ -3,7 +3,7 @@
 
 # BUCLE/HARN-10 - an `expect_heap_balance` marker can pass vacuously
 
-**Commit:** `a3c56c8e` (2026-09-03)
+**Commit:** `6f4ef84c` (2026-09-03)
 
 A marked case that allocates nothing passed, because a balanced program and one
 that never touched the heap printed the same nothing. `HARN-5` opened the hole

@@ -3,7 +3,7 @@
 
 # BUCHAR/5-7 - `with [bindings]:` scope binding
 
-**Commit:** `02b029f0` (2026-07-25)
+**Commit:** `53b3fc2e` (2026-07-25)
 
 Introduces the `with` scoped-binding block: `with` opens a fresh block scope; the
 binding list is **optional and may hold several `;`-separated bindings**, each an

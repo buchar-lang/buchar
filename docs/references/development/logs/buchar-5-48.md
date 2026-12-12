@@ -3,7 +3,7 @@
 
 # BUCHAR/5-48 - A rank-only `sparsematrix`
 
-**Commit:** `ad534778` (2026-11-15)
+**Commit:** `2a309b46` (2026-11-15)
 
 **Kind:** feature-implementation
 

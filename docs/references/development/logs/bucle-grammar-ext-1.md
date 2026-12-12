@@ -3,7 +3,7 @@
 
 # BUCLE/GRAMMAR-EXT-1 - the BUCLE grammar file extension becomes `.bg`
 
-**Commit:** `e623762a` (2026-11-03)
+**Commit:** `2cccb4e7` (2026-11-03)
 
 Before bulab ships, the grammar file extension `.bgsyn` was shortened to `.bg`.
 The new name sits beside `.bu`, `.bas`, `.bir` and `.bud`. It is also more

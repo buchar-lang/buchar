@@ -3,7 +3,7 @@
 
 # DOCS/WEB-BUCHAR-LEXER-FIX - the exported lexer loads without writing
 
-**Commit:** `ae415410` (2026-10-25)
+**Commit:** `76454081` (2026-10-25)
 
 `buchar-lang` found that the web export carried and hashed
 `tools/__pycache__/buchar_lexer.cpython-315.pyc`. The standalone lexer's own

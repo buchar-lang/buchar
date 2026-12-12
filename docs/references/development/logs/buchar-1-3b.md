@@ -3,7 +3,7 @@
 
 # BUCHAR/1-3B - the `complex` type, its construction, and scalar storage
 
-**Commit:** `6f51f1b0` (2026-08-18)
+**Commit:** `31324dcf` (2026-08-18)
 
 `complex` is now a numeric scalar parallel to `float`. It is a grammar terminal
 in both the primitive-type and primary-expression positions, so `complex(re, im)`

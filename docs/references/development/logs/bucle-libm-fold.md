@@ -3,7 +3,7 @@
 
 # BUCLE/LIBM-FOLD - libm calls merge again, and fold with the program's own library
 
-**Commit:** `4cfeef8e` (2026-11-05)
+**Commit:** `8800aadb` (2026-11-05)
 
 Since `BUCLE/RUNTIME-15-LIBM` the transcendental doors of `bucle_rt_platform.h`
 call the program's own `bucle_libm_*` entry points instead of the CRT. LLVM

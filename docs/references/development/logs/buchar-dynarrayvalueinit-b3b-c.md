@@ -3,7 +3,7 @@
 
 # BUCHAR/DYNARRAYVALUEINIT-B3b-C - aggregate local slots owning `string`
 
-**Commit:** `38ea7c0a` (2026-07-09)
+**Commit:** `12920b8f` (2026-07-09)
 
 B3b Stage C (of the DG-5-L.1 staged C → A plan): an aggregate *local slot*
 (Record/Tuple) that transitively owns `string` ARC references is now retained on

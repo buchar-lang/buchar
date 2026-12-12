@@ -3,12 +3,12 @@
 
 # DOCS/SIGN-2 - one signing record after two parallel phases, and the purchase prepared
 
-**Commit:** `a32b11ce` (2026-10-05)
+**Commit:** `6df18e48` (2026-10-05)
 
 `OTHER/SIGN-1` (2026-09-25) and `OTHER/SIGN-1B` (2026-09-30) took one subject
 from opposite ends without knowing about each other. `SIGN-1` decided and
 verified; `SIGN-1B` built. `SIGN-1` stayed unmerged until 2026-10-05
-(`b97738c1`), and the merge left the tree saying two things at once. This
+(`8b5905f2`), and the merge left the tree saying two things at once. This
 phase makes it say one, and prepares the purchase `OTHER/SIGN-2` begins with.
 
 ## What the merge left

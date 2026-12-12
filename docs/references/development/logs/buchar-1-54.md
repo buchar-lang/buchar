@@ -3,7 +3,7 @@
 
 # BUCHAR/1-54 - an imported value keeps its `let` or `var`
 
-**Commit:** `1e5f2be2` (2026-10-11)
+**Commit:** `30d993f5` (2026-10-11)
 
 Module injection created every imported symbol without its declaration's
 mutability, so every import read as immutable. An importer's `n = 5` on a

@@ -3,7 +3,7 @@
 
 # BUCHAR/1-4 - a directly compiled `module` file is structure-validated (SIGSEGV fix)
 
-**Commit:** `0c80eef2` (2026-07-30)
+**Commit:** `b94ad615` (2026-07-30)
 
 `module v;` followed by any top-level statement crashed the compiler. It now
 produces the positioned diagnostic that the same file already got when it was

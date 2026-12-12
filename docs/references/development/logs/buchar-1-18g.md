@@ -3,7 +3,7 @@
 
 # BUCHAR/1-18G - strings through the text writer and reader
 
-**Commit:** `6e6d6711` (2026-09-19)
+**Commit:** `cc33d16c` (2026-09-19)
 
 `1-18D` shipped the text substrate for numbers and refused `char`, `string` and
 `FixedString` in one arm whose reason named its own condition: such an element

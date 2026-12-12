@@ -3,7 +3,7 @@
 
 # BUCLE/INSTR-BASELINE-1 - the program-target instruction baseline admits the libm vocabulary
 
-**Commit:** `91b64b42` (2026-11-08)
+**Commit:** `19fabcd5` (2026-11-08)
 
 `tests/runtime/check_program_target.py` failed its pinned-vocabulary check in
 the default build, under `--lto thin` and under `--lto full`. Every other check
@@ -92,7 +92,7 @@ was mapped to a demangled function.
   Each mode reports the pinned mnemonics that only the other modes emit, as
   designed.
 - `python tests/docs/validate_agent_docs.py`: one error, which predates this
-  phase. `pascalli-lower-fix-1.md` still reads pending although `6812670db`
+  phase. `pascalli-lower-fix-1.md` still reads pending although `6a4cd54be`
   carries it, and `sync_log_metadata.py` repairs it. It was left for the
   maintainer.
 

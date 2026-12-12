@@ -3,7 +3,7 @@
 
 # BUCHAR/5-22/F - block-scoped lifetime residuals (for-in + null-init completeness)
 
-**Commit:** `5a640b2c` (2026-07-27)
+**Commit:** `8988d479` (2026-07-27)
 
 Closes the two follow-ups carried by 5-22/A–E and **completes BUCHAR-5/5-22** —
 the block-scoped variable-lifetime contract ("every variable is valid only in

@@ -3,7 +3,7 @@
 
 # BUCHAR/LOWER - Fix segfault on void-returning `def` functions
 
-**Commit:** `126d91b4` (2026-06-08)
+**Commit:** `60283455` (2026-06-08)
 
 `impl_buchar_lower_def_fn` (`languages/buchar/lowering/src/lower_ops.cpp`)
 decided whether a function needs a return-value slot by comparing

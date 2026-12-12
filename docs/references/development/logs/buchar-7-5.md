@@ -3,7 +3,7 @@
 
 # BUCHAR/7-5 - the example corpus, a checker, and `basic`
 
-**Commit:** `519d86f7` (2026-09-11)
+**Commit:** `bd4fe80f` (2026-09-11)
 
 `examples/buchar/` was eight flat directories of which **three did not
 compile**, each for a reason unrelated to what it taught: `06_unit_conversion`
@@ -54,7 +54,7 @@ nothing replaces a negative example now. `04_compute_pi_nmax` is subsumed by
 `basic/03_machin_pi`, which computes the same two series to a stated accuracy
 and reports what each cost, so the fixed-term version taught a strict subset.
 `06_unit_conversion` returns as `physics/03` in `7-6`. All four are recoverable
-from `16fabd17`.
+from `89f7ac5f`.
 
 **A silent wrong-answer defect was found and is not fixed here.** A `def` that
 calls a `def` declared further down the same file compiles clean, exits 0, and

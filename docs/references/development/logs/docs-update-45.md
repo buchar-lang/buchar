@@ -3,14 +3,14 @@
 
 # DOCS/UPDATE-45 - split the rank-only `dynarray` out of BUCHAR/1-96, and file the JIT-lane harness defects
 
-**Commit:** `dad304b3` (2026-11-15)
+**Commit:** `49e759b4` (2026-11-15)
 
 **Kind:** other-maintenance
 
 **Features:** none
 
 An unscheduled phase, opened on the branch `claude/BUCHAR/1-95B` while checking
-the merge of four branches at `91b625ec9`. No source changed.
+the merge of four branches at `91d4711e0`. No source changed.
 
 - **No failing case.** On the Stable build the BUCHAR compile suite under
   `parity` was 1867 passed and the frontend suite 206. `test.py diagnose`

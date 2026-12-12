@@ -3,7 +3,7 @@
 
 # BUCLE/OPT-2 - the middle end tunes for the program CPU and runs SLP
 
-**Commit:** `60cfca7b` (2026-10-11)
+**Commit:** `8faca4c4` (2026-10-11)
 
 `runMiddleEndPipeline` built `default<O2>` with no `TargetMachine` and LLVM's
 default `PipelineTuningOptions`. Its cost model was generic, so the loop

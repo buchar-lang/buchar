@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2O - `@dimcheck`: dimensional checking of a `derive` body
 
-**Commit:** `2affc05d` (2026-08-11)
+**Commit:** `e31fec6e` (2026-08-11)
 
 A `derive` is now checked for dimensional consistency where it is *written*,
 under a basis of its own formals — no unit system, no `using SYSTEM:`, no

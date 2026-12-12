@@ -3,7 +3,7 @@
 
 # BUCHAR/5-22/F - Standard library `unit` declarations
 
-**Commit:** `5a640b2c` (2026-07-27)
+**Commit:** `8988d479` (2026-07-27)
 
 **Changes:**
 

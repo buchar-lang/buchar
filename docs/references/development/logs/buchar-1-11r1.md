@@ -3,7 +3,7 @@
 
 # BUCHAR/1-11R1 - releasing an ARC rvalue that no symbol names
 
-**Commit:** `31ad49cc` (2026-08-15)
+**Commit:** `b374a5fd` (2026-08-15)
 
 1-11 shipped the mechanism and registered no producer, because a statement
 boundary is too coarse for a temporary produced inside a control-flow condition.

@@ -3,7 +3,7 @@
 
 # PASCALLI/MDA-1 - Nested array declaration: flat alloca
 
-**Commit:** `198a87bc` (2026-05-11)
+**Commit:** `1c41f841` (2026-05-11)
 `ensure_slot` in `src/compiler/lowering/ops/lower_ops.cpp` called
 `bir_type(C, ty->elementType)` to get the element BIR type, which returns
 `typeI64()` for any non-scalar type (including nested arrays), and multiplied

@@ -3,7 +3,7 @@
 
 # BUCHAR/5-22/E - per-branch sem scopes + `if`/`match` block-granular release
 
-**Commit:** `25c18289` (2026-07-27)
+**Commit:** `c9557acf` (2026-07-27)
 
 Each `if`/`else` and `match`/`case`/`else` body gets its own sem `Block` scope, so
 its ARC locals live and die there and are invisible to sibling branches.

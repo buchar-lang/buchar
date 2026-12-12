@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-35 - five untrue statements in the BUCHAR guide, and a mangled comment
 
-**Commit:** `eb0c38a8` (2026-10-16)
+**Commit:** `02151315` (2026-10-16)
 
 `DOCS/WEB-15`'s writers found four statements in the BUCHAR AI guide that the
 compiler contradicts, and an em dash in two cases' `# error:` comments that

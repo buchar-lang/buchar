@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-6 - the numeric built-ins check their argument, and narrow integers are numbers
 
-**Commit:** `87201bb6` (2026-11-08)
+**Commit:** `e7d2a49b` (2026-11-08)
 
 `Abs`, `Sqr`, `Trunc`, `Round` and `Sqrt` took any argument, and any number of
 them. Each form below is now a located semantic error (SG1):

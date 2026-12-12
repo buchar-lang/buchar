@@ -3,7 +3,7 @@
 
 # BUCHAR/5-22/C - block-granular ARC release for `with` scopes
 
-**Commit:** `0ddedc51` (2026-07-27)
+**Commit:** `51d1e917` (2026-07-27)
 
 `with` (and the bare `with:` scope — a `WithASTNode` with empty BINDINGS) frees
 its ARC bindings/locals on the fall-through `::`, not at function exit.

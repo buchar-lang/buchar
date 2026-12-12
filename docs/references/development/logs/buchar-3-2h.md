@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2H - The numeric-quality rewriter: `@simplify[goal = ...]`
 
-**Commit:** `d126a0b7` (2026-07-31)
+**Commit:** `264932fc` (2026-07-31)
 
 The "present" half of 3-2F. `symbolic_poly` decides whether two expressions are
 equal; this phase decides which spelling of the answer to emit — and establishes

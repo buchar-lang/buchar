@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2Z - complete `@dimcheck` operator coverage
 
-**Commit:** `94695b22` (2026-08-16)
+**Commit:** `ae9a80fd` (2026-08-16)
 
 Completed the formal-dimension abstract interpreter for every current symbolic
 operator and listing shape. Dimension-preserving transforms, replacement

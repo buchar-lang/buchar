@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-7A - typed, aliasing-classified kernel pointers
 
-**Commit:** `774dddb1` (2026-08-21)
+**Commit:** `bf6e945f` (2026-08-21)
 
 First slice of BUCLE/RUNTIME-7, and the one the campaign had already written
 down as owed: `buchar_linalg_rt.c` was the single fragment that could not
@@ -50,8 +50,8 @@ the staging.
 **Generated files regenerated** - the ABI headers are build artifacts and are
 rebuilt by the `bucle_runtime_abi` target; no indexed language product changed,
 so no submit step is involved. `docs/references/development/phase_index.md` was
-already stale before this slice - the committed file records `a2c4fe41` where
-the generator produces `6ad195fd`, the DOCS workflow being unable to record the
+already stale before this slice - the committed file records `9f375aa6` where
+the generator produces `711749a5`, the DOCS workflow being unable to record the
 hash of the commit that records it - and this regeneration corrects that line.
 
 **Validated** - both release presets built. BUCHAR compile parity 780/780,

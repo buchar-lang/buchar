@@ -3,7 +3,7 @@
 
 # BUCHAR/5-22/B - per-iteration block-granular ARC release for loops
 
-**Commit:** `e5e781ed` (2026-07-25)
+**Commit:** `44c8c975` (2026-07-25)
 
 Releases a loop body's ARC-owning locals on each back-edge, not only at function
 exit — closes the per-iteration leak where a fresh ARC value built each iteration

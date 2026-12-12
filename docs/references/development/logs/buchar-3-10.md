@@ -3,7 +3,7 @@
 
 # BUCHAR/3-10 - explicit module aliases and collision-free qualified imports
 
-**Commit:** `7da35368` (2026-08-25)
+**Commit:** `3e01e9d1` (2026-08-25)
 
 `import module as alias;` now binds a qualified-only namespace, while bare
 imports retain their established flat-only behavior. Qualified ordinary values,

@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2B - Symbolic name-use discipline: reference position and lexical scope
 
-**Commit:** `fcfacd46` (2026-07-29)
+**Commit:** `e10078c9` (2026-07-29)
 
 Closes a silent wrong-answer class. A bare identifier matching a symbolic
 declaration was spliced *anywhere* it appeared, so `tan(a*x)` with

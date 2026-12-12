@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-3 - the installer and the clean-machine gate
 
-**Commit:** `443c5128` (2026-09-29)
+**Commit:** `b4dab8c0` (2026-09-29)
 
 S5 and S6. `BUCHAR/INSTALL-2` left an image that stages, audits and zips;
 this turns it into a product a programmer-physicist downloads and runs, and

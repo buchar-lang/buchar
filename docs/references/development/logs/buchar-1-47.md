@@ -3,7 +3,7 @@
 
 # BUCHAR/1-47 - a `dynarray` stored into a tuple or record field is copied in
 
-**Commit:** `ef7e402d` (2026-10-07)
+**Commit:** `89dff2e9` (2026-10-07)
 
 `return r, 1` from a function returning `tuple[dynarray[int, 1], int]` handed
 the caller freed memory: in an `--emit exe` build `a[0]` printed a pointer.

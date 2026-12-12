@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2F - The algebraic decision layer: `@simplify` cancellation and `@canonical`
 
-**Commit:** `51a7adc0` (2026-07-30)
+**Commit:** `eb7c8b6c` (2026-07-30)
 
 Resolves **DG-3-F as option C**. `@simplify` now decides cancellation correctly,
 and `@canonical` is evaluated: two algebraically equal expressions render as the

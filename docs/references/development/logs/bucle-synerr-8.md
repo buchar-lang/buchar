@@ -3,7 +3,7 @@
 
 # BUCLE/SYNERR-8 - a keyword naming a parameter
 
-**Commit:** `5626ec36` (2026-10-15)
+**Commit:** `43a906d2` (2026-10-15)
 
 `def f(record: int)` now reads `'record' is a keyword and cannot be used as a
 name.`, where it read `Expected ')', got 'record'`, and a later parameter,

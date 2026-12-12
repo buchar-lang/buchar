@@ -3,7 +3,7 @@
 
 # BUCHAR/1b - Let immutability (commit pending)
 
-**Commit:** `2eb04847` (2026-06-02)
+**Commit:** `3e8a38c6` (2026-06-02)
 **Decision:** Keep `SymbolKind::Variable` with explicit `isMutable = false` for let
 bindings. No new enum value introduced. `"symbolKind": "Let"` remains in the JSON as a
 semantic label; `impl_sem_declare_symbol` enforces the mutability via a new optional

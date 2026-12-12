@@ -3,7 +3,7 @@
 
 # BUCHAR/7-6 - `physics/`, where dimensions earn their keep
 
-**Commit:** `fdcf1f44` (2026-09-12)
+**Commit:** `6f49b815` (2026-09-12)
 
 Eight programs under `examples/buchar/physics/`, each computing a number a
 reader can check against a reference and asserting nothing about its own

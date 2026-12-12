@@ -3,7 +3,7 @@
 
 # BUCHAR/7-17D - `--launch-browser`, the half of 7-17C that had no surface
 
-**Commit:** `6cd6e864` (2026-09-29)
+**Commit:** `93711b8b` (2026-09-29)
 
 `BUCHAR/7-17C` was asked for two flags and shipped one. The second needed a way
 to start a program, which BUCHAR did not have; `BUCHAR/1-43` gave it one, and

@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2C - `@log`: the Symbolic VM's first effect operator
 
-**Commit:** `1a67a5bb` (2026-07-29)
+**Commit:** `bdcf8dd7` (2026-07-29)
 
 `@log[<specs>](<msg>)` prints a message while compiling and then disappears — no
 value, no AST node, no BIR. Its purpose is watching a slow compile: as the

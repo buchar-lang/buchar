@@ -3,7 +3,7 @@
 
 # BUCHAR/7-17C - one second for the checker, `--wait` for a person
 
-**Commit:** `bb8f1446` (2026-09-26)
+**Commit:** `6bb501ae` (2026-09-26)
 
 `examples/buchar/pde/11_fdm_evolution_served` waited ten seconds for a first
 request on every run, attended or not. It now waits one, takes `--wait` to

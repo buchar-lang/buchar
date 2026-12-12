@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-7B - the linear-algebra extent contract
 
-**Commit:** `e07e8a56` (2026-08-21)
+**Commit:** `4dd15b6d` (2026-08-21)
 
 Closes the hole the 7-2A review measured: the kernel boundary was the one place
 in BUCHAR that wrote a whole buffer with no bounds check. `scale_into` with a

@@ -18,7 +18,7 @@ Python and LLVM's `fneg` - give `-0.0`. `-x` and `-1. * x` therefore disagree,
 and a sign of zero that matters downstream - `1. / -x`, `atan2`, a branch cut
 of a complex function - is wrong.
 
-Reproduced on the Dev tree at `b6a71a7a`, `-O 2`, with `x = +0.0` read at run
+Reproduced on the Dev tree at `edc920ed`, `-O 2`, with `x = +0.0` read at run
 time:
 
 | Language | `1 / -x` | `1 / (-1 * x)` | IEEE |

@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2G - Reading the expansion: `@expand`, `@collect`, `@coefficient`
 
-**Commit:** `db4150f4` (2026-07-30)
+**Commit:** `9f16ddee` (2026-07-30)
 
 Three operators, no new algebra: each reads the 3-2F polynomial differently.
 Sem-only, and this time **no generated product at all** — no new translation

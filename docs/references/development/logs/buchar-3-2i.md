@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2I - the pattern matcher, `@replace`, and the functional identities
 
-**Commit:** `50b1b821` (2026-08-02)
+**Commit:** `530bdaa8` (2026-08-02)
 
 Objective (5), and the half of objective (1) that 3-2F left standing. Two
 deliverables that the plan expected to share one mechanism and, on contact, did

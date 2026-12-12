@@ -3,7 +3,7 @@
 
 # DOCS/WEB-8 - the AI bundle carries code intact
 
-**Commit:** `9909dd1b` (2026-10-14)
+**Commit:** `bbe0c387` (2026-10-14)
 
 Four fresh agents, each confined to a project folder holding only the shipped
 `CLAUDE.md`, `index.md` and `buchar-for-ai.md`, wrote working BUCHAR - primes,

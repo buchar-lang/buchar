@@ -3,7 +3,7 @@
 
 # BUCHAR/7-2B2 - persistent direct-factor resource substrate
 
-**Commit:** `ffa940ba` (2026-08-27)
+**Commit:** `b3f3e707` (2026-08-27)
 
 Resolved DG-7-2-B2-A with one provider-neutral lifecycle. BUCHAR now declares
 nominal `direct_analysis` and `direct_factor` resources, the closed

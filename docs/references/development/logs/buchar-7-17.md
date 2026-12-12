@@ -3,7 +3,7 @@
 
 # BUCHAR/7-17 - the served plot
 
-**Commit:** `4396172c` (2026-09-25)
+**Commit:** `4f7c71a2` (2026-09-25)
 
 `io.plot.serve` answers a browser over the loopback interface while a solve
 runs. An update now replaces the drawing rather than the page, so scroll

@@ -3,7 +3,7 @@
 
 # BUCLE/DIAG-CODE-1 - a semantic diagnostic can carry a stable code
 
-**Commit:** `fb34d04b` (2026-10-15)
+**Commit:** `94878de7` (2026-10-15)
 
 A semantic diagnostic may now name a stable code, printed as
 `path:line:col: error[B0001]: message`. An uncoded diagnostic prints exactly as

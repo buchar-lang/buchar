@@ -3,7 +3,7 @@
 
 # BUCHAR/1-90 - a bare function name is the function
 
-**Commit:** `ec4265be` (2026-11-06)
+**Commit:** `84643b94` (2026-11-06)
 
 `pair[1]` with `def pair() -> array[int, 2]` is now refused as
 `error[B0067]: 'pair' is a function and cannot be indexed - call it to index

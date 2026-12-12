@@ -3,7 +3,7 @@
 
 # BUCHAR/1-49 - `print` refuses a value with no printed form
 
-**Commit:** `c9e008fc` (2026-10-08)
+**Commit:** `73a514bd` (2026-10-08)
 
 `print((3, 4))` and `print(d)` for a `dynarray` reached LLVM as an aggregate
 passed to `buchar_print_i64_noeol` and stopped at *IR verification failed*. The

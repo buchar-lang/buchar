@@ -3,7 +3,7 @@
 
 # BUCLE/PARITY-1 - the program's builtins belong to the program's global scope
 
-**Commit:** `94a4efe6` (2026-09-30)
+**Commit:** `6e19bbd9` (2026-09-30)
 
 `--strategy parity --deep` reported *hardcoded and dynamic deep artifacts differ*
 for 143 of 1229 BUCHAR compile cases - every case that imports a unit. It was two

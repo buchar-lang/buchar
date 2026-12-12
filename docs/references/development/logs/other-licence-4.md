@@ -3,7 +3,7 @@
 
 # OTHER/LICENCE-4 - the licence map and the first files
 
-**Commit:** `a50866f8` (2026-09-21)
+**Commit:** `1667ad14` (2026-09-21)
 
 Stage L4 of the `OTHER/LICENCE` campaign. It resolves `DG-LICENCE-D` and
 `DG-LICENCE-E`, writes the licence texts, and stamps the tree. Reasoning for

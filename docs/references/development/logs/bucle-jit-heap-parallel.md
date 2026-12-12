@@ -3,7 +3,7 @@
 
 # BUCLE/JIT-HEAP-PARALLEL - the JIT heap-balance probe is unreliable under `--jobs auto`
 
-**Commit:** `f2e27dfd` (2026-09-05)
+**Commit:** `3c2557d1` (2026-09-05)
 
 Two defects, one symptom. `test.py run buchar compile --strategy hardcoded
 --execution jit --jobs auto` failed heap-marked solver cases as `heap balance

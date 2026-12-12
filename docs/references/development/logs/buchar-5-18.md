@@ -3,7 +3,7 @@
 
 # BUCHAR/5-18 - Collection retyping / conversion (array ↔ list ↔ set ↔ dynarray)
 
-**Commit:** `338c605b` (2026-07-20)
+**Commit:** `f0bf0e0c` (2026-07-20)
 
 A collection constructor-call whose single argument is itself a collection is now
 a **conversion**: the source is flattened row-major and each element inserted into

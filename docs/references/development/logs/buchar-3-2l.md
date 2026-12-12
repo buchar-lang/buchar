@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2L - `@integrate`, and the definite integral over a variable region
 
-**Commit:** `b25bd88a` (2026-08-03)
+**Commit:** `57502c16` (2026-08-03)
 
 Landed as scoped. Three gate questions were resolved before any edit, and a
 fourth arrived from the developer mid-roadmap and changed the specification.

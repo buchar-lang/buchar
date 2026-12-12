@@ -3,7 +3,7 @@
 
 # BUCHAR/5-22/B - `in` source unit specifier
 
-**Commit:** `e5e781ed` (2026-07-25)
+**Commit:** `44c8c975` (2026-07-25)
 
 **Changes:**
 - `languages/buchar/ast/buchar_ast.json` — Added optional `SOURCE_UNIT` child to `VarValueDeclASTNode` and `LetValueDeclASTNode`.

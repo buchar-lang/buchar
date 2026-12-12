@@ -219,7 +219,7 @@ is open, and `dynarray[uint8, n]` element reads load four bytes rather than
 one, so a program that inspects `buf[i]` gets the wrong answer through no fault
 of the I/O path. A byte-buffer surface designed now inherits that.
 
-**That hazard is closed.** `BUCHAR/1-23` landed in `786a93aa`, so `buf[i]`
+**That hazard is closed.** `BUCHAR/1-23` landed in `ffbd12e4`, so `buf[i]`
 reads one byte. `check_buchar_socket.py` sums a megabyte element by element and
 compares against the sender, which would not be writable otherwise.
 

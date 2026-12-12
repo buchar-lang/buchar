@@ -3,7 +3,7 @@
 
 # BUCHAR/1-92 - an `if` or `while` condition is a `bool`
 
-**Commit:** `eba83f64` (2026-11-07)
+**Commit:** `a357b996` (2026-11-07)
 
 No BUCHAR rule typed the condition of an `if` or a `while`. The backend
 compares a non-`i1` branch condition against an integer zero, so an integer of

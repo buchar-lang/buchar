@@ -3,7 +3,7 @@
 
 # PASCALLI/SEM-FIX-10 - a field of a `const` parameter is assignable
 
-**Commit:** `e038f3b4` (2026-11-11)
+**Commit:** `1cf0f956` (2026-11-11)
 
 **Kind:** fix
 

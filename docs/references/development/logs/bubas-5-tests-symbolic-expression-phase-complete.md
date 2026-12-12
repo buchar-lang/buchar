@@ -3,7 +3,7 @@
 
 # BUBAS/5 - Tests; symbolic-expression phase complete
 
-**Commit:** `140542a0` (2026-05-20)
+**Commit:** `e4a6fdfe` (2026-05-20)
 
 **Summary:**
 

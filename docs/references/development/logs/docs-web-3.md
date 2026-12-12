@@ -3,7 +3,7 @@
 
 # DOCS/WEB-3 - benchmark pages: the pipeline, and the cross-language set
 
-**Commit:** `179a7d6a` (2026-10-12)
+**Commit:** `8705e1a1` (2026-10-12)
 
 The five cross-language benchmarks had results only as hand-written *First
 results* tables, one machine at one commit each, and `driver.py --json` wrote
@@ -60,7 +60,7 @@ was built, each as its specification recommended, and are recorded in
 - **READMEs.** Each benchmark's *First results* table, and `spectralnorm`'s
   *After the shift* table, became a link to its page. Paragraphs that only
   described those runs went with them; `chudnovsky`'s gap analysis now says it
-  was made at `a083665a` and that its three defects have landed.
+  was made at `25b5f13a` and that its three defects have landed.
   `cross_language/README.md` states the rules by linking the method page, and
   documents `--record` and the record-to-page workflow.
 - **Documentation.** `DG-INSTALL-1-H` amended in `buchar-install.md`;
@@ -68,7 +68,7 @@ was built, each as its specification recommended, and are recorded in
   `generate_content.py --check` in step 4 and lists the new check in step 10;
   `buchar-benchmark.md` gains the record rule; `docs/languages/buchar/readme.md`
   lists the benchmarks; `image_baseline.txt` gains 24 paths by hand.
-- **`docs-web-6.md`'s Commit line** was repaired from `pending` to `65e42353`
+- **`docs-web-6.md`'s Commit line** was repaired from `pending` to `a173a531`
   by `sync_log_metadata.py`, which the validator required.
 
 ## Decisions taken without a gate

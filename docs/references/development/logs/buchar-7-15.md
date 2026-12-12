@@ -3,7 +3,7 @@
 
 # BUCHAR/7-15 - a run you can step through
 
-**Commit:** `4abfd584` (2026-09-25)
+**Commit:** `0fece0ed` (2026-09-25)
 
 Added `io/plot/film.bu`: every frame of an evolving solve in one self-contained
 page with play, pause and a slider. No compiler change; the phase is BUCHAR

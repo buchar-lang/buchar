@@ -3,7 +3,7 @@
 
 # OTHER/OUT-LAYOUT-1 - one name per product under `out/`
 
-**Commit:** `db5b2f6c` (2026-11-03)
+**Commit:** `a0967869` (2026-11-03)
 
 BUCHAR's outputs had the unqualified names under `out/`, and bglab's were
 prefixed beside them. Now that there are two products, every product's output

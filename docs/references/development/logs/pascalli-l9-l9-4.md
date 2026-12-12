@@ -3,7 +3,7 @@
 
 # PASCALLI/L9/L9-4 - Lowering: external symbol declaration
 
-**Commit:** `fc74c117` (2026-05-18)
+**Commit:** `992392fe` (2026-05-18)
 **Decision findings:**
 
 - `bir_lowerer.cpp` is the old visitor-based path; the active stable-mode path goes through `lowering_engine.cpp` → `impl_lower_program` → `impl_lower_call_stmt` in `lower_ops.cpp`.

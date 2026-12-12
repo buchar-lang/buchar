@@ -3,7 +3,7 @@
 
 # BUCHAR/2-8 - a quantity with no unit name is spelled one way
 
-**Commit:** `aec3305a` (2026-11-22)
+**Commit:** `f3e08d5a` (2026-11-22)
 
 **Kind:** fix
 

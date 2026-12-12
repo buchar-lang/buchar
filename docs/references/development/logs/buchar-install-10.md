@@ -3,12 +3,12 @@
 
 # BUCHAR/INSTALL-10 - a re-cut of one commit packages its installer again
 
-**Commit:** `001b6da9` (2026-11-23)
+**Commit:** `37e95da7` (2026-11-23)
 
 **Kind:** fix
 
 `release.py --build stable --trust none --replace-image` failed both products
-at commit `2bdbf9af`. One cause was in `release.py`; the other two were stale
+at commit `d1215d28`. One cause was in `release.py`; the other two were stale
 release inputs, which the recipe already rebuilds.
 
 ## The installer freshness test

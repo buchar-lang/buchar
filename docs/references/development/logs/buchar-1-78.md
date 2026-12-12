@@ -3,7 +3,7 @@
 
 # BUCHAR/1-78 - copying an aggregate clones its sparse leaf
 
-**Commit:** `284d9201` (2026-10-14)
+**Commit:** `0d823b00` (2026-10-14)
 
 `var b: holder = a; a.k.add(1, 1, 2.);` changed `b.k` too, for a record
 `holder` with a `sparsearray` field. Found by `BUCHAR/6-12`. Every copy of an
@@ -81,7 +81,7 @@ template or emitter changed.
 - `test.py idempotence --language buchar --build dev`: OK.
 - `git diff --check`: clean. `validate_agent_docs.py` reports one item only:
   `1-77`'s log still says **Commit:** `pending`, which `sync_log_metadata.py`
-  resolves to `87181080` in the maintainer's closing pass.
+  resolves to `5dd29296` in the maintainer's closing pass.
 
 ## Remaining risk
 
@@ -89,4 +89,4 @@ template or emitter changed.
   literal of a record with a `variant` leaf can emit that type's witness
   without them, before BUCHAR emits it with them. That is `1-79`'s neighbour,
   and is unchanged here.
-- The branch is based on `1-77` (`87181080`), not yet on `integration`.
+- The branch is based on `1-77` (`5dd29296`), not yet on `integration`.

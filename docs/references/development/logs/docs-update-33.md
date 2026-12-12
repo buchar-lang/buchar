@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-33 - Python tooling after the benchmark campaign, and by situation
 
-**Commit:** `d5d6615f` (2026-10-14)
+**Commit:** `169af81f` (2026-10-14)
 
 The Python Tooling Reference had a row for every benchmark's `run.py` but no
 trace of what `DOCS/WEB-3`, `DOCS/WEB-4` and `BUCHAR/BENCHMARK-4` to `-8` built

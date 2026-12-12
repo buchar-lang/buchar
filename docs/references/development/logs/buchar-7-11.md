@@ -3,7 +3,7 @@
 
 # BUCHAR/7-11 - the residual as a steady-loop convergence test
 
-**Commit:** `42bdfad3` (2026-09-18)
+**Commit:** `467959c9` (2026-09-18)
 
 A Newton iteration can stop moving at a point where its equation is not
 satisfied. The step tests `pde.fdm` already had answer the first question only,

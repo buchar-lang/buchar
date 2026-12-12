@@ -3,7 +3,7 @@
 
 # BUCLE/TOOLCHAIN+ - the release gates, and the two defects they found (T4)
 
-**Commit:** `c2ef940a` (2026-09-13)
+**Commit:** `36ba2737` (2026-09-13)
 
 T4 was specified as three release gates: an import-table audit promoted from a
 manual check to a harness-run test, a CPU-baseline scan confirming no emitted
@@ -176,7 +176,7 @@ by being incomplete, and it is only worth paying if the diff is read.
 
 This is the second `done.md` entry whose code is `BUCLE/TOOLCHAIN`, and
 `sync_done_metadata.py` cannot resolve it. Until this phase is committed the
-code answers to exactly one commit, T1-T3's `94eec847` from August, so
+code answers to exactly one commit, T1-T3's `5d6f85ba` from August, so
 `--check` plans to rewrite the `pending` above to that hash and date - do not
 run it against this entry before the commit exists. Afterwards two commits
 answer to the spelling, the tool refuses both as ambiguous by design, and this

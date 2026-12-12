@@ -3,7 +3,7 @@
 
 # BUCHAR/3-7 - The `derive` argument contract: transparency, and `@log` instead of a rule
 
-**Commit:** `c6ca7139` (2026-08-10)
+**Commit:** `15788a0f` (2026-08-10)
 
 States what a `derive` may assume about the expression it is handed. The phase set
 out to add checks, implemented them, and **withdrew them on review** together with

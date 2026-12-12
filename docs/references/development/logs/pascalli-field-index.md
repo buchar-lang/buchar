@@ -3,7 +3,7 @@
 
 # PASCALLI/FIELD-INDEX - fields and subscripts chain in either order
 
-**Commit:** `b06fd7e1` (2026-11-06)
+**Commit:** `97683d4e` (2026-11-06)
 
 `r.name[1] := c`, `writeln(r.tag[1])`, `a[1].x := 4` and `n := a[1].x` were
 parse errors: no chain mixed a field and a subscript. The phase specification

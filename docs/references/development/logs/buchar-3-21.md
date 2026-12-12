@@ -3,7 +3,7 @@
 
 # BUCHAR/3-21 - B0078 miscounts a replay whose result is undefined
 
-**Commit:** `c7ab2fff` (2026-10-29)
+**Commit:** `43e3b5bc` (2026-10-29)
 
 A group binding now counts the outputs its `derive` header names, and an
 output whose replay is `undefined` is refused under B0107 with that output

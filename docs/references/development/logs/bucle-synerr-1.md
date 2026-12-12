@@ -3,7 +3,7 @@
 
 # BUCLE/SYNERR-1 - Optional `;` separator + block-closer changed to `::` (branch `synerr-1`)
 
-**Commit:** `6b47ca9a` (2026-06-18)
+**Commit:** `0f8f23c4` (2026-06-18)
 
 **Summary:**
 

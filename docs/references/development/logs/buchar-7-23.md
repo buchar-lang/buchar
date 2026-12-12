@@ -3,9 +3,9 @@
 
 # BUCHAR/7-23 - a machine-dependent result traced to UCRT `pow`
 
-**Commit:** `19cfa5ad` (2026-10-31)
+**Commit:** `b9d30d00` (2026-10-31)
 
-The re-recordings `362e8e41`, `39c23595` and `62dacc43` alternated result
+The re-recordings `4fa35d05`, `c5228171` and `6792b023` alternated result
 files of `pde/02` and `pde/09` between two machines. The cause is the C
 runtime's `pow`, which the residual calls with the exponents 3 and 4 and which
 rounds differently in `ucrtbase` 10.0.26100 and 10.0.19041. The executable is
@@ -40,7 +40,7 @@ re-recorded no result.
   i7-10700 (Windows 10 19045, `ucrtbase` 10.0.19041.7802), with the same
   configs, and every output was compared byte for byte. They rewrote 7 of
   `pde/02`'s 42 result files and 11 of `pde/09`'s 37, and `pde/02`'s files
-  there were byte for byte the state `39c23595` carried; the console logs
+  there were byte for byte the state `c5228171` carried; the console logs
   differed besides only in the path separators the run passed. A digest of
   each function over two million inputs, taken with and without FMA3 on each
   machine, agreed between the two runtimes for `sin`, `cos`, `exp`, `log` and

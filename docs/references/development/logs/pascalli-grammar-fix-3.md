@@ -3,7 +3,7 @@
 
 # PASCALLI/GRAMMAR-FIX-3 - `new` and `dispose` take only a variable name
 
-**Commit:** `1f13519e` (2026-11-10)
+**Commit:** `5974eedb` (2026-11-10)
 
 `new(c^.next)` failed `Expected ')', got '^'` in `new_statement`, in Dev and
 Stable alike, and `new(a[1])` failed the same way at `[`. Both rules took an

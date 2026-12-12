@@ -3,7 +3,7 @@
 
 # BUCHAR/1-11 - rvalue ownership: the sparse move, the operand evaluated once, and a BIR arity check
 
-**Commit:** `0d7a9735` (2026-08-14)
+**Commit:** `0fc540fc` (2026-08-14)
 
 A leak phase that measurement turned into a correctness phase. The specification
 described three leaks; two of its three claims no longer held, and the largest

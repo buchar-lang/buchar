@@ -3,7 +3,7 @@
 
 # BUCHAR/6-6 - bounds checks a loop proves
 
-**Commit:** `09c3d2bb` (2026-10-09)
+**Commit:** `e4648bf5` (2026-10-09)
 
 In `for i in range(na):` over `var r: dynarray[int, na];` every `r[i]` kept
 `i < extent`, and so did every access to the operands: `6-3` hoisted each

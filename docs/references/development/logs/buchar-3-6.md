@@ -3,7 +3,7 @@
 
 # BUCHAR/3-6 - DG-3-AB resolved and the phase re-specified from measurement (part 1 of 3)
 
-**Commit:** `d5e53c60` (2026-08-10)
+**Commit:** `c3036867` (2026-08-10)
 
 Documentation only; no compiler source is touched. Stage A (cross-module `expr`)
 and Stage B (cross-module `derive`) remain open in `docs/todo.md`.
@@ -51,7 +51,7 @@ with its own Context, and the existing field transfer in `execution.cpp` carries
 
 ## Generated files regenerated
 
-- `docs/references/development/phase_index.md` (its staleness against `e1abce91`
+- `docs/references/development/phase_index.md` (its staleness against `25fd06a5`
   predated this work).
 
 ## Validated

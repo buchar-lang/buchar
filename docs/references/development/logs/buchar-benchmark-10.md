@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-10 - every reference row a record carries is drawn
 
-**Commit:** `ea66acfe` (2026-11-11)
+**Commit:** `2ade0807` (2026-11-11)
 
 **Kind:** fix
 

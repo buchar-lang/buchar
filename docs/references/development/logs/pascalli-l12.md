@@ -3,7 +3,7 @@
 
 # PASCALLI/L12 - add fixed strings on the shared BUCHAR substrate
 
-**Commit:** `dd80e5b0` (2026-08-11)
+**Commit:** `fc0e1381` (2026-08-11)
 
 PASCALLI now accepts capacity-bounded `string[N]` values without changing bare
 ARC-managed `string`. Fixed strings work through aliases, locals, aggregates,

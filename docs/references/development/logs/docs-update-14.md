@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-14 - define BUCHAR type and I/O implementation roadmaps
 
-**Commit:** `26ec175b` (2026-08-18)
+**Commit:** `f6bbba09` (2026-08-18)
 
 Converted the `complex`, `variant`, `assoc`, and I/O concepts into scoped
 implementation roadmaps for BUCHAR/1-3, 1-16, 1-17, and 1-18. The specifications

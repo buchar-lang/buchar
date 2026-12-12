@@ -3,7 +3,7 @@
 
 # MSVSC/TASKS-1 - the editor packages become a place to work
 
-**Commit:** `4b5dcd49` (2026-09-24)
+**Commit:** `dfa27fad` (2026-09-24)
 
 ## Summary
 

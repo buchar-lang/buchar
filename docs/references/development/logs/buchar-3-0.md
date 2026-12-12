@@ -3,7 +3,7 @@
 
 # BUCHAR/3-0 - Generic symbolic node + operator signature table
 
-**Commit:** `a17e9e7d` (2026-07-28)
+**Commit:** `b2f3cd07` (2026-07-28)
 
 Replaced the per-operator symbolic frontend with a single generic AST node whose
 operator set is described by data. The Symbolic VM is now one compact layer

@@ -3,7 +3,7 @@
 
 # BUCHAR/1-24 - inline aggregates reach every consumer that copies them
 
-**Commit:** `ed243616` (2026-09-01)
+**Commit:** `13b725bc` (2026-09-01)
 
 Four defects, one question: where does a bulk copy of an inline aggregate get
 its source, and who owns what it copied. The phase began at the reported symptom

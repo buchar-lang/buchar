@@ -3,7 +3,7 @@
 
 # BUCHAR/5-26 - ARC-pointer collections as aggregate members
 
-**Commit:** `74e94ce6` (2026-08-18)
+**Commit:** `04274d7a` (2026-08-18)
 
 `dynarray`, `list`, and `set` now compose as a record field and as a
 static-array element, and a nested bracket literal builds a collection-element

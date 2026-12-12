@@ -3,7 +3,7 @@
 
 # BUCHAR/1-3G - complex linear algebra
 
-**Commit:** `e5469d8a` (2026-08-29)
+**Commit:** `0f4770b7` (2026-08-29)
 
 BUCHAR linear algebra now joins Integer, Real, and Complex element domains and
 passes a BUCHAR-local tag with each mixed-domain input. Complex kernels widen

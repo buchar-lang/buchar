@@ -3,7 +3,7 @@
 
 # BUCHAR/3-28 - a module's group bindings and its `expr` exports reach an importer, flat or qualified
 
-**Commit:** `c5c737fa` (2026-11-23)
+**Commit:** `b08c3a1d` (2026-11-23)
 
 **Kind:** fix
 
@@ -17,7 +17,7 @@ B0082 ("statements are not allowed at the top level of a module"), so every
 importer lost the whole module. The same line in a program printed `8 12`, and
 the `derive` beside it was accepted in the module. Reported from a downstream
 project as `2026-11-22-pump-probe-module-group-binding-refused` against buchar
-0.1.198; reproduced on Dev at `356bab900`.
+0.1.198; reproduced on Dev at `a5e1df96d`.
 
 A call of an imported `expr` through a module alias, `import m as c;
 print(c.cube(3.));`, was refused with "exported name 'm.cube' is not

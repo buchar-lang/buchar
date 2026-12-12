@@ -3,7 +3,7 @@
 
 # OTHER/SIGN-2 - the purchased identity on its token, and the first signed release cut
 
-**Commit:** `b446b797` (2026-11-16)
+**Commit:** `be42d52f` (2026-11-16)
 
 **Kind:** other-maintenance
 

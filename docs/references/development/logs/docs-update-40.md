@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-40 - Schedule the phases that remove knucleotide's measured costs
 
-**Commit:** `14edfaef` (2026-11-08)
+**Commit:** `bb7ce7e5` (2026-11-08)
 
 knucleotide is the cross-language benchmark where BUCHAR trails C++ most:
 2.67x at 100 000 bases and 2.14x at 1 000 000 on the record machine. An
@@ -32,7 +32,7 @@ Both are wide and a package admits one wide member, so they run in sequence in
 machine 1's empty column, `5-41` in P1 and `ARC-UPGRADE-1` in P2. Machine 1
 holds the reproduction. `5-41` goes first for its larger gain, its single
 language and its narrower gates. The maintainer assigned both codes; the first
-choice for the BUCHAR phase, `5-40`, was already taken by commit `2ac70fa8a`,
+choice for the BUCHAR phase, `5-40`, was already taken by commit `233e28555`,
 and `5-41` was confirmed free in the regenerated index.
 
 ## Files changed
@@ -62,7 +62,7 @@ and `5-41` was confirmed free in the regenerated index.
 - `BUCHAR/5-41` and `BUCLE/ARC-UPGRADE-1` appear in no commit subject, ref, log
   or tracking document before this change.
 - No compiler build or harness run: the change is documentation only. The
-  measurements it records were taken on a Dev build at `86e4b976c`.
+  measurements it records were taken on a Dev build at `f549d577e`.
 
 ## Remaining risk
 

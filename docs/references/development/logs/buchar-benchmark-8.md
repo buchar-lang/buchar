@@ -3,7 +3,7 @@
 
 # BUCHAR/BENCHMARK-8 - symbolic_jacobian, a derivative that costs nothing at run time
 
-**Commit:** `22d791cf` (2026-10-13)
+**Commit:** `ae08bb22` (2026-10-13)
 
 The eighth phase of `benchmarks/cross_language/`, and the last of the set
 offered when `BENCHMARK-2` was planned. It adds `symbolic_jacobian`: Newton's
@@ -19,7 +19,7 @@ specification sits beside this log as `buchar-benchmark-8.spec.md`.
 
 ## `symbolic_jacobian`
 
-On the Dev tree at `0bf42b59`, whose compiler sources are those of `8bfcfede`.
+On the Dev tree at `115af783`, whose compiler sources are those of `6d711abd`.
 Every lane runs one program: a residual, a Jacobian, Gaussian elimination with
 partial pivoting into an `array[float, 3, 3]`, and Newton moving to `x - d`
 where `J d = F` - the same arithmetic as the specification's `J d = -F`,
@@ -107,7 +107,7 @@ trials, three rounds each:
   `Specified` section moved here as the spec; `docs/todo.md`'s campaign entry
   and its gate-table row removed, no benchmark phase being open, and the
   evidence added to `BUCLE/OPT-6`. `sync_log_metadata.py` set `BENCHMARK-7`'s
-  log to `0bf42b59`.
+  log to `115af783`.
 
 ## Validation
 

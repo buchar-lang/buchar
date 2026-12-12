@@ -3,7 +3,7 @@
 
 # BUCHAR/2a - Physical unit scoping, quantity arrays, and unit conversion
 
-**Commit:** `3fdb11ec` (2026-06-04)
+**Commit:** `07b221ca` (2026-06-04)
 **2a-1 (`prefix` + scale factors):** New top-level `prefix NAME = FACTOR;` declaration. `DimNumberASTNode` added for numeric literals in dim expressions. `sem::Type` extended with `scale: double`, `canonicalName: string`, `arraySize: long long`. `evalDimExpr` replaced by `evalDimResult` returning a full `DimResult{vec, scale, canonicalName}`. `hook_buchar_declare_dim` stores scale/name; `hook_buchar_resolve_dim_type` and `hook_buchar_resolve_primitive_as_dim` propagate them. Alias lookup in compound dim results (e.g. `meter/second` → `velocity` if declared). `sem::Context` gains `dimPrefixes`, `dimScales`, `activeDimSystemStack`, `usingInventoryStack`, `conversionRules`.
 
 **2a-2 (`using NAME:`):** Replaces `setbase(SI)`. `UsingDeclASTNode` added. Grammar: `using NAME: <stmt_list> .` in both `<top_decl>` and `<stmt>`. Creates a `Using` scope; `hook_buchar_declare_using_context` pushes onto `activeDimSystemStack` and `usingInventoryStack`. Lowering via `impl_buchar_lower_using` (body pass-through). `ScopeKind::Using` and `ScopeKind::Rebase` added to enum and parser. `TypeKind::PhysicalQuantity` and `TypeKind::Expression` added to core `bir_type` function. t17–t23 updated from `setbase` to `using`.

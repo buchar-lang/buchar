@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-16 - retire build commands that no longer run
 
-**Commit:** `7c89ff4f` (2026-09-12)
+**Commit:** `f3a900ad` (2026-09-12)
 
 The live Windows and documentation surface now names only the two supported
 LLVM-MinGW Release presets and build trees. Harness examples select Dev or

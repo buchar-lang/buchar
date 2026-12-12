@@ -3,7 +3,7 @@
 
 # BUCLE/SYNERR-2 - Parser cut/commit engine (localized syntax errors)
 
-**Commit:** `eff61475` (2026-06-18)
+**Commit:** `9de51802` (2026-06-18)
 
 **Summary:**
 

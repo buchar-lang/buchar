@@ -3,7 +3,7 @@
 
 # BUCHAR/3-23 - a `derive` body binding with formals is a recipe-local helper
 
-**Commit:** `88342d65` (2026-10-29)
+**Commit:** `976f595a` (2026-10-29)
 
 A formal on a `derive` body binding was parsed and never bound. In
 `expr h(zz) = y * x - U + zz;` the replay ignored `(zz)`, so `zz` leaked out as a

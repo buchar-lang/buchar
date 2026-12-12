@@ -3,7 +3,7 @@
 
 # BUCHAR/5-8a - `sparsearray` and `sparsematrix`: types, assembly, finalisation, access
 
-**Commit:** `68854cf6` (2026-08-13)
+**Commit:** `007f2716` (2026-08-13)
 
 The sparse half of DG-5-C, end to end: two new `TypeKind`s, a COO assembly buffer,
 a CSR compute matrix, the conversion between them, element access, and the

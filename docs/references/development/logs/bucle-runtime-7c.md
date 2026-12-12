@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-7C - the kernel status channel and the reporting policy
 
-**Commit:** `fac16e17` (2026-08-21)
+**Commit:** `1591bce8` (2026-08-21)
 
 Resolves DG-RT-D and pins the reporting policy RUNTIME-7 owed, closing the
 defect the campaign was argued from: `buchar_linalg_spadd_f64` and

@@ -3,7 +3,7 @@
 
 # BUCHAR/1-7 - a program's top level is program-lifetime storage
 
-**Commit:** `a8612901` (2026-08-02)
+**Commit:** `b16898b1` (2026-08-02)
 
 A `def` that read a `let`/`var` declared at program top level returned
 uninitialised memory: no diagnostic, no crash, exit 0, identical in both modes.

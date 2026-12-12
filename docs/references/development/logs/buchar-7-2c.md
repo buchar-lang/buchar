@@ -3,7 +3,7 @@
 
 # BUCHAR/7-2C - the in-house sparse direct solver
 
-**Commit:** `84a04e97` (2026-09-02)
+**Commit:** `47224bc6` (2026-09-02)
 
 BUCHAR now owns a production sparse LU. `direct_analyze_into` /
 `direct_factor_into` / `direct_solve_into` keep the surface 7-2B2 gave them and

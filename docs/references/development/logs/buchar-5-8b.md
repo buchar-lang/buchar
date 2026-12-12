@@ -3,7 +3,7 @@
 
 # BUCHAR/5-8b - linear-algebra operators, kernel builtins, and dimension propagation
 
-**Commit:** `f7cba2d9` (2026-08-13)
+**Commit:** `e4b22ac5` (2026-08-13)
 
 The algebra over the types 5-8a introduced, plus the first numerical library
 written in BUCHAR itself. Gates DG-5-X, DG-5-Y and DG-5-Z were resolved

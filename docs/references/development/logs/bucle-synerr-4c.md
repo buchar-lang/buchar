@@ -3,7 +3,7 @@
 
 # BUCLE/SYNERR-4c - predictive dispatch rollout to PASCALLI and BUBAS ✓ DONE (2026-06-20)
 
-**Commit:** `970c527d` (2026-06-20)
+**Commit:** `ad3ceb3f` (2026-06-20)
 
 **Summary:**
 

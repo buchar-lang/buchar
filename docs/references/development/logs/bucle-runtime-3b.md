@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-3B - BUBAS completion
 
-**Commit:** `2f02d021` (2026-08-20)
+**Commit:** `a8f7fe74` (2026-08-20)
 
 Fifth slice of the BUCLE/RUNTIME campaign, and the one that finishes a language.
 `languages/bubas/lowering/src/bubas_runtime.cpp` fell from 489 lines to 58: two

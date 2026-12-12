@@ -3,7 +3,7 @@
 
 # BUCLE/NETWORKING - loopback sockets as a runtime fragment
 
-**Commit:** `9724dd3a` (2026-09-23)
+**Commit:** `35bf9aa7` (2026-09-23)
 
 A language-neutral mechanism for listening on the loopback interface, taking a
 connection without blocking, moving bytes over it and reporting platform

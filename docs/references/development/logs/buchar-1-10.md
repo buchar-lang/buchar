@@ -3,7 +3,7 @@
 
 # BUCHAR/1-10 - the aggregate-literal helpers do not recurse
 
-**Commit:** `0133cb4d` (2026-08-04)
+**Commit:** `ba51472b` (2026-08-04)
 
 A user-reachable segfault split out of 3-2V(c), which sidestepped it by
 materialising through `ListConstructorASTNode`. The entry recorded two faces.

@@ -3,7 +3,7 @@
 
 # BUBAS/5b - Number/string type switch refactor — complete
 
-**Commit:** `3710fd93` (2026-05-22)
+**Commit:** `08de7f01` (2026-05-22)
 
 **What was built:**
 

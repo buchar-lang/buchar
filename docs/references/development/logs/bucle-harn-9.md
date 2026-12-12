@@ -3,7 +3,7 @@
 
 # BUCLE/HARN-9 - an over-release is invisible to every lane
 
-**Commit:** `0def7e34` (2026-08-27)
+**Commit:** `12aa02bf` (2026-08-27)
 
 The phase entry said `bucle run` returns 139 from a shell and 0 from
 `subprocess` for the same crashing command, and concluded that the crash does
@@ -138,13 +138,13 @@ language input changed, so no `bucle submit` was required and no generated
 product moved.
 
 **Remaining risk.** This phase was opened as `HARN-6` and is recorded as
-`HARN-9`. `BUCLE/HARN-6` already names a landed commit, `88a6d05d` of
+`HARN-9`. `BUCLE/HARN-6` already names a landed commit, `1a9e5fa1` of
 2026-08-24, which carries no `done.md` entry of its own, so the code resolved to
 two phases and `sync_done_metadata.py` wanted to stamp this entry with that
 commit's hash and backdate it. Recoding was the maintainer's call. Until the
 branch `claude/BUCLE/HARN-6` is renamed and the commit subject written as
 `BUCLE/HARN-9:`, DT8's one-code-everywhere rule is broken at the branch name;
-both are maintainer-owned. `88a6d05d` is still missing its `done.md` entry,
+both are maintainer-owned. `1a9e5fa1` is still missing its `done.md` entry,
 which is what made the collision invisible in the first place.
 
 Quarantine keeps a released block readable, so a use-after-free read of a

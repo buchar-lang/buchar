@@ -3,7 +3,7 @@
 
 # OTHER/SIGN-1 - signing decisions, verified terms, and the verification check
 
-**Commit:** `46eec537` (2026-09-25)
+**Commit:** `1c372acc` (2026-09-25)
 
 Resolved all five signing decision gates, verified every external programme
 term the phase had been written against, and built and proved the verification
@@ -177,7 +177,7 @@ wrote one Python checker, one PowerShell fixture, and documentation.
 * `python tests/docs/check_license_headers.py` - the two new files carry their
   tags. It exits 1 on two **pre-existing** failures in
   `docs/references/development/logs/pascalli-test-3.md`, which carries neither
-  SPDX tag. Committed at `1f2b53b5`, untouched here, and left alone under the
+  SPDX tag. Committed at `ad3bb31d`, untouched here, and left alone under the
   no-opportunistic-cleanup rule. It is a real defect and wants its own DOCS
   phase.
 * `git diff --check` - clean. Every file LF, per `.gitattributes`.

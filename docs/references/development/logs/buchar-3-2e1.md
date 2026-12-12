@@ -3,7 +3,7 @@
 
 # BUCHAR/3-2E1 - Follow-up: `@substitute` accepts a vacuous key (DG-3-E3 reversed)
 
-**Commit:** `3210b4b4` (2026-07-30)
+**Commit:** `23ea4906` (2026-07-30)
 
 A behaviour-only follow-up to BUCHAR/3-2E, which shipped DG-3-E3 as *error*. A key
 that binds nothing is now **accepted and does nothing**. The `Call`-head and

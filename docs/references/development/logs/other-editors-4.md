@@ -3,7 +3,7 @@
 
 # OTHER/EDITORS-4 - refresh editor-package identity and BGSYN artwork
 
-**Commit:** `4abe400a` (2026-09-21)
+**Commit:** `dd1bf66f` (2026-09-21)
 
 Every editor package format with a native author field now names `Pavel Mokry`:
 the two VS Code/VSCodium extension manifests, the Pulsar package manifest, the

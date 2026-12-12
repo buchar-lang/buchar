@@ -3,7 +3,7 @@
 
 # BUCHAR/DYNARRAYVALUEINIT-B3b-DGM - record ARC fields, array-of-ARC & aggregate locals
 
-**Commit:** `fdb68377` (2026-07-10)
+**Commit:** `3b4df48b` (2026-07-10)
 
 Completes B3b: **every** aggregate ARC value-semantics site now works via a single
 shared engine. DG-5-M = **M-b** (locked), DG-5-N = **value/clone** (locked).

@@ -3,7 +3,7 @@
 
 # BUCHAR/AGGFIX - inline static-array elements in dynarray and record fields
 
-**Commit:** `32d1e2b2` (2026-07-08)
+**Commit:** `beee6736` (2026-07-08)
 
 **Summary:**
 

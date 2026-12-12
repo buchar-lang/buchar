@@ -3,7 +3,7 @@
 
 # BUCHAR/1-22 - the twelve remaining ARC leaks
 
-**Commit:** `995c5037` (2026-08-25)
+**Commit:** `2d122e60` (2026-08-25)
 
 `BUCLE/HARN-5` measured 46 of 546 runnable BUCHAR cases leaking and `1-20`+`1-21`
 balanced 34, naming twelve without diagnosing nine. Each was reduced to a minimal

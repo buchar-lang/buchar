@@ -3,7 +3,7 @@
 
 # BUCHAR/5-17B - Full foreach header grammar/AST + `..<` removal
 
-**Commit:** `6dc4ce79` (2026-07-17)
+**Commit:** `b9a441c3` (2026-07-17)
 
 Extended the BUCHAR `for` header to the full Decided complete syntax surface and
 removed the exploratory Swift-style `..<` range operator. Grammar + AST only:

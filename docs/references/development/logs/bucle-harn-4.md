@@ -3,7 +3,7 @@
 
 # BUCLE/HARN-4 - test infrastructure and JIT execution after the LLVM-MinGW ABI migration
 
-**Commit:** `db277b05` (2026-08-25)
+**Commit:** `fd77e3de` (2026-08-25)
 
 `BUCLE/TOOLCHAIN` moved the compiler to a self-hosted LLVM-MinGW toolchain and
 the clang-cl presets were deleted. Everything that names a preset, a build
@@ -157,6 +157,6 @@ a concurrent output-path collision between the only cases that write saved files
 is the likely cause. Not filed - one observation.
 
 Regenerating `phase_index.md` was required by the doc validator (DT7) and was
-already stale on arrival: the committed index named `fc9cedce` as the newest
-uncoded DOCS commit, while this branch's log order puts `7bbd2c04` first. That
+already stale on arrival: the committed index named `3dc48b20` as the newest
+uncoded DOCS commit, while this branch's log order puts `afeea7c9` first. That
 one row changes with history topology and may move again on integration.

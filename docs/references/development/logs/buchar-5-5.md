@@ -3,7 +3,7 @@
 
 # BUCHAR/5-5 - Sets `set[T]` (ARC open-addressing hash set)
 
-**Commit:** `b577b7de` (2026-07-12)
+**Commit:** `ce3d64fe` (2026-07-12)
 
 BUCHAR's `set[T]` — a full hashable set of arbitrary element type — implemented as an
 ARC-managed open-addressing hash table. The two things that made this clean: (1) bifurcating

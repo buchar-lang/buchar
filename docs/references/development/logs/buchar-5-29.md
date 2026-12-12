@@ -3,7 +3,7 @@
 
 # BUCHAR/5-29 - a `sparsematrix` record field cannot be indexed
 
-**Commit:** `021b5381` (2026-09-08)
+**Commit:** `8ebde884` (2026-09-08)
 
 A finalised `sparsematrix` now reads at a coordinate identically through all
 three ways of reaching one - a bare variable, a record field, and an

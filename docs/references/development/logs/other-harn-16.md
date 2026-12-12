@@ -3,7 +3,7 @@
 
 # OTHER/HARN-16 - The HTML renderer refuses a page that shows `{{NAME}}`
 
-**Commit:** `05c62e02` (2026-11-26)
+**Commit:** `2844a4d3` (2026-11-26)
 
 **Kind:** fix
 
@@ -59,7 +59,7 @@ is the only change to rendered output. Example 12 of `BUCHAR/7-28` keeps its
 - `python tests/docs/check_license_headers.py`: passed.
 - `python tests/docs/validate_agent_docs.py`: one error, present on the branch
   before this phase. DT5 finds the log of `OTHER/HARN-15`, committed as
-  `aad43381`, still `pending`. Nothing else is reported.
+  `0c016ccd`, still `pending`. Nothing else is reported.
 - `git diff --check`: passed.
 - No build or harness run: the renderer is not part of either.
 

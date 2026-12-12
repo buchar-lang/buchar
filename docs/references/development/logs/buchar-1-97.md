@@ -3,7 +3,7 @@
 
 # BUCHAR/1-97 - a float literal past the normal range is a "syntax error"
 
-**Commit:** `ce0cac7a` (2026-11-15)
+**Commit:** `bcbec677` (2026-11-15)
 
 **Kind:** fix
 
@@ -11,7 +11,7 @@
 
 `print(1.e-310);` and `print(1.e400);` were refused with `Syntax error
 (unexpected '1.e-310' while matching not_expr)` on Dev and Stable, reproduced at
-`9198610ae`. The cause was in core, not in BUCHAR: the AST generator's template
+`8548779c8`. The cause was in core, not in BUCHAR: the AST generator's template
 for a `double` field converted the lexeme with `std::stod`, which throws
 `out_of_range` for a subnormal result as well as for an overflow, and
 `CodeParser` reports any exception during the parse as a syntax error at the

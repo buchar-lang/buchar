@@ -3,7 +3,7 @@
 
 # BUCHAR/7-10 - coupled fields and internal interface conditions in the finite-difference module
 
-**Commit:** `9714f862` (2026-09-16)
+**Commit:** `1b2bc670` (2026-09-16)
 
 `pde/fdm.bu` solved for one unknown field, from that field's own window at every
 point. It now solves for `k` coupled fields, and any point may say which window

@@ -3,7 +3,7 @@
 
 # BUCHAR/8-3 - diagnostic wording: ASCII, and the messages that mislead
 
-**Commit:** `4c741cc4` (2026-10-16)
+**Commit:** `0feb92d7` (2026-10-16)
 
 Every BUCHAR diagnostic literal is ASCII, and the coded messages
 `DOCS/WEB-15` found misleading now say what is true. Text only: no rule, code,

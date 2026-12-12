@@ -3,7 +3,7 @@
 
 # BUCLE/RUNTIME-14B - --lto on the language cut CLIs
 
-**Commit:** `7ceb653b` (2026-09-15)
+**Commit:** `0dddab68` (2026-09-15)
 
 `BUCLE/RUNTIME-14` added `--lto[=thin|full]` to `bucle compile` and `bucle run`
 only. The cut CLIs already reached every piece of the LTO machinery through the

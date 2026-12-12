@@ -3,7 +3,7 @@
 
 # MSVSC/PACKAGES-UPDATE6 - synchronize BUCHAR editor packages with `bigint`
 
-**Commit:** `fdcc7ea7` (2026-11-14)
+**Commit:** `e3856883` (2026-11-14)
 
 **Kind:** other-maintenance
 

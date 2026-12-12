@@ -3,7 +3,7 @@
 
 # BUCHAR/5-11a - Cross-module non-scalar export diagnostic
 
-**Commit:** `f8e7a5c2` (2026-07-12)
+**Commit:** `d44877a4` (2026-07-12)
 
 The scalar-only cross-context type-resolution gap (`resolve_external_type` handles only a
 simple named scalar; every composite export got `declaredType == nullptr/Error` and fell through

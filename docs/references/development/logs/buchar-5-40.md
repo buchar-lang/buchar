@@ -3,7 +3,7 @@
 
 # BUCHAR/5-40 - a bracket literal passed to a container is built, and `list.remove` compares by value
 
-**Commit:** `2ac70fa8` (2026-11-07)
+**Commit:** `233e2855` (2026-11-07)
 
 `l.append([1, 2])` into a `list[array[int, 2]]` appended a buffer nothing
 wrote, and with `array[string, 2]` elements the program crashed;

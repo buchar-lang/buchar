@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-12 - documentation contracts: AI-guide authoring, work tracking, and the BUCHAR guide rewrite
 
-**Commit:** `5130ad2c` (2026-08-06)
+**Commit:** `5e0f68f8` (2026-08-06)
 
 Two contracts on one branch. Part A is the AI-guide authoring contract and the
 BUCHAR guide rewrite. Part B restructures the work-tracking documents.

@@ -3,7 +3,7 @@
 
 # BUCLE/OPT-5 - IRCE splits a triangular loop nest
 
-**Commit:** `ac3d1111` (2026-10-15)
+**Commit:** `6ff76a43` (2026-10-15)
 
 IRCE, added to `-O 2` by `BUCHAR/6-8`, split no loop whose start is an
 enclosing loop's induction variable: `for k: for j in range(k + 1, n)` kept
@@ -210,7 +210,7 @@ rewrote with LF endings elsewhere were returned to CRLF and are unchanged).
   described symbols agree with the 556-symbol baseline.
 - Dev and Stable build without warnings. `git diff --check`: clean.
   `validate_agent_docs.py`: one error, not this phase's - `bucle-lower-3.md`
-  still says **Commit:** `pending` for `e6ed76a9`, this branch's base, which
+  still says **Commit:** `pending` for `457438da`, this branch's base, which
   `sync_log_metadata.py` would fill in. That is the maintainer's pass after
   `LOWER-3` merges, so it was left alone.
 

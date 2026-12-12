@@ -3,7 +3,7 @@
 
 # BUCHAR/5-11E - Indexed foreach bindings (`at i, j, k`)
 
-**Commit:** `1b4a3535` (2026-07-17)
+**Commit:** `10689993` (2026-07-17)
 
 Gave the `at <idx-list>` clause (parsed by 5-17B) its semantics and lowering:
 immutable `int` index bindings exposing the original element position. Scheduled

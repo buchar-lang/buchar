@@ -3,7 +3,7 @@
 
 # BUCHAR/1 - Grammar: optional formal types + `expr` keyword + `:` result annotation
 
-**Commit:** `dbbc12e8` (2026-06-17)
+**Commit:** `6a673eec` (2026-06-17)
 
 **Summary:** Three coordinated grammar changes completing SEX-1.
 (1) `<formal_type_opt>` sub-rule added to `buchar_declarations.bgsyn`; `<formal_list>`
