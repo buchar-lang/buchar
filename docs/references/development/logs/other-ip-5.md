@@ -3,7 +3,7 @@
 
 # OTHER/IP-5 - the shape of the first GitHub release settled, and its command sheet written
 
-**Commit:** `pending` (2026-12-12)
+**Commit:** `7e2b1323` (2026-12-12)
 
 **Kind:** other-maintenance
 
