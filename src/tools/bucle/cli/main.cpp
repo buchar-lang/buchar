@@ -24,6 +24,9 @@
 // The second such subcommand, registered on the same terms: one build cannot
 // state a version its sibling binaries would disagree with (BUCLE/REPRO-1).
 #include <bucle/cli/cmd/version_command.hpp>
+// The installed examples of the language --language names, copied somewhere
+// writable; a cut CLI passes its own key instead (BUCHAR/INSTALL-6).
+#include <bucle/cli/cmd/examples_command.hpp>
 
 #include <iostream>
 #include <vector>
@@ -45,6 +48,7 @@ static void register_all(Registry& reg) {
   reg.add("fmt",     &make_fmt_command);
   reg.add("licence", &make_licence_command);
   reg.add("version", [] { return make_version_command("bucle", kTitle); });
+  reg.add("examples", [] { return make_examples_command("bucle", nullptr); });
 }
 
 static void print_usage(const Registry& reg, std::ostream& os) {

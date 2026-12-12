@@ -460,10 +460,10 @@ buchar run hello.bu                                  # Hello from BUCHAR in Sand
 buchar compile --emit exe --output-dir emit hello.bu
 .\emit\hello.exe                                     # the same line, from a standalone .exe
 
-# a shipped example (copy it first; the installed examples are read-only)
+# a shipped example, copied out by the compiler itself (run it from the copy)
 $prefix = "$env:LOCALAPPDATA\Programs\Buchar"
-Copy-Item "$prefix\examples\buchar\physics\05_orbital_period" $HOME\Desktop -Recurse
-cd $HOME\Desktop\05_orbital_period
+buchar examples $HOME\Desktop --only physics/05_orbital_period
+cd $HOME\Desktop\physics\05_orbital_period
 buchar run main.bu
 ```
 

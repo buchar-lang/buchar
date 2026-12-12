@@ -23,6 +23,7 @@ bucle <command> [options]
 * `run` — compile one program and execute it in memory through LLVM ORC/LLJIT
 * `licence` — state what this compiler and the programs it builds contain, and which notices ship with each
 * `version` — state the version, commit and LLVM this build was made from
+* `examples` — copy a language's installed examples into a writable folder
 
 ### Preferred workflow
 
@@ -39,6 +40,7 @@ bucle fmt --help
 bucle run --help
 bucle licence
 bucle --version
+bucle examples --help
 ```
 
 ### Command references
@@ -52,6 +54,7 @@ bucle --version
 * [`run.md`](./run.md)
 * [`licence.md`](./licence.md)
 * [`version.md`](./version.md)
+* [`examples.md`](./examples.md)
 * [`bootstrap.md`](./bootstrap.md)
 * [`bglab.md`](./bglab.md)
 
@@ -64,7 +67,7 @@ buchar <command> [options]
 ```
 
 The language-specific BUCHAR binary uses the hardcoded frontend. It exposes
-`lex`, `parse`, `compile`, `fmt`, `run`, `licence`, and `version`; `buchar fmt` fixes the
+`lex`, `parse`, `compile`, `fmt`, `run`, `licence`, `examples`, and `version`; `buchar fmt` fixes the
 language to BUCHAR and accepts `.bu` source files without `--language` or
 `--mode`.
 

@@ -205,8 +205,9 @@ ESSENTIALS_BUDGET = 60_000
 # DG-WEB-9-B as amended by DOCS/WEB-12: the language file is one an agent can
 # mostly read. It was split from the examples to stay small, and BUCHAR by
 # Example joined it after the guide (DG-WEB-11-C); a budget nobody checks is
-# only a hope, so a file past it fails here.
-LANGUAGE_BUNDLE_BUDGET = 500_000
+# only a hope, so a file past it fails here. 500 KB until the `examples`
+# command's pages met it with about 200 bytes to spare (DG-INSTALL-6-B).
+LANGUAGE_BUNDLE_BUDGET = 525_000
 
 
 def check_agent_bundle(docs_root: Path) -> list[str]:

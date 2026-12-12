@@ -311,6 +311,28 @@ about 58 KB of headroom but take the `pde.fdm` reference away from agents that
 have it today. Rejected: **(C) a budget of 550 KB**, as `DG-WEB-15-B` declined
 for the error pages. Rejected: **(D) the page in neither bundle**.
 
+### DG-INSTALL-6-B - the language file's budget is 525 KB
+
+**Governs:** `tests/docs/check_rendered_image.py` · **Phase:** `BUCHAR/INSTALL-6` · **Resolved:** 2026-12-12 · **Status:** in force
+
+The question: `buchar_ai_reference.md`, the language file DG-WEB-9-B set
+apart, stood at about 499,780 bytes against the 500 KB budget `DOCS/WEB-12`
+gave it. Documenting `buchar examples` in `docs/cli/buchar.md` and on the
+getting-started page, both bundled, added 1,265 bytes, and the image audit
+refused the file at 501,047.
+
+Resolved, with the maintainer: **the budget is 525 KB**, and
+`LANGUAGE_BUNDLE_BUDGET` in `check_rendered_image.py` says so. The command's
+pages stay as written. The aim DG-WEB-9-B set holds: one file an agent can
+mostly read, still about a third of the single 1.66 MB file it replaced. The
+new margin is room for a few more phases' pages, not a target. DG-WEB-9-B's
+split stands; only its number moved.
+
+Rejected: **squeezing the pages to fit**, which would have left the budget a
+few dozen bytes short of the next phase that touches any bundled page.
+**Moving the command reference out of the language file**, which would undo
+the part of DG-WEB-9-B that puts "the command" in it.
+
 ## One map says what is canonical
 
 ### DG-UPDATE-48-B - the source-of-truth map is the one human map; the router is the agents'

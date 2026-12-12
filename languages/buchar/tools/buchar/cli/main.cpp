@@ -23,6 +23,8 @@
 // The page a diagnostic code names, as the installation carries it
 // (DOCS/WEB-13).
 #include <bucle/cli/cmd/explain_command.hpp>
+// The installed examples, copied somewhere writable (BUCHAR/INSTALL-6).
+#include <bucle/cli/cmd/examples_command.hpp>
 
 #include <iostream>
 #include <vector>
@@ -41,6 +43,7 @@ static void register_all(Registry& reg) {
   reg.add("licence", &make_licence_command);
   reg.add("version", [] { return make_version_command("buchar", kTitle); });
   reg.add("explain", [] { return make_explain_command("buchar", "buchar"); });
+  reg.add("examples", [] { return make_examples_command("buchar", "buchar"); });
 }
 
 static void print_usage(const Registry& reg, std::ostream& os) {

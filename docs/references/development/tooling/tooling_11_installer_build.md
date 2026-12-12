@@ -183,8 +183,8 @@ buchar run hello.bu  # Hello from BUCHAR in Sandbox
 buchar compile --emit exe --output-dir emit hello.bu
 .\emit\hello.exe  # same line from a standalone exe
 $prefix = "$env:LOCALAPPDATA\Programs\Buchar"
-Copy-Item "$prefix\examples\buchar\physics\05_orbital_period" $HOME\Desktop -Recurse  # installed examples are read-only
-cd $HOME\Desktop\05_orbital_period; buchar run main.bu
+buchar examples $HOME\Desktop --only physics/05_orbital_period  # prints where it copied the example
+cd $HOME\Desktop\physics\05_orbital_period; buchar run main.bu
 Start-Process msedge "$prefix\docs\index.html"  # check docs; then uninstall via Settings -> Apps
 ```
 

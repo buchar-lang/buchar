@@ -809,6 +809,7 @@ public:
       toolsOpt.binaryName = S(JG(Jtools, "binaryName"), lang.c_str());
       toolsOpt.enableFmt  = B(JG(J("fmt"), "enabled"), false);
       toolsOpt.enableExplain = B(JG(Jtools, "explain"), false);
+      toolsOpt.enableExamples = B(JG(Jtools, "examples"), false);
 
       bucle::cppgen::toolsgen::ToolsEmitResult toolsResult;
       std::string toolsErr;

@@ -60,14 +60,18 @@ Copy the examples before you run them. An example writes its results beside
 itself, and the installed copy is the reference you can return to:
 
 ```powershell
-Copy-Item "$env:LOCALAPPDATA\Programs\Buchar\examples\buchar" "$HOME\Documents\BUCHAR examples" -Recurse
+buchar examples "$HOME\Documents\BUCHAR examples"
 cd "$HOME\Documents\BUCHAR examples\physics\05_orbital_period"
 buchar run main.bu
 ```
 
-If you installed somewhere else, start the copy from that folder's
-`examples\buchar`. Each example folder holds a `main.bu`, and the `results`
-folder beside it shows the output it produced when it was published.
+`buchar examples` finds the examples beside `buchar` itself, wherever you
+installed it, and prints where it copied them. Without a folder they go to
+`buchar-examples` in the current folder. `buchar examples --list` names them,
+and `buchar examples --only physics/05_orbital_period` copies one. It never
+overwrites an example you already have. Each example folder holds a
+`main.bu`, and the `results` folder beside it shows the output it produced
+when it was published.
 
 ## Use the standard library
 

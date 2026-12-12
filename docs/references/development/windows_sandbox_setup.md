@@ -207,8 +207,8 @@ running it.
 
    ```powershell
    $prefix = "$env:LOCALAPPDATA\Programs\Buchar"
-   Copy-Item "$prefix\examples\buchar\physics\05_orbital_period" $HOME\Desktop -Recurse
-   cd $HOME\Desktop\05_orbital_period
+   & "$prefix\buchar.exe" examples $HOME\Desktop --only physics/05_orbital_period
+   cd $HOME\Desktop\physics\05_orbital_period
    & "$prefix\buchar.exe" compile --emit exe --output-dir emit main.bu
    .\emit\main.exe
    ```

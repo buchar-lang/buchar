@@ -150,6 +150,7 @@
     "enabled": true,
     "binaryName": "buchar",
     "explain": true,
+    "examples": true,
     "outRoot": "out/generated/languages/buchar/tools"
   },
 

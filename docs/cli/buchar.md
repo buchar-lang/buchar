@@ -21,6 +21,7 @@ buchar <command> --help
 - `run` compiles one program and executes it in memory.
 - `licence` states what this compiler and the programs it builds contain.
 - `explain` prints the page that explains a diagnostic code.
+- `examples` copies the installed examples into a folder of your own.
 - `version` states the version, commit and LLVM this build was made from;
   `buchar --version` is the same command.
 
@@ -117,6 +118,29 @@ page is read from the documentation installed beside `buchar`, so the command
 answers offline; a code with no page is reported together with the codes that
 have one. The [diagnostics page](../languages/buchar/user/diagnostics_and_pitfalls.md)
 lists the same pages.
+
+## `buchar examples`
+
+```powershell
+buchar examples
+buchar examples "$HOME\Documents\BUCHAR examples"
+buchar examples --only physics/05_orbital_period
+buchar examples --list
+```
+
+Copy the examples installed with `buchar` into a folder you can write to, and
+print where they went. Without a folder, the copy goes to `buchar-examples` in
+the current folder. The examples are found beside `buchar` itself, so the
+command works the same for the installer, the zip archive, and any install
+directory.
+
+Each example keeps its place, `<area>/<example>`, as `--list` prints it.
+`--only physics` copies one area, and `--only physics/05_orbital_period` one
+example. The folder may already exist and hold other examples. An example that
+is already there is never overwritten: the command then copies nothing, names
+each one, and exits with status 1, so an example you changed, or the results
+it wrote, are never mixed with a fresh copy. Use another folder, or `--only`
+for the ones you do not have yet.
 
 ## `buchar fmt`
 
