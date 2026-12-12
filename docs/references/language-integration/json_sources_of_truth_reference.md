@@ -59,6 +59,7 @@ corresponding sections below.
 | `generator.parser.dump` | diagnostic object | parser-IR diagnostic defaults |
 | `tools.binaryName` | string | cut CLI display name |
 | `tools.explain` | boolean | register the cut CLI's `explain` subcommand; default false |
+| `tools.examples` | boolean | register the cut CLI's `examples` subcommand; default false |
 
 `artifacts.<name>` records the declared generated families. Current manifests
 use `{ "enabled": boolean, "inventory": "emitter"|"fixed", "root": path }`.

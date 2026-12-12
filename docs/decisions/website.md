@@ -656,7 +656,7 @@ hand-written page**, whose numbers can drift from the record.
 
 ### DG-WEB-9-B - the language and its examples are two files
 
-**Governs:** `src/scripts/windows/packaging/web_export.py` · **Status:** in force
+**Governs:** `src/scripts/windows/packaging/web_export.py` · **Status:** in force; its budget amended by DG-INSTALL-6-B
 
 Resolved (2026-10-14): **(B1) split.** `buchar-for-ai.md` carries the
 language, which is the comparison with Python, the guide, the limits, the

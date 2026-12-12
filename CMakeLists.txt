@@ -624,6 +624,9 @@ add_library(bucle_cli_cmd_engines
   # A second, for the cut CLIs whose manifest asks for it: the installed page
   # a diagnostic code names (DOCS/WEB-13).
   src/cli/cmd/explain_command.cpp
+  # A third, registered by the same manifest switch and by the fused CLI:
+  # the installed examples, copied somewhere writable (BUCHAR/INSTALL-6).
+  src/cli/cmd/examples_command.cpp
 )
 target_include_directories(bucle_cli_cmd_engines PUBLIC ${BUCLE_INCLUDE_DIR})
 target_link_libraries(bucle_cli_cmd_engines

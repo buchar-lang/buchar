@@ -21,6 +21,7 @@ struct ToolsEmitOptions {
   std::string binaryName;    // executable name, from manifest tools.binaryName
   bool        enableFmt = false; // register the handwritten cut-CLI fmt command
   bool        enableExplain = false; // register the core explain command
+  bool        enableExamples = false; // register the core examples command
 };
 
 struct ToolsEmitResult {

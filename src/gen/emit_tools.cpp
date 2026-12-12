@@ -80,6 +80,15 @@ std::string emit_main(const ToolsEmitOptions& opt) {
            ? std::string("\n  reg.add(\"explain\", [] { return make_explain_command(\"")
              + opt.binaryName + "\", \"" + opt.language + "\"); });"
            : ""},
+      {"EXAMPLES_INCLUDE", opt.enableExamples
+           ? "\n// The installed examples, copied somewhere writable "
+             "(BUCHAR/INSTALL-6).\n"
+             "#include <bucle/cli/cmd/examples_command.hpp>"
+           : ""},
+      {"EXAMPLES_REGISTER", opt.enableExamples
+           ? std::string("\n  reg.add(\"examples\", [] { return make_examples_command(\"")
+             + opt.binaryName + "\", \"" + opt.language + "\"); });"
+           : ""},
   });
   return os.str();
 }

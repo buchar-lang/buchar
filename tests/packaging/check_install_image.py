@@ -38,11 +38,17 @@ What it asserts, and why each is separate:
    (DOCS/WEB-13), run from the non-ASCII copy, so each page is found through
    the directory the executable sits in, wherever that is; and it refuses a
    code that has no page.
+8. **`buchar examples` copies the examples the image carries**
+   (BUCHAR/INSTALL-6), from the non-ASCII copy into a non-ASCII folder: the
+   list is the image's, the copy is byte for byte and writable even where the
+   source was read-only, a second copy refuses before writing and leaves the
+   reader's edit, `--only` copies one example, and a folder inside the
+   installed examples is refused.
 
 **The bglab image (CLI/BUCLE-LAB-5, DG-BUCLE-LAB-5-A)** is audited the same
 way with `--product bglab`: its own components and baseline, its probe the
 image's own first starter grammar parsed to the tree its `results/` records,
-its documentation set, and its notices. Point 7 is BUCHAR's alone.
+its documentation set, and its notices. Points 7 and 8 are BUCHAR's alone.
 
 This is not a second `check_clean_machine.py`. That gate answers for the fused
 `bucle` CLI and drives it with `--language buchar --mode hardcoded`, a
@@ -63,6 +69,7 @@ import argparse
 import hashlib
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -415,6 +422,86 @@ def check_explain(report: Report, copy: Path) -> None:
                   f"from {NON_ASCII!r}, and refuses a code with none")
 
 
+def tree_bytes(root: Path) -> dict[str, bytes]:
+    return {path.relative_to(root).as_posix(): path.read_bytes()
+            for path in sorted(root.rglob("*")) if path.is_file()}
+
+
+def check_examples_command(report: Report, copy: Path) -> None:
+    """`buchar examples` copies what the image carries, and nothing else
+    (BUCHAR/INSTALL-6, DG-INSTALL-6-A)."""
+    root = copy / "examples" / "buchar"
+    if not root.is_dir():
+        report.skip("buchar examples: the image carries no examples/buchar/")
+        return
+    bundles = sorted(f"{area.name}/{bundle.name}"
+                     for area in root.iterdir() if area.is_dir()
+                     for bundle in area.iterdir() if bundle.is_dir())
+    env = clean.scrubbed_environment()
+    exe = copy / "buchar.exe"
+    work = OUT_ROOT / (NON_ASCII + " examples")
+    work.mkdir(parents=True, exist_ok=True)
+    failures = []
+
+    code, out, err = clean.run([exe, "examples", "--list"], env)
+    if code != 0 or out.split() != bundles:
+        failures.append(f"'buchar examples --list' exited {code} and did not "
+                        f"list the image's {len(bundles)} examples: "
+                        f"{(err or out).strip()[:200]}")
+
+    # An installed file may be read-only; its copy must not be.
+    marked = next(path for path in sorted((root / bundles[0]).rglob("*"))
+                  if path.is_file())
+    os.chmod(marked, stat.S_IREAD)
+    code, out, err = clean.run([exe, "examples"], env, cwd=work)
+    target = work / "buchar-examples"
+    if code != 0 or str(target) not in out:
+        failures.append(f"'buchar examples' exited {code} without naming "
+                        f"{target}: {(err or out).strip()[:200]}")
+    elif tree_bytes(target) != tree_bytes(root):
+        failures.append("'buchar examples' did not copy examples/buchar/ "
+                        "byte for byte")
+    elif not all(os.access(path, os.W_OK)
+                 for path in target.rglob("*") if path.is_file()):
+        failures.append("'buchar examples' left a read-only file in its copy")
+    else:
+        # A second run must refuse, and leave the reader's edit where it is.
+        edited = target / marked.relative_to(root)
+        edited.write_bytes(edited.read_bytes() + b"\n# edited\n")
+        before = tree_bytes(target)
+        code, out, err = clean.run([exe, "examples"], env, cwd=work)
+        if code != 1 or bundles[0] not in err or tree_bytes(target) != before:
+            failures.append(f"'buchar examples' over its own copy exited "
+                            f"{code} or changed it: {(err or out).strip()[:200]}")
+    os.chmod(marked, stat.S_IREAD | stat.S_IWRITE)
+
+    one = work / "one example"
+    code, out, err = clean.run([exe, "examples", one, "--only", bundles[-1]],
+                               env)
+    copied = sorted(f"{a.name}/{b.name}" for a in one.iterdir()
+                    for b in a.iterdir()) if one.is_dir() else []
+    if code != 0 or copied != [bundles[-1]]:
+        failures.append(f"'buchar examples --only {bundles[-1]}' exited "
+                        f"{code} and copied {copied}: "
+                        f"{(err or out).strip()[:200]}")
+    code, out, err = clean.run([exe, "examples", work / "none", "--only",
+                                "no_such_area"], env)
+    if code != 1 or (work / "none").exists():
+        failures.append(f"'buchar examples --only no_such_area' exited {code}"
+                        f" or wrote a folder")
+    code, out, err = clean.run([exe, "examples"], env, cwd=root)
+    if code != 1 or (root / "buchar-examples").exists():
+        failures.append(f"'buchar examples' inside the installed examples "
+                        f"exited {code} or wrote into them")
+
+    for failure in failures:
+        report.fail(failure)
+    if not failures:
+        report.ok(f"buchar examples: lists and copies the {len(bundles)} "
+                  f"examples from {NON_ASCII!r}, writable, refuses to touch "
+                  f"an existing one, copies one with --only")
+
+
 def check_read_only(report: Report, image: Path) -> None:
     """S0 proved 'writes nothing beside itself'; this proves 'cannot write'."""
     copy = stage_copy(image, READ_ONLY)
@@ -574,6 +661,7 @@ def main() -> int:
     non_ascii = check_non_ascii_install_dir(report, image)
     if PRODUCT == "buchar":
         check_explain(report, non_ascii)
+        check_examples_command(report, non_ascii)
     check_read_only(report, image)
     check_documentation(report, image)
     check_notices(report, image)

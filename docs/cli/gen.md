@@ -206,6 +206,10 @@ from `language`.
 page a diagnostic code names (`docs/markdown/languages/<lang>/errors/<code>.md` beside the
 executable). A language sets it once it has error pages; it defaults to false.
 
+`"examples": true` also registers the `examples` subcommand, which copies the
+installed `examples/<lang>/` beside the executable into a writable folder. A
+language sets it once its installation ships examples; it defaults to false.
+
 ## What the command does
 
 Depending on the selected artifacts, `bucle gen`:
