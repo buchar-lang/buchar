@@ -36,6 +36,30 @@ skip rather than a pass on an account whose deny ACE does not bind.
 reports are fixed when its build tree is configured, so a release build re-runs
 `cmake --preset ...` before building.
 
+## The GitHub release
+
+**A release is one GitHub release of the public repository, tagged
+`v<version>` for both products** (DG-IP-5-A). The tag is created by publishing
+the release, on the public commit whose `Private-Commit:` trailer names the
+commit the release was cut from; the private repository carries no tag
+(DG-IP-F).
+
+**It carries its files flat** (DG-IP-5-B): each product's record, its
+`<name>-SHA256SUMS.txt`, and every file the record lists. So each checksum file
+names files by base name, and no two files of the two products may share a
+name. `check_release_current.py` fails on either.
+
+**A download's URL is a rule** (DG-IP-5-C):
+`https://github.com/buchar-lang/buchar/releases/download/v<version>/<file>`,
+stated as `DOWNLOAD_URL` in `web_export.py`. The winget manifest's
+`--installer-url` is that URL for the installer, `check_release_current.py`
+refuses another, and the site checks its links against it. A change to the tag
+spelling or to the rule changes both repositories, and every link already
+published, so it is a new gate.
+
+The command sheet and the release note are in
+[installer_from_scratch.md](installer_from_scratch.md#publishing-the-github-release).
+
 ## Signatures
 
 **A signature check must read the file that ships.** CPack packages its own

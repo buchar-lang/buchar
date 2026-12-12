@@ -1114,3 +1114,68 @@ no editor download" is amended accordingly. Rejected: **dropping the section
 from the guide**, which removes the editor half of what the campaign built;
 and **a later phase**, which ships a guide describing a capability nobody can
 reach - the objection DG-INSTALL-1-E raised.
+
+## The first GitHub release
+
+`OTHER/IP-5` settled the release's shape before `OTHER/SIGN-3` cuts it, so
+that the cut is a run of commands. GitHub Releases on the public repository
+hosts the download, and the site links to it, as the maintainer directed on
+2026-11-18. How the site composes a link is `DG-IP-5-C`, in `website.md`.
+
+### DG-IP-5-A - one tag, `v<version>`, names the release of both products
+
+**Governs:** `docs/references/development/release_constraints.md` · **Phase:** `OTHER/IP-5` · **Resolved:** 2026-12-12 · **Status:** in force
+
+Resolved: **(A1) `v<version>`, one tag for both products.** Both products are
+cut from one tree under one version (DG-INSTALL-9-A), so one tag describes
+both. `v<version>` is the forge convention, and it makes the shortest download
+URL. The tag is created on the public repository by publishing the release, on
+the public commit whose `Private-Commit:` trailer names the commit the release
+was cut from. The private repository carries no tag (DG-IP-F), so
+`git_pipeline.md`'s model of no version tags holds for it unchanged. The tag
+becomes a public address on the day the release is published, so changing its
+spelling later is a new gate.
+
+Rejected: **(A2) `buchar-v<version>`, with `bglab-v<version>` if bglab is
+released apart**, because it buys flexibility nothing has asked for. Until the
+products release apart, it puts two tags on one commit. A separate bglab
+release would be a decision of its own, and it could choose its tag then.
+
+Rejected: **(A3) the bare `<version>`.** It matches the folder and archive
+names, but most tools that sort or match release tags expect the `v`.
+
+### DG-IP-5-B - a release carries its files flat, and its checksums name them by base name
+
+**Governs:** `src/scripts/windows/packaging/release.py` · **Phase:** `OTHER/IP-5` · **Resolved:** 2026-12-12 · **Status:** in force
+
+Resolved: **(B1) `release.py` writes base names into `<name>-SHA256SUMS.txt`,
+and the release carries, flat, every file both records list, both checksum
+files and both records.** A cut of `0.1.203` on 2026-12-11 named the editor
+downloads by folder, `editors/buchar-0.1.203-editor-emacs.zip`. A GitHub
+release is flat, so `sha256sum -c` over a downloaded release reported six
+failures for files that were correct. That cut also showed that no two file
+names collide across the two products.
+
+The change was smaller than the gate estimated. Nothing parsed the checksum
+file's contents: `web_export.py` copies it, `check_release_current.py` never
+read it, and the site's importer neither publishes `release/` nor reads the
+file. `release.checksums()` now writes the text. The record keeps each editor
+download's folder, because files are located beside the record by that path,
+and the web export's layout is unchanged. DG-WEB-7-A's downloads are still
+listed by both the record and the checksums; only the spelling of a checksum
+line changed. `check_release_current.py` now fails when a checksum file is
+not its record's hashes by base name, or when two files of the release would
+share a name. The cut of `0.1.205` in this phase carried 15 files, and
+`sha256sum -c` passed every line of both checksum files in one folder.
+
+The records are files of the release because they are its machine-readable
+provenance: the commit, the trust level, and the signature records.
+`docs/cli/version.md` tells a reader how the private commit they name finds
+its public one. The winget manifest is not a file of the release; it goes to
+`winget-pkgs`.
+
+Rejected: **(B2) the checksum files unchanged, with a per-file
+`Get-FileHash` check documented instead.** It needed no code change, but a
+reader running the standard check on a correct download would have met six
+failures. A checksum file that fails on good files teaches its readers to
+ignore failures.

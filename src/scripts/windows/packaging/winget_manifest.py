@@ -15,8 +15,9 @@ download. So every value here is read from something that already states it:
   file it built - never from a hash typed on a command line;
 * the Inno Setup AppId, from which winget's `ProductCode` follows, from that
   same record, which read it from the build's `CPackConfig.cmake`;
-* the installer URL from the one argument nothing in this repository can
-  know, because no download host exists yet (`DOCS/WEB-1`).
+* the installer URL from its one argument, which the release command
+  composes by `web_export.py`'s `DOWNLOAD_URL` rule (DG-IP-5-C) and
+  `tests/packaging/check_release_current.py` checks against it.
 
 **A manifest is publication, so it inherits DG-SIGN-1-F.** A winget manifest
 carries no trust field: once written, a manifest for a development-signed
@@ -31,8 +32,8 @@ so a publishing step copies the tree rather than rearranging it.
 Run:
 
     python src/scripts/windows/packaging/winget_manifest.py \\
-        --release out/package/buchar-$v-release.json \\
-        --installer-url https://example.org/buchar-$v-win-x64-setup.exe
+        --release out/package/buchar-$v-win-x64-release.json \\
+        --installer-url https://github.com/buchar-lang/buchar/releases/download/v$v/buchar-$v-win-x64-setup.exe
 """
 
 from __future__ import annotations

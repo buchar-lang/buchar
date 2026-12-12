@@ -166,6 +166,9 @@ trailer naming it. Nothing flows back.
   for a scratch directory, the maintainer starts it (`DG-IP-O`), and the agent
   reads the report. An agent never adds the public repository as a remote and
   never pushes to it (`AGENTS.md`, rule 20).
+- **A release tag exists only there.** Publishing a GitHub release creates
+  `v<version>` on the public commit whose trailer names the release's commit
+  (`DG-IP-5-A`); this repository carries no tag.
 - **The flow is one way.** A pull request opened on the public repository is
   never merged there. An accepted contribution is applied privately, under the
   contributor agreement, and reaches the public copy with the next sync.

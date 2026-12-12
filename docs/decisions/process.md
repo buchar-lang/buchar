@@ -232,6 +232,30 @@ public CI subset at publication.** It is a later phase, after the presets are
 portable, because a check that fails on every public commit teaches readers to
 ignore it.
 
+### DG-IP-5-D - the signing commands stay internal when the release recipe is published
+
+**Governs:** `docs/references/development/installer_from_scratch.md` · **Phase:** `OTHER/IP-5` · **Resolved:** 2026-12-12 · **Status:** in force
+
+The question: the release recipe gained a command sheet for publishing the
+GitHub release, and the maintainer asked whether tooling sheet 14,
+`tooling_14_code_signing.md` in `buchar-internal/docs/signing/`, should join
+it. The recipe is tracked and is not withheld, so the next sync publishes it.
+The sheet holds no secret - the thumbprint and subject are public, and it
+never records a PIN. It splits into the maintainer's machine and token (the
+toolchain, group policy, the smart-card driver, the PIV slots, the vendor,
+renewal) and the release itself (the signed configure, the signed cut, the
+clean-machine and SmartScreen checks, the return to unsigned).
+
+Resolved: **keep the whole sheet internal**, as `OTHER/SIGN-2` chose. The
+recipe goes on saying where each part falls in the release, and names the
+sheet without linking it. The notes describe the maintainer's environment,
+the subject `DG-LICENCE-B` withholds, and the release half is only a few
+commands around the recipe's own steps.
+
+Rejected: **publishing the release half**, parts C to F, with the machine and
+token half kept internal, and **publishing the whole sheet**, which would
+also have reversed `OTHER/SIGN-2`'s choice for the token and the machine.
+
 ## The agent policy has one copy
 
 ### DG-UPDATE-48-C - `CLAUDE.md` and `GEMINI.md` import `AGENTS.md` rather than mirror it

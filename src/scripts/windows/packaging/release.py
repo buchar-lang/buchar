@@ -31,6 +31,14 @@ wrong once, so it is one command rather than a comment describing one:
              archive, the installer and every editor download
     channel  the winget manifest, when --installer-url is given
 
+**The checksums name what a reader downloads (DG-IP-5-B).** A GitHub release
+carries both products' files flat, with both checksum files and both records,
+so `<name>-SHA256SUMS.txt` names each file by its base name and
+`sha256sum -c` passes in the folder the release is downloaded into. The record
+keeps each editor download's folder, because files are found beside it by that
+path. The installer's URL, which `--installer-url` gives the winget manifest,
+follows the rule `web_export.py` states (DG-IP-5-C).
+
 **The verify step checks what shipped, not what was staged.** CPack packages
 its own re-install of the build tree, not `<image>`, and `OTHER/SIGN-1B`'s
 sequence signed `<image>` and produced a signed installer over an unsigned
@@ -77,7 +85,7 @@ tree holds - the value every cut reads - and nothing else, so a recipe takes
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import argparse
 import hashlib
 import json
@@ -179,6 +187,19 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: stream.read(1 << 20), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def checksums(artefacts: list[dict]) -> str:
+    """The text of `<name>-SHA256SUMS.txt`: one `sha256sum` line per artefact,
+    each named by its base name (DG-IP-5-B).
+
+    A GitHub release is flat, so an editor download listed as
+    `editors/<file>` would fail `sha256sum -c` in the folder a reader
+    downloads the release into. The record keeps the folder, because the
+    record is what locates a file beside it.
+    """
+    return "".join(f"{a['sha256']}  {PurePosixPath(a['file']).name}\n"
+                   for a in artefacts)
 
 
 def verify(report: Report, label: str, trust: str, subject: str | None,
@@ -382,9 +403,7 @@ def cut(product: str, args: argparse.Namespace, config: dict[str, str],
         unpublishable.append(f"{len(report.failures)} step(s) failed")
 
     sums = package_dir / f"{name}-SHA256SUMS.txt"
-    sums.write_text("".join(f"{a['sha256']}  {a['file']}\n"
-                            for a in artefacts),
-                    encoding="utf-8", newline="\n")
+    sums.write_text(checksums(artefacts), encoding="utf-8", newline="\n")
     record_path = package_dir / f"{name}-release.json"
     record = {
         "product": product,
@@ -436,11 +455,10 @@ def cut(product: str, args: argparse.Namespace, config: dict[str, str],
                     [client, "validate", "--manifest", str(target)])
     else:
         report.skip("winget manifest: no --installer-url, so no manifest; "
-                    "the download location is not known to this repository")
+                    "the URL follows web_export.py's rule (DG-IP-5-C)")
 
     print()
-    for artefact in artefacts:
-        print(f"{artefact['sha256']}  {artefact['file']}")
+    print(checksums(artefacts), end="")
     print()
     verdict = "publishable" if record["publishable"] else \
         "NOT publishable: " + "; ".join(unpublishable)
@@ -480,7 +498,8 @@ def main() -> int:
                              "refused outside out/ and local/")
     parser.add_argument("--installer-url",
                         help="the https:// URL the BUCHAR installer will be "
-                             "published at; writes the winget manifest")
+                             "published at, by web_export.py's DOWNLOAD_URL "
+                             "rule; writes the winget manifest")
     parser.add_argument("--allow-unpublishable", action="store_true",
                         help="write the winget manifest even when the record "
                              "is not publishable, under winget-unpublishable/")
