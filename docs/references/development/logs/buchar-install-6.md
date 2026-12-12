@@ -3,7 +3,7 @@
 
 # BUCHAR/INSTALL-6 - `buchar examples` copies the installed examples into a writable folder
 
-**Commit:** `pending` (2026-12-12)
+**Commit:** `53226e65` (2026-12-12)
 
 **Kind:** feature-implementation
 
