@@ -3,14 +3,14 @@
   "benchmark": "cross_language/mandelbrot",
   "machine": "ultra5-238v",
   "provenance": {
-    "commit": "5a73b0d6b1842754790ff470a37cf07621d955bd",
+    "commit": "d1755bccc669cd3cdf277bc8ccfca727eebe7b57",
     "dirty": false,
-    "date": "2026-11-15",
+    "date": "2026-12-12",
     "cpu": "Intel(R) Core(TM) Ultra 5 238V",
     "os": "Windows-11-10.0.26300-SP0",
     "buchar": {
       "tree": "llvm-mingw-release-stable-win",
-      "release": "0.1.0",
+      "release": "0.1.205",
       "llvm": "22.1.8",
       "flags": [
         "-O",
@@ -78,33 +78,33 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0015695,
-          "seconds_process": 0.08608549999189563,
+          "seconds": 0.0015762,
+          "seconds_process": 0.06882539999787696,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0020377,
-          "seconds_process": 0.10292100001242943,
+          "seconds": 0.0020468,
+          "seconds_process": 0.06684860000677872,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.0015972,
-          "seconds_process": 0.07131420000223443,
+          "seconds": 0.0016186,
+          "seconds_process": 0.05167319999600295,
           "lane": "C++ (unguarded)"
         },
         {
           "status": "ran",
-          "seconds": 0.0919398,
-          "seconds_process": 0.9777840999886394,
+          "seconds": 0.0903467,
+          "seconds_process": 0.9712501000030898,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0048623,
-        "seconds_process": 0.1671867000113707
+        "seconds": 0.0040028,
+        "seconds_process": 0.15391940000699833
       }
     },
     {
@@ -112,33 +112,33 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0410418,
-          "seconds_process": 0.42306460000691004,
+          "seconds": 0.0409593,
+          "seconds_process": 0.4233995000104187,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0515332,
-          "seconds_process": 0.5366535000212025,
+          "seconds": 0.0514086,
+          "seconds_process": 0.5318007000023499,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.0432095,
-          "seconds_process": 0.4540317000064533,
+          "seconds": 0.0416107,
+          "seconds_process": 0.4298609999968903,
           "lane": "C++ (unguarded)"
         },
         {
           "status": "ran",
-          "seconds": 2.33268,
-          "seconds_process": 23.529951600008644,
+          "seconds": 2.34822,
+          "seconds_process": 23.794246100005694,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0884433,
-        "seconds_process": 1.076587199990172
+        "seconds": 0.0886183,
+        "seconds_process": 1.0617237999977078
       }
     },
     {
@@ -146,20 +146,20 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.642903,
-          "seconds_process": 6.533281899988651,
+          "seconds": 0.639365,
+          "seconds_process": 6.442616899992572,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.812201,
-          "seconds_process": 8.222806599980686,
+          "seconds": 0.808717,
+          "seconds_process": 8.132596299998113,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.658081,
-          "seconds_process": 6.87996170000406,
+          "seconds": 0.6513,
+          "seconds_process": 6.583784600006766,
           "lane": "C++ (unguarded)"
         },
         {
@@ -169,8 +169,8 @@
       ],
       "reference": {
         "status": "ran",
-        "seconds": 1.28624,
-        "seconds_process": 13.6876956000051
+        "seconds": 1.26813,
+        "seconds_process": 13.530492200006847
       }
     }
   ]

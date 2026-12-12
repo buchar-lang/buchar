@@ -3,14 +3,14 @@
   "benchmark": "cross_language/heat2d",
   "machine": "ultra5-238v",
   "provenance": {
-    "commit": "5a73b0d6b1842754790ff470a37cf07621d955bd",
+    "commit": "d1755bccc669cd3cdf277bc8ccfca727eebe7b57",
     "dirty": false,
-    "date": "2026-11-15",
+    "date": "2026-12-12",
     "cpu": "Intel(R) Core(TM) Ultra 5 238V",
     "os": "Windows-11-10.0.26300-SP0",
     "buchar": {
       "tree": "llvm-mingw-release-stable-win",
-      "release": "0.1.0",
+      "release": "0.1.205",
       "llvm": "22.1.8",
       "flags": [
         "-O",
@@ -75,33 +75,33 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0002826,
-          "seconds_process": 0.09126280000782572,
+          "seconds": 0.0002776,
+          "seconds_process": 0.07172530000389088,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0002789,
-          "seconds_process": 0.05643170000985265,
+          "seconds": 0.0002783,
+          "seconds_process": 0.04168449999997392,
           "lane": "BUCHAR (units)"
         },
         {
           "status": "ran",
-          "seconds": 0.0002289,
-          "seconds_process": 0.06770489999325946,
+          "seconds": 0.0002316,
+          "seconds_process": 0.058307700004661456,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.112956,
-          "seconds_process": 1.251352899998892,
+          "seconds": 0.108087,
+          "seconds_process": 1.1311635000020033,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0031263,
-        "seconds_process": 0.15591800000402145
+        "seconds": 0.0036201,
+        "seconds_process": 0.4087640000070678
       }
     },
     {
@@ -109,33 +109,33 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0020945,
-          "seconds_process": 0.044308300013653934,
+          "seconds": 0.0021151,
+          "seconds_process": 0.03289119999681134,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0020967,
-          "seconds_process": 0.04413979998207651,
+          "seconds": 0.002092,
+          "seconds_process": 0.04364610000629909,
           "lane": "BUCHAR (units)"
         },
         {
           "status": "ran",
-          "seconds": 0.0020486,
-          "seconds_process": 0.06317530001979321,
+          "seconds": 0.0020432,
+          "seconds_process": 0.03215680000721477,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.986208,
-          "seconds_process": 9.997013299987884,
+          "seconds": 1.0083,
+          "seconds_process": 10.31653290000395,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0863729,
-        "seconds_process": 1.5419457999814767
+        "seconds": 0.0808925,
+        "seconds_process": 1.4498644999985117
       }
     },
     {
@@ -143,20 +143,20 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0498149,
-          "seconds_process": 0.5211969000229146,
+          "seconds": 0.0498441,
+          "seconds_process": 0.5389734999916982,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0492628,
-          "seconds_process": 0.5190379999985453,
+          "seconds": 0.0502431,
+          "seconds_process": 0.5260296999913407,
           "lane": "BUCHAR (units)"
         },
         {
           "status": "ran",
-          "seconds": 0.048431,
-          "seconds_process": 0.5137626999930944,
+          "seconds": 0.0485705,
+          "seconds_process": 0.5093828999961261,
           "lane": "C++"
         },
         {
@@ -166,8 +166,8 @@
       ],
       "reference": {
         "status": "ran",
-        "seconds": 1.7696,
-        "seconds_process": 17.92546319999383
+        "seconds": 1.74242,
+        "seconds_process": 17.614281500005745
       }
     }
   ]

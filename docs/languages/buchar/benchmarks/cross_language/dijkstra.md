@@ -48,9 +48,9 @@ pure-Python lane stops at `n = 500`.
 
 | n | BUCHAR | C++ | Python | heapq (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 706 µs (1.2x) | 608 µs | 11.7 ms (19x) | 5.50 ms |
-| 500 | 23.0 ms (1.2x) | 19.6 ms | 375 ms (19x) | 179 ms |
-| 2 000 | 486 ms (1.2x) | 412 ms | skipped | 3.82 s |
+| 100 | 742 µs (1.3x) | 592 µs | 11.5 ms (19x) | 5.50 ms |
+| 500 | 22.9 ms (1.2x) | 19.5 ms | 366 ms (19x) | 176 ms |
+| 2 000 | 483 ms (1.2x) | 408 ms | skipped | 3.73 s |
 
 Smallest of 10 trials. The ratio in brackets is to C++. heapq is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -295,8 +295,8 @@ print(distances, depths);
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-11-15, at commit `5a73b0d6` |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
+| Recorded | 2026-12-12, at commit `d1755bcc` |
+| BUCHAR | 0.1.205 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0 |
 | Trials | the smallest of 10, each timed inside the program |

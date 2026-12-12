@@ -4,8 +4,8 @@
 
 | steps | BUCHAR | C++ | Python |
 | ---: | ---: | ---: | ---: |
-| 1 000 | 33.2 µs (1.0x) | 32.8 µs | 2.63 ms (80x) |
-| 1 000 000 | 34.5 ms (1.0x) | 33.7 ms | 2.84 s (84x) |
-| 50 000 000 | 1.70 s (1.0x) | 1.69 s | skipped |
+| 1 000 | 33.1 µs (1.0x) | 32.8 µs | 2.52 ms (77x) |
+| 1 000 000 | 33.8 ms (1.0x) | 33.6 ms | 2.87 s (85x) |
+| 50 000 000 | 1.69 s (1.0x) | 1.67 s | skipped |
 
 Smallest of 10 trials. The ratio in brackets is to C++. C++ is the oracle every other lane is checked against.

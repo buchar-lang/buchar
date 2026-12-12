@@ -55,9 +55,9 @@ bracket. The pure-Python lane stops at 10 000 digits.
 
 | digits | BUCHAR | C++ | Python | Python int (reference) | BUCHAR bigint (reference) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 000 | 236 µs (1.1x) | 222 µs | 8.51 ms (38x) | 92.3 µs | 94.7 µs |
-| 10 000 | 7.93 ms (1.1x) | 7.48 ms | 391 ms (52x) | 4.19 ms | 3.36 ms |
-| 100 000 | 331 ms (1.1x) | 306 ms | skipped | 166 ms | 144 ms |
+| 1 000 | 220 µs (0.94x) | 233 µs | 8.36 ms (36x) | 92.2 µs | 90.1 µs |
+| 10 000 | 7.68 ms (1.00x) | 7.70 ms | 387 ms (50x) | 4.16 ms | 3.40 ms |
+| 100 000 | 328 ms (1.1x) | 301 ms | skipped | 161 ms | 141 ms |
 
 Smallest of 10 trials. The ratio in brackets is to C++. Python int and BUCHAR bigint are the reference rows: tuned libraries, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -80,8 +80,8 @@ pure-Python lane runs that bignum in the interpreter.
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-11-15, at commit `5a73b0d6` |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
+| Recorded | 2026-12-12, at commit `d1755bcc` |
+| BUCHAR | 0.1.205 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0 |
 | Trials | the smallest of 10, each timed inside the program |

@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="340" viewBox="0 0 720 340" role="img" aria-labelledby="title desc">
 <title id="title">nbody: time relative to C++</title>
-<desc id="desc">steps = 1 000: BUCHAR 1.0x, Python 80x; steps = 1 000 000: BUCHAR 1.0x, Python 84x; steps = 50 000 000: BUCHAR 1.0x, Python skipped</desc>
+<desc id="desc">steps = 1 000: BUCHAR 1.0x, Python 77x; steps = 1 000 000: BUCHAR 1.0x, Python 85x; steps = 50 000 000: BUCHAR 1.0x, Python skipped</desc>
 <style>
 svg { --ground: #fdfdfc; --ink: #22211e; --soft: #5d5a52; --grid: #e6e3db; --axis: #c9c5bb;
       --ref: #8a867c; --buchar: #c2561a; --cpp: #2a78d6; --python: #138a70; }
@@ -43,21 +43,21 @@ text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
 <text x="0" y="75" class="title">steps = 1 000</text>
 <text x="160" y="100" text-anchor="end">BUCHAR</text>
 <rect class="bar k-buchar" x="233.6" y="89" width="1.5" height="14" rx="2"/>
-<text x="240.7" y="100" class="value">1.0x</text>
+<text x="240.4" y="100" class="value">1.0x</text>
 <text x="160" y="124" text-anchor="end">Python</text>
-<rect class="bar k-python" x="233.6" y="113" width="402" height="14" rx="2"/>
-<text x="641.6" y="124" class="value">80x</text>
+<rect class="bar k-python" x="233.6" y="113" width="398.1" height="14" rx="2"/>
+<text x="637.7" y="124" class="value">77x</text>
 <text x="0" y="159" class="title">steps = 1 000 000</text>
 <text x="160" y="184" text-anchor="end">BUCHAR</text>
-<rect class="bar k-buchar" x="233.6" y="173" width="2" height="14" rx="2"/>
-<text x="241.6" y="184" class="value">1.0x</text>
+<rect class="bar k-buchar" x="233.6" y="173" width="1.5" height="14" rx="2"/>
+<text x="240.3" y="184" class="value">1.0x</text>
 <text x="160" y="208" text-anchor="end">Python</text>
-<rect class="bar k-python" x="233.6" y="197" width="406.7" height="14" rx="2"/>
-<text x="646.2" y="208" class="value">84x</text>
+<rect class="bar k-python" x="233.6" y="197" width="407.9" height="14" rx="2"/>
+<text x="647.5" y="208" class="value">85x</text>
 <text x="0" y="243" class="title">steps = 50 000 000</text>
 <text x="160" y="268" text-anchor="end">BUCHAR</text>
 <rect class="bar k-buchar" x="233.6" y="257" width="1.5" height="14" rx="2"/>
-<text x="240.5" y="268" class="value">1.0x</text>
+<text x="240.9" y="268" class="value">1.0x</text>
 <text x="160" y="292" text-anchor="end">Python</text>
 <text x="241.6" y="292" class="soft">skipped</text>
 </svg>

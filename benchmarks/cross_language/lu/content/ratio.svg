@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception -->
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="436" viewBox="0 0 720 436" role="img" aria-labelledby="title desc">
 <title id="title">lu: time relative to C++</title>
-<desc id="desc">n = 100: BUCHAR 0.99x, Python 293x, NumPy reference 22x; n = 300: BUCHAR 1.0x, Python 280x, NumPy reference 12x; n = 1 000: BUCHAR 1.00x, Python skipped, NumPy reference 8.0x</desc>
+<desc id="desc">n = 100: BUCHAR 1.1x, Python 296x, NumPy reference 24x; n = 300: BUCHAR 1.0x, Python 284x, NumPy reference 11x; n = 1 000: BUCHAR 1.00x, Python skipped, NumPy reference 7.7x</desc>
 <style>
 svg { --ground: #fdfdfc; --ink: #22211e; --soft: #5d5a52; --grid: #e6e3db; --axis: #c9c5bb;
       --ref: #8a867c; --buchar: #c2561a; --cpp: #2a78d6; --python: #138a70; }
@@ -42,34 +42,34 @@ text { font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui,
 <line class="base" x1="218.8" y1="58" x2="218.8" y2="406"/>
 <text x="0" y="75" class="title">n = 100</text>
 <text x="160" y="100" text-anchor="end">BUCHAR</text>
-<rect class="bar k-buchar" x="218.4" y="89" width="1.5" height="14" rx="2"/>
-<text x="212.4" y="100" class="value" text-anchor="end">0.99x</text>
+<rect class="bar k-buchar" x="218.8" y="89" width="3.6" height="14" rx="2"/>
+<text x="228.4" y="100" class="value">1.1x</text>
 <text x="160" y="124" text-anchor="end">Python</text>
-<rect class="bar k-python" x="218.8" y="113" width="399.7" height="14" rx="2"/>
-<text x="624.5" y="124" class="value">293x</text>
+<rect class="bar k-python" x="218.8" y="113" width="400.3" height="14" rx="2"/>
+<text x="625.1" y="124" class="value">296x</text>
 <line class="axis" x1="50" y1="136" x2="656" y2="136"/>
 <text x="160" y="156" class="soft" text-anchor="end">NumPy, reference</text>
-<rect class="bar k-ref" x="218.8" y="145" width="218.8" height="14" rx="2"/>
-<text x="443.6" y="156" class="value">22x</text>
+<rect class="bar k-ref" x="218.8" y="145" width="223.9" height="14" rx="2"/>
+<text x="448.6" y="156" class="value">24x</text>
 <text x="0" y="191" class="title">n = 300</text>
 <text x="160" y="216" text-anchor="end">BUCHAR</text>
 <rect class="bar k-buchar" x="218.8" y="205" width="1.5" height="14" rx="2"/>
-<text x="225.4" y="216" class="value">1.0x</text>
+<text x="225.6" y="216" class="value">1.0x</text>
 <text x="160" y="240" text-anchor="end">Python</text>
-<rect class="bar k-python" x="218.8" y="229" width="396.5" height="14" rx="2"/>
-<text x="621.2" y="240" class="value">280x</text>
+<rect class="bar k-python" x="218.8" y="229" width="397.4" height="14" rx="2"/>
+<text x="622.2" y="240" class="value">284x</text>
 <line class="axis" x1="50" y1="252" x2="656" y2="252"/>
 <text x="160" y="272" class="soft" text-anchor="end">NumPy, reference</text>
-<rect class="bar k-ref" x="218.8" y="261" width="175.1" height="14" rx="2"/>
-<text x="399.9" y="272" class="value">12x</text>
+<rect class="bar k-ref" x="218.8" y="261" width="171.5" height="14" rx="2"/>
+<text x="396.3" y="272" class="value">11x</text>
 <text x="0" y="307" class="title">n = 1 000</text>
 <text x="160" y="332" text-anchor="end">BUCHAR</text>
-<rect class="bar k-buchar" x="218.5" y="321" width="1.5" height="14" rx="2"/>
-<text x="212.5" y="332" class="value" text-anchor="end">1.00x</text>
+<rect class="bar k-buchar" x="218.6" y="321" width="1.5" height="14" rx="2"/>
+<text x="212.6" y="332" class="value" text-anchor="end">1.00x</text>
 <text x="160" y="356" text-anchor="end">Python</text>
 <text x="226.8" y="356" class="soft">skipped</text>
 <line class="axis" x1="50" y1="368" x2="656" y2="368"/>
 <text x="160" y="388" class="soft" text-anchor="end">NumPy, reference</text>
-<rect class="bar k-ref" x="218.8" y="377" width="145.9" height="14" rx="2"/>
-<text x="370.7" y="388" class="value">8.0x</text>
+<rect class="bar k-ref" x="218.8" y="377" width="143.7" height="14" rx="2"/>
+<text x="368.5" y="388" class="value">7.7x</text>
 </svg>

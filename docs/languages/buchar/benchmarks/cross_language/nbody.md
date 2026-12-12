@@ -50,9 +50,9 @@ pure-Python lane stops at 1 000 000 steps.
 
 | steps | BUCHAR | C++ | Python |
 | ---: | ---: | ---: | ---: |
-| 1 000 | 33.2 µs (1.0x) | 32.8 µs | 2.63 ms (80x) |
-| 1 000 000 | 34.5 ms (1.0x) | 33.7 ms | 2.84 s (84x) |
-| 50 000 000 | 1.70 s (1.0x) | 1.69 s | skipped |
+| 1 000 | 33.1 µs (1.0x) | 32.8 µs | 2.52 ms (77x) |
+| 1 000 000 | 33.8 ms (1.0x) | 33.6 ms | 2.87 s (85x) |
+| 50 000 000 | 1.69 s (1.0x) | 1.67 s | skipped |
 
 Smallest of 10 trials. The ratio in brackets is to C++. C++ is the oracle every other lane is checked against.
 
@@ -221,8 +221,8 @@ print(int(after * 1.0e12));
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-11-15, at commit `5a73b0d6` |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
+| Recorded | 2026-12-12, at commit `d1755bcc` |
+| BUCHAR | 0.1.205 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0 |
 | Trials | the smallest of 10, each timed inside the program |

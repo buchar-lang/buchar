@@ -50,9 +50,9 @@ stops at `n = 100 000`.
 
 | n | BUCHAR | C++ | Python |
 | ---: | ---: | ---: | ---: |
-| 10 000 | 2.31 ms (1.0x) | 2.25 ms | 145 ms (64x) |
-| 100 000 | 52.6 ms (1.0x) | 52.1 ms | 3.36 s (64x) |
-| 1 000 000 | 1.29 s (1.0x) | 1.26 s | skipped |
+| 10 000 | 2.31 ms (1.0x) | 2.25 ms | 148 ms (66x) |
+| 100 000 | 53.0 ms (1.0x) | 51.9 ms | 3.39 s (65x) |
+| 1 000 000 | 1.29 s (1.0x) | 1.25 s | skipped |
 
 Smallest of 10 trials. The ratio in brackets is to C++. C++ is the oracle every other lane is checked against.
 
@@ -197,8 +197,8 @@ print(total);
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-11-15, at commit `5a73b0d6` |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
+| Recorded | 2026-12-12, at commit `d1755bcc` |
+| BUCHAR | 0.1.205 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0 |
 | Trials | the smallest of 10, each timed inside the program |

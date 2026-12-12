@@ -3,14 +3,14 @@
   "benchmark": "cross_language/matmul",
   "machine": "ultra5-238v",
   "provenance": {
-    "commit": "5a73b0d6b1842754790ff470a37cf07621d955bd",
+    "commit": "d1755bccc669cd3cdf277bc8ccfca727eebe7b57",
     "dirty": false,
-    "date": "2026-11-15",
+    "date": "2026-12-12",
     "cpu": "Intel(R) Core(TM) Ultra 5 238V",
     "os": "Windows-11-10.0.26300-SP0",
     "buchar": {
       "tree": "llvm-mingw-release-stable-win",
-      "release": "0.1.0",
+      "release": "0.1.205",
       "llvm": "22.1.8",
       "flags": [
         "-O",
@@ -75,33 +75,33 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 9.28e-05,
-          "seconds_process": 0.0783557000104338,
+          "seconds": 0.0001138,
+          "seconds_process": 0.057993000009446405,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 9.09e-05,
-          "seconds_process": 0.05396280001150444,
+          "seconds": 0.000128,
+          "seconds_process": 0.045947699996759184,
           "lane": "BUCHAR (operator)"
         },
         {
           "status": "ran",
-          "seconds": 0.0001296,
-          "seconds_process": 0.060439599998062477,
+          "seconds": 0.0001335,
+          "seconds_process": 0.058607800005120225,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.0314788,
-          "seconds_process": 0.3763123000098858,
+          "seconds": 0.0315564,
+          "seconds_process": 0.36326820000249427,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 4.49e-05,
-        "seconds_process": 0.13574649998918176
+        "seconds": 8.86e-05,
+        "seconds_process": 0.1187532000039937
       }
     },
     {
@@ -109,33 +109,33 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.0024001,
-          "seconds_process": 0.03656300000147894,
+          "seconds": 0.0022136,
+          "seconds_process": 0.033583500000531785,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.0023667,
-          "seconds_process": 0.036639500001911074,
+          "seconds": 0.0021765,
+          "seconds_process": 0.03352620000077877,
           "lane": "BUCHAR (operator)"
         },
         {
           "status": "ran",
-          "seconds": 0.002208,
-          "seconds_process": 0.04089259999454953,
+          "seconds": 0.0023573,
+          "seconds_process": 0.04120880000118632,
           "lane": "C++"
         },
         {
           "status": "ran",
-          "seconds": 0.870421,
-          "seconds_process": 8.863303799997084,
+          "seconds": 0.87597,
+          "seconds_process": 9.133312100006151,
           "lane": "Python"
         }
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.000559,
-        "seconds_process": 0.12475210000411607
+        "seconds": 0.0007243,
+        "seconds_process": 0.12189579999540001
       }
     },
     {
@@ -143,20 +143,20 @@
       "lanes": [
         {
           "status": "ran",
-          "seconds": 0.175167,
-          "seconds_process": 1.83253600000171,
+          "seconds": 0.168413,
+          "seconds_process": 1.7606366999971215,
           "lane": "BUCHAR"
         },
         {
           "status": "ran",
-          "seconds": 0.172094,
-          "seconds_process": 1.9222996000025887,
+          "seconds": 0.172706,
+          "seconds_process": 1.7779856999986805,
           "lane": "BUCHAR (operator)"
         },
         {
           "status": "ran",
-          "seconds": 0.17394,
-          "seconds_process": 1.8465678000065964,
+          "seconds": 0.168978,
+          "seconds_process": 1.8003949999983888,
           "lane": "C++"
         },
         {
@@ -166,8 +166,8 @@
       ],
       "reference": {
         "status": "ran",
-        "seconds": 0.0086541,
-        "seconds_process": 0.32455859999754466
+        "seconds": 0.0086112,
+        "seconds_process": 0.2985490999999456
       }
     }
   ]

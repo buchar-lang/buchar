@@ -47,9 +47,9 @@ The reference is itself checked before it is trusted: at `n = 100` and
 
 | n | BUCHAR | C++ | Python | NumPy (reference) |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 303 µs (1.0x) | 303 µs | 26.6 ms (88x) | 97.1 µs |
-| 1 000 | 31.4 ms (1.0x) | 30.9 ms | 2.83 s (91x) | 21.7 ms |
-| 5 500 | 951 ms (1.0x) | 938 ms | skipped | 594 ms |
+| 100 | 306 µs (1.00x) | 307 µs | 26.6 ms (87x) | 91.4 µs |
+| 1 000 | 31.2 ms (1.0x) | 30.9 ms | 2.89 s (93x) | 22.9 ms |
+| 5 500 | 936 ms (1.0x) | 928 ms | skipped | 594 ms |
 
 Smallest of 10 trials. The ratio in brackets is to C++. NumPy is the reference row: a tuned library, shown for where tuned code stands, and not ranked with the lanes.
 
@@ -162,8 +162,8 @@ print(int(answer * 1.0e15));
 | --- | --- |
 | Machine | ultra5-238v: Intel(R) Core(TM) Ultra 5 238V |
 | Operating system | Windows-11-10.0.26300-SP0 |
-| Recorded | 2026-11-15, at commit `5a73b0d6` |
-| BUCHAR | 0.1.0 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
+| Recorded | 2026-12-12, at commit `d1755bcc` |
+| BUCHAR | 0.1.205 on LLVM 22.1.8, `-O 2`, CPU baseline x86-64-v3 (llvm-mingw-release-stable-win) |
 | C++ | clang version 22.1.8, `-O2 -std=c++17 -march=x86-64-v3 -ffp-contract=off -static` |
 | Python | Python 3.15.0, NumPy 2.5.4 |
 | Trials | the smallest of 10, each timed inside the program |
