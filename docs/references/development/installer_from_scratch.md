@@ -104,7 +104,7 @@ byte the way an example's results are, so a release carries records that were
 made for it (DG-WEB-3-C, R1). On the reference machine, from a clean tree at
 the commit you mean to release, with the Stable tree built as step 3 builds it
 (and the SuperLU pack from step 2 for `linear_solve`), run every recorded
-benchmark against the Stable tree with `--record <machine>`, each
+benchmark against the Stable tree with `--record $machine`, each
 cross-language one with `--trials 10` as well, then
 `python benchmarks/generate_content.py` and
 `python tests/docs/render_snippet_docs.py`. The records, their content and the
@@ -112,18 +112,23 @@ pages are a change, so they are committed and merged like any other, and this
 step then chooses the commit that carries them. Step 10 refuses a record made
 from a dirty tree or older than a change to its benchmark's sources.
 
-`<machine>` is the name the existing records already carry: a benchmark holding
-two records is refused rather than drawn from either. Record every benchmark
-before rendering any page, because a page the render rewrites makes the tree
-dirty for the records after it.
+The record name, `$machine`, is the one name the existing records already
+carry: a benchmark holding two records is refused rather than drawn from
+either. The first lines read it from the tree and stop unless every record
+carries the same name. If they stop, `$machine` stays empty and each `run.py`
+refuses its `--record`. Record every benchmark before rendering any page,
+because a page the render rewrites makes the tree dirty for the records after
+it.
 
 ```powershell
-Get-ChildItem benchmarks/*/*/results -Name           # the existing record name
+$machine = $null
+$names = @(Get-ChildItem benchmarks/*/*/results/*.json | ForEach-Object BaseName | Sort-Object -Unique)
+if ($names.Count -eq 1) { $machine = $names[0]; "record name: $machine" } else { throw "expected one record name under benchmarks/*/*/results/, found $($names.Count): $($names -join ', ')" }
 Get-ChildItem benchmarks/cross_language -Directory |
   Where-Object { Test-Path (Join-Path $_.FullName "results") } |
-  ForEach-Object { python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --trials 10 --record <machine> }
+  ForEach-Object { python "benchmarks/cross_language/$($_.Name)/run.py" --build stable --trials 10 --record $machine }
 python benchmarks/buchar/linear_solve/run.py --build stable --onemkl `
-  --sizes 20,40,80,160 --max-iterations 2000 --record <machine>
+  --sizes 20,40,80,160 --max-iterations 2000 --record $machine
 python benchmarks/generate_content.py                # draw every content/ from the records
 python tests/docs/render_snippet_docs.py             # render the pages that quote it
 ```
