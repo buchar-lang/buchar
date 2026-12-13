@@ -3,7 +3,7 @@
 
 # DOCS/UPDATE-50 - The benchmark record name resolved by the release recipe
 
-**Commit:** `pending` (2026-12-13)
+**Commit:** `797570fd` (2026-12-13)
 
 **Date:** 2026-12-13
 
