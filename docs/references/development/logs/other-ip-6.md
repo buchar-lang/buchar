@@ -3,7 +3,7 @@
 
 # OTHER/IP-6 - the GitHub Sponsors profile opened on the maintainer's account
 
-**Commit:** `pending`
+**Commit:** `c9bbfb31` (2026-12-14)
 
 **Date:** 2026-12-14
 
