@@ -93,3 +93,31 @@ hours. These would bring the largest sums, but they are a commercial offer of
 one person's time. That offer is gated by the same tax, trade-licence and
 employment checks as `DG-AUDIENCE-1-A`'s service offers, so it waits for
 them.
+
+## Where the Sponsor button comes from
+
+**Governs:** `.github/FUNDING.yml` · **Status:** in force
+
+GitHub shows a repository's *Sponsor* button from a `FUNDING.yml`, read either
+from the repository's own `.github/` or from an organisation-wide `.github`
+repository. The file names the one channel `DG-SPONSOR-1-A` chose, and nothing
+else.
+
+### DG-IP-8-A - the funding file lives in this repository, published by the sync
+
+**Governs:** `.github/FUNDING.yml` · **Phase:** `OTHER/IP-8` · **Resolved:** 2026-12-14 · **Status:** in force
+
+Resolved: **(F1) `.github/FUNDING.yml` in this repository**, naming
+`github: [pavelm75]` and nothing else, and published by the sync. It is
+reviewed and published like every other tracked file, under the regime
+`DG-IP-G` set, and needs no repository beyond the two that exist. The button
+shows on `buchar-lang/buchar` only; the website repository carries a file of
+its own if its front page should show the button too.
+
+Rejected: **(F2) an organisation-wide default in a new `buchar-lang/.github`
+repository**, because it adds a third repository outside the sync regime,
+created and kept by the maintainer alone, to cover repositories that can each
+carry the one line themselves.
+
+Rejected: **(F3) both F1 and F2**, because two files would name one channel and
+would have to be kept in agreement by hand.

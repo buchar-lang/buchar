@@ -364,6 +364,29 @@ available to the public under an OSI-approved open-source licence.
 Security problems go to the address in [`SECURITY.md`](SECURITY.md), not to
 an issue.
 
+## Sponsoring
+
+BUCHAR is one person's voluntary work, and sponsorship is welcome, from people
+and from companies alike. The project accepts it through one channel:
+[GitHub Sponsors](https://github.com/sponsors/pavelm75), on its maintainer's
+GitHub account. GitHub takes the payment, under its own terms, and gives the
+sponsor the receipt. The [sponsors page](https://buchar-lang.org/sponsors.html)
+of buchar-lang.org describes the same channel.
+
+No other channel is the project's. The project never asks for a bank transfer,
+gives out no account number, and asks for no payment in a message. A request
+for money in its name, or in its maintainer's, made any other way is not from
+the project; please report it to
+[contact@buchar-lang.org](mailto:contact@buchar-lang.org).
+
+A sponsorship is thanks, and it carries no reward. It buys no licence and no
+commercial terms - the source is already yours under its open licence - and no
+exemption from the contributor agreement [`CONTRIBUTING.md`](CONTRIBUTING.md)
+describes. It grants no use of the BUCHAR or BUCLE names or marks beyond what
+[`TRADEMARKS.md`](TRADEMARKS.md) allows everyone, and no support or priority
+for an issue. You choose on GitHub whether others can see your sponsorship, and
+the project keeps no list of sponsors.
+
 ## How this repository is published
 
 This is a published copy of the repository the project is developed in. It
