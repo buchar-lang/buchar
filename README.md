@@ -201,6 +201,37 @@ templates and the emitters that drive them, and the generated output is
 submitted and built - so what is reviewed is the description, not the volume
 that comes out of it.
 
+## Install
+
+BUCHAR is released for Windows on x64. Download it from the
+[latest release](https://github.com/buchar-lang/buchar/releases/latest), or
+from the [download page](https://buchar-lang.org/download.html) of
+buchar-lang.org.
+
+- **The installer**, `buchar-<version>-win-x64-setup.exe`, installs the
+  compiler with its standard library, documentation, examples and editor
+  support. It installs for the current user and needs no administrator rights.
+- **The zip**, `buchar-<version>-win-x64.zip`, is the same as a portable
+  archive, to extract wherever you like.
+
+To check a download, save the release's
+`buchar-<version>-win-x64-SHA256SUMS.txt` in the same folder and run
+
+```sh
+sha256sum -c --ignore-missing buchar-<version>-win-x64-SHA256SUMS.txt
+```
+
+Every file you downloaded must read `OK`. `sha256sum` comes with Git Bash and
+WSL; the release note gives the same check in PowerShell. The installer and
+every executable it installs are signed by Pavel Mokry, and the
+[release note](https://github.com/buchar-lang/buchar/releases/latest) says what
+that signature promises, what it does not, and what to do when Windows warns
+about a new download.
+
+Then continue with [Getting started](docs/languages/buchar/user/getting_started.md).
+bglab, the grammar workbench, is in the same release with an installer of its
+own. To build from source instead, read on.
+
 ## Building
 
 The build targets native Windows on x64 through the LLVM-MinGW UCRT
