@@ -13,19 +13,17 @@ the lists of what works are kept where the tests keep them - see
 
 ## Where the project is
 
-**Pre-release.** Nothing here has been released as a binary yet. The first
-milestone is a BUCHAR compiler release: a `buchar.exe` with its runtime,
-standard library and documentation, installable on a Windows machine that has
-no development toolchain on it. Work that does not serve that milestone is
-deliberately not being scheduled; what is recorded for after it waits until a
-release exists.
+**First release.** The first milestone is reached: BUCHAR is released as a
+binary, a `buchar.exe` with its runtime, standard library and documentation,
+installable on a Windows machine that has no development toolchain on it - see
+[*Install*](README.md#install).
 
-Two consequences are worth stating plainly. Until there is a release, the way
-to use BUCHAR is to build it from this repository - see
-[`README.md`](README.md). And until there is a release, nothing here is
-promised to be stable: the language surface, the diagnostics and the file
-formats can still change, and a change that improves the language will be
-preferred to one that preserves an unreleased spelling.
+Two consequences are worth stating plainly. The release is a snapshot:
+what has landed since it is used by building this repository - see
+[*Building*](README.md#building). And the version still begins with 0, so
+nothing here is promised to be stable yet: the language surface, the
+diagnostics and the file formats can still change, and a change that improves
+the language will be preferred to one that preserves an existing spelling.
 
 ## Where the current state is
 
