@@ -3,7 +3,7 @@
 
 # OTHER/IP-8 - the sponsor pages written against the live Sponsors profile
 
-**Commit:** `pending`
+**Commit:** `c39e1538` (2026-12-14)
 
 **Date:** 2026-12-14
 
