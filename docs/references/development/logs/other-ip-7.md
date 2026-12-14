@@ -3,7 +3,7 @@
 
 # OTHER/IP-7 - the download pages written against the first published release
 
-**Commit:** `pending` (2026-12-14)
+**Commit:** `204372cc` (2026-12-14)
 
 **Date:** 2026-12-14
 
